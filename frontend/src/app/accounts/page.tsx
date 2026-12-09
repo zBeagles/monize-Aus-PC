@@ -20,7 +20,7 @@ import {
   holdingsValuationIncomplete,
   incompleteHoldingAccountIds as incompleteHoldingAccountIdsOf,
 } from '@/lib/logical-accounts';
-import { Account } from '@/types/account';
+import { Account, isOwedBalance } from '@/types/account';
 import { Institution } from '@/types/institution';
 import { PortfolioSummary } from '@/types/investment';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -269,8 +269,6 @@ function AccountsContent() {
     [portfolioSummary],
   );
 
-  const LIABILITY_TYPES = ['CREDIT_CARD', 'LOAN', 'MORTGAGE', 'LINE_OF_CREDIT'];
-
   /**
    * The balance an account contributes, or `null` when it is not known.
    *
@@ -313,8 +311,11 @@ function AccountsContent() {
     const countedAccounts = accounts.filter(
       (a) => accountCarriesBalance(a) && !a.excludeFromNetWorth,
     );
-    const assets = countedAccounts.filter((a) => !LIABILITY_TYPES.includes(a.accountType));
-    const liabilities = countedAccounts.filter((a) => LIABILITY_TYPES.includes(a.accountType));
+    // The side follows what the balance is, not only the type: a liability in
+    // credit is held, as the server's net worth series has it.
+    const owed = (a: Account) => isOwedBalance(a.accountType, contributedBalance(a));
+    const assets = countedAccounts.filter((a) => !owed(a));
+    const liabilities = countedAccounts.filter(owed);
 
     // An account whose contribution is unknown -- a brokerage whose valuation
     // failed -- has no currency to name, so it is excluded by count and kept
