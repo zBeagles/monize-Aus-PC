@@ -10,7 +10,6 @@ import { useTranslations } from 'next-intl';
 import { OnboardingPreferencesScreen } from '@/components/auth/OnboardingPreferencesScreen';
 import { stashOidcReauthArtifact } from '@/lib/stepUpToken';
 import { safeReturnTo } from '@/lib/return-to';
-import { DEFAULT_LANDING_PATH } from '@/lib/landing-path';
 
 /**
  * Same-origin path stashed before an OIDC redirect, consumed once.
@@ -80,7 +79,7 @@ function CallbackContent() {
           } else {
             toast.error(t('callback.toasts.oidcFailed'));
           }
-          router.push(readReturnTo() ?? DEFAULT_LANDING_PATH);
+          router.push(readReturnTo() ?? '/dashboard');
           return;
         }
 
@@ -118,11 +117,11 @@ function CallbackContent() {
             // step local registration ends on; the destination is held until
             // the user finishes with it.
             if (searchParams.get('welcome') === 'true') {
-              setOnboardingTarget(returnTo ?? DEFAULT_LANDING_PATH);
+              setOnboardingTarget(returnTo ?? '/dashboard');
             } else if (returnTo) {
               window.location.href = returnTo;
             } else {
-              router.push(DEFAULT_LANDING_PATH);
+              router.push('/dashboard');
             }
           }
         } catch {
@@ -149,7 +148,7 @@ function CallbackContent() {
           // A locale change needs a full document load so every layout
           // segment re-renders with the new catalogs, and a stashed returnTo
           // is followed the same way it would have been without this step.
-          if (result?.localeChanged || onboardingTarget !== DEFAULT_LANDING_PATH) {
+          if (result?.localeChanged || onboardingTarget !== '/dashboard') {
             window.location.assign(onboardingTarget);
           } else {
             router.push(onboardingTarget);

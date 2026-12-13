@@ -16,7 +16,6 @@ import { userSettingsApi } from '@/lib/user-settings';
 import { authApi } from '@/lib/auth';
 import { getErrorMessage } from '@/lib/errors';
 import { buildPasswordSchema } from '@/lib/zod-helpers';
-import { DEFAULT_LANDING_PATH } from '@/lib/landing-path';
 
 const buildChangePasswordSchema = (t: (key: string) => string, tc: (key: string) => string) => z
   .object({
@@ -59,7 +58,7 @@ export default function ChangePasswordPage() {
       setUser(updatedUser);
 
       toast.success(t('toasts.success'));
-      router.push(DEFAULT_LANDING_PATH);
+      router.push('/dashboard');
     } catch (error) {
       toast.error(getErrorMessage(error, t('toasts.failed')));
     } finally {
@@ -70,7 +69,7 @@ export default function ChangePasswordPage() {
   // If the user doesn't need to change password, redirect to dashboard
   useEffect(() => {
     if (user && !user.mustChangePassword) {
-      router.push(DEFAULT_LANDING_PATH);
+      router.push('/dashboard');
     }
   }, [user, router]);
 

@@ -90,7 +90,7 @@ test.describe('Settings', () => {
     // The old session is still valid; prove the new password works end to end.
     await logout(page);
     await loginUser(page, user.email, newPassword);
-    await expect(page).toHaveURL(/\/home/);
+    await expect(page).toHaveURL(/\/dashboard/);
   });
 
   test('rejects a wrong current password', async ({ authedPage: page }) => {

@@ -24,22 +24,22 @@ describe('HomePage', () => {
     mockCookiesFn.mockResolvedValue({ get: mockCookiesGet });
   });
 
-  it('redirects to /home when auth_token cookie exists', async () => {
+  it('redirects to /dashboard when auth_token cookie exists', async () => {
     mockCookiesGet.mockImplementation((name: string) => {
       if (name === 'auth_token') return { value: 'some-token' };
       return undefined;
     });
     await HomePage();
-    expect(mockRedirect).toHaveBeenCalledWith('/home');
+    expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('redirects to /home when only refresh_token cookie exists', async () => {
+  it('redirects to /dashboard when only refresh_token cookie exists', async () => {
     mockCookiesGet.mockImplementation((name: string) => {
       if (name === 'refresh_token') return { value: 'refresh-tok' };
       return undefined;
     });
     await HomePage();
-    expect(mockRedirect).toHaveBeenCalledWith('/home');
+    expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
   });
 
   it('redirects to /login when no auth cookies exist', async () => {
