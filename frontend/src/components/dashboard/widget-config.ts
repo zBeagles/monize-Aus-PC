@@ -112,14 +112,11 @@ export interface GeographicConfig {
  * Upcoming Bills settings.
  *
  * `scope` is which occurrences the widget lists: `dueSoon` keeps the reminder
- * window each schedule carries, `week` is what is overdue plus the next seven
- * days (the Home page's default), `all` shows every active schedule's next
+ * window each schedule carries, `all` shows every active schedule's next
  * occurrence however far off it is. `view` picks the list or the month grid.
  */
-export type UpcomingBillsScope = 'dueSoon' | 'week' | 'all';
-
 export interface UpcomingBillsConfig {
-  scope: UpcomingBillsScope;
+  scope: 'dueSoon' | 'all';
   view: 'list' | 'calendar';
 }
 
@@ -208,12 +205,6 @@ export const GEOGRAPHIC_ALLOCATION_DEFAULT: GeographicConfig = {
 // as a list.
 export const UPCOMING_BILLS_DEFAULT: UpcomingBillsConfig = {
   scope: 'dueSoon',
-  view: 'list',
-};
-
-// The Home page's bills section: overdue and the week ahead.
-export const HOME_UPCOMING_BILLS_DEFAULT: UpcomingBillsConfig = {
-  scope: 'week',
   view: 'list',
 };
 

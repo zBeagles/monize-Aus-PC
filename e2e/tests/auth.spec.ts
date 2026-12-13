@@ -5,10 +5,10 @@ test.describe('Authentication', () => {
   test('can register a new user', async ({ page }) => {
     const { email } = await registerUser(page);
 
-    // Should be on the Home page after registration
-    await expect(page).toHaveURL(/\/home/);
-    // The Home page should have some content
-    await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+    // Should be on dashboard after registration
+    await expect(page).toHaveURL(/\/dashboard/);
+    // Dashboard should have some content
+    await expect(page.locator('body')).toContainText(/dashboard|welcome|account/i);
   });
 
   test('can login with valid credentials', async ({ page }) => {
@@ -20,7 +20,7 @@ test.describe('Authentication', () => {
 
     // Login again
     await loginUser(page, email, password);
-    await expect(page).toHaveURL(/\/home/);
+    await expect(page).toHaveURL(/\/dashboard/);
   });
 
   test('shows error for invalid login', async ({ page }) => {

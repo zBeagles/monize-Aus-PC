@@ -117,9 +117,7 @@ describe('AppHeader', () => {
     expect(screen.getAllByText('Transactions').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Accounts').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Investments').length).toBeGreaterThanOrEqual(1);
-    // The bar's short label; the drawer and the palette keep the full name.
-    expect(screen.getByRole('button', { name: 'Bills' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Bills & Deposits' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Bills & Deposits').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Reports').length).toBeGreaterThanOrEqual(1);
   });
 
@@ -270,19 +268,6 @@ describe('AppHeader', () => {
     const transactionsButtons = screen.getAllByText('Transactions');
     fireEvent.click(transactionsButtons[0]);
     expect(mockPush).toHaveBeenCalledWith('/transactions');
-  });
-
-  it('leads the desktop nav with a house icon named Home, which opens the Home page', () => {
-    render(<AppHeader />);
-    const nav = document.querySelector('nav.ui-nav') as HTMLElement;
-    const first = nav.querySelector('button.ui-nav-link') as HTMLElement;
-    expect(first).toBe(screen.getByTestId('nav-home'));
-    expect(first).toHaveAccessibleName('Home');
-    // An icon, not a word: the bar has no width for another text link.
-    expect(first.textContent).toBe('');
-    expect(first.querySelector('svg')).not.toBeNull();
-    fireEvent.click(first);
-    expect(mockPush).toHaveBeenCalledWith('/home');
   });
 
   it('navigates to settings when settings button is clicked', () => {

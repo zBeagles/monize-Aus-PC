@@ -24,23 +24,23 @@ export async function registerUser(
   await page.getByLabel(/confirm password/i).fill(password);
   await page.getByRole('button', { name: /create account|register|sign up/i }).click();
 
-  // After submitting we either land on the Home page directly or pass through
+  // After submitting we either land on the dashboard directly or pass through
   // optional onboarding steps before it: a 2FA-setup step and a preferences
-  // step, each offering a "Skip for now" button. Race the Home page against the
-  // skip button and skip whichever step appears until we reach the Home page.
+  // step, each offering a "Skip for now" button. Race the dashboard against the
+  // skip button and skip whichever step appears until we reach the dashboard.
   const skipButton = page.getByRole('button', { name: /skip for now/i });
   for (let step = 0; step < 2; step++) {
     await Promise.race([
-      page.waitForURL(/\/home/, { timeout: 15000 }).catch(() => {}),
+      page.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {}),
       skipButton.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {}),
     ]);
-    if (/\/home/.test(page.url())) break;
+    if (/\/dashboard/.test(page.url())) break;
     if (await skipButton.isVisible().catch(() => false)) {
       await skipButton.click();
     }
   }
 
-  await page.waitForURL(/\/home/, { timeout: 15000 });
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
 
   return { email, password, firstName, lastName };
 }
@@ -61,7 +61,7 @@ export async function loginUser(
   await page.getByLabel(/username/i).fill(email);
   await page.getByLabel(/password/i).fill(password);
   await page.getByRole('button', { name: /sign in/i }).click();
-  await page.waitForURL(/\/home/, { timeout: 15000 });
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
 }
 
 export async function logout(page: Page) {

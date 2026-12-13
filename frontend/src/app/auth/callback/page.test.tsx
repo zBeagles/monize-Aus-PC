@@ -128,7 +128,7 @@ describe('CallbackPage', () => {
     });
   });
 
-  it('logs in and redirects to the Home page on success', async () => {
+  it('logs in and redirects to dashboard on success', async () => {
     const toast = await import('react-hot-toast');
     const mockUser = {
       id: 'user-1', email: 'test@example.com', firstName: 'Test', lastName: 'User',
@@ -139,7 +139,7 @@ describe('CallbackPage', () => {
     render(<CallbackPage />);
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith(mockUser, 'httpOnly');
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
       expect(toast.default.success).toHaveBeenCalledWith('Successfully signed in!');
     });
   });
@@ -157,7 +157,7 @@ describe('CallbackPage', () => {
     });
   });
 
-  it('redirects to the Home page when mustChangePassword but no password', async () => {
+  it('redirects to dashboard when mustChangePassword but no password', async () => {
     const mockUser = {
       id: 'user-1', email: 'test@example.com', authProvider: 'oidc', hasPassword: false,
       role: 'user', isActive: true, mustChangePassword: true,
@@ -166,7 +166,7 @@ describe('CallbackPage', () => {
     mockGetProfile.mockResolvedValue(mockUser);
     render(<CallbackPage />);
     await waitFor(() => {
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
     });
   });
 
@@ -244,7 +244,7 @@ describe('CallbackPage', () => {
     });
     render(<CallbackPage />);
     await waitFor(() => {
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
     });
     expect(window.location.href).toBe('');
     expect(sessionStorage.getItem('postLoginReturnTo')).toBeNull();
@@ -256,7 +256,7 @@ describe('CallbackPage', () => {
     vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
     render(<CallbackPage />);
     await waitFor(() => {
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
     });
     expect(mockRouterPush).not.toHaveBeenCalledWith(
       expect.stringContaining('evil.example'),
@@ -272,7 +272,7 @@ describe('CallbackPage', () => {
     sessionStorage.setItem('postLoginReturnTo', '//evil.example.com/attack');
     render(<CallbackPage />);
     await waitFor(() => {
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
     });
     expect(sessionStorage.getItem('postLoginReturnTo')).toBeNull();
   });
@@ -299,23 +299,23 @@ describe('CallbackPage', () => {
       expect(screen.getByLabelText('Language')).toBeInTheDocument();
       expect(screen.getByLabelText('Default currency')).toBeInTheDocument();
       // The user stays here until they finish; no redirect yet.
-      expect(mockRouterPush).not.toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).not.toHaveBeenCalledWith('/dashboard');
     });
 
     it('is skipped for an existing account signing in again', async () => {
       mockSearchParams = new URLSearchParams('success=true');
       mockGetProfile.mockResolvedValue(newUser);
       render(<CallbackPage />);
-      await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/home'));
+      await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/dashboard'));
       expect(screen.queryByText('Set Your Preferences')).not.toBeInTheDocument();
     });
 
-    it('continues to the Home page once the step is done', async () => {
+    it('continues to the dashboard once the step is done', async () => {
       await renderWelcome();
       await act(async () => {
         fireEvent.click(screen.getByText('Skip for now'));
       });
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
     });
 
     it('follows a stashed returnTo once the step is done', async () => {
@@ -336,7 +336,7 @@ describe('CallbackPage', () => {
     });
   });
 
-  it('falls back to the Home page when sessionStorage throws', async () => {
+  it('falls back to dashboard when sessionStorage throws', async () => {
     const mockUser = {
       id: 'user-1', email: 'test@example.com', mustChangePassword: false, hasPassword: false,
     };
@@ -347,7 +347,7 @@ describe('CallbackPage', () => {
     });
     render(<CallbackPage />);
     await waitFor(() => {
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
     });
   });
 
@@ -368,7 +368,7 @@ describe('CallbackPage', () => {
       stubLocation('#reauth_token=artifact-1');
       render(<CallbackPage />);
       await waitFor(() => {
-        expect(mockRouterPush).toHaveBeenCalledWith('/home');
+        expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
       });
       expect(vi.mocked(stashOidcReauthArtifact)).toHaveBeenCalledWith('artifact-1');
       // The token lives in the URL fragment; keeping it out of the address bar
@@ -394,7 +394,7 @@ describe('CallbackPage', () => {
       stubLocation('');
       render(<CallbackPage />);
       await waitFor(() => {
-        expect(mockRouterPush).toHaveBeenCalledWith('/home');
+        expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
       });
       expect(vi.mocked(stashOidcReauthArtifact)).not.toHaveBeenCalled();
       expect(toast.default.error).toHaveBeenCalledWith(

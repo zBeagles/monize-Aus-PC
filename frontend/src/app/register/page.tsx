@@ -24,7 +24,6 @@ import { OnboardingPreferencesScreen } from '@/components/auth/OnboardingPrefere
 import { isPasswordlessUser } from '@/lib/passwordless';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { createLogger } from '@/lib/logger';
-import { DEFAULT_LANDING_PATH } from '@/lib/landing-path';
 
 const logger = createLogger('Register');
 
@@ -272,9 +271,10 @@ export default function RegisterPage() {
             // Full document load so every layout segment re-renders in
             // the newly chosen language; a client-side push would reuse
             // the cached root layout (and its catalogs) in the old one.
-            window.location.assign(DEFAULT_LANDING_PATH);
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional full reload, not a client-side route change
+            window.location.assign('/dashboard');
           } else {
-            router.push(DEFAULT_LANDING_PATH);
+            router.push('/dashboard');
           }
         }}
       />

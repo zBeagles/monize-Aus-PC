@@ -63,11 +63,11 @@ describe('Setup2FAPage', () => {
     expect(screen.getByTestId('is-forced')).toHaveTextContent('forced');
   });
 
-  it('redirects to the Home page when 2FA is already enabled', async () => {
+  it('redirects to dashboard when 2FA is already enabled', async () => {
     mockPreferences = { twoFactorEnabled: true, theme: 'system' };
     render(<Setup2FAPage />);
     await waitFor(() => {
-      expect(mockRouterPush).toHaveBeenCalledWith('/home');
+      expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
     });
   });
 
@@ -77,10 +77,10 @@ describe('Setup2FAPage', () => {
     expect(container.querySelector('[data-testid="two-factor-setup"]')).toBeNull();
   });
 
-  it('navigates to the Home page on setup completion', () => {
+  it('navigates to dashboard on setup completion', () => {
     render(<Setup2FAPage />);
     screen.getByText('Complete Setup').click();
-    expect(mockRouterPush).toHaveBeenCalledWith('/home');
+    expect(mockRouterPush).toHaveBeenCalledWith('/dashboard');
   });
 
   // ProtectedRoute sends a FORCE_2FA user back to /setup-2fa while the store
