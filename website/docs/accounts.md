@@ -10,7 +10,7 @@ Monize supports 11 account types:
 
 | Account Type | Description | Typical Use |
 |-------------|-------------|-------------|
-| **Chequing** | Checking or current account | Day-to-day banking |
+| **Transaction** | Transaction or current account | Day-to-day banking |
 | **Savings** | Savings account | Emergency fund, short-term savings |
 | **Credit Card** | Credit card account | Credit card spending and payments |
 | **Investment** | Brokerage account | Stocks, ETFs, mutual funds, bonds |
