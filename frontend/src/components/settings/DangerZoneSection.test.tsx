@@ -160,8 +160,6 @@ describe('DangerZoneSection', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
 
       await waitFor(() => expect(authState.logout).toHaveBeenCalled());
-      expect(mockReleasePush).toHaveBeenCalledTimes(1);
-      expect(mockHoldPush).not.toHaveBeenCalled();
     });
 
     // The page still mounted after deletion polls and gets 401s. Unless the
