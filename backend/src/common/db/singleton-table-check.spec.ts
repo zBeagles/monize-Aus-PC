@@ -5,7 +5,7 @@ import { join } from "path";
  * A singleton table's entity declares the constraint that makes it a singleton.
  *
  * Three tables in `database/schema.sql` are one row by construction --
- * `push_instance_config`, `oauth_instance_config`, `update_check_state` -- and
+ * `oauth_instance_config`, `update_check_state` -- and
  * each spells it the same way:
  *
  * ```sql
@@ -97,13 +97,12 @@ describe("singleton tables declare their CHECK on the entity", () => {
   const entities = entitySourcesByTable();
 
   it("finds the singleton declarations in schema.sql", () => {
-    // Names the five that exist today, so deleting one is a decision somebody
+    // Names the four that exist today, so deleting one is a decision somebody
     // makes rather than a guard quietly covering less.
     expect(singletons).toEqual([
       "auto_backup_policy",
       "desktop_notification_config",
       "oauth_instance_config",
-      "push_instance_config",
       "update_check_state",
     ]);
   });

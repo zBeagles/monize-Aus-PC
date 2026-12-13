@@ -25,7 +25,6 @@ export async function ensureSession(browser: Browser): Promise<string> {
   const context = await browser.newContext(DESKTOP_CONTEXT);
   const page = await context.newPage();
   await loginUser(page, SHOTS_EMAIL, SHOTS_PASSWORD);
-  await dismissNotificationPrompt(page);
 
   mkdirSync(dirname(STATE_FILE), { recursive: true });
   await context.storageState({ path: STATE_FILE });
@@ -44,30 +43,6 @@ export async function openSession(
 
 export function apiFor(page: Page): ApiClient {
   return createApiClient(page.request);
-}
-
-/**
- * The ask the app puts under the header ("Turn on notifications?"), in each of
- * its three forms. The app remembers a "Not now" per account in localStorage;
- * writing that same record is how it is dismissed here, because the banner only
- * appears once the server has told the page that push is available, and a
- * click that waits for it either costs a long timeout or misses it.
- */
-const PUSH_PROMPT_KINDS = ['enable', 'install-ios', 'blocked'];
-
-export async function dismissNotificationPrompt(page: Page): Promise<void> {
-  const me = await page.request.get('/api/v1/users/me');
-  if (!me.ok()) throw new Error(`Could not read the signed-in user (${me.status()})`);
-  const { id } = (await me.json()) as { id: string };
-  const dismiss = ({ userId, kinds }: { userId: string; kinds: readonly string[] }) => {
-    window.localStorage.setItem('monize.push.promptDismissed', JSON.stringify({ userId, kinds }));
-  };
-  const arg = { userId: id, kinds: PUSH_PROMPT_KINDS };
-  // An init script covers a page that has not navigated yet (the `user`
-  // fixture leaves it on about:blank, whose storage is off limits); the
-  // direct write covers a page already showing the app.
-  await page.addInitScript(dismiss, arg);
-  if (page.url().startsWith('http')) await page.evaluate(dismiss, arg);
 }
 
 /** Spinners and skeletons are the two ways this app says "still loading". */

@@ -6,6 +6,7 @@ import { INTEGRATION_TYPEORM_OPTIONS } from "../helpers/integration-setup";
 import {
   applyRlsPolicies,
   declaredPolicyTables,
+  droppedTables,
   renamedTables,
   findRlsMigrations,
   TEST_APP_ROLE,
@@ -140,13 +141,16 @@ describe("RLS integration harness (T1)", () => {
       // (database/CLAUDE.md). Deriving the expectation from disk keeps both
       // halves guarded: a pre-M3 file that starts enabling fails here, and so
       // does a post-M3 policy that forgets to.
-      const expected = [
-        ...new Set(
-          findRlsMigrations()
-            .filter((f) => path.basename(f) > M3_MIGRATION)
-            .flatMap((f) => declaredPolicyTables(fs.readFileSync(f, "utf8"))),
-        ),
-      ].sort();
+      const declared = new Set<string>();
+      for (const f of findRlsMigrations()) {
+        const sql = fs.readFileSync(f, "utf8");
+        if (path.basename(f) > M3_MIGRATION) {
+          for (const t of declaredPolicyTables(sql)) declared.add(t);
+        }
+        // A table a later file drops is gone, policy and enable with it.
+        for (const t of droppedTables(sql)) declared.delete(t);
+      }
+      const expected = [...declared].sort();
 
       const rows = await dataSource.query(
         `SELECT c.relname

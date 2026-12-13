@@ -18,10 +18,9 @@ export { THROTTLE_MAX_MINUTES };
  * so no cell is a control that changes nothing. PAYMENTS and BUDGETS each have a
  * dispatching producer for their interrupting channels (budget alerts for
  * BUDGETS; the SCHEDULED_POST_FAILED alert and bill-due reminders for PAYMENTS).
- * SYSTEM is the admin infra alerts (backup, provider, SMTP): a per-user PUSH
- * control (its rows fan out through the dispatch seam), while its email stays a
- * severity-driven admin fan-out that is not user-gated -- so SYSTEM exposes push
- * only. See `docs/specs/notification-preferences.md`.
+ * SYSTEM is the admin infra alerts (backup, provider, SMTP): its email stays a
+ * severity-driven admin fan-out that is not user-gated -- so SYSTEM exposes the
+ * Windows channel only. See `docs/specs/notification-preferences.md`.
  */
 export const NOTIFICATION_PREFERENCE_CATEGORIES: readonly NotificationCategory[] =
   [
@@ -64,14 +63,6 @@ export interface CategoryChannelSupport {
   email: boolean;
   /** NOTIFICATION-mode immediate email, fanned out by the dispatch seam. */
   emailNotification: boolean;
-  /** Web push, fanned out by the dispatch seam. */
-  push: boolean;
-  /**
-   * UnifiedPush/ntfy: the same encrypted Web Push wire as `push`, to a
-   * distributor endpoint (spec section 15). A separate control because a user
-   * chooses the two transports independently.
-   */
-  unifiedpush: boolean;
   /**
    * Windows notifications: raised by the desktop app from the unread rows the
    * page reads, never by a server dispatch. Every category's rows reach the
@@ -87,7 +78,7 @@ export interface CategoryChannelSupport {
  * resolved delivery is forced off ({@link resolveNotificationDelivery}), so a
  * stored value on it can never become a delivery nobody asked for. SYSTEM's
  * email is the admin fan-out's own severity-driven path, not a user toggle, so
- * only its push is a control. This map is mirrored on the client and held equal
+ * only its Windows cell is a control. This map is mirrored on the client and held equal
  * by `notification-preferences.contract.test.ts`.
  */
 export const NOTIFICATION_CATEGORY_CHANNELS: Record<
@@ -97,22 +88,16 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   [NotificationCategory.PAYMENTS]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   [NotificationCategory.BUDGETS]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   [NotificationCategory.SYSTEM]: {
     email: false,
     emailNotification: false,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   // Balance crossings, portfolio movement and GEM signal changes are all
@@ -123,39 +108,29 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   [NotificationCategory.BALANCES]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   [NotificationCategory.INVESTMENTS]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   [NotificationCategory.STRATEGIES]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   // Bank sync has no report-mode digest, so its report-email cell is not
-  // applicable (like SYSTEM's); the immediate email and both push wires are
-  // live controls, read by the dispatch for every bank sync notification.
+  // applicable (like SYSTEM's); the immediate email is a live control,
+  // read by the dispatch for every bank sync notification.
   [NotificationCategory.BANK_SYNC]: {
     email: false,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   [NotificationCategory.BANK_SYNC_ACTIVITY]: {
     email: false,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   // Receipts waiting for a profile or a fix: user-facing, so every channel is a
@@ -163,8 +138,6 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   [NotificationCategory.EMAIL_RECEIPTS]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   // Bond maturities, coupons, rate resets and missing data are user-facing
@@ -172,8 +145,6 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   [NotificationCategory.BONDS]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   // AI review proposals waiting for approval or about to expire: user-facing,
@@ -182,8 +153,6 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   [NotificationCategory.AI_REVIEW]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   // Warranty expiry reminders: user-facing, so every channel is a live control
@@ -191,24 +160,18 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   [NotificationCategory.SHARED_EXPENSES]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   [NotificationCategory.WARRANTIES]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
   // Security notices have no report-mode digest (like bank sync): the report
-  // email cell is not applicable, the immediate email and both push wires are live.
+  // email cell is not applicable, the immediate email is live.
   [NotificationCategory.SECURITY]: {
     email: false,
     emailNotification: true,
-    push: true,
-    unifiedpush: true,
     desktop: true,
   },
 };
@@ -217,8 +180,6 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
 export interface CategoryChannelDefaults {
   email: boolean;
   emailNotification: boolean;
-  push: boolean;
-  unifiedpush: boolean;
   desktop: boolean;
 }
 
@@ -232,15 +193,12 @@ export interface CategoryChannelDefaults {
  * and everything interrupting off (`docs/specs/notification-preferences.md`
  * section 3); `notification-preference.service.spec.ts` pins them unchanged.
  * Bank sync is "by importance" (`docs/specs/bank-sync-notifications.md`
- * section 2): what needs the user's action interrupts by immediate email and
- * push, what only reports stays in the bell. A push default needs a registered
- * device to mean anything, and UnifiedPush stays off for the same reason.
+ * section 2): what needs the user's action interrupts by immediate email, what
+ * only reports stays in the bell.
  */
 const GLOBAL_DEFAULTS: CategoryChannelDefaults = {
   email: true,
   emailNotification: false,
-  push: false,
-  unifiedpush: false,
   desktop: true,
 };
 
@@ -256,8 +214,6 @@ export const NOTIFICATION_CATEGORY_DEFAULTS: Readonly<
   [NotificationCategory.BANK_SYNC]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: false,
     desktop: true,
   },
   [NotificationCategory.BANK_SYNC_ACTIVITY]: GLOBAL_DEFAULTS,
@@ -268,15 +224,13 @@ export const NOTIFICATION_CATEGORY_DEFAULTS: Readonly<
   // Proposals waiting for approval keep the global rule, like receipts.
   [NotificationCategory.AI_REVIEW]: GLOBAL_DEFAULTS,
   // Warranty reminders keep the global rule: the bell and the report email,
-  // push off until the user turns it on.
+  // nothing interrupting until the user turns it on.
   [NotificationCategory.WARRANTIES]: GLOBAL_DEFAULTS,
   // A security notice is important and infrequent, so it interrupts by default
-  // (like bank sync): immediate email and push on, UnifiedPush off.
+  // (like bank sync): immediate email on.
   [NotificationCategory.SECURITY]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: false,
     desktop: true,
   },
   [NotificationCategory.SHARED_EXPENSES]: GLOBAL_DEFAULTS,
@@ -288,14 +242,12 @@ export const NOTIFICATION_CATEGORY_DEFAULTS: Readonly<
  * `email` is the REPORT-mode email (the batch/digest, live and unthrottled) --
  * the channel `resolveEmail` gates. `emailNotification` is the NOTIFICATION-mode
  * email (immediate, one per event) and `throttleMinutes` its cooldown; both are
- * stored now and consumed with the push dispatch in Phase 5 (see spec section 4).
+ * stored now and consumed by the notification dispatch (see spec section 4).
  */
 export interface NotificationChannelPreference {
   category: NotificationCategory;
   email: boolean;
   emailNotification: boolean;
-  push: boolean;
-  unifiedpush: boolean;
   /** Windows notifications from the desktop app (read by the page). */
   desktop: boolean;
   throttleMinutes: number;
@@ -311,8 +263,6 @@ export interface NotificationChannelPreference {
 export interface NotificationPreferencePatch {
   email?: boolean;
   emailNotification?: boolean;
-  push?: boolean;
-  unifiedpush?: boolean;
   desktop?: boolean;
   throttleMinutes?: number;
 }
@@ -326,7 +276,7 @@ export interface NotificationPreferencePatch {
  * off. So an existing user keeps exactly today's delivery until they narrow a
  * category (spec section 10). Only the report email is live today; the
  * notification email and throttle are stored and rendered "coming soon" until
- * the Phase 5 push dispatch reads them.
+ * the notification dispatch reads them.
  */
 @Injectable()
 export class NotificationPreferenceService {
@@ -368,14 +318,13 @@ export class NotificationPreferenceService {
 
   /**
    * The notification-mode delivery decision for one category, in a single read:
-   * whether the immediate email and push fan-outs are on, and the throttle
+   * whether the immediate email fan-out is on, and the throttle
    * window that gates them. The one method the Phase 5 dispatch calls per
    * notification (spec section 14) -- combined so a fan-out costs one preference
    * read, not three.
    *
    * The email flag is killed by the `notification_email` master switch (it is
-   * still email) and defaults OFF (opt-in, D9); push is NOT email-master-gated
-   * (a different channel) and defaults OFF; the throttle defaults 0. A channel
+   * still email) and defaults OFF (opt-in, D9); the throttle defaults 0. A channel
    * this category does not expose ({@link NOTIFICATION_CATEGORY_CHANNELS}) is
    * forced OFF whatever the stored row says, so a value written to an unsupported
    * cell can never become a delivery. Feasibility -- SMTP configured, a live
@@ -386,8 +335,6 @@ export class NotificationPreferenceService {
     category: NotificationCategory,
   ): Promise<{
     emailNotification: boolean;
-    push: boolean;
-    unifiedpush: boolean;
     throttleMinutes: number;
   }> {
     const support = NOTIFICATION_CATEGORY_CHANNELS[category];
@@ -407,12 +354,6 @@ export class NotificationPreferenceService {
               ? row.emailNotification
               : defaults.emailNotification
             : false,
-        push: support.push ? (row ? row.push : defaults.push) : false,
-        unifiedpush: support.unifiedpush
-          ? row
-            ? row.unifiedpush
-            : defaults.unifiedpush
-          : false,
         throttleMinutes: row ? this.clampThrottle(row.throttleMinutes) : 0,
       };
     });
@@ -463,9 +404,6 @@ export class NotificationPreferenceService {
     const email = patch.email === undefined ? null : patch.email;
     const emailNotification =
       patch.emailNotification === undefined ? null : patch.emailNotification;
-    const push = patch.push === undefined ? null : patch.push;
-    const unifiedpush =
-      patch.unifiedpush === undefined ? null : patch.unifiedpush;
     const desktop = patch.desktop === undefined ? null : patch.desktop;
     const throttle =
       patch.throttleMinutes === undefined
@@ -474,41 +412,33 @@ export class NotificationPreferenceService {
 
     // The first write of a category stores the channels the patch did not name
     // at the category's own defaults, never at a hard-coded off: a user who
-    // switches push off on a category that defaults push and email on must not
-    // find the email gone with it.
+    // switches one channel off on a category that defaults two on must not
+    // find the other gone with it.
     const defaults = NOTIFICATION_CATEGORY_DEFAULTS[category];
 
     return withScopedDb(this.dataSource, async (manager) => {
       await manager.query(
         `INSERT INTO notification_preferences
            (user_id, category, email, email_notification, throttle_minutes,
-            push, unifiedpush, desktop)
-         VALUES ($1, $2, COALESCE($3::boolean, $8::boolean),
-                 COALESCE($4::boolean, $9::boolean), COALESCE($5, 0),
-                 COALESCE($6::boolean, $10::boolean),
-                 COALESCE($7::boolean, $11::boolean),
-                 COALESCE($12::boolean, $13::boolean))
+            desktop)
+         VALUES ($1, $2, COALESCE($3::boolean, $6::boolean),
+                 COALESCE($4::boolean, $7::boolean), COALESCE($5, 0),
+                 COALESCE($8::boolean, $9::boolean))
          ON CONFLICT (user_id, category) DO UPDATE SET
            email = COALESCE($3, notification_preferences.email),
            email_notification =
              COALESCE($4, notification_preferences.email_notification),
            throttle_minutes =
              COALESCE($5, notification_preferences.throttle_minutes),
-           push = COALESCE($6, notification_preferences.push),
-           unifiedpush = COALESCE($7, notification_preferences.unifiedpush),
-           desktop = COALESCE($12, notification_preferences.desktop)`,
+           desktop = COALESCE($8, notification_preferences.desktop)`,
         [
           userId,
           category,
           email,
           emailNotification,
           throttle,
-          push,
-          unifiedpush,
           defaults.email,
           defaults.emailNotification,
-          defaults.push,
-          defaults.unifiedpush,
           desktop,
           defaults.desktop,
         ],
@@ -532,8 +462,6 @@ export class NotificationPreferenceService {
       emailNotification: row
         ? row.emailNotification
         : defaults.emailNotification,
-      push: row ? row.push : defaults.push,
-      unifiedpush: row ? row.unifiedpush : defaults.unifiedpush,
       desktop: row ? row.desktop : defaults.desktop,
       throttleMinutes: row ? this.clampThrottle(row.throttleMinutes) : 0,
       supportedChannels: NOTIFICATION_CATEGORY_CHANNELS[category],

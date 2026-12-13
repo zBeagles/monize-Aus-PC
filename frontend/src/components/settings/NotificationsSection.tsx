@@ -4,8 +4,6 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
-import { PushDevicesPanel } from './PushDevicesPanel';
-import { PushDiagnostics } from './PushDiagnostics';
 import { NotificationPreferencesMatrix } from './NotificationPreferencesMatrix';
 import { PortfolioAlertControl } from './PortfolioAlertControl';
 import { userSettingsApi } from '@/lib/user-settings';
@@ -100,9 +98,8 @@ export function NotificationsSection({
     >
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{t('heading')}</h2>
 
-      {/* Email and browser push are separate channels, so the SMTP gate below
-          covers only the email half. Nesting push inside it hid the whole push
-          surface on every deployment that never configured a mail server. */}
+      {/* The SMTP gate below covers only the email half: the channel matrix
+          below it also holds the Windows column, which needs no mail server. */}
       {!smtpConfigured ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">
           {t('smtpNotConfigured')}
@@ -207,18 +204,16 @@ export function NotificationsSection({
         </div>
       )}
 
-      {/* The channel matrix spans email AND push, so it renders independent of
-          the email master switch: push preferences must be reachable when email
-          is off or unconfigured (delivery isolation). Its email columns gate on
-          `emailAvailable`; its push column gates on a live device. */}
+      {/* The channel matrix spans email AND Windows, so it renders independent
+          of the email master switch: the Windows preferences must be reachable
+          when email is off or unconfigured. Its email columns gate on
+          `emailAvailable`; its Windows column gates on the desktop app. */}
       <NotificationPreferencesMatrix
         emailAvailable={smtpConfigured && notificationEmail}
       />
 
       <PortfolioAlertControl />
 
-      <PushDevicesPanel />
-      <PushDiagnostics />
     </div>
   );
 }

@@ -8,14 +8,14 @@ import {
 
 /**
  * The deployment-wide switch for Windows notifications, set on the admin
- * Notifications page beside the browser push switch.
+ * Notifications page.
  *
  * Off makes the desktop app raise no Windows notification for any account;
  * each account's per-category Windows column (`NotificationPreference.desktop`)
  * applies only while it is on. An absent row reads as on, so nothing seeds it.
  *
  * Deployment-wide state with no owner column, so the table is RLS-exempt for
- * the same reason `push_instance_config` is
+ * the same reason `oauth_instance_config` is
  * (`docs/row-level-security-contract.md`).
  */
 @Entity("desktop_notification_config")

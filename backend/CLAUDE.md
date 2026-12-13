@@ -69,9 +69,8 @@ Each module holds `{feature}.module.ts`, controller, service, their specs, `enti
 | An optional DTO field with a format validator | `@ValidateIf((_o, v) => v !== null && v !== "")` beside `@IsOptional()` | `@IsOptional()` alone |
 | A request-supplied array | `@ArrayMaxSize(n)`; iterate with `entries()` | an unbounded array, `.length` as a loop bound in a scoped callback |
 | A user-facing exception message | `tr(key, fallback, args)` | a hardcoded string |
-| Copy composed outside a request (email, push body) | `emailTranslator(i18n, recipientLang)` | the request locale or English |
+| Copy composed outside a request (email) | `emailTranslator(i18n, recipientLang)` | the request locale or English |
 | A notification | `NotificationService.create` | a second `INSERT` into `notifications` |
-| Sending a push | ask the notification layer | importing `web-push` outside `WebPushSender` |
 | A numeric environment variable | `resolvePositiveInt`, declared in a table beside its documentation | a bare `Number(process.env.X)`, or `configService.get<number>(...)`, which asserts the type without coercing |
 | Reading an existing attachment's bytes | the row's own backend, `AttachmentStorageRegistry.require(row.storageProvider)` | the bound `ATTACHMENT_STORAGE_PROVIDER`, which says only where the NEXT object goes |
 | A log line, including pre-boot scripts | NestJS `Logger` | `console.*` |
@@ -120,7 +119,7 @@ Shared finance review uses `sharedReviewState`; unbooked entries remain optional
 | Prices, securities, outbound providers and the breaker | `docs/backend/securities-and-providers.md` |
 | Adding a country's bonds, a new bond product or engine primitive | `docs/backend/bond-adapters.md` |
 | AI assistant, tools, payee lookup and enrichment, search | `docs/backend/ai-and-payees.md` |
-| Notifications, push, recipient-locale copy | `docs/backend/notifications-and-push.md` |
+| Notifications, recipient-locale copy | `docs/backend/notifications.md` |
 | Backup and restore, automatic backups, off-machine copies | `docs/backend/backup.md` and `docs/backup-restore-contract.md` |
 | Crons, reapers, background jobs | `docs/backend/cron-and-background-work.md` and `docs/cron-jobs.md` |
 | MCP server: transport, tools, confirmation | `docs/backend/mcp.md` (`src/mcp/CLAUDE.md` is its pointer) |
@@ -134,7 +133,7 @@ Run the focused spec for what you changed while developing (`npm run test:unit -
 1. `npm run lint && npx tsc --noEmit && npm run typecheck` (CI runs all three)
 2. `TZ=UTC npm run test:unit -- --coverage` (and `npm run build && npm run test:integration` when a query, an entity, a migration or an RLS context changed)
 3. `npm run i18n:check` after editing `en/*.json`
-4. `npm run migration:lint:test && npm run migration:lint` when a migration changed, with `database/schema.sql` updated alongside it; `npm run push:client:test && npm run push:tls:test` when the push tooling under `scripts/` changed
+4. `npm run migration:lint:test && npm run migration:lint` when a migration changed, with `database/schema.sql` updated alongside it
 5. `node scripts/check-env-docs.mjs` from the repository root when a `process.env` or `configService.get` read was added
 
 The guards that walk the tree with `git ls-files` cannot see an untracked file: stage new files (`git add -N` is enough) before running `doc-paths.spec.ts`, `source-comment-paths.spec.ts` or `jest-config.guard.spec.ts`.

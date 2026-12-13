@@ -322,15 +322,15 @@
         "steps": {
           "welcome": {
             "title": "Monize can tell you things now",
-            "body": "A bill falling due, a budget going over, a balance crossing a line you set, a backup that failed. This walkthrough covers where those arrive, and how you choose which ones reach you by email or on your phone."
+            "body": "A bill falling due, a budget going over, a balance crossing a line you set, a backup that failed. This walkthrough covers where those arrive, and how you choose which ones reach you by email or as a Windows notification."
           },
           "bell": {
             "title": "The bell is the record",
-            "body": "Every notification Monize raises is written here, whatever else you switch on or off. Email and push are copies sent onward; this list is the original, and the number on the bell counts what you have not read yet."
+            "body": "Every notification Monize raises is written here, whatever else you switch on or off. Email and Windows notifications are copies sent onward; this list is the original, and the number on the bell counts what you have not read yet."
           },
           "panel": {
             "title": "What a notification carries",
-            "body": "Each one says what happened and links to the page that shows it — the bill, the budget, the account. **Mark all read** clears the count without removing anything. A notification you want to be reminded about has a **Remind me** action: once more after a delay, or repeating until you stop it, and you can stop it from the notification itself when it reaches your phone."
+            "body": "Each one says what happened and links to the page that shows it — the bill, the budget, the account. **Mark all read** clears the count without removing anything. A notification you want to be reminded about has a **Remind me** action: once more after a delay, or repeating until you stop it."
           },
           "filters": {
             "title": "Narrow the list, then act on it",
@@ -338,15 +338,11 @@
           },
           "settings": {
             "title": "Where delivery is decided",
-            "body": "**Settings → Notifications** holds the rest of this tour. The top of the card is the email switch and the weekly budget digest; below it is the grid that decides everything else, then your push devices."
+            "body": "**Settings → Notifications** holds the rest of this tour. The top of the card is the email switch and the weekly budget digest; below it is the grid that decides everything else."
           },
           "matrix": {
             "title": "One row per kind, one column per channel",
-            "body": "Choose per notification type whether it goes out as a **report email**, an **alert email**, a **push**, or through **UnifiedPush** to a distributor you run yourself. There is no column for the bell because the bell always gets the row. **Cooldown** is the last column: skip the email and the push when something from the same group already went out inside that window — the bell entry is still written. Every switch saves the moment you flip it."
-          },
-          "push": {
-            "title": "Your devices",
-            "body": "Register a browser here and Monize can reach it while the app is closed. It signs its own messages, so there is no Google or Apple account in the middle. Each device can be tested and removed on its own, and a device that stops being reachable says why. On an iPhone this works once Monize is added to the Home Screen; if your administrator has not switched push on for this instance, this block says so instead."
+            "body": "Choose per notification type whether it goes out as a **report email**, an **alert email** or a **Windows** notification. There is no column for the bell because the bell always gets the row. **Cooldown** is the last column: skip the alert email when something from the same group already went out inside that window — the bell entry is still written. Every switch saves the moment you flip it."
           },
           "portfolio": {
             "title": "Investment movement",

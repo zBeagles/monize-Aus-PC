@@ -41,7 +41,7 @@ describe("NotificationPreferenceController", () => {
 
   it("refuses a SYSTEM write from a non-admin -- a cell their matrix does not show", () => {
     expect(() =>
-      controller.update(req, NotificationCategory.SYSTEM, { push: true }),
+      controller.update(req, NotificationCategory.SYSTEM, { desktop: true }),
     ).toThrow(BadRequestException);
     expect(preferences.updatePreference).not.toHaveBeenCalled();
   });
@@ -50,7 +50,6 @@ describe("NotificationPreferenceController", () => {
     controller.update(req, NotificationCategory.PAYMENTS, {
       email: false,
       emailNotification: true,
-      push: true,
       throttleMinutes: 15,
     });
     expect(preferences.updatePreference).toHaveBeenCalledWith(
@@ -59,8 +58,7 @@ describe("NotificationPreferenceController", () => {
       {
         email: false,
         emailNotification: true,
-        push: true,
-        unifiedpush: undefined,
+        desktop: undefined,
         throttleMinutes: 15,
       },
     );
@@ -74,23 +72,23 @@ describe("NotificationPreferenceController", () => {
       {
         email: false,
         emailNotification: undefined,
-        push: undefined,
-        unifiedpush: undefined,
+        desktop: undefined,
         throttleMinutes: undefined,
       },
     );
   });
 
-  it("updates the SYSTEM category (its push is a live control for admins)", () => {
-    controller.update(adminReq, NotificationCategory.SYSTEM, { push: true });
+  it("updates the SYSTEM category (its Windows cell is a live control for admins)", () => {
+    controller.update(adminReq, NotificationCategory.SYSTEM, {
+      desktop: true,
+    });
     expect(preferences.updatePreference).toHaveBeenCalledWith(
       "a1",
       NotificationCategory.SYSTEM,
       {
         email: undefined,
         emailNotification: undefined,
-        push: true,
-        unifiedpush: undefined,
+        desktop: true,
         throttleMinutes: undefined,
       },
     );

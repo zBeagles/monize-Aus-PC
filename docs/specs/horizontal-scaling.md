@@ -44,7 +44,6 @@ Much of the work is already done. The claims below are what a reviewer should
 | Refresh-token rotation, PATs, OAuth artifacts, TOTP secrets | `backend/src/auth/token.service.ts`, `backend/src/oauth/postgres.adapter.ts` | rows, not memory; rotation under a row lock |
 | Password lockout counter | `backend/src/auth/auth.service.ts` `recordFailedAttempt` | one `UPDATE users SET failed_login_attempts = failed_login_attempts + 1 ... RETURNING`; the gap-register row in `docs/concurrency-and-idempotency.md` that still calls it a JavaScript read-modify-write is stale |
 | OIDC step-up single-use artifacts | `backend/src/auth/oidc/oidc-reauth.service.ts` | `INSERT ... ON CONFLICT (jti) DO NOTHING` -- the comment there already names the multi-replica reason |
-| Web Push VAPID key pair | `backend/src/push/push-config.service.ts` | one row, `INSERT ... ON CONFLICT (id) DO NOTHING` as the arbiter, re-read in the same transaction |
 | Restore upload ticket | `backend/src/backup/restore-upload-ticket.ts` | HMAC over `{userId, expiry}` keyed from `JWT_SECRET`, chosen so the upload can land on a different pod from the JSON request |
 | CSRF and OAuth cookie keys | `backend/src/auth/auth.service.ts`, `backend/src/oauth/oauth-provider.service.ts` | derived from `JWT_SECRET` via `derivePurposeKey`, identical on every replica |
 | `.mny` import workers | `backend/src/import/mny/mny-import-job.service.ts` | partial unique index, atomic claim, heartbeat + reaper, `attempt_token` fencing; progress is a row the wizard polls |
@@ -158,7 +157,7 @@ Boot matrix in `multi`:
 | `ATTACHMENT_STORAGE_PROVIDER=local` without `ATTACHMENT_SHARED_VOLUME=true` | refuse, naming the `database` and `s3` providers as the alternatives |
 | `BACKUP_SHARED_VOLUME` not `true` | refuse, unconditionally in `multi`: automatic backups are switched on per user, so no environment variable says whether any exist, and the check cannot be conditional on "backups enabled" (until the S3 backup target ships, see WP7) |
 | `JWT_SECRET` absent | refuse (in every mode -- this is the CSRF trap above) |
-| `ENCRYPTION_KEY` absent | warn, as today; Web Push and the persisted OIDC keys stay unavailable |
+| `ENCRYPTION_KEY` absent | warn, as today; the persisted OIDC keys stay unavailable |
 
 Readiness (`backend/src/health/health.controller.ts`) gains the listener
 connection's state in `multi` only, so a replica whose wake-ups are dead leaves
@@ -291,7 +290,7 @@ Invariant: INV-HA-003. Tests: two-connection spec, one winner. Deploy impact:
 New table `oauth_instance_config (id BOOLEAN PRIMARY KEY DEFAULT TRUE, jwks_enc TEXT, generated_at TIMESTAMPTZ)`
 and `backend/src/oauth/oauth-signing-keys.service.ts`: generate an RSA and an
 EC key with `jose`, encrypt the JWKS with `ENCRYPTION_KEY`, `INSERT ... ON CONFLICT (id) DO NOTHING`,
-re-read in the same transaction (the `push-config.service.ts` pattern,
+re-read in the same transaction (the singleton-row pattern,
 verbatim). `oauth-provider.service.ts` passes the result as `jwks`. Without
 `ENCRYPTION_KEY` the provider keeps today's per-process key and the existing
 warning gains a sentence. Rotation is a later concern: a second row with a

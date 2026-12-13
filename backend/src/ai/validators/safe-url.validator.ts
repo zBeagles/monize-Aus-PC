@@ -36,10 +36,8 @@ const BLOCKED_SUFFIXES = [".internal", ".local", ".localhost"];
  * turned a slow resolver from "allow, the HTTP request will fail" into a
  * rejection, for every caller -- including an operator saving a perfectly valid
  * `api.anthropic.com` behind an intermittent resolver, who would be told their
- * URL was the problem. A save can wait five seconds; the push sender's per-send
- * re-check cannot, and it passes its own tighter bound through
- * `validateUrlIsSafeWithin` because its budget is part of a documented request
- * worst case.
+ * URL was the problem. A save can wait five seconds; a caller with a tighter
+ * budget passes its own bound through `validateUrlIsSafeWithin`.
  */
 export const URL_SAFETY_CHECK_TIMEOUT_MS = 5_000;
 
@@ -441,11 +439,9 @@ export async function validateUrlIsSafe(url: string): Promise<boolean> {
  * bounded rather than only its lookup.
  *
  * The DNS phase is bounded inside the check itself (`resolveBothFamilies`), so
- * every caller -- the AI provider `baseUrl` validators, the startup check, the
- * push endpoint -- is covered without asking for it. This wrapper adds nothing
- * for them; it exists because the push sender bounds a per-send re-check whose
- * budget is part of a documented request worst case
- * (`PUSH_TEST_WORST_CASE_MS`), and that figure has to name a bound it owns.
+ * every caller -- the AI provider `baseUrl` validators, the startup check -- is covered without asking for it. This wrapper adds nothing
+ * for them; it exists for a caller whose budget is part of a documented request
+ * worst case, so that figure has to name a bound it owns.
  */
 export async function validateUrlIsSafeWithin(
   url: string,

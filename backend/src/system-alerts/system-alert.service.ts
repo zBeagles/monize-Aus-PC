@@ -251,9 +251,8 @@ export class SystemAlertService {
    * One guarded insert, fanned out. `null` means another replica (or an earlier
    * run in the same dedupe bucket) already holds this alert for this recipient.
    *
-   * Goes through the dispatch seam so an admin who turned SYSTEM push on gets the
-   * alert on their device too -- SYSTEM exposes push only, so the seam sends no
-   * email here (the admin email is the severity-driven `emailAdmin` path below,
+   * Goes through the dispatch seam, which sends no email for SYSTEM
+   * here (the admin email is the severity-driven `emailAdmin` path below,
    * not a matrix-gated one). The write door still sits beneath dispatch, so the
    * row shape and the ON CONFLICT arbitration are unchanged.
    */
@@ -261,25 +260,15 @@ export class SystemAlertService {
     userId: string,
     input: Omit<SystemAlertInput, "email">,
   ): Promise<string | null> {
-    const row = await this.dispatch.notify(
-      userId,
-      {
-        type: input.type,
-        severity: input.severity,
-        title: input.title,
-        message: input.message,
-        data: input.data,
-        target: input.target,
-        dedupeKey: input.dedupeKey,
-      },
-      // One cause, one notification on the device: a full disk raises a row
-      // per affected user per admin, and shares one EMAIL through
-      // `emailDedupeKey`; the push collapses on the same key, or the admin's
-      // phone shows sixty stacked alerts about one broken volume.
-      input.emailDedupeKey === undefined
-        ? {}
-        : { collapseKey: input.emailDedupeKey },
-    );
+    const row = await this.dispatch.notify(userId, {
+      type: input.type,
+      severity: input.severity,
+      title: input.title,
+      message: input.message,
+      data: input.data,
+      target: input.target,
+      dedupeKey: input.dedupeKey,
+    });
     return row?.id ?? null;
   }
 

@@ -35,9 +35,6 @@
     "seed": "ts-node -r tsconfig-paths/register src/database/seed.ts",
     "mny:inspect": "ts-node -r tsconfig-paths/register src/import/mny/mny-inspect.ts",
     "backup:peak-rss": "ts-node -r tsconfig-paths/register src/backup/restore-peak-rss.harness.ts",
-    "push:client": "node scripts/unifiedpush-client/cli.cjs",
-    "push:client:test": "node --test scripts/unifiedpush-client/*.test.cjs",
-    "push:tls:test": "node --test scripts/push-private-tls.test.cjs",
     "coverage:merge:test": "node --test scripts/merge-coverage.test.cjs"
   },
   "dependencies": {
@@ -86,7 +83,6 @@
     "typeorm": "^0.3.31",
     "ua-parser-js": "^2.0.10",
     "undici": "^8.13.1",
-    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -107,7 +103,6 @@
     "@types/passport-jwt": "^4.0.1",
     "@types/qrcode": "^1.5.6",
     "@types/ua-parser-js": "^0.7.39",
-    "@types/web-push": "^3.6.4",
     "@typescript-eslint/eslint-plugin": "^8.73.0",
     "@typescript-eslint/parser": "^8.73.0",
     "eslint": "^10.15.0",
@@ -195,7 +190,7 @@
     ],
     "coverageDirectory": "./coverage",
     "transformIgnorePatterns": [
-      "node_modules/(?!(@scure|@otplib|otplib|@noble|openid-client|oauth4webapi|jose|uuid|mdb-reader|@nestjs|he|htmlparser2|domhandler|domutils|dom-serializer|domelementtype|entities|web-push|https-proxy-agent|agent-base|proxy-agent-negotiate)/)"
+      "node_modules/(?!(@scure|@otplib|otplib|@noble|openid-client|oauth4webapi|jose|uuid|mdb-reader|@nestjs|he|htmlparser2|domhandler|domutils|dom-serializer|domelementtype|entities)/)"
     ],
     "coverageThreshold": {
       "global": {

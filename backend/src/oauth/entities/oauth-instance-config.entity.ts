@@ -11,7 +11,7 @@ import { Check, Column, Entity, PrimaryColumn } from "typeorm";
  * itself across a restart.
  *
  * Deployment-wide state with no owner column, so the table is RLS-exempt for
- * the same reason `push_instance_config` is
+ * the same reason `update_check_state` is
  * (`backend/src/common/db/rls-exempt-tables.ts`,
  * `docs/row-level-security-contract.md`).
  */

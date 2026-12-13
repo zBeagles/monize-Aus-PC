@@ -15,8 +15,8 @@ import { NotificationCategory } from "./notification.entity";
  * `category` is a derived {@link NotificationCategory}, never a raw
  * `alert_type` -- so a new notification type needs no new preference row.
  *
- * Phase 1 carries the one channel live in production today, `email`. Push,
- * UnifiedPush and the throttle window arrive with the dispatch that reads them,
+ * Phase 1 carries the one channel live in production today, `email`. The
+ * throttle window and the other channels arrive with the dispatch that reads them,
  * as their own columns, so the table never holds a channel nothing consults.
  * An ABSENT row means the default matrix (email defaults on, narrowed by the
  * global `user_preferences.notification_email` master switch) -- the resolver,
@@ -41,9 +41,8 @@ export class NotificationPreference {
 
   /**
    * Notification-mode email: an immediate, one-per-event email, the channel the
-   * throttle governs. No delivery path yet -- it lands with the push dispatch
-   * (Phase 5), so the column is stored but rendered "coming soon" and defaults
-   * off. See `docs/specs/notification-preferences.md` section 4.
+   * throttle governs. No delivery path yet -- it is sent by the notification
+   * dispatch, and defaults off. See `docs/specs/notification-preferences.md` section 4.
    */
   @Column({ name: "email_notification", type: "boolean", default: false })
   emailNotification: boolean;
@@ -55,25 +54,6 @@ export class NotificationPreference {
    */
   @Column({ name: "throttle_minutes", type: "int", default: 0 })
   throttleMinutes: number;
-
-  /**
-   * Per-category web push: the other notification-mode fan-out beside the
-   * immediate email, read by the Phase 5 dispatch and governed by the same
-   * throttle. Defaults off -- a matrix cell cannot turn a device on, so push
-   * stays off until the user enables a device and toggles the category.
-   */
-  @Column({ type: "boolean", default: false })
-  push: boolean;
-
-  /**
-   * Per-category UnifiedPush/ntfy channel: the same encrypted Web Push wire as
-   * `push`, delivered to a distributor endpoint instead of a browser vendor's
-   * push service (spec section 15). Read by the dispatch beside `push` and
-   * governed by the same throttle. Defaults off -- a matrix cell cannot register
-   * a distributor, so it stays off until a UnifiedPush subscription exists.
-   */
-  @Column({ type: "boolean", default: false })
-  unifiedpush: boolean;
 
   /**
    * Per-category Windows notifications: whether the desktop app raises a

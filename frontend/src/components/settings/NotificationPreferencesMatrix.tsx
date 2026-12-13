@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { EnableThisEndpointButton } from './EnableThisEndpointButton';
 import {
   notificationPreferencesApi,
   NOTIFICATION_CATEGORY_CHANNELS,
@@ -13,10 +12,8 @@ import {
   type NotificationChannelPreference,
   type NotificationPreferencePatch,
 } from '@/lib/notification-preferences';
-import { currentDeviceFingerprint, pushApi, type PushDevice } from '@/lib/push';
 import type { NotificationCategory } from '@/types/notification';
 import { createLogger } from '@/lib/logger';
-import { subscribePushDevices } from '@/lib/pushDevicesSignal';
 import { receivesNotificationsNatively } from '@/lib/shell';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 
@@ -33,35 +30,30 @@ interface NotificationPreferencesMatrixProps {
 
 /**
  * The per-category channel matrix. Email has two modes (the REPORT digest and
- * the immediate ALERT), push is the browser channel, UnifiedPush the
- * distributor one, and the cooldown gates the interrupting channels (alert
- * email + push + UnifiedPush).
+ * the immediate ALERT), and the cooldown gates the interrupting channel (alert
+ * email).
  *
  * Windows is the desktop app's own channel: the page leaves a switched-off
- * category's unread rows out of what it hands the shell, so it needs no device
- * and no internet, and the cooldown (a server dispatch's gate) does not apply.
+ * category's unread rows out of what it hands the shell, so it needs no
+ * internet, and the cooldown (a server dispatch's gate) does not apply.
  * It is a live control only where the shell raises native notifications.
  *
  * In-app is deliberately NOT a column: the bell shows every notification and
- * there is nothing to choose, so a column of permanent ticks spent a sixth of a
- * phone's width saying so.
+ * there is nothing to choose.
  *
- * It renders independent of the email master switch on purpose: push is a
- * separate channel (delivery isolation, discussion #1291), so nesting the whole
- * matrix inside the email-on block would hide push preferences whenever email is
- * off or unconfigured. Each column instead self-gates -- the email columns on
- * `emailAvailable`, the push column on there being a live device (a matrix cell
- * cannot grant the push permission, spec section 14.5), which is why the action
- * that CAN grant it sits underneath. See `docs/specs/notification-preferences.md`.
+ * It renders independent of the email master switch on purpose: each column
+ * self-gates (the email columns on `emailAvailable`, Windows on the desktop
+ * app), so nesting the whole matrix inside the email-on block would hide the
+ * Windows preferences whenever email is off or unconfigured. See
+ * `docs/specs/notification-preferences.md`.
  *
  * ## Layout
  *
  * One DOM at every width, never two. Below `md` each category is a card of
  * labelled control rows; from `md` up the row wrapper becomes `contents` and its
- * cells fall into the grid as a table-like matrix, exactly the way
- * `PushDiagnostics` reflows its readout. A second copy of the controls behind
- * `md:hidden` would double every `role="switch"` in the accessibility tree and
- * give each one two labelled instances.
+ * cells fall into the grid as a table-like matrix. A second copy of the controls
+ * behind `md:hidden` would double every `role="switch"` in the accessibility
+ * tree and give each one two labelled instances.
  *
  * `md` and not `sm` because `InfoTooltip` is itself desktop-only (a hover
  * popover has no touch trigger): the per-column help has to be inline prose
@@ -79,8 +71,6 @@ export function NotificationPreferencesMatrix({
   const [savingCategories, setSavingCategories] = useState<
     ReadonlySet<NotificationCategory>
   >(new Set());
-  const [devices, setDevices] = useState<PushDevice[]>([]);
-  const [thisDevice, setThisDevice] = useState<string | null>(null);
   // The administrator's instance switch. Assumed on until read, and on after a
   // failed read: a column greyed by a request that failed would tell the
   // reader an administrator switched it off.
@@ -119,40 +109,6 @@ export function NotificationPreferencesMatrix({
       cancelled = true;
     };
   }, []);
-
-  // The writes live in the inner `run`, so they happen after the request, not during the effect.
-  const refreshDevices = useCallback(() => {
-    const run = async () => {
-      const [rowsFromServer, fingerprint] = await Promise.all([
-        pushApi.listDevices(),
-        currentDeviceFingerprint().catch(() => null),
-      ]);
-      setDevices(rowsFromServer);
-      setThisDevice(fingerprint);
-    };
-    return run();
-  }, []);
-
-  useEffect(() => {
-    // No device information means no push column, not an error: absent or a
-    // failed lookup reads as "no device", erring toward disabling a toggle that
-    // could never deliver.
-    void refreshDevices().catch((error) =>
-      logger.debug('Could not load push devices', error),
-    );
-  }, [refreshDevices]);
-
-  // A device registered or removed by the panel below moves what these columns
-  // may offer, and this component's copy of the list is its own.
-  useEffect(
-    () =>
-      subscribePushDevices(() => {
-        void refreshDevices().catch((error) =>
-          logger.debug('Could not reload push devices', error),
-        );
-      }),
-    [refreshDevices],
-  );
 
   // Optimistic: reflect the choice immediately, revert the whole row if the
   // save fails. One helper for every channel and the cooldown alike.
@@ -193,32 +149,11 @@ export function NotificationPreferencesMatrix({
 
   if (rows === null || rows.length === 0) return null;
 
-  // A live device on a wire is what makes that wire's column a real control.
-  // Counted per transport, because push (web push) and unifiedpush are gated
-  // independently: a browser with a web-push device but no UnifiedPush endpoint
-  // can toggle push, not unifiedpush. A device from before the transport field
-  // reads as web push, today's only browser wire -- never as UnifiedPush, so an
-  // old row cannot light a column whose endpoint does not exist.
-  // A held device (its account signed out of that browser) counts: it resumes
-  // when the account signs in there again, so the preference still matters.
-  const live = devices.filter((device) => device.disabledAt === null);
-  const pushAvailable = live.some(
-    (device) => (device.transport ?? 'webpush') === 'webpush',
-  );
-  const unifiedPushAvailable = live.some(
-    (device) => device.transport === 'unifiedpush',
-  );
-  // Whether the server holds a live row for the endpoint THIS browser is
-  // holding. Distinct from `pushAvailable`: a reader whose phone is registered
-  // has a working channel and still nothing on the machine in front of them.
   // The Windows column is a real control only inside the desktop app, where
   // the shell raises what the page hands it, and while an administrator has
   // left the instance switch on.
   const inDesktopApp = receivesNotificationsNatively();
   const desktopAvailable = inDesktopApp && windowsAllowed;
-  const registeredHere =
-    thisDevice !== null &&
-    live.some((device) => device.endpointFingerprint === thisDevice);
 
   return (
     <div
@@ -232,15 +167,10 @@ export function NotificationPreferencesMatrix({
         {t('description')}
       </p>
 
-      <div className="grid grid-cols-1 gap-y-3 md:grid-cols-[minmax(0,1fr)_repeat(6,minmax(0,max-content))] md:gap-x-4 md:gap-y-0">
+      <div className="grid grid-cols-1 gap-y-3 md:grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,max-content))] md:gap-x-4 md:gap-y-0">
         <ColumnHeader label={t('categoryHeader')} align="left" />
         <ColumnHeader label={t('channels.emailReport')} />
         <ColumnHeader label={t('channels.emailNotification')} />
-        <ColumnHeader label={t('channels.push')} />
-        <ColumnHeader
-          label={t('channels.unifiedpush')}
-          hint={t('channels.unifiedpushHint')}
-        />
         <ColumnHeader
           label={t('channels.desktop')}
           hint={t('channels.desktopHint')}
@@ -256,12 +186,10 @@ export function NotificationPreferencesMatrix({
           const support =
             row.supportedChannels ??
             NOTIFICATION_CATEGORY_CHANNELS[row.category];
-          // The cooldown gates the interrupting channels, so it is only
-          // meaningful once a SUPPORTED interrupting channel is on for the row.
+          // The cooldown gates the immediate email, so it is only
+          // meaningful once that channel is on for the row.
           const interrupting =
-            (support.emailNotification && row.emailNotification) ||
-            (support.push && row.push) ||
-            (support.unifiedpush && row.unifiedpush);
+            support.emailNotification && row.emailNotification;
           return (
             <div
               key={row.category}
@@ -300,44 +228,6 @@ export function NotificationPreferencesMatrix({
                       )
                     }
                     label={t('emailNotificationToggleLabel', {
-                      category: categoryLabel,
-                    })}
-                    size="sm"
-                  />
-                ) : (
-                  <NotApplicable label={t('channelNotApplicable')} />
-                )}
-              </MatrixCell>
-
-              <MatrixCell label={t('channels.push')}>
-                {support.push ? (
-                  <ToggleSwitch
-                    checked={row.push}
-                    disabled={saving || !pushAvailable}
-                    onChange={() =>
-                      applyPatch(row.category, { push: !row.push }, row)
-                    }
-                    label={t('pushToggleLabel', { category: categoryLabel })}
-                    size="sm"
-                  />
-                ) : (
-                  <NotApplicable label={t('channelNotApplicable')} />
-                )}
-              </MatrixCell>
-
-              <MatrixCell label={t('channels.unifiedpush')}>
-                {support.unifiedpush ? (
-                  <ToggleSwitch
-                    checked={row.unifiedpush}
-                    disabled={saving || !unifiedPushAvailable}
-                    onChange={() =>
-                      applyPatch(
-                        row.category,
-                        { unifiedpush: !row.unifiedpush },
-                        row,
-                      )
-                    }
-                    label={t('unifiedpushToggleLabel', {
                       category: categoryLabel,
                     })}
                     size="sm"
@@ -409,7 +299,7 @@ export function NotificationPreferencesMatrix({
       </div>
 
       {/* `InfoTooltip` renders nothing below `md` -- a hover popover has no touch
-          trigger -- so the two column explanations become footnotes there.
+          trigger -- so the column explanations become footnotes there.
           ONCE each, not once per row: the same sentence repeated under every
           category is what a phone has least room for. */}
       <ul className="mt-3 space-y-1 text-xs text-gray-400 md:hidden dark:text-gray-500">
@@ -421,12 +311,6 @@ export function NotificationPreferencesMatrix({
         </li>
         <li>
           <span className="font-medium text-gray-500 dark:text-gray-400">
-            {t('channels.unifiedpush')}
-          </span>{' '}
-          {t('channels.unifiedpushHint')}
-        </li>
-        <li>
-          <span className="font-medium text-gray-500 dark:text-gray-400">
             {t('channels.desktop')}
           </span>{' '}
           {t('channels.desktopHint')}
@@ -435,16 +319,8 @@ export function NotificationPreferencesMatrix({
 
       <div className="mt-3 space-y-2 text-xs text-gray-400 dark:text-gray-500">
         {!emailAvailable && <p>{t('emailUnavailable')}</p>}
-        {!pushAvailable && <p>{t('pushUnavailable')}</p>}
-        {!inDesktopApp && <p>{t('desktopUnavailable')}</p>}
+                {!inDesktopApp && <p>{t('desktopUnavailable')}</p>}
         {inDesktopApp && !windowsAllowed && <p>{t('desktopDisabledByAdmin')}</p>}
-        {/* The one action on this surface that can turn the push column into a
-            real control for the machine the reader is sitting at. It renders
-            itself away -- hint and all -- when it could not help. */}
-        <EnableThisEndpointButton
-          registeredHere={registeredHere}
-          hint={t('pushEnableHint')}
-        />
       </div>
     </div>
   );

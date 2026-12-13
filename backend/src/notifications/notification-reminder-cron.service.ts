@@ -157,8 +157,7 @@ export class NotificationReminderCronService {
       if (claimed.length === 0) return;
 
       // Re-emits run a few at a time, each isolated: one user's failure must
-      // not skip the rest, and one stalled push endpoint (bounded per send by
-      // the sender's deadline) must not hold every other user's nag behind it.
+      // not skip the rest, and one slow mail send must not hold every other user's nag behind it.
       let fired = 0;
       for (let i = 0; i < claimed.length; i += this.limits.reemitConcurrency) {
         const batch = claimed.slice(i, i + this.limits.reemitConcurrency);

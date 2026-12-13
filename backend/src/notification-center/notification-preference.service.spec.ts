@@ -22,8 +22,6 @@ jest.mock("../common/db/scoped-db");
 const GLOBAL_DEFAULT = {
   email: true,
   emailNotification: false,
-  push: false,
-  unifiedpush: false,
   desktop: true,
 };
 const PINNED_DEFAULTS: Record<
@@ -31,8 +29,6 @@ const PINNED_DEFAULTS: Record<
   {
     email: boolean;
     emailNotification: boolean;
-    push: boolean;
-    unifiedpush: boolean;
     desktop: boolean;
   }
 > = {
@@ -42,12 +38,10 @@ const PINNED_DEFAULTS: Record<
   [NotificationCategory.BALANCES]: GLOBAL_DEFAULT,
   [NotificationCategory.INVESTMENTS]: GLOBAL_DEFAULT,
   [NotificationCategory.STRATEGIES]: GLOBAL_DEFAULT,
-  // What needs the user's action: immediate email and push on.
+  // What needs the user's action: immediate email on.
   [NotificationCategory.BANK_SYNC]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: false,
     desktop: true,
   },
   // What only reports: the bell alone.
@@ -57,14 +51,12 @@ const PINNED_DEFAULTS: Record<
   [NotificationCategory.BONDS]: GLOBAL_DEFAULT,
   // Proposals waiting for approval: the global rule.
   [NotificationCategory.AI_REVIEW]: GLOBAL_DEFAULT,
-  // Warranty reminders: the global rule (report email on, push off).
+  // Warranty reminders: the global rule (report email on, nothing interrupting).
   [NotificationCategory.WARRANTIES]: GLOBAL_DEFAULT,
   // Important and infrequent: interrupts by default, like bank sync.
   [NotificationCategory.SECURITY]: {
     email: true,
     emailNotification: true,
-    push: true,
-    unifiedpush: false,
     desktop: true,
   },
   [NotificationCategory.SHARED_EXPENSES]: GLOBAL_DEFAULT,
@@ -131,7 +123,7 @@ describe("NotificationPreferenceService", () => {
     });
 
     it("is OFF for a category that does not expose report-mode email, whatever is stored", async () => {
-      // SYSTEM exposes push only (NOTIFICATION_CATEGORY_CHANNELS). The absent-row
+      // SYSTEM exposes the Windows channel only (NOTIFICATION_CATEGORY_CHANNELS). The absent-row
       // default of `true` must not reach it, and neither must a stored `true`:
       // the matrix never shows the cell, so nobody could switch it back off.
       expect(NOTIFICATION_CATEGORY_CHANNELS.SYSTEM.email).toBe(false);
@@ -200,8 +192,6 @@ describe("NotificationPreferenceService", () => {
           category: NotificationCategory.PAYMENTS,
           email: false,
           emailNotification: true,
-          push: true,
-          unifiedpush: true,
           desktop: false,
           throttleMinutes: 30,
         },
@@ -213,8 +203,6 @@ describe("NotificationPreferenceService", () => {
         category: NotificationCategory.PAYMENTS,
         email: false,
         emailNotification: true,
-        push: true,
-        unifiedpush: true,
         desktop: false,
         throttleMinutes: 30,
         supportedChannels:
@@ -226,8 +214,6 @@ describe("NotificationPreferenceService", () => {
         category: NotificationCategory.BUDGETS,
         email: true,
         emailNotification: false,
-        push: false,
-        unifiedpush: false,
         desktop: true,
         throttleMinutes: 0,
         supportedChannels:
@@ -235,7 +221,7 @@ describe("NotificationPreferenceService", () => {
       });
     });
 
-    it("exposes SYSTEM as a push-only category (email channels not applicable, both push wires live)", async () => {
+    it("exposes SYSTEM as a Windows-only category (email channels not applicable)", async () => {
       const system = (
         await service.list("u1", NOTIFICATION_PREFERENCE_CATEGORIES)
       ).find((r) => r.category === NotificationCategory.SYSTEM);
@@ -243,15 +229,11 @@ describe("NotificationPreferenceService", () => {
         category: NotificationCategory.SYSTEM,
         email: true,
         emailNotification: false,
-        push: false,
-        unifiedpush: false,
         desktop: true,
         throttleMinutes: 0,
         supportedChannels: {
           email: false,
           emailNotification: false,
-          push: true,
-          unifiedpush: true,
           desktop: true,
         },
       });
@@ -278,8 +260,6 @@ describe("NotificationPreferenceService", () => {
       notifPrefRepo.findOne.mockResolvedValue({
         email: false,
         emailNotification: false,
-        push: false,
-        unifiedpush: false,
         throttleMinutes: 0,
       });
       const result = await service.updatePreference(
@@ -293,19 +273,15 @@ describe("NotificationPreferenceService", () => {
       );
       // Only email present -> its param; the others omitted pass NULL, so
       // COALESCE keeps their stored values. Order: email, emailNotification,
-      // throttle, push, unifiedpush.
+      // throttle.
       expect(params).toEqual([
         "u1",
         NotificationCategory.PAYMENTS,
         false,
         null,
         null,
-        null,
-        null,
         // first-write values: the category's defaults (global for these two)
         true,
-        false,
-        false,
         false,
         null, // desktop: not in the patch
         true, // first-write desktop = default
@@ -314,8 +290,6 @@ describe("NotificationPreferenceService", () => {
         category: NotificationCategory.PAYMENTS,
         email: false,
         emailNotification: false,
-        push: false,
-        unifiedpush: false,
         throttleMinutes: 0,
         supportedChannels:
           NOTIFICATION_CATEGORY_CHANNELS[NotificationCategory.PAYMENTS],
@@ -326,7 +300,6 @@ describe("NotificationPreferenceService", () => {
       notifPrefRepo.findOne.mockResolvedValue({
         email: true,
         emailNotification: true,
-        push: false,
         throttleMinutes: 15,
       });
       await service.updatePreference("u1", NotificationCategory.BUDGETS, {
@@ -334,7 +307,7 @@ describe("NotificationPreferenceService", () => {
         throttleMinutes: 15,
       });
       const params = query.mock.calls[0][1];
-      // email, push and unifiedpush omitted -> NULL; notification email and
+      // email omitted -> NULL; notification email and
       // throttle set.
       expect(params).toEqual([
         "u1",
@@ -342,85 +315,18 @@ describe("NotificationPreferenceService", () => {
         null,
         true,
         15,
-        null,
-        null,
         // first-write values: the category's defaults (global for these two)
         true,
-        false,
-        false,
         false,
         null, // desktop: not in the patch
         true, // first-write desktop = default
       ]);
     });
 
-    it("writes the push channel independently", async () => {
+    it("writes the Windows channel independently (the eighth param)", async () => {
       notifPrefRepo.findOne.mockResolvedValue({
         email: true,
         emailNotification: false,
-        push: true,
-        throttleMinutes: 0,
-      });
-      await service.updatePreference("u1", NotificationCategory.PAYMENTS, {
-        push: true,
-      });
-      const params = query.mock.calls[0][1];
-      // Only push present -> the sixth param; the rest NULL.
-      expect(params).toEqual([
-        "u1",
-        NotificationCategory.PAYMENTS,
-        null,
-        null,
-        null,
-        true,
-        null,
-        // first-write values: the category's defaults (global for these two)
-        true,
-        false,
-        false,
-        false,
-        null, // desktop: not in the patch
-        true, // first-write desktop = default
-      ]);
-    });
-
-    it("writes the unifiedpush channel independently (the seventh param)", async () => {
-      notifPrefRepo.findOne.mockResolvedValue({
-        email: true,
-        emailNotification: false,
-        push: false,
-        unifiedpush: true,
-        throttleMinutes: 0,
-      });
-      await service.updatePreference("u1", NotificationCategory.PAYMENTS, {
-        unifiedpush: true,
-      });
-      const params = query.mock.calls[0][1];
-      // Only unifiedpush present -> the seventh param; the rest NULL.
-      expect(params).toEqual([
-        "u1",
-        NotificationCategory.PAYMENTS,
-        null,
-        null,
-        null,
-        null,
-        true,
-        // first-write values: the category's defaults (global for these two)
-        true,
-        false,
-        false,
-        false,
-        null, // desktop: not in the patch
-        true, // first-write desktop = default
-      ]);
-    });
-
-    it("writes the Windows channel independently (the twelfth param)", async () => {
-      notifPrefRepo.findOne.mockResolvedValue({
-        email: true,
-        emailNotification: false,
-        push: false,
-        unifiedpush: false,
         desktop: false,
         throttleMinutes: 0,
       });
@@ -431,7 +337,7 @@ describe("NotificationPreferenceService", () => {
       );
       const [sql, params] = query.mock.calls[0];
       expect(String(sql)).toContain(
-        "desktop = COALESCE($12, notification_preferences.desktop)",
+        "desktop = COALESCE($8, notification_preferences.desktop)",
       );
       expect(params).toEqual([
         "u1",
@@ -439,11 +345,7 @@ describe("NotificationPreferenceService", () => {
         null,
         null,
         null,
-        null,
-        null,
         true,
-        false,
-        false,
         false,
         false, // desktop: the patch
         true, // first-write desktop = default
@@ -455,7 +357,6 @@ describe("NotificationPreferenceService", () => {
       notifPrefRepo.findOne.mockResolvedValue({
         email: true,
         emailNotification: false,
-        push: false,
         throttleMinutes: THROTTLE_MAX_MINUTES,
       });
       await service.updatePreference("u1", NotificationCategory.BUDGETS, {
@@ -468,12 +369,8 @@ describe("NotificationPreferenceService", () => {
         null,
         null,
         THROTTLE_MAX_MINUTES,
-        null,
-        null,
         // first-write values: the category's defaults (global for these two)
         true,
-        false,
-        false,
         false,
         null, // desktop: not in the patch
         true, // first-write desktop = default
@@ -484,7 +381,6 @@ describe("NotificationPreferenceService", () => {
       notifPrefRepo.findOne.mockResolvedValue({
         email: true,
         emailNotification: false,
-        push: false,
         throttleMinutes: 0,
       });
       await service.updatePreference("u1", NotificationCategory.BUDGETS, {
@@ -497,12 +393,8 @@ describe("NotificationPreferenceService", () => {
         null,
         null,
         0,
-        null,
-        null,
         // first-write values: the category's defaults (global for these two)
         true,
-        false,
-        false,
         false,
         null, // desktop: not in the patch
         true, // first-write desktop = default
@@ -529,14 +421,12 @@ describe("NotificationPreferenceService", () => {
         ).toEqual({
           emailNotification:
             support.emailNotification && pinned.emailNotification,
-          push: support.push && pinned.push,
-          unifiedpush: support.unifiedpush && pinned.unifiedpush,
           throttleMinutes: 0,
         });
       },
     );
 
-    it("delivers a bank connection notice by immediate email and push, and a sync report by neither", async () => {
+    it("delivers a bank connection notice by immediate email, and a sync report by neither", async () => {
       expect(
         await service.resolveNotificationDelivery(
           "u1",
@@ -544,8 +434,6 @@ describe("NotificationPreferenceService", () => {
         ),
       ).toEqual({
         emailNotification: true,
-        push: true,
-        unifiedpush: false,
         throttleMinutes: 0,
       });
       expect(
@@ -555,8 +443,6 @@ describe("NotificationPreferenceService", () => {
         ),
       ).toEqual({
         emailNotification: false,
-        push: false,
-        unifiedpush: false,
         throttleMinutes: 0,
       });
     });
@@ -564,8 +450,6 @@ describe("NotificationPreferenceService", () => {
     it("lets a stored row win over the default, in both directions", async () => {
       notifPrefRepo.findOne.mockResolvedValue({
         emailNotification: false,
-        push: false,
-        unifiedpush: true,
         throttleMinutes: 0,
       });
       expect(
@@ -575,20 +459,18 @@ describe("NotificationPreferenceService", () => {
         ),
       ).toEqual({
         emailNotification: false,
-        push: false,
-        unifiedpush: true,
         throttleMinutes: 0,
       });
     });
 
-    it("still lets the master email switch kill the default immediate email, and not the default push", async () => {
+    it("still lets the master email switch kill the default immediate email", async () => {
       userPrefRepo.findOne.mockResolvedValue({ notificationEmail: false });
       expect(
         await service.resolveNotificationDelivery(
           "u1",
           NotificationCategory.BANK_SYNC,
         ),
-      ).toMatchObject({ emailNotification: false, push: true });
+      ).toEqual({ emailNotification: false, throttleMinutes: 0 });
     });
 
     it("shows the defaults in the matrix when no row is stored", async () => {
@@ -601,8 +483,6 @@ describe("NotificationPreferenceService", () => {
           category: NotificationCategory.BANK_SYNC,
           email: true,
           emailNotification: true,
-          push: true,
-          unifiedpush: false,
           desktop: true,
           throttleMinutes: 0,
           supportedChannels:
@@ -612,8 +492,6 @@ describe("NotificationPreferenceService", () => {
           category: NotificationCategory.BANK_SYNC_ACTIVITY,
           email: true,
           emailNotification: false,
-          push: false,
-          unifiedpush: false,
           desktop: true,
           throttleMinutes: 0,
           supportedChannels:
@@ -625,34 +503,31 @@ describe("NotificationPreferenceService", () => {
     });
 
     it("keeps the other defaults when a first write names one channel", async () => {
-      // Switching push off on a category that defaults push AND email on must
-      // not store the email off with it: the first-write value of a channel the
-      // patch did not name is the category's default, not a hard-coded false.
+      // Switching Windows off on a category that defaults email and Windows on
+      // must not store the email off with it: the first-write value of a channel
+      // the patch did not name is the category's default, not a hard-coded
+      // false.
       await service.updatePreference("u1", NotificationCategory.BANK_SYNC, {
-        push: false,
+        desktop: false,
       });
       const [sql, params] = query.mock.calls[0];
-      expect(String(sql)).toContain("COALESCE($4::boolean, $9::boolean)");
+      expect(String(sql)).toContain("COALESCE($4::boolean, $7::boolean)");
       expect(params).toEqual([
         "u1",
         NotificationCategory.BANK_SYNC,
         null, // email: keep the stored value on conflict
         null, // emailNotification
         null, // throttle
-        false, // push: the patch
-        null, // unifiedpush
         true, // first-write email = default
         true, // first-write emailNotification = default
-        true, // first-write push = default (overridden by the patch above)
-        false, // first-write unifiedpush = default
-        null, // desktop
+        false, // desktop: the patch
         true, // first-write desktop = default
       ]);
     });
   });
 
   describe("resolveNotificationDelivery (the dispatch's one read)", () => {
-    it("defaults everything off: no email, no push, no unifiedpush, no throttle", async () => {
+    it("defaults everything off: no email, no throttle", async () => {
       expect(
         await service.resolveNotificationDelivery(
           "u1",
@@ -660,8 +535,6 @@ describe("NotificationPreferenceService", () => {
         ),
       ).toEqual({
         emailNotification: false,
-        push: false,
-        unifiedpush: false,
         throttleMinutes: 0,
       });
     });
@@ -670,8 +543,6 @@ describe("NotificationPreferenceService", () => {
       userPrefRepo.findOne.mockResolvedValue({ notificationEmail: true });
       notifPrefRepo.findOne.mockResolvedValue({
         emailNotification: true,
-        push: true,
-        unifiedpush: true,
         throttleMinutes: 15,
       });
       expect(
@@ -681,18 +552,14 @@ describe("NotificationPreferenceService", () => {
         ),
       ).toEqual({
         emailNotification: true,
-        push: true,
-        unifiedpush: true,
         throttleMinutes: 15,
       });
     });
 
-    it("kills the immediate email on the master switch but NOT push or unifiedpush", async () => {
+    it("kills the immediate email on the master switch", async () => {
       userPrefRepo.findOne.mockResolvedValue({ notificationEmail: false });
       notifPrefRepo.findOne.mockResolvedValue({
         emailNotification: true,
-        push: true,
-        unifiedpush: true,
         throttleMinutes: 0,
       });
       expect(
@@ -702,8 +569,6 @@ describe("NotificationPreferenceService", () => {
         ),
       ).toEqual({
         emailNotification: false,
-        push: true,
-        unifiedpush: true,
         throttleMinutes: 0,
       });
     });
@@ -711,7 +576,6 @@ describe("NotificationPreferenceService", () => {
     it("clamps a stored throttle window above the cap", async () => {
       notifPrefRepo.findOne.mockResolvedValue({
         emailNotification: false,
-        push: true,
         throttleMinutes: THROTTLE_MAX_MINUTES + 500,
       });
       const res = await service.resolveNotificationDelivery(
@@ -721,15 +585,13 @@ describe("NotificationPreferenceService", () => {
       expect(res.throttleMinutes).toBe(THROTTLE_MAX_MINUTES);
     });
 
-    it("forces SYSTEM's immediate email off whatever the row says, and honours push", async () => {
+    it("forces SYSTEM's immediate email off whatever the row says", async () => {
       // SYSTEM does not expose email as a user control (NOTIFICATION_CATEGORY_CHANNELS),
       // so a value written to that unsupported cell can never become a delivery --
       // even with the master switch on.
       userPrefRepo.findOne.mockResolvedValue({ notificationEmail: true });
       notifPrefRepo.findOne.mockResolvedValue({
         emailNotification: true,
-        push: true,
-        unifiedpush: true,
         throttleMinutes: 0,
       });
       expect(
@@ -739,8 +601,6 @@ describe("NotificationPreferenceService", () => {
         ),
       ).toEqual({
         emailNotification: false,
-        push: true,
-        unifiedpush: true,
         throttleMinutes: 0,
       });
     });

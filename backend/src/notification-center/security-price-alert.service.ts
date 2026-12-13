@@ -142,28 +142,24 @@ export class SecurityPriceAlertService {
     );
     const n = numberFormatterFor(prefs?.numberFormat, prefs?.language);
     const shownPercent = n.formatPercent(changePercent, 2);
-    await this.dispatch.notify(
-      userId,
-      {
-        type: NotificationType.SECURITY_PRICE_MOVEMENT,
-        severity: NotificationSeverity.INFO,
-        title: `${security.symbol}: ${shownPercent}`,
-        message: `${security.symbol}: ${shownPercent} since the previous available session.`,
-        target: `/securities/${securityId}`,
-        dedupeKey: `security-price:${securityId}:${today}`,
-        periodStart: today,
-        data: {
-          securityId,
-          symbol: security.symbol,
-          currencyCode: security.currency_code,
-          changePercent: Number(changePercent.toFixed(4)),
-          priceDate: today,
-          previousDate: prices[1].price_date,
-          price: Number(prices[0].close_price),
-          previousPrice: Number(prices[1].close_price),
-        },
+    await this.dispatch.notify(userId, {
+      type: NotificationType.SECURITY_PRICE_MOVEMENT,
+      severity: NotificationSeverity.INFO,
+      title: `${security.symbol}: ${shownPercent}`,
+      message: `${security.symbol}: ${shownPercent} since the previous available session.`,
+      target: `/securities/${securityId}`,
+      dedupeKey: `security-price:${securityId}:${today}`,
+      periodStart: today,
+      data: {
+        securityId,
+        symbol: security.symbol,
+        currencyCode: security.currency_code,
+        changePercent: Number(changePercent.toFixed(4)),
+        priceDate: today,
+        previousDate: prices[1].price_date,
+        price: Number(prices[0].close_price),
+        previousPrice: Number(prices[1].close_price),
       },
-      { collapseKey: `security-price:${securityId}` },
-    );
+    });
   }
 }

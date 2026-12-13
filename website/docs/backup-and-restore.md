@@ -115,8 +115,8 @@ written** -- not your current one.
 `ENCRYPTION_KEY` is a server setting, not something you type. It encrypts what
 the *database* holds: your AI provider API keys, your Google Places API key for
 [payee lookup](settings-and-security.md#payee-lookup), emergency-access links and
-messages, mailbox, bank sync and off-site storage credentials, the instance's
-browser-push key pair, and the server's copy of each user's backup key -- which
+messages, mailbox, bank sync and off-site storage credentials,
+and the server's copy of each user's backup key -- which
 is what lets scheduled backups run encrypted without prompting you every night.
 
 **If it is not set, your automatic backups are not encrypted.** Monize still
@@ -140,7 +140,6 @@ If `ENCRYPTION_KEY` is lost or changed:
 | A stored Google Places API key becomes unreadable | Re-enter it in **Settings > Payee Lookup** |
 | Emergency-access links and messages become unreadable | Re-configure emergency access |
 | Stored mailbox, bank sync and off-site bucket credentials become unreadable | Connect them again |
-| The instance's browser-push key pair becomes unreadable, so no push notification can be delivered | An admin rotates the key pair in **Admin > Notifications**; every device registers again |
 | **Your existing backup files are unaffected** | Nothing -- they open with the password they were written under, exactly as before |
 
 That last row is the one people get wrong in both directions. `ENCRYPTION_KEY`
@@ -503,7 +502,7 @@ Backup and restore operations include several security measures:
 | **Authentication** | All backup operations require a valid login session; the automatic backup policy is admin-only |
 | **Restore verification** | Restoring requires password re-entry or a fresh SSO sign-in |
 | **File encryption by default** | Backups are wrapped in an AES-256-GCM envelope keyed by your own password whenever the server holds a usable backup key for you -- automatic for password accounts (see [Encrypted Backups](#encrypted-backups)) |
-| **Server-side key** | The server's copy of each backup key, AI provider keys, the Google Places key, emergency-access links, stored credentials and the browser-push key pair are encrypted with `ENCRYPTION_KEY`. Without it nothing can be stored encrypted and automatic backups go out in the clear; the server warns at every start and a future release will require it |
+| **Server-side key** | The server's copy of each backup key, AI provider keys, the Google Places key, emergency-access links, stored credentials are encrypted with `ENCRYPTION_KEY`. Without it nothing can be stored encrypted and automatic backups go out in the clear; the server warns at every start and a future release will require it |
 | **User isolation** | Backups only contain data belonging to the authenticated user, and each account's automatic backups live in their own folder or key prefix |
 | **Validated restore** | Only known data tables and columns are restored, every value goes through parameterized queries, and every reference inside the file must point to a row of the same file |
 | **Size limits** | Restore uploads are limited to what the server's memory can safely process; larger files are refused before anything changes |

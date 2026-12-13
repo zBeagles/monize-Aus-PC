@@ -3022,7 +3022,7 @@ describe("BudgetsService", () => {
           message: expect.stringContaining("15.99"),
         }),
         // Detached: this producer runs on the notification list READ, and a
-        // stalled push endpoint must not hold that response.
+        // slow mail server must not hold that response.
         { fanOut: "detached" },
       );
     });

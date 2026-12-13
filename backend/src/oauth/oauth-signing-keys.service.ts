@@ -40,8 +40,7 @@ export interface InstanceJwks {
  * Every method seeds its own identity. The only caller is the provider's
  * initialization, which has no request behind it, and the row belongs to the
  * deployment rather than to anyone -- so the reads and writes run under
- * `withSystemContext`, exactly as `PushConfigService` does for the same shape
- * of singleton.
+ * `withSystemContext`.
  *
  * Rotation is out of scope: see the design doc, WP4. Nothing here removes or
  * re-mints a key, so a stored JWKS lives until an operator deletes the row.

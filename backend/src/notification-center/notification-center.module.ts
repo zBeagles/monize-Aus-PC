@@ -28,7 +28,7 @@ import { AdminWindowsNotificationsController } from "./admin-windows-notificatio
  * Not to be confused with `NotificationsModule` (`src/notifications/`), which is
  * the delivery side -- SMTP, the email templates, the provider-outage watcher. A
  * business feature asks this module for a notification and never imports a
- * transport; see `docs/backend/notifications-and-push.md`.
+ * transport; see `docs/backend/notifications.md`.
  */
 @Module({
   imports: [

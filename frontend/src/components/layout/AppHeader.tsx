@@ -7,7 +7,6 @@ import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 import { useIsBelowXl } from '@/hooks/useIsMobile';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
-import { holdPushForSignOut } from '@/lib/push';
 import { authApi } from '@/lib/auth';
 import { isNavSectionActive } from '@/lib/nav-section';
 import {
@@ -164,29 +163,9 @@ export function AppHeader() {
   }, [headerOffset]);
 
   const handleLogout = async () => {
-    // Deliberately here rather than in the store's `logout()`, which the 401
-    // interceptor and the rehydrate error path also call: a session that merely
-    // expired is not somebody handing the browser over, and touching push on it
-    // would make every timeout cost the user their notifications. This is the
-    // one place someone chose to leave. The push subscription is scoped to the
-    // origin, not the session, so left delivering, the departing account's
-    // notifications would keep arriving on a browser the next person is using.
-    //
-    // So the server HOLDS this browser's row: nothing is delivered to it, and
-    // the same account signing in here again resumes push with no prompt
-    // (`usePushResumeOnSignIn`). The browser keeps its subscription only once
-    // the server has confirmed the hold; any other outcome (an error, an older
-    // backend, a delegate session) falls back to releasing both halves, the
-    // row and the subscription, as account deletion always does.
-    //
-    // Before `authApi.logout()`, because holding or deleting the server row
-    // needs the session that is ending -- and under its own short bound,
-    // because the cleanup is best effort and revoking the session is not.
-    //
     // First of all, so no 401 from the page still mounted here can start a
     // competing redirect to /login once the session is gone.
     beginSignOut();
-    await holdPushForSignOut();
     try {
       await authApi.logout();
       clearLogoutIncomplete();

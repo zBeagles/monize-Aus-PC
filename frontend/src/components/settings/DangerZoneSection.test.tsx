@@ -27,14 +27,6 @@ vi.mock('@/store/authStore', () => ({
   ),
 }));
 
-const mockReleasePush = vi.fn().mockResolvedValue(undefined);
-const mockHoldPush = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/lib/push', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/push')>()),
-  releasePushForSignOut: () => mockReleasePush(),
-  holdPushForSignOut: () => mockHoldPush(),
-}));
-
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: vi.fn((_error: unknown, fallback: string) => fallback),
 }));

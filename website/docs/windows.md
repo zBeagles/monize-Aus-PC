@@ -47,7 +47,7 @@ Closing the window does not stop Monize: it keeps running in the system tray, so
 | Item | What it does |
 |------|--------------|
 | **Open Monize** | Opens the window. Clicking the icon does the same. |
-| **Open in browser** | Opens Monize in your default browser at `http://127.0.0.1:<port>`. Use it to install Monize as a browser app or to get browser push notifications on this PC. |
+| **Open in browser** | Opens Monize in your default browser at `http://127.0.0.1:<port>`. Use it when you want Monize in a browser tab. |
 | **Allow other devices on my network** | Lets phones, tablets and other computers on your home network open Monize (see [Using Monize on Other Devices](#using-monize-on-other-devices)). Off until you turn it on. |
 | **Set up another device...** | Shows how to connect a phone, tablet or computer, with codes to scan. Available while **Allow other devices on my network** is on. |
 | **View logs** / **Show logs folder** | Shows the logs of the database, the server and the app, for troubleshooting. |
@@ -68,7 +68,7 @@ On a PC whose taskbar has no tray area, these two are the only way to reach the 
 
 ## Using Monize on Other Devices
 
-Monize can serve the phones, tablets and other computers on your home network, so you can use it from the sofa or install it on your phone as an app, with push notifications. It is off until you turn it on, and it never makes Monize reachable from the internet.
+Monize can serve the phones, tablets and other computers on your home network, so you can use it from the sofa. It is off until you turn it on, and it never makes Monize reachable from the internet.
 
 ### Turning It On
 

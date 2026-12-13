@@ -192,8 +192,6 @@
   "test/integration/provisional-amount-confirm.integration.spec.ts": 10.2,
   "test/integration/provisional-count-reports.integration.spec.ts": 6.7,
   "test/integration/provisional-count.integration.spec.ts": 6,
-  "test/integration/push-chart-token.integration.spec.ts": 3.7,
-  "test/integration/push-hold.integration.spec.ts": 4.4,
   "test/integration/race-helper.integration.spec.ts": 2.4,
   "test/integration/reconciled-mirror-leg-void.integration.spec.ts": 4.5,
   "test/integration/record-in-use.integration.spec.ts": 4.9,

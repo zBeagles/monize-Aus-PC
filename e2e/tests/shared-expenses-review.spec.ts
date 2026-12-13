@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "../fixtures";
 import { rawApiRequest } from "../helpers/api";
-import { dismissNotificationPrompt } from "../readme/session";
 import { VIDEO_VIEWPORT } from "../readme/settings";
 import { createAccount, createCategory } from "../helpers/factories";
 import {
@@ -13,7 +12,6 @@ import type { SharedGroupDetail } from "../../frontend/src/types/shared-expense"
 test.describe("Group-only financial boundary", () => {
   test.use({ viewport: VIDEO_VIEWPORT });
   test.beforeEach(async ({ authedPage }) => {
-    await dismissNotificationPrompt(authedPage);
   });
 
   test("refuses a combined command and preserves every category portion of a bank receipt", async ({

@@ -1,5 +1,3 @@
-import { getPushSupport } from '@/lib/push';
-
 /**
  * The page's side of the native-shell contract (`docs/frontend/shell-contract.md`).
  *
@@ -31,16 +29,14 @@ declare global {
 }
 
 interface ShellCapabilities {
-  /** FCM is not built yet for capacitor; Electron has no push service. */
-  canReceivePush: boolean;
   /** The shell sends a foreign-origin navigation to the system browser. */
   opensExternalLinksNatively: boolean;
   /** The operating system hands `monize://` URLs to the shell. */
   supportsDeepLinks: boolean;
   /**
    * The shell raises the operating system's own notifications from what this
-   * page publishes to it (`publishNotificationsToShell`). Not push: nothing
-   * arrives while the shell is closed, and the push controls stay unavailable.
+   * page publishes to it (`publishNotificationsToShell`). Nothing arrives
+   * while the shell is closed.
    */
   receivesNotificationsNatively: boolean;
   /**
@@ -53,14 +49,12 @@ interface ShellCapabilities {
 /** The one derivation table. Change a row when a shell gains a capability. */
 const SHELL_CAPABILITIES: Record<ShellKind, ShellCapabilities> = {
   electron: {
-    canReceivePush: false,
     opensExternalLinksNatively: true,
     supportsDeepLinks: true,
     receivesNotificationsNatively: true,
     offersShellMenu: true,
   },
   capacitor: {
-    canReceivePush: false,
     opensExternalLinksNatively: false,
     supportsDeepLinks: false,
     receivesNotificationsNatively: false,
@@ -100,16 +94,6 @@ export function detectShell(): Shell | null {
   return null;
 }
 
-/**
- * Whether this client can receive push. In a shell, the table decides; in a
- * browser it is exactly what `getPushSupport` already says.
- */
-export function canReceivePush(): boolean {
-  if (typeof window === 'undefined') return false;
-  const shell = detectShell();
-  return shell ? SHELL_CAPABILITIES[shell.kind].canReceivePush : getPushSupport().supported;
-}
-
 export function opensExternalLinksNatively(): boolean {
   const shell = detectShell();
   return shell ? SHELL_CAPABILITIES[shell.kind].opensExternalLinksNatively : false;
@@ -118,17 +102,6 @@ export function opensExternalLinksNatively(): boolean {
 export function supportsDeepLinks(): boolean {
   const shell = detectShell();
   return shell ? SHELL_CAPABILITIES[shell.kind].supportsDeepLinks : false;
-}
-
-/**
- * The shell that cannot receive push, or null when the client is a browser or a
- * shell that can. Unlike `canReceivePush` this never consults the browser, so a
- * browser that has blocked notifications still reaches the existing "blocked"
- * handling instead of being mistaken for a shell.
- */
-export function pushUnavailableShell(): Shell | null {
-  const shell = detectShell();
-  return shell && !SHELL_CAPABILITIES[shell.kind].canReceivePush ? shell : null;
 }
 
 /** One unread notification, as the shell shows it. */

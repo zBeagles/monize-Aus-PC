@@ -131,7 +131,7 @@ describe("OIDC signing keys (real PostgreSQL)", () => {
     // The state a production database restored onto another instance leaves
     // behind. Refusing to start the whole OAuth surface over it would be worse
     // than per-process keys the operator can fix by deleting the row.
-    // `readJwks` joins the caller's identity, like `PushConfigService.readConfig`;
+    // `readJwks` joins the caller's identity;
     // only `ensureJwks` seeds its own, because only it has no request behind it.
     await expect(
       withSystemContext(() => serviceOn(dataSourceB, wrongKey).readJwks()),

@@ -2466,7 +2466,7 @@ describe("UsersService", () => {
         queries.some((q: string) => q.includes("DELETE FROM notifications")),
       ).toBe(true);
       // A reminder is a template the cron re-emits; left behind, it would keep
-      // writing (and pushing) fresh notifications after "delete my data". The
+      // writing fresh notifications after "delete my data". The
       // account survives, so no CASCADE reaches it -- and it goes BEFORE the
       // notifications delete, which would otherwise SET NULL its source link.
       const reminders = queries.findIndex((q: string) =>
@@ -2483,15 +2483,6 @@ describe("UsersService", () => {
           q.includes("DELETE FROM notification_preferences"),
         ),
       ).toBe(false);
-      // The account survives this flow, so nothing cascades: a device left
-      // behind keeps its endpoint and both encryption keys, and anything a
-      // producer sends still arrives on the phone of somebody who asked for
-      // their data to be gone.
-      expect(
-        queries.some((q: string) =>
-          q.includes("DELETE FROM push_subscriptions"),
-        ),
-      ).toBe(true);
       expect(
         queries.some((q: string) => q.includes("DELETE FROM budgets")),
       ).toBe(true);

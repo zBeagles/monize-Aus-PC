@@ -98,7 +98,6 @@ const BASELINE: readonly string[] = [
   "frontend/src/hooks/useDailyMovements.ts#dailyMovementsKey",
   "frontend/src/hooks/useInvestmentDailyValues.ts#investmentDailyValuesKey",
   "frontend/src/lib/aiActionSignal.ts#subscribeAiAction",
-  "frontend/src/lib/pushDevicesSignal.ts#subscribePushDevices",
   "frontend/src/lib/reconciliationSignal.ts#subscribeReconciliation",
   "frontend/src/lib/undoRedoSignal.ts#subscribeUndoRedo",
   "frontend/src/lib/external-url.ts#externalUrlLabel",

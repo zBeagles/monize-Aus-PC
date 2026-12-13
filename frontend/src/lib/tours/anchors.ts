@@ -106,12 +106,10 @@ export const TOUR_ANCHORS = {
   settingsWhatsNewToggle: 'settings-whats-new-toggle',
   settingsAppVersion: 'settings-app-version',
   // Settings -> Notifications. Each is on a container that renders in every
-  // state of its block -- the push panel's heading wrapper is shared by its
-  // "administrator has not enabled this" branch too -- so a step never points
-  // at something only a configured deployment mounts.
+  // state of its block, so a step never points at something only a configured
+  // deployment mounts.
   settingsNotifications: 'settings-notifications',
   notificationChannelMatrix: 'notification-channel-matrix',
-  notificationPushDevices: 'notification-push-devices',
   notificationPortfolioAlert: 'notification-portfolio-alert',
 
   // Transaction rules (the list page, the editor's panels) and the AI review

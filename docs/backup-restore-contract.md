@@ -1067,7 +1067,7 @@ are that account's own. Three consequences worth stating:
 
 - **Where the policy lives.** Its own singleton row, `auto_backup_policy` —
   a boolean primary key with `CHECK (id)`, the shape `update_check_state` and
-  `push_instance_config` use. It is RLS-exempt (no owner column) and excluded
+  `desktop_notification_config` use. It is RLS-exempt (no owner column) and excluded
   from `INTENTIONALLY_EXCLUDED_TABLES`, so no account's archive carries it.
   It previously lived on the earliest-created active administrator's
   `auto_backup_settings` row, which let three ordinary operations silently
@@ -1293,7 +1293,7 @@ reports errors forever while the UI shows it as configured.
 The retired `user_preferences.notification_browser` column (migration 188) is
 ignored when restoring older artifacts: `insertRows` filters columns against
 `information_schema.columns` on the receiving database. Other preferences and
-the per-category push matrix are restored normally; the retired flag is never
+the per-category notification matrix are restored normally; the retired flag is never
 translated into matrix values because it did not gate delivery.
 
 The two retired mortgage flags, `accounts.is_canadian_mortgage` and

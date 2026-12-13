@@ -111,8 +111,6 @@ export class NotificationPreferenceController {
     if (
       dto.email === undefined &&
       dto.emailNotification === undefined &&
-      dto.push === undefined &&
-      dto.unifiedpush === undefined &&
       dto.desktop === undefined &&
       dto.throttleMinutes === undefined
     ) {
@@ -126,8 +124,6 @@ export class NotificationPreferenceController {
     return this.preferences.updatePreference(req.user.id, category, {
       email: dto.email,
       emailNotification: dto.emailNotification,
-      push: dto.push,
-      unifiedpush: dto.unifiedpush,
       desktop: dto.desktop,
       throttleMinutes: dto.throttleMinutes,
     });

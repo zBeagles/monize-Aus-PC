@@ -7,7 +7,7 @@ optional, deterministic "scan" step that turns a phone photo of a receipt,
 invoice or agreement into a clean document image before it is attached to a
 transaction, while keeping the original photo. The second part of that
 discussion, the PWA share target, has also shipped and is described in
-`docs/frontend/pwa-push-share.md`.
+`docs/frontend/pwa-share.md`.
 
 ## Context
 

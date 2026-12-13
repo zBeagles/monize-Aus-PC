@@ -9,7 +9,6 @@ npm ci && npx playwright install chromium firefox
 docker compose -f docker-compose.e2e.yml up -d --wait   # from the repository root; playwright.config.ts also starts it locally
 npm test                                                 # the whole suite, in parallel
 npm test -- tests/accounts.spec.ts                       # one file
-npm run test:push                                        # push suite (push/*.spec.ts, playwright.push.config.ts); needs no stack
 npm run docs:screenshots                                 # website/docs/images from a demo-data instance; website/README.md "Screenshots"
 
 # the two-replica stack, for tests/cluster.spec.ts (its `cluster` project exists only with E2E_CLUSTER=multi)
@@ -20,7 +19,7 @@ E2E_CLUSTER=multi npx playwright test --project=cluster
 
 CI runs every Playwright command inside the official Playwright image, pinned by digest, through `scripts/e2e-playwright.sh` (browsers and their system libraries come with the image; nothing is installed on the runner). The same script works locally: `scripts/e2e-playwright.sh npx playwright test tests/accounts.spec.ts`. When `@playwright/test` changes, update the image as `docs/container-images.md` describes; the script refuses a version mismatch.
 
-The e2e frontend is the production image (`target: production` in `docker-compose.e2e.yml`), not `next dev`: the dev server's on-demand compiles and cache stalls were most of the suite's time and its first-attempt failures. Service workers are blocked (`serviceWorkers: 'block'`) except in `tests/share-target.spec.ts`, because `sw.js` replaces a navigation slower than 10s with its offline page. Tests run `fullyParallel` (two workers in CI), so no test may depend on another's order or state. CI runs Firefox only on pushes to `main`/`develop` and on pull requests labelled `e2e:firefox`; pull requests otherwise run Chromium alone. The UI locale is pinned to `en` so label-based selectors match the base catalog. `e2e/push/README.md` has the push harness recipe.
+The e2e frontend is the production image (`target: production` in `docker-compose.e2e.yml`), not `next dev`: the dev server's on-demand compiles and cache stalls were most of the suite's time and its first-attempt failures. Service workers are blocked (`serviceWorkers: 'block'`) except in `tests/share-target.spec.ts`, because `sw.js` replaces a navigation slower than 10s with its offline page. Tests run `fullyParallel` (two workers in CI), so no test may depend on another's order or state. CI runs Firefox only on pushes to `main`/`develop` and on pull requests labelled `e2e:firefox`; pull requests otherwise run Chromium alone. The UI locale is pinned to `en` so label-based selectors match the base catalog.
 
 ## Conventions
 
@@ -33,7 +32,6 @@ The e2e frontend is the production image (`target: production` in `docker-compos
 - **Randomness is `crypto.randomInt(n)`**, never `Math.random()` or a biased `bytes % n`; CodeQL and Bearer both scan this directory.
 - **Account fields are not native selects** (`AccountSelect`): pick with `chooseIconSelectOption` (`helpers/select.ts`), never `selectOption`.
 - **Custom comboboxes** (the transaction payee field) swallow `fill()`; identify a row by a distinctive seeded amount and click a cell that does not stop propagation.
-- **Push tests observe only through `push/fixture.ts`.** Never call `deliverPushMessage` or `registration.getNotifications()` from a spec; `frontend/src/test/e2e-conventions.test.ts` scans for both, and for the bare alert locator above.
 - **A control renamed or removed in the app has consumers here that no unit suite loads.** Grep this directory for the accessible name in the same commit.
 - **Leave a test out of a project it cannot run in; do not skip it there.** A Firefox-impossible block takes `{ tag: '@chromium-only' }`, which the firefox project's `grepInvert` drops. A test that needs a deployment no run starts (a `DEMO_MODE=true` stack, say) is not written as an always-skipped E2E test; cover it in the unit suites.
 - **A documentation screenshot is a test in `docs-screenshots/` named after its PNG**, opened with `openDocsSession` and taken with `docShot(page, name, element?)` from `docs-screenshots/capture.ts`, so it runs in both the dark and light projects; never a hand-taken picture.

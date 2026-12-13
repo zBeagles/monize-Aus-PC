@@ -16,7 +16,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 |---------|----------------|
 | **Profile** | Your username, name and email address (see [Profile](#profile)) |
 | **Preferences** | Language, appearance, dates and numbers, investments, transactions, default views, application behaviour (see [Preferences](#preferences)) |
-| **Notifications** | Email, browser push, per-notification delivery and cooldown (see [Notifications](#notifications)) |
+| **Notifications** | Email, per-notification delivery and cooldown (see [Notifications](#notifications)) |
 | **Security** | Password, two-factor authentication, backup codes, trusted devices |
 | **Connected Apps** | Apps you allowed on the OAuth consent screen, each with **Revoke** (see [Connected Apps](#connected-apps)) |
 | **Shared Access** | Delegated users (see [Shared Access](shared-access.md)) |
@@ -191,9 +191,9 @@ Without preferred exchanges, searching for "Barclays" might return `BCS` (NYSE) 
 
 ## Notifications
 
-The **Notifications** section decides what Monize tells you about and how it reaches you. It has five parts: email, the per-notification delivery matrix, the investment movement alert, browser push devices, and a diagnostics report for when push is not working.
+The **Notifications** section decides what Monize tells you about and how it reaches you. It has three parts: email, the per-notification delivery matrix and the investment movement alert.
 
-Every notification is always written to the bell in the header, whatever you choose here; these settings decide which ones *also* reach you by email or push.
+Every notification is always written to the bell in the header, whatever you choose here; these settings decide which ones *also* reach you by email or as a Windows notification.
 
 ![The Notifications section with its delivery matrix](images/settings-notifications.png)
 
@@ -215,57 +215,7 @@ Critical budget alerts (over budget, income shortfall) are sent immediately rega
 
 ### Security Notices
 
-Monize tells you when somebody new can reach your account. You get a notice when a new application is granted access through the OAuth consent page, and when a connection answers your AI chat for the first time. Each notice reaches the bell, and by default also reaches you by immediate email and browser push. You can change this in the **Security** row of the delivery matrix. The notice about a new application leads with where that application's authorizations go, because its name is whatever it chose to call itself. If it is not from you, revoke the application in [Connected Apps](#connected-apps). If a notice suggests someone knows your password, change it: that revokes the access of every connected application and every API token.
-
-### Browser Push
-
-Monize can deliver notifications to a phone or desktop even when the app is closed, using Web Push. No Firebase, Google Play or Apple Developer account is involved -- the instance generates and holds its own key pair.
-
-#### Registering a Device
-
-1. Navigate to **Settings > Notifications > Browser push**
-2. Click **Enable on this device**. Your browser asks for permission to show notifications; nothing is sent until you allow it.
-3. Click **Send test notification** to confirm delivery. The result is shown per device under **Last test, per device**.
-
-Monize also offers this from a *"Turn on notifications?"* banner under the header; **Not now** hides it on that device.
-
-Each registered device is listed with the transport that delivers it (Web push or UnifiedPush), the address it registered from, when it was registered, when it was last active, its browser, and its last delivery. **Remove** revokes a device immediately.
-
-Signing out does not turn push off for that browser: the device is held, receives nothing while you are signed out, and resumes when the same account signs in there again. The list marks such a device *"Signed out on this device."*
-
-#### Platform Notes
-
-| Platform | What to know |
-|----------|--------------|
-| **iPhone / iPad** | Push works only once Monize is installed to the Home Screen. Use **Share > Add to Home Screen** and open Monize from there. If no permission prompt appears, allow notifications in iOS **Settings > Notifications > Monize**. |
-| **Android** | A granted browser permission is not always enough -- the system can still hide notifications. Press and hold the Monize icon on your home screen, tap **App info**, then **Notifications**, and make sure they are turned on. |
-| **Brave** | Brave blocks the push service by default. Open Brave **Settings > Privacy and security**, turn on *"Use Google services for push messaging"*, restart the browser and try again. |
-| **Blocked in the browser** | If notifications are blocked for Monize, allow them in the browser's site settings and reload the page. |
-
-#### Retired Devices
-
-A device can stop being reachable on its own. Monize says which of the three happened, and the repair is the same in each case -- turn push on again in that browser:
-
-| Reason | Meaning |
-|--------|---------|
-| **No longer reachable** | The browser's push service dropped the subscription |
-| **Retired when this instance rotated its push key pair** | An administrator rotated the instance key pair (see [Instance Notification Settings](#instance-notification-settings)) |
-| **Retired after repeated delivery failures** | Deliveries kept failing, so the registration was retired |
-
-> Browser push has to be switched on for the whole instance by an administrator before any of this is available, and the server needs `ENCRYPTION_KEY` set so it can store its push key pair.
-
-### UnifiedPush
-
-The same encrypted push can be delivered to a self-hosted UnifiedPush distributor -- **ntfy**, **NextPush** and similar -- instead of Google's or Apple's infrastructure. It shares the instance's push key pair and its on/off switch.
-
-> [!NOTE]
-> **Monize for Windows:** phones cannot reach the Windows app, so neither UnifiedPush nor browser push on a phone can be set up. Browser push works in a browser on the same PC, opened from the tray menu's **Open in browser**.
-
-To use it, register an endpoint in your UnifiedPush distributor app, then turn on the **UnifiedPush** column for the notification categories you want in the matrix below. Devices delivered this way are labelled **UnifiedPush** in the device list.
-
-### Notification Diagnostics
-
-Under **Notification diagnostics** Monize shows what your browser and device report about notification support -- permission state, service worker registration, transport, and platform quirks. **Refresh** re-reads it after you change a setting, and **Copy report** puts the whole thing on the clipboard to paste into a bug report.
+Monize tells you when somebody new can reach your account. You get a notice when a new application is granted access through the OAuth consent page, and when a connection answers your AI chat for the first time. Each notice reaches the bell, and by default also reaches you by immediate email. You can change this in the **Security** row of the delivery matrix. The notice about a new application leads with where that application's authorizations go, because its name is whatever it chose to call itself. If it is not from you, revoke the application in [Connected Apps](#connected-apps). If a notice suggests someone knows your password, change it: that revokes the access of every connected application and every API token.
 
 ### How to Notify Me
 
@@ -277,7 +227,7 @@ The preference matrix chooses which channel carries each kind of notification, a
 |----------|----------------|
 | **Bills and scheduled** | Upcoming and overdue bills, scheduled transactions |
 | **Budgets** | Budget alerts and digests |
-| **System alerts** | Infrastructure problems (backup failures, provider outages, SMTP). **Push channels only** -- its email side is a severity-driven administrator fan-out, not a personal setting. |
+| **System alerts** | Infrastructure problems (backup failures, provider outages, SMTP). Its email side is a severity-driven administrator fan-out, not a personal setting. |
 | **Account balances** | Balance thresholds and watched accounts |
 | **Investment value** | Portfolio movement (see below) |
 | **Strategy signals** | Signals from investment strategies |
@@ -294,15 +244,13 @@ The preference matrix chooses which channel carries each kind of notification, a
 |---------|-----------|
 | **Email (report)** | The batched/digest email. Live and never suppressed by the cooldown. |
 | **Email (alert)** | An immediate email, one per event |
-| **Push** | Browser push to your registered devices |
-| **UnifiedPush** | Push to your own UnifiedPush distributor |
 | **Windows** | A Windows notification on this PC while Monize is running, the window minimised to the tray included. Clicking it opens the notification's page. It needs no device and no internet, works with **Allow internet access** off, and is not affected by the cooldown. On by default for every category; switch a category off to keep it in the bell only. While an administrator has turned Windows notifications off in [Admin > Notification Settings](#delivery-channels), the column cannot deliver and says so. |
 
-A cell whose channel does not apply to that category renders as *not applicable* rather than as a dead toggle. A channel that cannot deliver says why: *"Turn on email notifications above to send these by email"*, or *"No device is registered for push, so this channel cannot deliver."*
+A cell whose channel does not apply to that category renders as *not applicable* rather than as a dead toggle. A channel that cannot deliver says why: *"Turn on email notifications above to send these by email"*.
 
 **Cooldown**
 
-Each category carries its own cooldown: **Off**, 5 minutes, 15 minutes, 30 minutes, 1 hour, 6 hours, or 24 hours. Within the window, a second alert or push from the same group is skipped. It gates the two interrupting channels (alert email and push) and never the report email, the Windows column or the bell.
+Each category carries its own cooldown: **Off**, 5 minutes, 15 minutes, 30 minutes, 1 hour, 6 hours, or 24 hours. Within the window, a second alert from the same group is skipped. It gates the alert email and never the report email, the Windows column or the bell.
 
 Every cell and cooldown saves as you change it.
 
@@ -942,7 +890,7 @@ Monize implements comprehensive security measures:
 | **Rate Limiting** | 100 req/min global, 3-5 per 15 min on auth endpoints |
 | **Forced 2FA** | `FORCE_2FA=true` makes 2FA mandatory; OIDC logins must assert MFA at the provider |
 | **Step-Up Re-Authentication** | High-sensitivity actions (creating an access token, emergency access) re-prompt for your strongest factor (password, TOTP, or a fresh OIDC sign-in) and issue a short-lived token scoped to that action alone |
-| **Secrets at Rest** | `ENCRYPTION_KEY` encrypts AI provider keys, Google Places keys, bank sync credentials, mailbox credentials, emergency-access credentials, the push key pair, and the key automatic backups are encrypted with |
+| **Secrets at Rest** | `ENCRYPTION_KEY` encrypts AI provider keys, Google Places keys, bank sync credentials, mailbox credentials, emergency-access credentials, and the key automatic backups are encrypted with |
 
 ### Data Protection
 
@@ -989,13 +937,13 @@ It also disables the `Secure` flag on authentication cookies so they work over p
 > [!NOTE]
 > **Monize for Windows:** the key is created on first start and kept encrypted for your Windows account; you never set it. Save a copy with **Export recovery key...** in the tray menu ([The Recovery Key](windows.md#the-recovery-key)).
 
-Everything Monize stores encrypted at rest -- AI provider API keys, Google Places API keys, bank sync and mailbox credentials, emergency-access credentials, the instance push key pair, and the key that automatic backups are encrypted with -- is protected by a single deployment secret:
+Everything Monize stores encrypted at rest -- AI provider API keys, Google Places API keys, bank sync and mailbox credentials, emergency-access credentials, and the key that automatic backups are encrypted with -- is protected by a single deployment secret:
 
 ```bash
 ENCRYPTION_KEY=  # minimum 32 characters; generate with: openssl rand -hex 32
 ```
 
-This is **strongly recommended and will be required in a future release**. Today the backend starts without it and warns on every boot; while it is unset, automatic backups are written **unencrypted**, AI and Google Places keys and bank sync credentials cannot be stored, emergency access cannot be enabled, and browser push cannot be configured.
+This is **strongly recommended and will be required in a future release**. Today the backend starts without it and warns on every boot; while it is unset, automatic backups are written **unencrypted**, AI and Google Places keys and bank sync credentials cannot be stored, emergency access cannot be enabled.
 
 > **Keep this value safe, and keep it the same.** Changing or losing it does not re-encrypt anything -- every secret already stored becomes unreadable, and automatic backups stop until each user signs in again. Back it up wherever you keep your other deployment secrets.
 
@@ -1162,9 +1110,9 @@ If a user already exists as a [delegate](shared-access.md) (someone who was gran
 
 ### Instance Notification Settings
 
-Navigate to **Admin > Notification Settings** to configure the delivery channels this Monize instance offers and the push identity behind them. Devices, test notifications and per-notification preferences belong to each account and are managed in Settings -- an administrator configures the instance and never sends to, or sees, another person's notifications.
+Navigate to **Admin > Notification Settings** to configure the delivery channels this Monize instance offers . Devices, test notifications and per-notification preferences belong to each account and are managed in Settings -- an administrator configures the instance and never sends to, or sees, another person's notifications.
 
-![The admin Notifications page with the delivery channels and the Web Push identity](images/admin-notifications.png)
+![The admin Notifications page with the delivery channels](images/admin-notifications.png)
 
 #### Delivery Channels
 
@@ -1173,22 +1121,8 @@ Each channel shows whether it is **On**, **Off** or **Unavailable**.
 | Channel | Notes |
 |---------|-------|
 | **In-app notifications** | The bell in the header. Always on and cannot be switched off: it is where a notification lives even when every other channel fails. |
-| **Browser push** | Notifications delivered to a phone or desktop even when Monize is closed. Needs no Firebase, Google Play or Apple Developer account. Turn it on or off for the whole instance with **Enable browser push for this instance**. |
 | **Email** | Bill reminders, budget digests and system alerts. Unavailable until the SMTP environment variables are set. |
-| **ntfy and UnifiedPush** | The same encrypted push, delivered to a self-hosted UnifiedPush distributor instead of a browser vendor's service. It shares the instance's push key pair and switch, so it is unavailable while browser push is off. |
-| **Windows notifications** | Notifications shown by Windows on this PC while Monize is running, the window minimised to the tray included. They need no internet connection and no push key pair, and do not depend on browser push. Turn them on or off for the whole instance with **Enable Windows notifications for this instance**; while they are off, nobody gets a Windows notification. Each person chooses which kinds they get in the **Windows** column of their own [notification settings](#how-to-notify-me). |
-
-#### Web Push Identity
-
-The page shows the instance's push **Key fingerprint**, when it was **Generated**, and how many **Registered devices** there are (active and retired).
-
-**Rotate key pair** replaces the instance's key pair. Every registered device stops being reachable and has to turn push on again, so rotate only if the key may have been exposed -- or to recover from a key pair the server can no longer decrypt.
-
-| Message | What to do |
-|---------|-----------|
-| *"This instance has no push key pair. Set `ENCRYPTION_KEY` and restart."* | Monize generates the pair itself on the next start once the key is present |
-| *"This instance cannot decrypt its stored push key pair."* | Usually `ENCRYPTION_KEY` changed under a live database, or a backup was restored onto a different instance. Rotate the key pair to recover; every device registers again. |
-| *"This instance has no `ENCRYPTION_KEY`, so it cannot open the push key pair it stored."* | Rotating will not help. Set `ENCRYPTION_KEY` in the deployment and restart, and push works again with the existing devices. |
+| **Windows notifications** | Notifications shown by Windows on this PC while Monize is running, the window minimised to the tray included. They need no internet connection. Turn them on or off for the whole instance with **Enable Windows notifications for this instance**; while they are off, nobody gets a Windows notification. Each person chooses which kinds they get in the **Windows** column of their own [notification settings](#how-to-notify-me). |
 
 <a id="automatic-backups-admin"></a>
 

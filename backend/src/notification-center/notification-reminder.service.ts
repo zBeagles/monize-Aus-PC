@@ -53,7 +53,7 @@ export interface NotificationReminderView {
  * re-delivery is a fresh in-app row -- the in-app channel is always written
  * (Section 3) -- and the firing itself lives in
  * `notifications/notification-reminder-cron.service.ts`, beside the dispatch
- * seam it re-emits through, so a repeat nag also pushes and emails per the
+ * seam it re-emits through, so a repeat nag also emails per the
  * matrix. This leaf keeps the CRUD and the stop door: `NotificationCenterModule`
  * depends on nothing but the connection, and a cron that imports the delivery
  * side cannot live in it without pulling the whole producer cycle in.

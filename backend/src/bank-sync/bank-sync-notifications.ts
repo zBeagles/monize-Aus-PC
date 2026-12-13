@@ -352,7 +352,7 @@ const ACCOUNT_NUMBER_SHAPE = /\d(?:[\s-]?\d){7,}/;
  * for it, else its masked identifier, else nothing (the copy then says "an
  * account"). A label that looks like an account number (some banks put the IBAN
  * in the account's details) is not used, so the number never reaches a row, an
- * email or a push.
+ * email.
  */
 export function notificationAccountLabel(
   displayName: string | null,

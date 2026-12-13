@@ -1,12 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/Button';
-import { KeyValueList } from '@/components/ui/KeyValueList';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import type { AdminPushConfig } from '@/lib/admin-notifications';
-import { useDateFormat } from '@/hooks/useDateFormat';
 
 /**
  * One row per delivery channel this deployment could offer, with the state the
@@ -39,7 +35,7 @@ export interface ChannelRow {
   };
 }
 
-interface PushChannelsPanelProps {
+interface NotificationChannelsPanelProps {
   channels: ChannelRow[];
 }
 
@@ -53,7 +49,9 @@ const STATE_CLASS: Record<ChannelState, string> = {
     'bg-gray-100 text-gray-500 dark:bg-gray-700/60 dark:text-gray-400',
 };
 
-export function PushChannelsPanel({ channels }: PushChannelsPanelProps) {
+export function NotificationChannelsPanel({
+  channels,
+}: NotificationChannelsPanelProps) {
   const t = useTranslations('admin.notificationsPage');
 
   return (
@@ -97,91 +95,6 @@ export function PushChannelsPanel({ channels }: PushChannelsPanelProps) {
           )}
         </div>
       ))}
-    </div>
-  );
-}
-
-interface VapidIdentityPanelProps {
-  config: AdminPushConfig;
-  isRotating: boolean;
-  onRotate: () => void;
-}
-
-/**
- * This instance's push identity.
- *
- * The fingerprint, not the raw key, is what an operator compares between two
- * deployments -- and it is all that is needed to answer "are these the same
- * instance". The private half has no field on any shape the API returns.
- */
-export function VapidIdentityPanel({
-  config,
-  isRotating,
-  onRotate,
-}: VapidIdentityPanelProps) {
-  const t = useTranslations('admin.notificationsPage');
-  const { formatDateTime } = useDateFormat();
-
-  if (!config.configured) {
-    return (
-      <div className="px-4 py-4 sm:px-6">
-        <p className="text-sm text-amber-700 dark:text-amber-400">
-          {t('identity.missingEncryptionKey')}
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="px-4 py-4 sm:px-6">
-      <KeyValueList
-        variant="pairs"
-        rows={[
-          {
-            key: 'fingerprint',
-            label: t('identity.fingerprintLabel'),
-            value: <span className="font-mono break-all">{config.publicKeyFingerprint}</span>,
-          },
-          {
-            key: 'generated',
-            label: t('identity.generatedLabel'),
-            value: config.generatedAt ? formatDateTime(config.generatedAt) : '-',
-          },
-          {
-            key: 'devices',
-            label: t('identity.devicesLabel'),
-            value: t('identity.deviceCounts', {
-              live: config.liveSubscriptionCount,
-              disabled: config.disabledSubscriptionCount,
-            }),
-          },
-        ]}
-      />
-
-      {config.keyUnreadable && (
-        <p className="mt-4 text-sm text-amber-700 dark:text-amber-400">
-          {/* Which repair depends on WHY the key cannot be read: rotating fixes a
-              key that changed under a live database, and is refused outright
-              when the server has no ENCRYPTION_KEY -- so the rotate message was
-              an instruction guaranteed to fail in one of the two states. */}
-          {config.encryptionAvailable === false
-            ? t('identity.serverKeyMissing')
-            : t('identity.keyUnreadable')}
-        </p>
-      )}
-
-      <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
-        {t('identity.rotateDescription')}
-      </p>
-      <Button
-        variant="outline"
-        size="sm"
-        className="mt-2"
-        disabled={isRotating}
-        onClick={onRotate}
-      >
-        {isRotating ? t('identity.rotatingButton') : t('identity.rotateButton')}
-      </Button>
     </div>
   );
 }

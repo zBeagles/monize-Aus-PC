@@ -16,96 +16,16 @@ import {
 import {
   Notification,
   NotificationCategory,
-  NotificationType,
   notificationCategoryOf,
   severitiesAtOrAbove,
   typesForCategory,
 } from "../notification-center/entities/notification.entity";
 import { NotificationPreferenceService } from "../notification-center/notification-preference.service";
-import { PushSubscriptionService } from "../push/push-subscription.service";
-import { priceChartRequest } from "../push/push-price-chart.service";
-import { PushPayload } from "../push/web-push-sender.service";
-import { PushTransport } from "../push/entities/push-subscription.entity";
 import { EmailService } from "./email.service";
 import { notificationImmediateTemplate } from "./email-templates";
 import { notificationEmailCopy } from "./notification-email-copy";
 
-/**
- * The per-category push copy, as English fallbacks; the catalogue key is
- * `push.notification.<category>` (lower-cased). One entry per category is
- * enforced by the type, and `notification-dispatch.service.spec.ts` holds the
- * `en` catalogue equal to these so the fallback and the catalogue cannot drift.
- */
-export const PUSH_CATEGORY_COPY: Readonly<
-  Record<NotificationCategory, { title: string; body: string }>
-> = {
-  [NotificationCategory.PAYMENTS]: {
-    title: "Payment reminder",
-    body: "A bill or scheduled payment needs your attention. Open Monize for the details.",
-  },
-  [NotificationCategory.BUDGETS]: {
-    title: "Budget alert",
-    body: "One of your budgets needs your attention. Open Monize for the details.",
-  },
-  [NotificationCategory.SYSTEM]: {
-    title: "System notice",
-    body: "Monize has a system notice for you. Open the app for the details.",
-  },
-  [NotificationCategory.BALANCES]: {
-    title: "Balance alert",
-    body: "An account balance crossed a threshold you set. Open Monize for the details.",
-  },
-  [NotificationCategory.INVESTMENTS]: {
-    title: "Investment movement",
-    body: "Your investments moved today. Open Monize for the details.",
-  },
-  [NotificationCategory.STRATEGIES]: {
-    title: "Strategy signal",
-    body: "One of your strategies changed its recommendation. Open Monize for the details.",
-  },
-  [NotificationCategory.BANK_SYNC]: {
-    title: "Bank connection",
-    body: "A bank connection needs your attention. Open Monize for the details.",
-  },
-  [NotificationCategory.BANK_SYNC_ACTIVITY]: {
-    title: "Bank sync",
-    body: "Your bank sync has news. Open Monize for the details.",
-  },
-  [NotificationCategory.EMAIL_RECEIPTS]: {
-    title: "Email receipts need attention",
-    body: "Some emails in your receipts inbox need a profile or a fix. Open Monize for the details.",
-  },
-  [NotificationCategory.BONDS]: {
-    title: "Bond notice",
-    body: "One of your bonds has news. Open Monize for the details.",
-  },
-  [NotificationCategory.AI_REVIEW]: {
-    title: "AI review proposals",
-    body: "Some AI review proposals wait for your decision. Open Monize for the details.",
-  },
-  [NotificationCategory.SHARED_EXPENSES]: {
-    title: "Shared expenses",
-    body: "A shared group has an update. Open Monize to review it.",
-  },
-  [NotificationCategory.WARRANTIES]: {
-    title: "Warranty reminder",
-    body: "One of your warranties expires soon. Open Monize for the details.",
-  },
-  [NotificationCategory.SECURITY]: {
-    title: "Security notice",
-    body: "Something changed in who can access your Monize account. Open Monize for the details.",
-  },
-};
-
 export interface NotifyOptions {
-  /**
-   * What the push COLLAPSES onto, when the producer knows better than the row:
-   * the admin fan-out raises one row per affected user per admin for a single
-   * cause (a full disk), and shares one email through `emailDedupeKey`; without
-   * the same key here the device stacks sixty pushes for that one cause. Defaults
-   * to the row's dedupe key or id. An id or a cause key, never a name or amount.
-   */
-  collapseKey?: string;
   /**
    * A same-transaction follow-up write, run right after the row is written and
    * before the transaction commits -- never when `create` returned `null`. The
@@ -115,12 +35,11 @@ export interface NotifyOptions {
    */
   onWritten?: (manager: EntityManager, row: Notification) => Promise<void>;
   /**
-   * `"await"` (the default) resolves after push and email were attempted --
+   * `"await"` (the default) resolves after the email was attempted --
    * right for a cron, which may wait for its deliveries. `"detached"` resolves
    * as soon as the row is committed and lets the fan-out run behind the caller:
    * for a producer on a request's READ path (bill reminders materialize on
-   * `GET /notifications`), a stalled push endpoint -- up to
-   * `PUSH_REQUEST_DEADLINE_MS` per device -- must not hold the reader past the
+   * `GET /notifications`), a slow mail server must not hold the reader past the
    * client's own timeout. Either way the fan-out never throws out of `notify`,
    * and a detached failure is logged exactly as an awaited one is.
    */
@@ -129,22 +48,17 @@ export interface NotifyOptions {
 
 /**
  * The dispatch seam (spec section 14.1): a layer ABOVE the write door that adds
- * the notification-mode fan-out (immediate email + push) after a notification is
+ * the notification-mode fan-out (immediate email) after a notification is
  * written. A producer that wants fan-out calls `notify(...)` instead of
  * `NotificationService.create(...)`; a producer that only wants the bell row
  * keeps calling `create` directly. `create` stays the sole writer -- this never
  * writes a notification row -- and the in-app row is always written regardless of
  * the matrix or the throttle (Section 3).
  *
- * Lives in `NotificationsModule`, which imports `NotificationCenterModule` and
- * `PushModule` (both leaves) and holds `EmailService`, so the seam needs no
+ * Lives in `NotificationsModule`, which imports `NotificationCenterModule` (a
+ * leaf) and holds `EmailService`, so the seam needs no
  * `forwardRef` and no require cycle (`module-graph.spec.ts`, INV-MODULE).
  */
-/** The reminder a re-emitted row belongs to (`data.reminderId`, set by the reminder cron), else null. */
-function reminderIdOf(row: Notification): string | null {
-  return reminderIdOfData(row.data);
-}
-
 function reminderIdOfData(data: unknown): string | null {
   const value = (data as Record<string, unknown> | null | undefined)
     ?.reminderId;
@@ -159,7 +73,6 @@ export class NotificationDispatchService {
     private readonly dataSource: DataSource,
     private readonly notifications: NotificationService,
     private readonly preferences: NotificationPreferenceService,
-    private readonly push: PushSubscriptionService,
     private readonly email: EmailService,
     private readonly config: ConfigService,
     private readonly i18n: I18nService,
@@ -172,7 +85,7 @@ export class NotificationDispatchService {
    * another replica holds this notification, so it is that replica's to fan out,
    * not ours (the same "null means not yours to email about" the write door
    * already gives). The fan-out is best-effort and never throws out of `notify`:
-   * a failed push or email must not roll back the notification it is about, and
+   * a failed email must not roll back the notification it is about, and
    * the row is already committed by `create` before any of it runs.
    *
    * Call it OUTSIDE any transaction whose failure it would report, exactly like
@@ -191,12 +104,11 @@ export class NotificationDispatchService {
       userId,
       category,
     );
-    const interrupting =
-      delivery.push || delivery.unifiedpush || delivery.emailNotification;
+    const interrupting = delivery.emailNotification;
     // The cooldown governs producers' interruptions. A reminder's re-emit is
     // the user's own schedule (an interval they chose, five minutes or more), so
     // it sits OUTSIDE the cooldown: neither held by it -- a 15-minute reminder
-    // under a 30-minute cooldown would otherwise never push, its source or its
+    // under a 30-minute cooldown would otherwise never send, its source or its
     // own previous nag always a prior in the window, a control that changes
     // nothing -- nor counted as a prior for anything else (`priorInWindow`).
     const throttled =
@@ -243,7 +155,6 @@ export class NotificationDispatchService {
       category,
       delivery,
       suppressed,
-      options.collapseKey,
     ).catch((error: unknown) => {
       // Never let a delivery failure escape: the bell row stands regardless.
       this.logger.error(
@@ -268,45 +179,16 @@ export class NotificationDispatchService {
       ReturnType<NotificationPreferenceService["resolveNotificationDelivery"]>
     >,
     suppressed: boolean,
-    collapseKey?: string,
   ): Promise<void> {
-    if (
-      !delivery.push &&
-      !delivery.unifiedpush &&
-      !delivery.emailNotification
-    ) {
-      return;
-    }
-    // The throttle gates BOTH interrupting channels; an escalation always goes
+    if (!delivery.emailNotification) return;
+    // The throttle gates the interrupting email; an escalation always goes
     // (`priorInWindow` carries the severity set). A window of 0 disables the
     // throttle for this category.
     if (suppressed) return;
 
-    // The two push channels ride the same encrypted Web Push wire and differ
-    // only by which devices they reach, so one fan-out with the enabled
-    // transport set (webpush for `push`, unifiedpush for `unifiedpush`) --
-    // gated independently, delivered once.
-    const transports: PushTransport[] = [];
-    if (delivery.push) transports.push("webpush");
-    if (delivery.unifiedpush) transports.push("unifiedpush");
-
-    // Both interrupting channels are composed here, outside any request, so the
-    // recipient's stored locale is resolved once and shared: the push copy and
-    // the email frame must not disagree about the reader's language.
-    const recipient = await this.resolveRecipient(
-      userId,
-      delivery.emailNotification,
-    );
-    if (transports.length > 0) {
-      await this.push.sendToUser(
-        userId,
-        this.toPushPayload(row, category, recipient.lang, collapseKey),
-        transports,
-        ...(row.type === NotificationType.SECURITY_PRICE_MOVEMENT
-          ? [priceChartRequest(row.data)]
-          : []),
-      );
-    }
+    // The email is composed here, outside any request, so the recipient's
+    // stored locale is resolved first.
+    const recipient = await this.resolveRecipient(userId, true);
     if (delivery.emailNotification) {
       await this.sendEmail(recipient, row);
     }
@@ -314,10 +196,7 @@ export class NotificationDispatchService {
 
   /**
    * The recipient's stored language and number format and, only when the email
-   * channel is on, their address -- one tenant transaction either way. A
-   * push-only fan-out (SYSTEM, or a category with notification email off) never
-   * needs the users row, and the budget cron runs this once per new alert per
-   * user.
+   * channel is on, their address -- one tenant transaction either way.
    *
    * Both formats come from the same preferences read: a figure follows
    * `numberFormat`, which is independent of `language` (issue #1316), and
@@ -355,8 +234,7 @@ export class NotificationDispatchService {
    * Runs on the manager that holds the (user, category) advisory lock and wrote
    * the row, so two same-group events racing across replicas cannot both read
    * "no prior": the later decider blocks on the lock until the earlier row is
-   * committed, then sees it and suppresses. Taken on every throttled path, push
-   * included, because distinct rows do not collapse on the device.
+   * committed, then sees it and suppresses. Taken on every throttled path.
    *
    * "Prior" is every OTHER live row in the window, excluded by id and not by
    * `created_at < mine`: `created_at` is the transaction's BEGIN time, and the
@@ -402,60 +280,6 @@ export class NotificationDispatchService {
       ),
     );
     return rows[0]?.suppress === true;
-  }
-
-  /**
-   * The push payload for a notification. Its `title`/`body` are the CATEGORY's
-   * generic copy in the recipient's stored locale, not the row's own title and
-   * message. Two reasons, either sufficient. The row's copy is composed by its
-   * producer in English -- a budget alert names the category and the amounts --
-   * and a Web Push body is rendered outside any request, so it follows the
-   * email rule: `emailTranslator` against `user_preferences.language` (`docs/backend/notifications-and-push.md`,
-   * "Copy composed outside a request"). And the wire is encrypted end
-   * to end (RFC 8291) but the lock screen is not, so the screen shows the
-   * category and nothing of the money; the in-app row, one tap away through
-   * `target`, carries the detail. The English fallbacks live in
-   * {@link PUSH_CATEGORY_COPY} and the catalogue under `push.notification`.
-   */
-  private toPushPayload(
-    row: Notification,
-    category: NotificationCategory,
-    lang: string,
-    collapseKey?: string,
-  ): PushPayload {
-    const t = emailTranslator(this.i18n, lang);
-    const copy = PUSH_CATEGORY_COPY[category];
-    const key = `push.notification.${category.toLowerCase()}`;
-    const reminderId = reminderIdOf(row);
-    return {
-      type: row.type,
-      title: t(`${key}.title`, copy.title),
-      body: t(`${key}.body`, copy.body),
-      target: row.target ?? undefined,
-      // The subject this collapses onto, in order: what the producer said (a
-      // cause shared by many rows), the REMINDER a re-emitted nag belongs to
-      // (its per-fire dedupe key differs every fire, and a phone left overnight
-      // must show one nag, not a hundred stacked), a system row's dedupe key,
-      // else the row's own id (unique, so two distinct alerts never hide one
-      // another). An id or a cause key, never a name or amount.
-      collapseKey:
-        collapseKey ??
-        (reminderId ? `rem:${reminderId}` : (row.dedupeKey ?? row.id)),
-      // A nag carries its reminder and the Stop action the worker renders for
-      // it (R4); the title is rendered here because the worker has no
-      // translator. Nothing else carries actions.
-      ...(reminderId
-        ? {
-            reminderId,
-            actions: [
-              {
-                action: "stop-reminder" as const,
-                title: t("push.actions.stopReminder", "Stop reminders"),
-              },
-            ],
-          }
-        : {}),
-    };
   }
 
   /** Render and send the immediate email in the recipient's locale, best-effort. */

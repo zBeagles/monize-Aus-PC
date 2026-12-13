@@ -12,7 +12,6 @@ import { NotificationPreferenceService } from "@/notification-center/notificatio
 import { NotificationService } from "@/notification-center/notification.service";
 import { EmailService } from "@/notifications/email.service";
 import { NotificationDispatchService } from "@/notifications/notification-dispatch.service";
-import { PushSubscriptionService } from "@/push/push-subscription.service";
 import {
   cleanTables,
   createIntegrationModule,
@@ -38,7 +37,7 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
   let db: DataSource;
   let dispatch: NotificationDispatchService;
   let userId: string;
-  let sendToUser: jest.Mock;
+  let sendMail: jest.Mock;
 
   const budgetInput = (
     severity: NotificationSeverity,
@@ -73,19 +72,15 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
   beforeAll(async () => {
     module = await createIntegrationModule([NotificationCenterModule]);
     db = module.get(DataSource);
-    sendToUser = jest.fn().mockResolvedValue(undefined);
-    const push: Partial<jest.Mocked<PushSubscriptionService>> = {
-      sendToUser,
-    };
+    sendMail = jest.fn().mockResolvedValue(true);
     const email: Partial<jest.Mocked<EmailService>> = {
-      getStatus: jest.fn().mockReturnValue({ configured: false }),
-      sendMail: jest.fn(),
+      getStatus: jest.fn().mockReturnValue({ configured: true }),
+      sendMail,
     };
     dispatch = new NotificationDispatchService(
       db,
       module.get(NotificationService),
       module.get(NotificationPreferenceService),
-      push as unknown as PushSubscriptionService,
       email as unknown as EmailService,
       module.get(ConfigService),
       module.get(I18nService),
@@ -97,7 +92,7 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
   });
 
   beforeEach(async () => {
-    sendToUser.mockClear();
+    sendMail.mockClear();
     await cleanTables(db, [
       "notifications",
       "notification_preferences",
@@ -107,13 +102,13 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
     userId = (await createTestUserDirect(db)).id;
     await db.query(
       `INSERT INTO notification_preferences
-         (user_id, category, push, email_notification, unifiedpush, throttle_minutes)
-       VALUES ($1, 'BUDGETS', true, false, false, 60)`,
+         (user_id, category, email_notification, throttle_minutes)
+       VALUES ($1, 'BUDGETS', true, 60)`,
       [userId],
     );
   });
 
-  it("stores both rows and sends exactly one push for two same-category events", async () => {
+  it("stores both rows and sends exactly one email for two same-category events", async () => {
     const outcome = await raceTwo(
       db,
       () => notifyAs(NotificationSeverity.WARNING, "race-a"),
@@ -123,14 +118,14 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
 
     expect(outcome.reasons).toEqual([]);
     expect(await storedCount()).toBe(2);
-    expect(sendToUser).toHaveBeenCalledTimes(1);
+    expect(sendMail).toHaveBeenCalledTimes(1);
   });
 
   // Not a race proof: the result is the same in either commit order. It pins
   // that the locked path still lets a strict escalation through.
   it("sends a strict escalation even though a prior row is in the window", async () => {
     await notifyAs(NotificationSeverity.WARNING, "first");
-    expect(sendToUser).toHaveBeenCalledTimes(1);
+    expect(sendMail).toHaveBeenCalledTimes(1);
 
     const outcome = await raceTwo(
       db,
@@ -143,6 +138,6 @@ describe("notification dispatch throttle race (integration, INV-DISPATCH-003)", 
     expect(await storedCount()).toBe(3);
     // The escalation is never suppressed; the repeat is, whichever order they
     // commit in (the first WARNING is a prior at its own severity).
-    expect(sendToUser).toHaveBeenCalledTimes(2);
+    expect(sendMail).toHaveBeenCalledTimes(2);
   });
 });

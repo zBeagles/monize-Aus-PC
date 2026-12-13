@@ -1,64 +1,8 @@
-# Frontend: PWA, push notifications and Web Share Target
+# Frontend: PWA and Web Share Target
 
-Push subscriptions and the permission prompt, the notification badge, and the Web Share Target stash. Read this before touching `lib/push.ts`, `public/sw.js`, the share inbox or anything under `app/share`.
+The Web Share Target stash. Read this before touching `public/sw.js`, the share inbox or anything under `app/share`.
 
 Paths beginning with `src/` or `scripts/`, and layer configuration filenames, are relative to `frontend/`; other source paths (including `test/...`) are relative to `frontend/src/`. Explicit repository prefixes are preserved. `frontend/CLAUDE.md` is the short index; this document is where the reasoning lives.
-
-## A push subscription belongs to an account; `localStorage` belongs to an origin
-
-`monize.push.registeredEndpoint` records the endpoint this browser registered
-**and whose registration it was** (`rememberRegisteredEndpoint(userId,
-fingerprint)`), because two people share one browser profile: with the owner
-missing, the second account signing in saw a subscription it had no server row
-for, read it as a revocation and unsubscribed the browser -- taking push away
-from the first account, whose device list still showed the row as active.
-`classifyPushRegistration` therefore takes the marker *and* the reader's id, and
-answers `foreign` for a marker somebody else wrote -- **whichever endpoint it
-names**: read as a rotation, a foreign marker naming a different endpoint had the
-panel register a device for a reader who never asked for notifications, passing
-the permission gate only because the other account had granted it. The panel acts
-on nothing there, because neither repair (release, or re-register) is the reader's
-to make, and sign-out leaves such a subscription alone for the same reason. A
-value in the pre-owner format, or one with no reader identity, reads as "no
-information" -- which errs toward doing nothing.
-
-**Sign-out holds this browser's device; it releases only when the hold is not
-confirmed** (INV-PUSH-011). `AppHeader.handleLogout` calls `holdPushForSignOut`:
-it finds this browser's row by fingerprint, asks the server to hold it, and only
-when that request succeeds keeps the subscription and flags the marker `held`
-(`markRegisteredEndpointHeld`). Every other outcome -- no row, a refusal, an
-older backend's 404, a delegate session's 403, the 1.5 s bound elapsing -- runs
-the full release, because a subscription left in a browser whose row still
-delivers would show the departing account's notifications to the next person
-there. `usePushResumeOnSignIn` (mounted in `AppShell`) resumes it: only for a
-held marker naming the signed-in user, with permission already granted, by
-re-posting the subscription through the ordinary subscribe. A changed key or a
-4xx refusal releases the subscription AND retires the held row; a 5xx, a 401 or
-no answer keeps the hold for the next sign-in; a rotated endpoint retires the old
-row before the new one is posted, so it does not count against the device cap.
-The hook forgets its attempt on sign-out, because the shell stays mounted across
-a client-side sign-out and sign-in. An ordinary page load without a held marker
-makes no request. `PushEnableBanner`
-treats a held marker naming the reader as "not yet known" until the resume
-settles, so it does not flash Enable. Account deletion (`DangerZoneSection`)
-keeps `releasePushForSignOut`, and a session that merely expires touches push not
-at all.
-
-**Replacing this browser's endpoint means retiring the row for the one it
-replaced** (`retireServerRowFor`). Nothing else ever would: a row is retired by a
-delivery's own 404, and nothing delivers to an endpoint that no longer exists --
-so each rotation, and each Enable on a browser that does not expose
-`options.applicationServerKey`, left a permanent undeliverable "device" in the
-user's list holding one of their `MAX_LIVE_DEVICES_PER_USER` slots. That cleanup
-is also what makes the conservative reading of an unknown key affordable: an
-unreadable key is treated as a mismatch, because a silently undeliverable
-subscription is worse than a fresh endpoint.
-
-Whatever `getPushSupport` reads is the same shape of problem in time rather than
-identity: `Notification.permission` and "is this the installed iOS app" are
-states the user changes *elsewhere* and then comes back, so the panel re-reads
-them when the page becomes visible. Read once on mount, it kept telling the user
-the browser had refused after they had allowed it, with the Enable button hidden.
 
 ## A shared file has one accept list and one reader -- `share-target.ts`, `share-inbox.ts`
 
@@ -180,54 +124,3 @@ the review screen before the New transaction destination (the scan pipeline
 exists; a shared file is staged as a plain file with no original, exactly as an
 unscanned upload is). Send to AI Assistant has shipped: `/share` routes to
 `/ai?share=<id>` with the same hand-off the wizard uses.
-
-## The notification permission is asked for once, from a click
-
-`Notification.requestPermission()` appears in exactly one file -- `lib/push.ts`,
-reached through `enablePushOnThisDevice` -- and
-`lib/push-permission-request.guard.test.ts` fails on a second call site. The rule
-is not politeness, it is what works: **there is no way to grant this permission at
-install time** (no manifest field, no API), and a request without a user gesture
-is refused rather than shown -- Firefox has required one since 72, Chrome quiets
-the prompt for origins with a poor grant rate, and iOS shows it only inside an
-installed web app. A permission an origin loses this way cannot be asked for
-again, which is why the news-site pattern (ask on page load) is the one shape this
-must never take.
-
-So "install with notifications" is really **ask at the right moment, with a
-button**, and `pushPromptState` (`lib/push.ts`) decides that moment.
-`PushEnableBanner` renders its three answers app-wide, and two of them carry no
-button because nothing a button could do would help: an iPhone in a Safari tab
-needs the Home Screen app first, and a browser already refusing can only be
-undone in its own settings -- **iOS Settings, then Notifications, then Monize**
-for an installed app, not any site settings. Those two states are exactly what
-the product had nothing to say about, and the reported experience was a user
-deleting the PWA to find out.
-
-Two mechanics that keep it honest. `handleEnable` is **not** an `async` function
-in either surface: iOS spends the click's transient activation on the first
-suspension, so the request has to be the first thing the handler does -- written
-`async () => { setBusy(true); await enable() }` it asks for a permission the user
-is then told they did not grant, with no prompt ever shown. And the dismissal is
-remembered per account **and** per kind (`monize.push.promptDismissed`): the
-account for the reason the registered-endpoint marker carries one, and the kind
-because waving away the offer says nothing about wanting to know, later, that the
-browser has started blocking Monize.
-
-## A notification's `badge` is a mask, its `icon` is a picture
-
-Chrome on Android draws `showNotification`'s `badge` by keeping the image's
-**alpha channel**, discarding the colours and tinting the shape that is left into
-the status bar and the toolbar. So the alpha channel has to *be* the glyph, and
-an image that is opaque everywhere is a request to draw a filled square -- which
-is what shipped, because `PUSH_BADGE` pointed at `icon-maskable-192x192.png`, and
-a maskable icon is opaque edge to edge by definition of that purpose. The
-notification body's `icon` is the opposite -- a picture, drawn in colour -- which
-is why the drawer looked right while the toolbar showed a block.
-
-The badge is therefore its own asset: `public/icons/badge-monochrome.png`, white
-on transparent at 96x96 (24dp at the densest screen Chrome asks for), generated
-from the brand mark by `frontend/scripts/build-notification-badge.mjs`, and never
-taken from `buildManifest`'s icon list. `src/test/notification-badge.test.ts`
-fails on a fully opaque badge, on a badge borrowed from an app icon, and on a
-committed PNG that has stopped matching the logo it is generated from.

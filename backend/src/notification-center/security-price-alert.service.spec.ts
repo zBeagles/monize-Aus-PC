@@ -158,7 +158,6 @@ describe("security price alert producer", () => {
           previousPrice: 100,
         }),
       }),
-      { collapseKey: `security-price:${security}` },
     );
   });
   it.each([
