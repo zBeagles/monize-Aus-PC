@@ -70,11 +70,14 @@ describe("transaction status", () => {
     expect(mapTransactionStatus(cs, 0)).toBe(expected);
   });
 
-  it("treats a row holding hstmlRel as unreconciled, and an empty one as cs says", () => {
+  it("treats a row holding hstmlRel as unreconciled and an empty one as reconciled, whatever cs says", () => {
     expect(mapTransactionStatus(MNY_CLEARED_STATUS.RECONCILED, 0, 12)).toBe(
       TransactionStatus.UNRECONCILED,
     );
-    expect(mapTransactionStatus(MNY_CLEARED_STATUS.RECONCILED, 0, null)).toBe(
+    expect(mapTransactionStatus(MNY_CLEARED_STATUS.UNRECONCILED, 0, null)).toBe(
+      TransactionStatus.RECONCILED,
+    );
+    expect(mapTransactionStatus(MNY_CLEARED_STATUS.CLEARED, 0, null)).toBe(
       TransactionStatus.RECONCILED,
     );
     expect(
@@ -84,6 +87,12 @@ describe("transaction status", () => {
         12,
       ),
     ).toBe(TransactionStatus.VOID);
+  });
+
+  it("lets cs decide when the file has no hstmlRel column", () => {
+    expect(mapTransactionStatus(MNY_CLEARED_STATUS.CLEARED, 0, undefined)).toBe(
+      TransactionStatus.CLEARED,
+    );
   });
 
   it("falls back to unreconciled for an unknown cs", () => {

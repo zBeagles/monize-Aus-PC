@@ -317,15 +317,19 @@ export function isRecurrenceTemplate(frequency: number): boolean {
 export function mapTransactionStatus(
   clearedStatus: number,
   flags: number,
-  statementRelease: number | null = null,
+  statementRelease?: number | null,
 ): TransactionStatus {
   if (isVoided(flags)) {
     return TransactionStatus.VOID;
   }
-  // `TRN.hstmlRel` holding a value flags the row as not reconciled, whatever
-  // `cs` says; an empty one leaves `cs` to decide.
-  if (statementRelease !== null) {
-    return TransactionStatus.UNRECONCILED;
+  // `TRN.hstmlRel` decides when the file has the column: a value means the row
+  // is still held against a statement, so not reconciled, and an empty one
+  // means reconciled, whatever `cs` says. A file without the column carries no
+  // such information, so `cs` decides.
+  if (statementRelease !== undefined) {
+    return statementRelease === null
+      ? TransactionStatus.RECONCILED
+      : TransactionStatus.UNRECONCILED;
   }
   return STATUS_BY_CODE.get(clearedStatus) ?? TransactionStatus.UNRECONCILED;
 }
