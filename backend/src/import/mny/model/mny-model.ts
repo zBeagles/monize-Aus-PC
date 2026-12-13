@@ -322,7 +322,7 @@ export function mapTransactionStatus(
   if (isVoided(flags)) {
     return TransactionStatus.VOID;
   }
-  // `TRN.hstmlRel` decides when the file has the column: a value means the row
+  // `TRN.hstmtRel` decides when the file has the column: a value means the row
   // is still held against a statement, so not reconciled, and an empty one
   // means reconciled, whatever `cs` says. A file without the column carries no
   // such information, so `cs` decides.

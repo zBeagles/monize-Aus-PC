@@ -25,14 +25,14 @@ function readWith(extraColumns: string[], extra: Record<string, number>) {
   return readTransactionData(db);
 }
 
-describe("readTransactionData: TRN.hstmlRel", () => {
+describe("readTransactionData: TRN.hstmtRel", () => {
   it("reads a value as the statement release", () => {
-    const data = readWith(["hstmlRel"], { hstmlRel: 14 });
+    const data = readWith(["hstmtRel"], { hstmtRel: 14 });
     expect(data.transactions[0].statementRelease).toBe(14);
   });
 
   it("reads -1 as no release", () => {
-    const data = readWith(["hstmlRel"], { hstmlRel: -1 });
+    const data = readWith(["hstmtRel"], { hstmtRel: -1 });
     expect(data.transactions[0].statementRelease).toBeNull();
   });
 

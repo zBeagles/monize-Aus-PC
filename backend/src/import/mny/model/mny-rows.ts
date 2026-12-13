@@ -206,7 +206,7 @@ export interface MnyTransaction {
   /** `cs`: 0 unreconciled, 1 cleared, 2 reconciled. */
   readonly clearedStatus: number;
   /**
-   * `hstmlRel`: the statement the row was released on. A value means Money has
+   * `hstmtRel`: the statement the row was released on. A value means Money has
    * not reconciled the row; null (empty, or -1) means it is reconciled; absent
    * means the file has no such column, so `cs` decides. See
    * `mapTransactionStatus`.
