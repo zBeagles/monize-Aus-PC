@@ -7,8 +7,8 @@ export const RELEASE_1_16_MINOR = '1.16';
 /**
  * Notification delivery (discussion #1291): the bell as the record, the panel's
  * filters, and the three Settings blocks that decide where a notification goes
- * -- the channel matrix with its cooldowns, browser push and its devices, and
- * the daily investment-movement threshold.
+ * -- the channel matrix with its cooldowns, and the daily investment-movement
+ * threshold.
  *
  * Two halves, in the order a reader meets them: what arrives (the bell), then
  * what they can do about it (Settings). The bell comes first deliberately --
@@ -17,8 +17,7 @@ export const RELEASE_1_16_MINOR = '1.16';
  *
  * **Not gated on data.** Every anchor is a container that renders in every
  * state of its block: the panel and its filter strip render over an empty
- * inbox, and the push block renders its own "an administrator has not enabled
- * this" message rather than disappearing. So there is no `requiresData` and no
+ * inbox. So there is no `requiresData` and no
  * step that a first-run account would drop -- which matters here, because a
  * user with no notifications yet is precisely who this tour is for.
  *
@@ -93,13 +92,6 @@ export const RELEASE_1_16_NOTIFICATIONS_TOUR: TourDefinition = {
       id: 'matrix',
       route: '/settings',
       anchorId: TOUR_ANCHORS.notificationChannelMatrix,
-      placement: 'auto',
-      allowInteraction: true,
-    },
-    {
-      id: 'push',
-      route: '/settings',
-      anchorId: TOUR_ANCHORS.notificationPushDevices,
       placement: 'auto',
       allowInteraction: true,
     },

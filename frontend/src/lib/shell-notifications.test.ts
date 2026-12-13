@@ -134,8 +134,6 @@ function preference(
     category: 'PAYMENTS',
     email: true,
     emailNotification: false,
-    push: false,
-    unifiedpush: false,
     desktop: true,
     throttleMinutes: 0,
     ...overrides,
@@ -154,8 +152,6 @@ describe('desktopMutedCategories', () => {
         supportedChannels: {
           email: true,
           emailNotification: true,
-          push: true,
-          unifiedpush: true,
           desktop: false,
         },
       }),

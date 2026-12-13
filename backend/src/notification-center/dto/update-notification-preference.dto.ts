@@ -7,7 +7,7 @@ import { THROTTLE_MAX_MINUTES } from "../notification-preference.constants";
  * surface can change any channel independently; the service writes only what is
  * present and keeps the rest. `email` is the report-mode email (live);
  * `emailNotification` and `throttleMinutes` are stored now and consumed with the
- * Phase 5 push dispatch.
+ * notification dispatch.
  */
 export class UpdateNotificationPreferenceDto {
   @IsOptional()
@@ -17,16 +17,6 @@ export class UpdateNotificationPreferenceDto {
   @IsOptional()
   @IsBoolean()
   emailNotification?: boolean;
-
-  /** Per-category web push (the other notification-mode fan-out). */
-  @IsOptional()
-  @IsBoolean()
-  push?: boolean;
-
-  /** Per-category UnifiedPush/ntfy (the same wire as push, to a distributor). */
-  @IsOptional()
-  @IsBoolean()
-  unifiedpush?: boolean;
 
   /** Per-category Windows notifications raised by the desktop app. */
   @IsOptional()

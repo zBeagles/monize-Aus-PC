@@ -32,11 +32,6 @@ vi.mock('@/lib/notification-preferences', async (importOriginal) => ({
   },
 }));
 
-vi.mock('@/lib/push', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/push')>()),
-  pushApi: { listDevices: vi.fn().mockResolvedValue([]) },
-}));
-
 import { userSettingsApi } from '@/lib/user-settings';
 import toast from 'react-hot-toast';
 
@@ -83,7 +78,7 @@ describe('NotificationsSection', () => {
     vi.clearAllMocks();
   });
 
-  // The matrix fetches preferences and devices on mount, so the render is async
+  // The matrix fetches preferences on mount, so the render is async
   // (the codebase pattern: one awaited-act render helper per file). The trailing
   // drain settles those mount promises before the test asserts or interacts.
   async function renderSection(props: {

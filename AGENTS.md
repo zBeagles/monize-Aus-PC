@@ -23,7 +23,6 @@ npm run test:unit -- <pattern>                            # Jest, src/**/*.spec.
 TZ=UTC npm run test:unit -- --coverage                    # what CI runs (95/94/95/85 thresholds)
 npm run test:integration                                  # test/integration/*.spec.ts, real PostgreSQL, one worker
 npm run migration:lint:test && npm run migration:lint     # migrations touched
-npm run push:client:test && npm run push:tls:test         # backend/scripts push tooling touched
 npm run i18n:pseudo && npm run i18n:check                 # after editing en/*.json (not a CI gate for the backend)
 
 # frontend/
@@ -33,7 +32,6 @@ npm run test:cov && npm run build                         # the gate; bundle siz
 
 # e2e/  (stack: docker compose -f docker-compose.e2e.yml up -d --wait)
 npm test                                                  # whole suite, in parallel; every test registers its own user
-npm run test:push                                         # push suite, playwright.push.config.ts, needs no stack
 
 # repo root
 node scripts/check-env-docs.mjs                           # a new process.env / configService.get must be in .env.example

@@ -1,6 +1,5 @@
 import { test, expect } from "../fixtures";
 import type { Locator } from "@playwright/test";
-import { dismissNotificationPrompt } from "../readme/session";
 import {
   createSharedExpense,
   createSharedGroup,
@@ -20,10 +19,6 @@ async function expectGap(above: Locator, below: Locator) {
 }
 
 test.describe("Shared expenses final review", () => {
-  test.beforeEach(async ({ authedPage }) =>
-    dismissNotificationPrompt(authedPage),
-  );
-
   test("separates tabs and attachments on desktop and phone and keeps explicit close actions", async ({
     authedPage: page,
     api,

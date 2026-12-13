@@ -7,7 +7,7 @@ import type { NotificationCategory } from '@/types/notification';
  * `NOTIFICATION_PREFERENCE_CATEGORIES` and held equal by
  * `notification-preferences.contract.test.ts`. Only categories a producer
  * actually reads are shown, so a toggle never controls nothing. SYSTEM is the
- * admin infra alerts (backup, provider, SMTP): a push-only control (its email
+ * admin infra alerts (backup, provider, SMTP): a Windows-only control (its email
  * is a severity-driven admin fan-out, not a user toggle).
  */
 export const NOTIFICATION_PREFERENCE_CATEGORIES: readonly NotificationCategory[] =
@@ -39,10 +39,6 @@ export interface CategoryChannelSupport {
   email: boolean;
   /** NOTIFICATION-mode immediate email. */
   emailNotification: boolean;
-  /** Web push. */
-  push: boolean;
-  /** UnifiedPush/ntfy (the same wire as push, to a distributor endpoint). */
-  unifiedpush: boolean;
   /** Windows notifications raised by the desktop app from the unread rows. */
   desktop: boolean;
 }
@@ -58,22 +54,22 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   NotificationCategory,
   CategoryChannelSupport
 > = {
-  PAYMENTS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  BUDGETS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  SYSTEM: { email: false, emailNotification: false, push: true, unifiedpush: true, desktop: true },
-  BALANCES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  INVESTMENTS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  STRATEGIES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  PAYMENTS: { email: true, emailNotification: true, desktop: true },
+  BUDGETS: { email: true, emailNotification: true, desktop: true },
+  SYSTEM: { email: false, emailNotification: false, desktop: true },
+  BALANCES: { email: true, emailNotification: true, desktop: true },
+  INVESTMENTS: { email: true, emailNotification: true, desktop: true },
+  STRATEGIES: { email: true, emailNotification: true, desktop: true },
   // No report-mode digest for bank sync, so its report-email cell is not applicable.
-  BANK_SYNC: { email: false, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  BANK_SYNC_ACTIVITY: { email: false, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  EMAIL_RECEIPTS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  BONDS: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  AI_REVIEW: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  SHARED_EXPENSES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
-  WARRANTIES: { email: true, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  BANK_SYNC: { email: false, emailNotification: true, desktop: true },
+  BANK_SYNC_ACTIVITY: { email: false, emailNotification: true, desktop: true },
+  EMAIL_RECEIPTS: { email: true, emailNotification: true, desktop: true },
+  BONDS: { email: true, emailNotification: true, desktop: true },
+  AI_REVIEW: { email: true, emailNotification: true, desktop: true },
+  SHARED_EXPENSES: { email: true, emailNotification: true, desktop: true },
+  WARRANTIES: { email: true, emailNotification: true, desktop: true },
   // No report-mode digest for security notices, like bank sync.
-  SECURITY: { email: false, emailNotification: true, push: true, unifiedpush: true, desktop: true },
+  SECURITY: { email: false, emailNotification: true, desktop: true },
 };
 
 /**
@@ -91,15 +87,12 @@ export const THROTTLE_OPTION_MINUTES: readonly number[] = [
  *
  * `email` is the REPORT-mode email (batch/digest -- live, unthrottled).
  * `emailNotification` is the NOTIFICATION-mode email (immediate, one per event),
- * `push` the browser push, and `throttleMinutes` the cooldown that gates both
- * interrupting channels. All four are live (Phase 5).
+ * and `throttleMinutes` the cooldown that gates it.
  */
 export interface NotificationChannelPreference {
   category: NotificationCategory;
   email: boolean;
   emailNotification: boolean;
-  push: boolean;
-  unifiedpush: boolean;
   /**
    * Windows notifications raised by the desktop app. Absent on a response
    * from a backend that predates the column, which read as on (the desktop
@@ -119,8 +112,6 @@ export interface NotificationChannelPreference {
 export interface NotificationPreferencePatch {
   email?: boolean;
   emailNotification?: boolean;
-  push?: boolean;
-  unifiedpush?: boolean;
   desktop?: boolean;
   throttleMinutes?: number;
 }

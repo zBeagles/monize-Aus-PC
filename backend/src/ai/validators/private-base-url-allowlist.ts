@@ -57,11 +57,6 @@ function parseEntry(raw: string): PrivateBaseUrlEntry | null {
  * entries naming the private AI endpoints (a LAN Ollama, a vLLM box) that a
  * non-admin user's self-hosted provider may point at. Operator-only, empty by
  * default; an entry that cannot be read is reported and allows nothing.
- *
- * It is a separate variable from `UNIFIEDPUSH_PRIVATE_ENDPOINTS` because the
- * shape differs: a push distributor is an HTTPS DNS origin pinned to one
- * RFC1918 address, while a self-hosted model server is usually plain HTTP on a
- * LAN address, a container name or loopback.
  */
 export function privateBaseUrlAllowlist(
   raw = process.env.AI_PRIVATE_BASE_URL_ALLOWLIST,

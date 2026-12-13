@@ -1,27 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import vm from 'node:vm';
-import { safeNotificationTarget } from './notification-target';
 
 /**
- * A notification's `target` is a claim about two things nothing else checks: the
- * app's route tree, and the rule that decides whether a target may be followed.
+ * A notification's `target` is a claim about the app's route tree that nothing
+ * else checks.
  *
- * Both have already been wrong. A BILL_DUE notification shipped with
+ * It has already been wrong. A BILL_DUE notification shipped with
  * `/scheduled-transactions/<id>`, which is not a route -- and because a stored
  * target WINS over the client's type table, the fix for "the bell should know
- * where to go" replaced a working destination with the not-found page. And the
- * rule itself exists twice: the service worker resolves a push payload's target
- * against the origin, while the app checks a stored one before `router.push`.
- * The worker is a classic script that cannot import app code, so the duplication
- * is forced by the platform -- what is not forced is the two answers drifting.
+ * where to go" replaced a working destination with the not-found page.
  */
 
 const APP_DIR = resolve(__dirname, '../app');
 
-/** The origin the worker sandbox runs on, so both rules resolve against one. */
-const WORKER_ORIGIN = 'https://monize.test';
 const BACKEND_SRC = resolve(__dirname, '../../../backend/src');
 
 // ---------------------------------------------------------------------------
@@ -174,117 +166,5 @@ describe('every notification target resolves to a route', () => {
       .filter((entry) => entry.unverifiable !== undefined)
       .map(({ file, unverifiable }) => `${file}: ${unverifiable}`);
     expect(unverifiable).toEqual([]);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// The worker's rule and the app's rule agree on what may be followed
-// ---------------------------------------------------------------------------
-
-/**
- * `safeNotificationPath` out of the worker, evaluated the way the browser runs
- * it: a classic script in a sandbox, whose top-level function declarations land
- * on the contextified global.
- */
-function loadWorkerRule(): (value: unknown) => string {
-  const source = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf8');
-  const sandbox: Record<string, unknown> = {
-    self: {
-      addEventListener: () => {},
-      skipWaiting: () => {},
-      location: { origin: WORKER_ORIGIN },
-      registration: { showNotification: async () => {}, pushManager: {} },
-      clients: { claim: () => {}, matchAll: async () => [], openWindow: async () => {} },
-    },
-    caches: { open: async () => ({}), match: async () => undefined, keys: async () => [] },
-    fetch: async () => ({}),
-    console: { log: () => {}, warn: () => {}, error: () => {} },
-    // A vm context has its own globals and does NOT inherit the host's, so the
-    // worker's `new URL(...)` throws `URL is not defined` and its catch answers
-    // `/` for every input -- a harness that agrees with nothing while looking
-    // like it agrees with everything.
-    URL,
-  };
-  const context = vm.createContext(sandbox);
-  vm.runInContext(source, context);
-  const rule = sandbox.safeNotificationPath;
-  if (typeof rule !== 'function') {
-    throw new Error(
-      'safeNotificationPath was not found on the worker global -- this guard has lost its subject',
-    );
-  }
-  return rule as (value: unknown) => string;
-}
-
-/**
- * The verdicts that must match. The worker answers `/` for a refusal and a
- * normalised path for an acceptance; the app answers `null` and the value.
- * Comparing the verdict rather than the string is what makes them comparable at
- * all -- and what the two must never disagree about, because one notification
- * is reachable through both surfaces.
- */
-const SHARED_CASES: readonly { name: string; value: string; follow: boolean }[] = [
-  { name: 'a plain path', value: '/budgets/b-1', follow: true },
-  { name: 'a path with a query and hash', value: '/bills?due=today#top', follow: true },
-  { name: 'the root', value: '/', follow: true },
-  { name: 'protocol-relative', value: '//evil.example/steal', follow: false },
-  { name: 'backslash protocol-relative', value: '/\\evil.example/steal', follow: false },
-  // The four the app got wrong while the worker got them right: one slash, no
-  // backslash, and the URL parser strips the whitespace and reads
-  // `//evil.example`. A prefix test cannot see that.
-  { name: 'tab then protocol-relative', value: '/\t/evil.example/steal', follow: false },
-  { name: 'newline then protocol-relative', value: '/\n/evil.example/steal', follow: false },
-  { name: 'return then protocol-relative', value: '/\r/evil.example/steal', follow: false },
-  { name: 'tab then backslash', value: '/\t\\evil.example/steal', follow: false },
-  { name: 'an absolute https URL', value: 'https://evil.example/steal', follow: false },
-  { name: 'a scheme', value: 'javascript:alert(1)', follow: false },
-  { name: 'a relative path', value: 'budgets/b-1', follow: false },
-  { name: 'empty', value: '', follow: false },
-];
-
-describe('the worker and the app agree on what may be followed', () => {
-  const workerRule = loadWorkerRule();
-
-  it('loads a working rule, not one that refuses everything', () => {
-    // A vm context has its own globals: without `URL` in the sandbox the
-    // worker's catch answers `/` for every input, and every agreement
-    // assertion below would pass for the wrong reason.
-    expect(workerRule('/budgets/b-1')).toBe('/budgets/b-1');
-    expect(workerRule('//evil.example')).toBe('/');
-  });
-
-  it.each(SHARED_CASES)('$name', ({ value, follow }) => {
-    expect(safeNotificationTarget(value, WORKER_ORIGIN) !== null).toBe(follow);
-    expect(workerRule(value) !== '/' || value === '/').toBe(follow);
-  });
-
-  /**
-   * The one place they still differ, pinned so a change to either side has to
-   * come here and say so.
-   *
-   * The worker refuses a target over 512 characters; the app has no cap. That is
-   * unreachable for a STORED target -- the write door caps the column at 255 --
-   * and reachable for a PUSH PAYLOAD, which the worker receives from an external
-   * service and the app never sees. The stricter side is the exposed one.
-   *
-   * There used to be a second difference, and it was not a difference of
-   * strictness: the app pattern-matched the prefix and the worker resolved, so
-   * `/<tab>/evil.example` was refused by the worker and FOLLOWED by the app. The
-   * shared table above is where that now lives.
-   */
-  it('differs only on the payload-only length cap', () => {
-    const tooLong = `/${'a'.repeat(600)}`;
-    expect(workerRule(tooLong)).toBe('/');
-    expect(safeNotificationTarget(tooLong, WORKER_ORIGIN)).toBe(tooLong);
-  });
-
-  it('normalises an accepted target to the same path on both sides', () => {
-    // One notification is reachable through both surfaces, so agreeing on
-    // "followable" is not enough -- they have to land on the same page.
-    for (const value of ['/budgets/b-1', '/bills?due=today#top', '/']) {
-      expect(safeNotificationTarget(value, WORKER_ORIGIN)).toBe(
-        workerRule(value),
-      );
-    }
   });
 });

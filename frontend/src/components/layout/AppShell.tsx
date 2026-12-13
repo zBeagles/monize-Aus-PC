@@ -8,7 +8,6 @@ import { DelegationBanner } from './DelegationBanner';
 import { BackendDownBanner } from './BackendDownBanner';
 import { DemoModeBanner } from './DemoModeBanner';
 import { HttpWarningBanner } from './HttpWarningBanner';
-import { PushEnableBanner } from './PushEnableBanner';
 import { ShareStashSweeper } from '@/components/share/ShareStashSweeper';
 import { UpdateAvailableBanner } from './UpdateAvailableBanner';
 import { WeakJwtSecretBanner } from './WeakJwtSecretBanner';
@@ -19,7 +18,6 @@ import { CommandPaletteShortcut } from '@/components/command-palette/CommandPale
 import { KeyboardShortcutsHost } from '@/components/help/KeyboardShortcutsHost';
 import { useHelpStore } from '@/store/helpStore';
 import { useScrollToTopOnNavigation } from '@/hooks/useScrollToTopOnNavigation';
-import { usePushResumeOnSignIn } from '@/hooks/usePushResumeOnSignIn';
 import { useShellNotificationBridge } from '@/hooks/useShellNotificationBridge';
 import { cn } from '@/lib/utils';
 
@@ -36,9 +34,6 @@ export function AppShell({ children, httpsHeadersActive = false }: AppShellProps
   // title and action buttons are always in view. Back/Forward keep their
   // restored scroll position.
   useScrollToTopOnNavigation();
-  // Push held across this account's own sign-out resumes here, whichever
-  // sign-in path brought the reader in. A no-op without a held marker.
-  usePushResumeOnSignIn();
   // The desktop app's native notifications: polls only inside a shell that
   // shows them, and tells it on sign-out (the sign-in pages mount this too).
   useShellNotificationBridge();
@@ -84,7 +79,6 @@ export function AppShell({ children, httpsHeadersActive = false }: AppShellProps
       <DemoModeBanner />
       <UpdateAvailableBanner />
       <WeakJwtSecretBanner />
-      <PushEnableBanner />
       {/* Renders nothing: the stash lifetime sweep, all that is left of the
           share inbox banner that used to sit here. */}
       <ShareStashSweeper />

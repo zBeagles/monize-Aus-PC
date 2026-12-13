@@ -68,7 +68,6 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["ai_relay_attachments", "user_id"],
   ["ai_provider_configs", "user_id"],
   ["personal_access_tokens", "user_id"],
-  ["push_subscriptions", "user_id"],
   ["oidc_step_up_claims", "user_id"],
   ["payee_lookup_settings", "user_id"],
   ["payee_lookup_usage", "user_id"],

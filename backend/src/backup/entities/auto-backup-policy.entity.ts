@@ -10,7 +10,7 @@ import {
 /**
  * The deployment's automatic-backup policy: one row, for the whole instance.
  *
- * A singleton in the shape `update_check_state` and `push_instance_config` use
+ * A singleton in the shape `update_check_state` and `oauth_instance_config` use
  * -- a boolean primary key with a `CHECK` that pins it to `true`, so the table
  * cannot hold a second row to disagree with.
  *

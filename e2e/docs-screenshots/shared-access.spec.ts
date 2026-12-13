@@ -10,7 +10,6 @@ import {
 } from "@playwright/test";
 import {
   apiFor,
-  dismissNotificationPrompt,
   open,
   waitForReady,
 } from "../readme/session";
@@ -184,7 +183,6 @@ async function openJordanSession(browser: Browser): Promise<BrowserContext> {
   });
   const page = await context.newPage();
   await loginUser(page, JORDAN.email, JORDAN.password);
-  await dismissNotificationPrompt(page);
   await page.close();
   return context;
 }

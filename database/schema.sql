@@ -2782,7 +2782,7 @@ CREATE UNIQUE INDEX idx_notifications_dedupe
 -- Per-category notification channel preferences (migration 180,
 -- docs/specs/notification-preferences.md). One row per (user, category); an
 -- absent row means the default matrix. Phase 1 carries only the live channel,
--- email; push, unifiedpush and the throttle window land with the dispatch that
+-- email; the throttle window and the other channels land with the dispatch that
 -- reads them. `category` is a derived NotificationCategory value (PAYMENTS,
 -- BUDGETS, SYSTEM today), never a raw alert_type.
 CREATE TABLE notification_preferences (
@@ -2791,20 +2791,11 @@ CREATE TABLE notification_preferences (
     -- Report-mode email (batch/digest); live and unthrottled (migration 180).
     email BOOLEAN NOT NULL DEFAULT true,
     -- Notification-mode email (immediate, one per event); stored now, delivered
-    -- with the push dispatch in Phase 5 (migration 181).
+    -- by the notification dispatch (migration 181).
     email_notification BOOLEAN NOT NULL DEFAULT false,
     -- Per-category cooldown for the notification-mode fan-out; 0 disables.
-    -- Stored now, enforced in Phase 5 (migration 181).
+    -- Enforced by the notification dispatch (migration 181).
     throttle_minutes INTEGER NOT NULL DEFAULT 0,
-    -- Per-category web push, the other notification-mode fan-out; read by the
-    -- Phase 5 dispatch (migration 183). DEFAULT FALSE: a matrix cell cannot turn
-    -- a device on, so push stays off until a device is enabled and the category
-    -- toggled.
-    push BOOLEAN NOT NULL DEFAULT false,
-    -- Per-category UnifiedPush/ntfy channel (migration 184); the same encrypted
-    -- Web Push wire as `push`, delivered to a distributor endpoint. DEFAULT
-    -- FALSE for the push reason: off until a UnifiedPush subscription exists.
-    unifiedpush BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     -- Per-category Windows notifications raised by the desktop app from the
@@ -3622,48 +3613,8 @@ CREATE TABLE gem_strategy_signals (
 CREATE UNIQUE INDEX idx_gem_strategy_signals_period ON gem_strategy_signals(strategy_id, evaluated_on, algorithm_version);
 CREATE INDEX idx_gem_strategy_signals_user ON gem_strategy_signals(user_id);
 
--- ---------------------------------------------------------------------------
--- Web Push transport (migration 178).
---
--- push_instance_config is the deployment's push identity: one VAPID key pair
--- per Monize instance, generated on first start so a self-hosted administrator
--- registers nothing with Google, Apple or Firebase. The private half is
--- AES-256-GCM ciphertext under ENCRYPTION_KEY; an instance without that
--- variable stores no key at all rather than a plaintext secret. Deployment-wide
--- state with no owner column, so the table is RLS-exempt for the same reason
--- provider_health is -- see the marker block at the foot of the RLS section.
---
--- Neither table is exported by a backup (INTENTIONALLY_EXCLUDED_TABLES in
--- backend/src/backup/export-table-queries.ts): a subscription names a browser
--- on one machine talking to one origin under one VAPID key, and restoring a
--- production backup onto a test instance must not hand that instance the right
--- to push to real phones.
--- ---------------------------------------------------------------------------
-
-CREATE TABLE push_chart_artifacts (
-    id VARCHAR(64) PRIMARY KEY CHECK (id ~ '^[a-f0-9]{64}$'),
-    expires_at TIMESTAMPTZ NOT NULL,
-    png BYTEA NOT NULL CHECK (octet_length(png) <= 65536)
-);
-CREATE INDEX idx_push_chart_artifacts_expiry ON push_chart_artifacts(expires_at);
-
-CREATE TABLE push_instance_config (
-    -- Singleton. The key admits exactly one value, so a second insert is a
-    -- conflict rather than a second push identity for one deployment.
-    id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
-    vapid_public_key VARCHAR(200) NOT NULL,
-    vapid_private_key_enc TEXT NOT NULL,
-    vapid_generated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    -- Instance kill-switch. Off hides the whole push surface from every
-    -- account's settings and makes the sender a no-op; it does not delete
-    -- subscriptions, so turning it back on restores the devices as they were.
-    web_push_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
 -- The deployment-wide Windows notifications switch (migration
--- 20261207235734_desktop_notification_config), set on the admin Notifications page beside the
--- browser push switch. Off makes the desktop app raise no Windows notification
+-- 20261207235734_desktop_notification_config), set on the admin Notifications page. Off makes the desktop app raise no Windows notification
 -- for any account; each account's per-category Windows column
 -- (notification_preferences.desktop) applies only while it is on. An absent row
 -- reads as on. Singleton, no owner column, so RLS-exempt (see the marker block
@@ -3686,8 +3637,8 @@ CREATE TABLE desktop_notification_config (
 -- signed by the other -- and a single pod does the same to itself across a
 -- restart.
 --
--- Singleton for the same reason push_instance_config is: the key admits exactly
--- one value, so replicas racing on first start collide and the loser re-reads
+-- Singleton: the key admits exactly one value, so replicas racing on first
+-- start collide and the loser re-reads
 -- the winner's row. jwks_enc is AES-256-GCM ciphertext under ENCRYPTION_KEY; an
 -- instance without that variable stores nothing and keeps the per-process
 -- behaviour rather than writing private signing keys in clear. Deployment-wide
@@ -3705,71 +3656,6 @@ CREATE TABLE oauth_instance_config (
     jwks_enc TEXT NOT NULL,
     generated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE TABLE push_subscriptions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    endpoint TEXT NOT NULL,
-    -- SHA-256 hex of the endpoint. The endpoint itself is unbounded text and a
-    -- btree index has a row-size limit, so the hash is what gets indexed.
-    endpoint_hash VARCHAR(64) NOT NULL,
-    p256dh VARCHAR(255) NOT NULL,
-    auth VARCHAR(255) NOT NULL,
-    -- Which wire this subscription is delivered on (migration 184). 'webpush' is
-    -- a browser vendor's push service; 'unifiedpush' is a distributor endpoint
-    -- (ntfy/NextPush), the same encrypted Web Push protocol either way. The
-    -- per-user channel toggles gate the two independently.
-    transport VARCHAR(20) NOT NULL DEFAULT 'webpush'
-        CONSTRAINT push_subscriptions_transport_check
-        CHECK (transport IN ('webpush', 'unifiedpush')),
-    device_name VARCHAR(100),
-    user_agent VARCHAR(255),
-    -- The address this subscription was registered from (migration 185), so the
-    -- device list can tell two browsers on one machine apart -- `device_name` is
-    -- derived from the User-Agent and is identical for both. Refreshed on each
-    -- re-registration, alongside last_seen_at, and NEVER at delivery time: a
-    -- push travels from this server to the push service, which reaches the
-    -- device over a connection this deployment does not see, so the address a
-    -- device is reachable at today is not knowable here.
-    registered_ip INET,
-    -- The instance identity this subscription was minted under. A rotation
-    -- makes every older subscription undeliverable -- the push service checks
-    -- the VAPID signature against the key the subscription was created with --
-    -- so the column is what lets the sender skip a stale row even if the
-    -- rotation that should have disabled it was interrupted.
-    vapid_public_key VARCHAR(200) NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_seen_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_success_at TIMESTAMP,
-    failure_count INTEGER NOT NULL DEFAULT 0,
-    disabled_at TIMESTAMP,
-    disabled_reason VARCHAR(40),
-    -- A push device whose account signed out of this browser. Delivery skips it
-    -- until the same account signs in there again (the subscribe upsert clears
-    -- it). A healthy endpoint, so not a disable: `disabled_at` asks the user for
-    -- a repair, and a hold needs none.
-    held_at TIMESTAMP
-);
-
--- Globally unique, not unique per user, and that is the security property.
---
--- A push subscription belongs to a browser profile and an origin, NOT to a
--- Monize session: two people sharing one browser get the same endpoint and the
--- same encryption keys from pushManager.subscribe(). Scoped per user, both rows
--- would survive and a notification addressed to the first account would be
--- decrypted and displayed on the device the second account is now using.
---
--- One row per endpoint, and the second subscriber is REFUSED rather than
--- allowed to take the row over: an endpoint is a string the caller supplied,
--- and no ownership check covers it, so a takeover would be a cross-tenant
--- delete on an unverified identifier -- and a silent one. The client answers
--- the refusal by unsubscribing and subscribing again, which mints a fresh
--- endpoint nobody holds. Logging out holds the row (held_at) and releases the
--- endpoint only when the hold is not confirmed.
-CREATE UNIQUE INDEX idx_push_subscriptions_endpoint ON push_subscriptions(endpoint_hash);
-
--- Every send starts with "which of this user's devices are still live".
-CREATE INDEX idx_push_subscriptions_user_live ON push_subscriptions(user_id) WHERE disabled_at IS NULL;
 
 -- ---------------------------------------------------------------------------
 -- Calendar day notes
@@ -4889,7 +4775,6 @@ DECLARE
         'payee_lookup_usage',
         'payroll_deduction_rule_periods',
         'payroll_deduction_rules',
-        'push_subscriptions',
         'scheduled_investment_charges',
         'scheduled_transactions',
         'securities',
@@ -5537,8 +5422,6 @@ CREATE POLICY emergency_access_contacts_isolation ON emergency_access_contacts
 -- rls-exempt: oauth_instance_config
 -- rls-exempt: oauth_payloads
 -- rls-exempt: provider_health
--- rls-exempt: push_chart_artifacts
--- rls-exempt: push_instance_config
 -- rls-exempt: schema_migrations
 -- rls-exempt: single_use_tokens
 -- rls-exempt: update_check_state
@@ -5547,7 +5430,7 @@ CREATE POLICY emergency_access_contacts_isolation ON emergency_access_contacts
 -- Verification helper (run manually; not part of the migration's effect):
 --   SELECT tablename, policyname FROM pg_policies
 --    WHERE schemaname = 'public' ORDER BY tablename;
--- Expected: 64 policies -- 26 direct + 4 real-user-keyed (112),
+-- Expected: 63 policies -- 26 direct + 4 real-user-keyed (112),
 --           15 indirect (113), 5 special (114),
 --           2 direct for the .mny import's staging + job tables (117),
 --           1 direct for security_documents (118),
@@ -5555,7 +5438,6 @@ CREATE POLICY emergency_access_contacts_isolation ON emergency_access_contacts
 --           2 direct for job_claims and attachment_blob_tombstones,
 --           1 indirect for scheduled_transaction_postings (133),
 --           1 direct for the OIDC step-up claim ledger (155),
---           1 direct for push_subscriptions (178),
 --           1 direct for notification_preferences (180),
 --           1 direct for notification_reminders (182),
 --           1 direct for notification_portfolio_state (185), and

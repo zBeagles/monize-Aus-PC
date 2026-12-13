@@ -80,7 +80,7 @@ const PLAIN: Record<string, string> = {
     "a security's profile text from the market-data provider",
   '/src/components/securities/detail/SecurityAboutCard.tsx':
     "a security's profile text from the market-data provider",
-  '/src/components/admin/PushChannelsPanel.tsx':
+  '/src/components/admin/NotificationChannelsPanel.tsx':
     'a notification channel label, composed by the app',
   '/src/components/dashboard/GettingStarted.tsx':
     'onboarding copy, composed by the app',

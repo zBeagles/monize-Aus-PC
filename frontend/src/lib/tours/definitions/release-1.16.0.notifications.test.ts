@@ -32,7 +32,6 @@ describe('notifications release tour', () => {
       'filters',
       'settings',
       'matrix',
-      'push',
       'portfolio',
       'finish',
     ]);
@@ -89,9 +88,9 @@ describe('notifications release tour', () => {
 
   it('leaves every control it describes usable', () => {
     // Each of these steps says "try this": the filter chips, the switches that
-    // save as they are flipped, Enable on this device, the threshold field. A
+    // save as they are flipped, the threshold field. A
     // passive step would cover them with the spotlight's click blocker.
-    for (const id of ['filters', 'matrix', 'push', 'portfolio']) {
+    for (const id of ['filters', 'matrix', 'portfolio']) {
       expect(step(id)?.allowInteraction).toBe(true);
     }
   });
@@ -106,9 +105,7 @@ describe('notifications release tour', () => {
 
   it('runs on every viewport, and for an account with no notifications yet', () => {
     // Every anchor is a container that renders in each state of its block: the
-    // panel and its filter strip render over an empty inbox, and the push block
-    // renders its "an administrator has not enabled this" message rather than
-    // disappearing. A user with nothing in the bell is who this tour is for, so
+    // panel and its filter strip render over an empty inbox. A user with nothing in the bell is who this tour is for, so
     // neither a data gate nor a step-level requirement belongs here.
     expect(tour.requiresData).toBeUndefined();
     for (const s of tour.steps) {
@@ -124,7 +121,7 @@ describe('notifications release tour', () => {
     for (const s of tour.steps) {
       expect(s.routeMatch).toBeUndefined();
     }
-    for (const id of ['settings', 'matrix', 'push', 'portfolio']) {
+    for (const id of ['settings', 'matrix', 'portfolio']) {
       expect(step(id)?.route).toBe('/settings');
     }
     for (const id of ['bell', 'panel', 'filters']) {

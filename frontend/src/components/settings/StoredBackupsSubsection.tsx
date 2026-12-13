@@ -54,9 +54,8 @@ interface StoredBackupsSubsectionProps {
  *
  * **Folded away by default.** The heading stays visible, so nothing about the
  * feature is hidden; what folds is a file listing most visits to Settings have
- * no use for. The fold is not persisted per reader the way the foldable
- * Settings *sections* are (`settingsSectionStore`): those record a preference
- * about a panel of controls, and this is a data table inside one.
+ * no use for. The fold is not persisted per reader: it is a data table inside
+ * a section, not a preference about a panel of controls.
  */
 export function StoredBackupsSubsection({
   onRestore,

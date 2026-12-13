@@ -11,10 +11,7 @@
  * cannot see what the URL parser will do. `/<tab>/evil.example` starts with one
  * slash, not two, and is not `/\` -- so every prefix rule accepts it -- and the
  * parser strips the tab and reads `//evil.example`, a different origin. The same
- * holds for CR and LF. Resolving is also what the service worker does with a
- * push payload's target (`public/sw.js`), so the two surfaces now decide by one
- * mechanism rather than by two rules that have to be kept in agreement;
- * `notification-target.contract.test.ts` runs the same cases through both.
+ * holds for CR and LF.
  *
  * Returns the resolved path, or `null` when the target is not somewhere on this
  * origin. It refuses rather than repairing: a target we cannot vouch for is

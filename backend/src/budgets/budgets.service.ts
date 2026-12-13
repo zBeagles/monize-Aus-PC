@@ -342,11 +342,11 @@ export class BudgetsService {
     // The bill-due producer fans out through the dispatch seam (still the one
     // write door beneath it, so the column bounds, conflict handling and period
     // default are not re-decided here) -- so a materialized BILL_DUE reaches the
-    // user's push / notification-email per the PAYMENTS matrix, not only the
+    // user's notification email per the PAYMENTS matrix, not only the
     // bell. Runs on the notification-list READ, so the fan-out is DETACHED from
     // the response (`fanOut: "detached"`): the row is awaited because the list
-    // about to be served must hold it, the delivery is not, because one stalled
-    // push endpoint would otherwise hold the bell past the client's timeout.
+    // about to be served must hold it, the delivery is not, because a slow
+    // mail server would otherwise hold the bell past the client's timeout.
     // Dedup makes most reads create nothing at all.
     private dispatch: NotificationDispatchService,
   ) {}
@@ -1291,10 +1291,9 @@ export class BudgetsService {
           : NotificationSeverity.INFO;
 
       // The ROW is awaited -- the list the caller is about to read must hold it.
-      // The fan-out is detached: this runs on `GET /notifications`, and a push
-      // delivery is bounded by PUSH_REQUEST_DEADLINE_MS per device, so awaiting
-      // it here let one stalled endpoint hold the bell read past the client's
-      // own timeout (a cron may wait for its pushes; a reader may not).
+      // The fan-out is detached: this runs on `GET /notifications`, and an email
+      // send can stall, so awaiting it here would hold the bell read past the
+      // client's own timeout (a cron may wait for its emails; a reader may not).
       await this.dispatch.notify(
         userId,
         {

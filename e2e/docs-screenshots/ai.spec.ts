@@ -1,7 +1,6 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import {
   apiFor,
-  dismissNotificationPrompt,
   open,
   waitForReady,
 } from "../readme/session";
@@ -54,7 +53,6 @@ test.beforeAll(async ({ browser }) => {
   });
   page = await context.newPage();
   await loginUser(page, AI_USER.email, AI_USER.password);
-  await dismissNotificationPrompt(page);
   const api = apiFor(page);
   await api.patch("/users/preferences", {
     theme: "system",

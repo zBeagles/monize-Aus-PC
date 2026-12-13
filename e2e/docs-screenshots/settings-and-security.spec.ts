@@ -8,7 +8,6 @@ import {
 } from "@playwright/test";
 import {
   apiFor,
-  dismissNotificationPrompt,
   open,
   waitForReady,
 } from "../readme/session";
@@ -321,7 +320,6 @@ test.describe("two-factor authentication", () => {
     security = await freshContext(browser);
     secPage = await security.newPage();
     await loginUser(secPage, SECURITY_USER.email, SECURITY_USER.password);
-    await dismissNotificationPrompt(secPage);
     await apiFor(secPage).patch("/users/preferences", { theme: "system" });
   });
 
@@ -459,7 +457,6 @@ test.describe("admin", () => {
     admin = await openAdminSession(browser);
     adminPage = await admin.newPage();
     await adminPage.goto("/dashboard");
-    await dismissNotificationPrompt(adminPage);
     await ensureUser(adminPage, SECURITY_USER);
   });
 
@@ -493,7 +490,7 @@ test.describe("admin", () => {
   test("admin-notifications", async () => {
     await open(adminPage, "/admin/notifications");
     await expect(
-      adminPage.getByRole("heading", { name: "Web Push identity", level: 2 }),
+      adminPage.getByRole("heading", { name: "Delivery channels", level: 2 }),
     ).toBeVisible();
     await docShot(adminPage, "admin-notifications");
   });

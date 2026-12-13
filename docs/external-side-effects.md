@@ -346,7 +346,7 @@ in it:
 - **The local artifact is durable and recorded first, and the copy happens
   after, outside the transaction.** `AutoBackupService.dispatchOffsiteCopy` runs
   on the tail of a run, after `applyBackupOutcome`, and only for an artifact
-  whose report is complete -- the push-after-commit shape of section 4a. The copy
+  whose report is complete -- the after-commit shape of section 4. The copy
   never fails the backup: `dispatchAfterBackup` does not throw and the call site
   catches anyway.
 - **Each (user, destination, key) copy is claimed before it is attempted.**
@@ -400,50 +400,10 @@ before the effect -- and still sent duplicates, because the state was not
 requirements, not one, and the unique index is what turned the first into the
 second.
 
-## 4a. Web Push
-
-`WebPushSender` is the only file in `src/` that imports `web-push`, and the one
-place a payload crosses an external push service. It is an external effect in
-the narrowest sense: once Mozilla, Google or Apple has accepted a message, no
-transaction can recall it.
-
-Three rules follow, and all three are the ordering rule rather than new
-mechanism:
-
-1. **The send happens after the commit, and never inside a transaction.**
-   `PushSubscriptionService.sendTest` loads its targets in one short
-   transaction, sends outside any, then records each outcome in its own short
-   transaction. A notification is about something that already happened; it must
-   not be able to roll that thing back.
-2. **The sender never throws.** Every failure is returned as an outcome
-   (`sent` / `unconfigured` / `expired` / `transient`), because the caller of a
-   future producer is a budget recalculation or a backup sweep, and a delivery
-   failure is not that operation's failure. This is the same trade as
-   `SystemAlertService`: the durable notice is the in-app row, and the push is
-   the best-effort copy.
-3. **A dead subscription stops being attempted.** 404 and 410 are the push
-   service saying the subscription is gone, and retire the device immediately
-   (`disabled_reason = GONE`). Everything else -- 401 and 403 included -- is
-   transient, deliberately: an authorization failure usually means this
-   instance's key or clock is wrong rather than that the device went away, and
-   retiring on it would empty every device list in the deployment over one bad
-   configuration. `MAX_CONSECUTIVE_FAILURES` bounds the retry either way
-   (`disabled_reason = FAILING`), so nothing is attempted forever.
-
-There is no outbox and no delivery ledger, which is the same gap email has: a
-crash between the send and the outcome write loses the bookkeeping for that one
-attempt, not the notification. `notification_deliveries` from discussion #1291
-is where that would be closed, and the open question recorded there is whether
-`job_claims` already does the job -- a third idempotency mechanism beside the
-two the codebase has would be a regression, not a feature.
-
-The subscription itself is instance-bound state, not portable user data: see
-`INTENTIONALLY_EXCLUDED_TABLES` and INV-PUSH-005.
-
 ## 4b. The web-share stash is the device's, not the server's
 
 The Web Share Target stores the files the OS hands over in a Cache API store on
-the device (`docs/frontend/pwa-push-share.md`). It is in this document
+the device (`docs/frontend/pwa-share.md`). It is in this document
 because it looks like an external side effect and is worth being explicit about
 *not* being one:
 

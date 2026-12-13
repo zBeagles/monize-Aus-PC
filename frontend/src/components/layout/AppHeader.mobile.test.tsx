@@ -23,11 +23,6 @@ vi.mock('@/lib/auth', () => ({
   authApi: { logout: (...args: unknown[]) => mockLogout(...args) },
 }));
 
-vi.mock('@/lib/push', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/push')>()),
-  holdPushForSignOut: vi.fn().mockResolvedValue(undefined),
-}));
-
 vi.mock('@/components/notifications/NotificationBell', () => ({
   NotificationBell: () => <div />,
 }));

@@ -234,23 +234,6 @@ const WITH_CONTEXT_ALLOWLIST = [
   // and purgeForDowngrade use system context here, for the shared-expense
   // erasure; any other use in this file needs its own review.
   "src/users/users.service.ts",
-  // Two genuinely cross-user pieces of work, and only those: generating the
-  // deployment's one VAPID key pair on the bootstrap hook (no request behind
-  // it), and counting the devices that key pair serves across every account.
-  // Reading the row itself runs under the caller's own identity -- the table is
-  // RLS-exempt, so a bypass there would widen the fence for nothing.
-  "src/push/push-config.service.ts",
-  // Push chart artifacts: ephemeral pre-rendered images authorized by a one-use
-  // HMAC bearer token and consumed atomically, with no owner column to policy on
-  // (the table is RLS-exempt, and `rls-exempt-tables.ts` carries that reasoning).
-  // Both call sites are cross-user by construction -- the expiry sweep is a cron
-  // with no request behind it, and the per-issue cap counts every artifact on
-  // the instance -- so neither has a caller identity that could own the row.
-  "src/push/push-chart-artifact.service.ts",
-  // Daily sweep of long-retired push devices: a cross-user cron with no request
-  // behind it, and every row it can reach belongs to somebody who can no longer
-  // receive on it.
-  "src/push/push-subscription.service.ts",
   "src/scheduled-transactions/scheduled-transactions.service.ts",
   "src/securities/holdings.service.ts",
   // Boot-time, READ-ONLY report of holdings that disagree with a replay of

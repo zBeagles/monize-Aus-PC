@@ -6,7 +6,6 @@ import {
   createTag,
 } from "../helpers/factories";
 import { createSharedGroup } from "../helpers/shared-expenses";
-import { dismissNotificationPrompt } from "../readme/session";
 import { VIDEO_VIEWPORT } from "../readme/settings";
 import type { SharedGroupDetail } from "../../frontend/src/types/shared-expense";
 
@@ -17,7 +16,6 @@ test("records USD and CAD group bills while leaving a tagged bank payment untouc
   api,
 }, info) => {
   test.setTimeout(120_000);
-  await dismissNotificationPrompt(page);
   // A fresh instance creates currencies on demand. Give this user CAD before
   // creating the trip, just as choosing it in currency settings would do.
   await createCurrency(api, {

@@ -194,17 +194,6 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BACKUP-007 store and egress are two places | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BACKUP-008 no recoverable password stored | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BACKUP-009 restore stays inside the user's rows | **required** | **required** | **required** | -- | -- | -- | -- | -- |
-| INV-PUSH-001 subscription ownership | required | -- | **required** | required (not yet met) | -- | -- | -- | optional |
-| INV-PUSH-002 private key stays server-side | supporting | **required** | -- | -- | -- | -- | -- | -- |
-| INV-PUSH-006 channel offered only while usable | **required** | -- | optional | -- | -- | -- | -- | -- |
-| INV-PUSH-003 rotation retires subscriptions | **required** | -- | required | -- | -- | -- | -- | -- |
-| INV-PUSH-004 push failure is reported | **required** | -- | optional | -- | -- | required | required | -- |
-| INV-PUSH-005 subscription not portable | supporting | -- | **required** | -- | -- | -- | -- | -- |
-| INV-PUSH-007 one push sender | supporting | **required** | -- | -- | -- | -- | -- | -- |
-| INV-PUSH-008 transport gates its wire | **required** | -- | optional | -- | -- | -- | -- | optional |
-| INV-PUSH-009 unsupported channel forced off | **required** | **required** | -- | -- | -- | -- | -- | -- |
-| INV-PUSH-010 endpoint validated, transport list held equal | **required** | **required** | -- | -- | -- | -- | -- | -- |
-| INV-PUSH-011 a held device receives nothing until its own account resumes it | **required** | -- | **required** | -- | -- | -- | -- | optional |
 | INV-CRON-001 one effect per tick | supporting | -- | required | required | **required** | optional | -- | -- |
 | INV-PROVIDER-001 outage reported once | required | **required** | required | optional | required | -- | required | -- |
 | INV-ALERT-001 system alert raised once | required | -- | **required** | optional | required | -- | -- | -- |

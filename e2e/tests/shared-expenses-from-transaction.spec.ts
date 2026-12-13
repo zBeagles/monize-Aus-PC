@@ -8,7 +8,6 @@ import {
   createSharedGroup,
   type SharedGroupFixture,
 } from "../helpers/shared-expenses";
-import { dismissNotificationPrompt } from "../readme/session";
 import { VIDEO_VIEWPORT } from "../readme/settings";
 import { chooseIconSelectOption } from '../helpers/select';
 
@@ -29,7 +28,6 @@ test("keeps ordinary transaction creation separate and explains an old sharing U
     name: "Harbour restaurant",
     defaultCategoryId: category.id,
   });
-  await dismissNotificationPrompt(page);
   await page.goto("/transactions");
   await page
     .getByRole("button", { name: "+ New Transaction", exact: true })

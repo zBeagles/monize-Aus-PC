@@ -285,7 +285,7 @@ form tests for the three guards; `ui-conventions.test.ts` green.
 
 **Files:** `frontend/public/sw.js`, `frontend/src/test/sw-offline.test.ts`,
 `frontend/src/components/providers/OfflineDocumentWarmer.tsx` and its test,
-`frontend/src/app/layout.tsx`, `docs/frontend/pwa-push-share.md`.
+`frontend/src/app/layout.tsx`, `docs/frontend/pwa-share.md`.
 
 **Steps:**
 
@@ -308,7 +308,7 @@ form tests for the three guards; `ui-conventions.test.ts` green.
    calls the same `next/dynamic` imports the register uses for
    `TransactionForm`, `ScheduledTransactionForm`, `PayeeForm`, `CategoryForm`
    once. Mounted in `layout.tsx`.
-5. `docs/frontend/pwa-push-share.md`: a section on the document cache and
+5. `docs/frontend/pwa-share.md`: a section on the document cache and
    the warm message.
 
 **Acceptance (in `sw-offline.test.ts`, harness unchanged):** a 200
@@ -479,7 +479,7 @@ re-assert the row; `api.get('/transactions?accountIds=<id>')` has exactly one
 
 **Files:** `docs/frontend/offline.md`, `frontend/CLAUDE.md` (one row), a readme under `docs/mobile/`,
 `docs/system-invariants.md` (INV-OFFLINE-001..003 as `partial`, with the mechanism and the test that holds each),
-`docs/frontend/pwa-push-share.md`, `README.md` (an Android section).
+`docs/frontend/pwa-share.md`, `README.md` (an Android section).
 
 **Acceptance:** `node scripts/check-docs-manifests.mjs` and
 `backend/src/common/doc-paths.spec.ts` green; the invariant entries name the

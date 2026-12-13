@@ -46,9 +46,8 @@ export function bridgeIdentity(auth: BridgeAuthState): string | null | undefined
 }
 
 /**
- * The catalog key under `notifications.native` for each category: the same
- * generic copy Web Push sends (`push.notification.<category>` on the server),
- * because a notification can show on a locked screen and a row's own text
+ * The catalog key under `notifications.native` for each category: generic
+ * copy per category, because a notification can show on a locked screen and a row's own text
  * carries amounts and names. A `Record` over the union, so a new category fails
  * the type-check until it has copy.
  */
@@ -106,8 +105,6 @@ export function desktopMutedCategories(
  * vouches for. A raised row whose category is switched off later drops out of
  * the next snapshot, so the shell closes it.
  *
- * Not filtered by the matrix's Push column: that switch governs Web Push, and
- * in the desktop window, which has no push device, it is not a live control.
  * The Windows column is the desktop window's own switch.
  */
 export function shellNotificationRows(

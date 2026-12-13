@@ -169,24 +169,11 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // backup is restored onto, and a future sweeper reading a restored row could
   // delete a live object whose key happens to collide.
   "attachment_blob_tombstones",
-  // Push transport state for *this* instance, and the one table pair where
-  // exporting it would be actively dangerous. A subscription names a browser on
-  // one machine talking to one origin, encrypted under this deployment's VAPID
-  // key pair -- restored elsewhere it either cannot be delivered to at all or,
-  // worse, can: a production backup restored into a test instance would hand
-  // that instance the right to push to real phones. Devices re-subscribe, which
-  // costs one click and is the only way the new instance gets a key the push
-  // service will accept.
-  "push_subscriptions",
-  // The key pair itself: an installation secret, not user content. It shares
-  // the backup/restore lifecycle of ENCRYPTION_KEY rather than of a ledger.
-  "push_instance_config",
   // The deployment's Windows notifications switch: a setting of the instance,
   // not of an account, so a per-user restore must not replay it.
   "desktop_notification_config",
-  "push_chart_artifacts",
-  // The deployment's OIDC signing identity: the same installation-secret
-  // category as the VAPID pair above. Restoring a production backup onto a test
+  // The deployment's OIDC signing identity: an installation secret,
+  // not user content. Restoring a production backup onto a test
   // instance must not hand it the keys that sign for the real issuer, and the
   // ciphertext would be unreadable there anyway without the same ENCRYPTION_KEY.
   "oauth_instance_config",
@@ -199,7 +186,7 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // would hold a window the new instance never spent.
   "update_check_state",
   // Instance-bound delivery ledger for this deployment's egress; not portable
-  // user data. Same category as push_subscriptions above: a row names an object
+  // user data. A row names an object
   // key in a bucket this instance uploads to, and restored elsewhere it would
   // claim a copy the new instance never made.
   "backup_offsite_uploads",

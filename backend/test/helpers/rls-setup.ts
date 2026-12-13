@@ -155,6 +155,12 @@ export function findRlsMigrations(includeEnable = false): string[] {
     // an enable leaves that table unenforced, exactly as it would on a deployed
     // database where M3 has already been recorded in schema_migrations.
     if (/ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(sql)) return includeEnable;
+    // A migration that drops a table is applied too, in its filename position:
+    // an earlier policy migration in this list (178 for push_subscriptions)
+    // creates the table again with IF NOT EXISTS, and entity synchronization
+    // never removes what no entity maps, so without the drop the test database
+    // keeps a table the schema no longer has.
+    if (/\bDROP\s+TABLE\s+IF\s+EXISTS\b/i.test(sql)) return true;
     return false;
   });
 
@@ -196,6 +202,15 @@ export function renamedTables(rawSql: string): Array<[string, string]> {
       /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(\w+)\s+RENAME\s+TO\s+(\w+)/gi,
     ),
   ].map((m) => [m[1], m[2]] as [string, string]);
+}
+
+/** Tables a file drops with `DROP TABLE IF EXISTS`; comments are ignored. */
+export function droppedTables(rawSql: string): string[] {
+  return [
+    ...stripSqlComments(rawSql).matchAll(
+      /DROP\s+TABLE\s+IF\s+EXISTS\s+(\w+)/gi,
+    ),
+  ].map((m) => m[1]);
 }
 
 export function declaredPolicyTables(rawSql: string): string[] {
@@ -383,6 +398,10 @@ export async function applyRlsPolicies(
     }
     for (const [from, to] of renamedTables(sql)) {
       renamedTo.set(from, to);
+    }
+    // A table a later file drops carries no policy to demand any more.
+    for (const table of droppedTables(sql)) {
+      declared.delete(table);
     }
   }
 

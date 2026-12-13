@@ -27,14 +27,6 @@ vi.mock('@/store/authStore', () => ({
   ),
 }));
 
-const mockReleasePush = vi.fn().mockResolvedValue(undefined);
-const mockHoldPush = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/lib/push', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/push')>()),
-  releasePushForSignOut: () => mockReleasePush(),
-  holdPushForSignOut: () => mockHoldPush(),
-}));
-
 vi.mock('@/lib/errors', () => ({
   getErrorMessage: vi.fn((_error: unknown, fallback: string) => fallback),
 }));
@@ -168,8 +160,6 @@ describe('DangerZoneSection', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }));
 
       await waitFor(() => expect(authState.logout).toHaveBeenCalled());
-      expect(mockReleasePush).toHaveBeenCalledTimes(1);
-      expect(mockHoldPush).not.toHaveBeenCalled();
     });
 
     // The page still mounted after deletion polls and gets 401s. Unless the

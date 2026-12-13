@@ -50,7 +50,6 @@ import { NotificationCenterModule } from "./notification-center/notification-cen
 import { NotificationApiModule } from "./notification-center/notification-api.module";
 import { SystemAlertsModule } from "./system-alerts/system-alerts.module";
 import { ProviderHealthModule } from "./provider-health/provider-health.module";
-import { PushModule } from "./push/push.module";
 import { HealthModule } from "./health/health.module";
 import { AdminModule } from "./admin/admin.module";
 import { AiModule } from "./ai/ai.module";
@@ -207,7 +206,6 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     NotificationApiModule,
     SystemAlertsModule,
     ProviderHealthModule,
-    PushModule,
     AdminModule,
     AiModule,
     AiRelayModule,

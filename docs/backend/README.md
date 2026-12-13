@@ -12,7 +12,7 @@
 | `securities-and-providers.md` | touching prices, `src/securities/`, or any `fetch` to a third party |
 | `bond-adapters.md` | adding a country's bonds, a new bond product or an engine primitive in `src/bonds/` |
 | `ai-and-payees.md` | touching `src/ai/`, `src/payees/lookup/`, a tool description or a search filter |
-| `notifications-and-push.md` | producing a notification, touching `src/push/` or `src/notification-center/`, or composing an email or push body |
+| `notifications.md` | producing a notification, touching `src/notification-center/`, or composing an email body |
 | `backup.md` | changing anything under `src/backup/` |
 | `cron-and-background-work.md` | adding a `@Cron`, a reaper or a long-running job |
 | `mcp.md` | adding or changing an MCP tool, resource or prompt, or touching the MCP transport |

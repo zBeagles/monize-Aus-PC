@@ -117,7 +117,7 @@ export class EmailReceiptsAttentionAlertService {
       const written = await this.dispatch.notify(
         userId,
         buildEmailReceiptsAttentionNotification(counts),
-        // "Poll now" is a request: a stalled push endpoint must not hold it.
+        // "Poll now" is a request: a slow mail server must not hold it.
         { fanOut: "detached" },
       );
       return written !== null;

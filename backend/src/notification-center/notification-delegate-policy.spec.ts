@@ -6,7 +6,6 @@ import { AccountDelegateGuard } from "../delegation/guards/account-delegate.guar
 import { NotificationController } from "./notification.controller";
 import { NotificationPreferenceController } from "./notification-preference.controller";
 import { NotificationReminderController } from "./notification-reminder.controller";
-import { PushController } from "../push/push.controller";
 
 // Use real route metadata, JWT verification and the production delegate guard.
 // Enumerating controllers makes a newly added route part of this policy gate.
@@ -14,7 +13,6 @@ const controllers = [
   NotificationController,
   NotificationPreferenceController,
   NotificationReminderController,
-  PushController,
 ];
 const routes = controllers.flatMap((controller) =>
   Object.getOwnPropertyNames(controller.prototype)
@@ -88,7 +86,7 @@ describe("notification delegate policy", () => {
       guard.canActivate(context(NotificationController, "list", true)),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
-  it("discovers every current notification, reminder, preference and device route", () => {
-    expect(routes).toHaveLength(19);
+  it("discovers every current notification, reminder and preference route", () => {
+    expect(routes).toHaveLength(13);
   });
 });

@@ -12,14 +12,12 @@ import {
   type SharedGroupFixture,
 } from "../helpers/shared-expenses";
 import { syntheticDocumentPng } from "../helpers/document-fixture";
-import { dismissNotificationPrompt } from "../readme/session";
 import { VIDEO_VIEWPORT } from "../readme/settings";
 
 test.describe("Shared Expenses", () => {
   test.use({ viewport: VIDEO_VIEWPORT });
 
   test.beforeEach(async ({ authedPage }) => {
-    await dismissNotificationPrompt(authedPage);
   });
 
   test("previews an ordinary mobile bill and records it with one save", async ({

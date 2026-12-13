@@ -11,7 +11,6 @@ import { UsersModule } from "../users/users.module";
 import { ScheduledTransactionsModule } from "../scheduled-transactions/scheduled-transactions.module";
 import { SystemAlertsModule } from "../system-alerts/system-alerts.module";
 import { NotificationCenterModule } from "../notification-center/notification-center.module";
-import { PushModule } from "../push/push.module";
 import { SecuritiesModule } from "../securities/securities.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
 import { PortfolioMovementAlertService } from "../notification-center/portfolio-movement-alert.service";
@@ -33,10 +32,6 @@ import { BalanceThresholdAlertService } from "../notification-center/balance-thr
     // the PAYMENTS channel matrix. No forwardRef -- NotificationCenterModule
     // depends on nothing but the connection, so it cannot cycle back.
     NotificationCenterModule,
-    // For PushSubscriptionService: the Phase 5 dispatch fans a notification out
-    // to the user's devices. PushModule is a leaf (EncryptionModule only), so no
-    // forwardRef and no cycle (INV-MODULE, module-graph.spec).
-    PushModule,
     // For the portfolio-movement cron: PortfolioService (today's value) and the
     // exchange-rate service (converting the day's external flow). Both can reach
     // NotificationsModule back through the module graph, so both are deferred

@@ -30,8 +30,6 @@ const PERSISTED_STORE_KEYS: Record<string, string> = {
     'authenticated only: the store is imported by the list components and Settings, none of which the login page renders. Hideable column ids per table kind -- a fact about the screen, not the account, so it survives logout deliberately. It names columns, never their contents.',
   'monize-register-date-display':
     'authenticated only: imported by the transaction register, which the login page never renders. A single boolean (drop the year from register dates on phone widths) -- a fact about the screen, not the account, so it survives logout deliberately.',
-  'monize-settings-sections':
-    'authenticated only: imported by the Settings page, which no unauthenticated route renders. One boolean per named Settings section, saying whether the reader has folded it away -- a fact about the screen, not the account, so it survives logout deliberately. It names sections, never their contents.',
   'monize-view-mode':
     'authenticated only: the store is imported by the Transactions, Investments and Bills & Deposits pages, none of which an unauthenticated route renders. Which of the two views a screen is on and which calendar layers are switched on -- a fact about the screen, not the account, so it survives logout deliberately. It names layers, never an account, a figure or a filter.',
   'monize-scan-settings':

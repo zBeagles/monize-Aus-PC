@@ -5,7 +5,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { apiFor, dismissNotificationPrompt, shoot } from "../readme/session";
+import { apiFor, shoot } from "../readme/session";
 import {
   DESKTOP_CONTEXT,
   DOCS_IMAGE_DIR,
@@ -45,7 +45,6 @@ export async function openDocsSession(
   const context = await browser.newContext({ ...base, colorScheme: theme() });
   const page = await context.newPage();
   await loginUser(page, SHOTS_EMAIL, SHOTS_PASSWORD);
-  await dismissNotificationPrompt(page);
   // The demo data saves the demo user's theme as dark; "system" hands the
   // choice back to the browser, where each project sets it.
   await apiFor(page).patch("/users/preferences", { theme: "system" });
