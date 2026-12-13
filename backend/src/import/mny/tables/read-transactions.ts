@@ -40,7 +40,7 @@ const TRANSACTION_SPEC: RowSpec<MnyTransaction> = {
   date: { from: "dt", as: toDate },
   amount: { from: "amt", as: toAmount },
   clearedStatus: { from: "cs", as: toInteger },
-  statementRelease: { from: "hstmlRel", as: toHandle, optional: true },
+  statementRelease: { from: "hstmtRel", as: toHandle, optional: true },
   flags: { from: "grftt", as: toInteger },
   action: { from: "act", as: (value) => toInteger(value, -1) },
   frequency: { from: "frq", as: (value) => toInteger(value, -1) },

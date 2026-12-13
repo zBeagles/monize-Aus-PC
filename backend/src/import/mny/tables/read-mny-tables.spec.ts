@@ -202,6 +202,7 @@ describe("transaction data", () => {
       action: 15,
       frequency: -1,
       reference: null,
+      statementRelease: null,
       memo: "Positions adjusted to match statement.",
       billSeries: null,
       classification1: null,
