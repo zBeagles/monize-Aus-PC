@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { TwoFactorSetup } from '@/components/auth/TwoFactorSetup';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { usePreferencesStore } from '@/store/preferencesStore';
-import { DEFAULT_LANDING_PATH } from '@/lib/landing-path';
 import { useAuthStore } from '@/store/authStore';
 import { isPasswordlessUser } from '@/lib/passwordless';
 
