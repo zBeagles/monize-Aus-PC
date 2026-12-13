@@ -99,7 +99,7 @@ and import the resulting `.mny`.
   quotes rather than money you hold.
 - **Transactions**, including splits, reference numbers, memos, and the
   cleared/reconciled status of each. A row Money still holds against a
-  statement (its `hstmlRel` column has a value) is imported as unreconciled. Voided transactions are imported as voided
+  statement (its `hstmlRel` column has a value) is imported as unreconciled and one with that column empty as reconciled, whatever its cleared status says; a file without the column keeps Money's cleared status. Voided transactions are imported as voided
   rather than dropped.
 - **Transfers**, using Money's own record of which two rows are the two sides.
   Nothing is matched by guesswork.

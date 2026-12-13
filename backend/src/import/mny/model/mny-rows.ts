@@ -207,10 +207,11 @@ export interface MnyTransaction {
   readonly clearedStatus: number;
   /**
    * `hstmlRel`: the statement the row was released on. A value means Money has
-   * not reconciled the row (see `mapTransactionStatus`); null, -1 or an absent
-   * column means no such flag.
+   * not reconciled the row; null (empty, or -1) means it is reconciled; absent
+   * means the file has no such column, so `cs` decides. See
+   * `mapTransactionStatus`.
    */
-  readonly statementRelease: number | null;
+  readonly statementRelease?: number | null;
   /** `grftt`: flag word. 0x100 voided, 0x80 a loan/mortgage row. See `MNY_TRANSACTION_FLAG`. */
   readonly flags: number;
   /** `act`: investment action code. See section 8.4 of the design. */

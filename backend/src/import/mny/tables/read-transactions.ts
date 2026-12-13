@@ -77,10 +77,18 @@ export function readTransactionData(db: MnyDatabase): MnyTransactionData {
   const splits = readTableByName(db, "TRN_SPLIT", SPLIT_SPEC);
   const transfers = readTableByName(db, "TRN_XFER", TRANSFER_SPEC);
 
+  // A file without the column says nothing about reconciliation, which is not
+  // the same as an empty cell saying the row is reconciled.
+  const hasStatementColumn =
+    transactions.availability.resolvedColumns.statementRelease != null;
+  const readTransactions = hasStatementColumn
+    ? transactions.rows
+    : transactions.rows.map(({ statementRelease: _omitted, ...row }) => row);
+
   const rows =
     db.format === "jet3"
-      ? adaptMoney99Transactions(transactions.rows, transfers.rows)
-      : { transactions: transactions.rows, transfers: transfers.rows };
+      ? adaptMoney99Transactions(readTransactions, transfers.rows)
+      : { transactions: readTransactions, transfers: transfers.rows };
 
   return {
     format: db.format,

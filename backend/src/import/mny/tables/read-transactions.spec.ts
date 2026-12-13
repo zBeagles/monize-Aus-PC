@@ -36,9 +36,9 @@ describe("readTransactionData: TRN.hstmlRel", () => {
     expect(data.transactions[0].statementRelease).toBeNull();
   });
 
-  it("does not report the column missing when the file lacks it", () => {
+  it("leaves the field absent, not empty, when the file lacks the column", () => {
     const data = readWith([], {});
-    expect(data.transactions[0].statementRelease).toBeNull();
+    expect(data.transactions[0].statementRelease).toBeUndefined();
     expect(data.availability[0].missingFields).not.toContain(
       "statementRelease",
     );
