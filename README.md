@@ -12,7 +12,7 @@
 > install instructions describes upstream Monize, of which Monize Aus is a fork.
 > [!CAUTION] 
 > As per the original version this project is 100% written by AI. I've done practically zero manual changes. I am not a programmer by trade, but have dabbled in various languages over the years. This gives me high-level awareness on coding practices, but **I AM NOT SKILLED IN THE LANGUAGES USED IN THIS PRODUCT**. This is a modification of the original branch which was intended to be on a self hosted website. I don't have the simiar experience in self hosting a website so I have modified this to be a standard windows exe file. I can't personally guarantee the security of this code. **YOU HAVE BEEN WARNED**. 
-> I am currently doing this for myself, however if you enjoy the product andd would like to support me you can buy me a coffe here https://ko-fi.com/zbeagles.
+> I am currently doing this for my own finance tracking, however if you enjoy the product and would like to support me you can buy me a coffee here https://ko-fi.com/zbeagles.
 <div align="center">
 <table>
 <tr>
