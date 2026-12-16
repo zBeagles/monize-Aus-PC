@@ -4,6 +4,7 @@ import {
   DEFAULT_TRANSFER_CATEGORIES,
   GENERIC_CATEGORY_SET,
   DefaultCategoryDefinition,
+  defaultTaxExcluded,
 } from "./default-categories";
 import { getDefaultCategories } from "./country-category-additions";
 
@@ -346,5 +347,39 @@ describe("default-categories", () => {
       expect(GENERIC_CATEGORY_SET.income).toBe(DEFAULT_INCOME_CATEGORIES);
       expect(GENERIC_CATEGORY_SET.expense).toBe(DEFAULT_EXPENSE_CATEGORIES);
     });
+  });
+});
+
+describe("defaultTaxExcluded", () => {
+  it("excludes an expense parent unless it is one a tax return looks at", () => {
+    expect(defaultTaxExcluded("expense", "Groceries")).toBe(true);
+    expect(defaultTaxExcluded("expense", "Automobile")).toBe(true);
+    expect(defaultTaxExcluded("expense", "Taxes")).toBe(false);
+    expect(defaultTaxExcluded("expense", "Charitable Donations")).toBe(false);
+    expect(defaultTaxExcluded("expense", "Professional Services")).toBe(false);
+  });
+
+  it("excludes only Retirement Income among the income parents", () => {
+    expect(defaultTaxExcluded("income", "Retirement Income")).toBe(true);
+    for (const category of DEFAULT_INCOME_CATEGORIES) {
+      expect(defaultTaxExcluded("income", category.name)).toBe(
+        category.name === "Retirement Income",
+      );
+    }
+  });
+
+  it("never excludes a transfer category", () => {
+    expect(defaultTaxExcluded("transfer", "Transfers")).toBe(false);
+  });
+
+  it("names only parents that exist in the generic catalog", () => {
+    const expenseNames = DEFAULT_EXPENSE_CATEGORIES.map((c) => c.name);
+    for (const name of [
+      "Taxes",
+      "Charitable Donations",
+      "Professional Services",
+    ]) {
+      expect(expenseNames).toContain(name);
+    }
   });
 });

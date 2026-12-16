@@ -313,6 +313,36 @@ export const DEFAULT_TRANSFER_CATEGORIES: DefaultCategoryDefinition[] = [
   },
 ];
 
+/**
+ * The Tax Summary starts from "spending is not tax-relevant" and from "income
+ * is taxable", so a new user's catalog carries the Tax excluded flag on every
+ * expense parent except these (the ones a tax return actually looks at) and on
+ * the income parents listed in `DEFAULT_TAX_EXCLUDED_INCOME`. Subcategories
+ * inherit their parent's flag, so only parents are set. English names, matched
+ * before the catalog is localized.
+ */
+export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
+  "Charitable Donations",
+  // Accounting is one of its subcategories, and a child inherits its parent's
+  // flag, so the whole group stays in the Tax Summary.
+  "Professional Services",
+  "Taxes",
+]);
+
+export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
+  "Retirement Income",
+]);
+
+/** Whether a default parent category starts with Tax excluded switched on. */
+export function defaultTaxExcluded(
+  type: "income" | "expense" | "transfer",
+  parentName: string,
+): boolean {
+  if (type === "expense") return !DEFAULT_TAX_INCLUDED_EXPENSE.has(parentName);
+  if (type === "income") return DEFAULT_TAX_EXCLUDED_INCOME.has(parentName);
+  return false;
+}
+
 /** The country-neutral catalog, used when no country is selected. */
 export const GENERIC_CATEGORY_SET: DefaultCategorySet = {
   income: DEFAULT_INCOME_CATEGORIES,
