@@ -377,8 +377,7 @@ plan contribution, credited without passing through the member's cash.
 Money's own name for the code is "Add Shares" (issue #1149), and ADD_SHARES is
 the Monize action that matches: a position, no cash leg, no income. The row's
 `TRN.amt` is the cost of the units, so the importer prices the row at
-`|amt| / qty` and Monize keeps that as cost basis (issue #2966, on the basis
-rule of `docs/future-plans/add-shares-cost-basis.md`). A zero `amt` -- Money
+`|amt| / qty` and Monize keeps that as cost basis (issue #2966). A zero `amt` -- Money
 also uses Add Shares for zero-quantity account true-ups and sub-account
 transfers, which carry a zero `dPrice` and a memo -- leaves the row unpriced,
 so its basis is unknown rather than invented. The code is no longer in
