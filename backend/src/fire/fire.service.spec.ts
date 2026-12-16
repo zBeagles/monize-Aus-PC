@@ -66,6 +66,10 @@ describe("FireService", () => {
     expect(service.defaults()).toEqual(defaultFireInputs());
   });
 
+  it("starts a new person with a preservation age of 60", () => {
+    expect(defaultFireInputs().people[0].preservationAgeOverride).toBe(60);
+  });
+
   it("projects from the current calendar year", async () => {
     const result = await service.project(userId, inputs, new Date(2031, 5, 1));
     expect(result.summary.startYear).toBe(2031);

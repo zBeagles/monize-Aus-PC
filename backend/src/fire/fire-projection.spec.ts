@@ -187,7 +187,12 @@ describe("projectFire", () => {
 
   it("draws super once it can be reached and dates the year funds run out", () => {
     const inputs = single(
-      { birthDate: "1960-01-01", nonSuperBalance: 50000, superBalance: 400000 },
+      {
+        birthDate: "1960-01-01",
+        preservationAgeOverride: null,
+        nonSuperBalance: 50000,
+        superBalance: 400000,
+      },
       { annualExpenses: 60000, superMustLastToAge: 70, inflationRate: 0.03 },
     );
     const { summary, years } = projectFire(inputs, 2026);
