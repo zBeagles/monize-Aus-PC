@@ -12,7 +12,7 @@ export function defaultFirePerson(name: string): FirePersonInputs {
   return {
     name,
     birthDate: "1985-01-01",
-    preservationAgeOverride: null,
+    preservationAgeOverride: 60,
     nonSuperBalance: 0,
     superBalance: 0,
     salary: 0,
