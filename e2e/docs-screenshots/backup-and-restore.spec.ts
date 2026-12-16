@@ -68,7 +68,7 @@ test("backup-restore-section", async () => {
 
 test("backup-encryption-download", async () => {
   await openBackupSection();
-  await backupCard().getByRole("button", { name: "Download Backup" }).click();
+  await backupCard().getByRole("button", { name: "Export Backup" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("heading", { name: "Encrypt Backup" }),

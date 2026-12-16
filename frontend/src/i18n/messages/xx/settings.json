@@ -776,7 +776,7 @@
     "export": {
       "heading": "[XX-Create Backup-XX]",
       "description": "[XX-Download a complete backup of your financial data. This includes accounts, transactions, categories, payees, budgets, investments, and all other user data.-XX]",
-      "downloadButton": "[XX-Download Backup-XX]",
+      "downloadButton": "[XX-Export Backup-XX]",
       "creatingButton": "[XX-Creating Backup...-XX]",
       "exportPasswordModal": {
         "title": "[XX-Encrypt Backup-XX]",
