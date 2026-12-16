@@ -260,13 +260,13 @@ export const DASHBOARD_WIDGETS: DashboardWidgetDefinition[] = ([
       />
     ),
   },
-  // Opt-in, and listed beside Upcoming Bills so the Add widget dialog offers
-  // the two together.
+  // On by default and the first chart: it sits ahead of Portfolio Value and
+  // Net Worth, beside Upcoming Bills, which feeds it.
   {
     id: 'cash-flow-forecast',
     titleSection: 'cashFlowForecast',
     iconType: 'line',
-    defaultEnabled: false,
+    defaultEnabled: true,
     minWidth: 'half',
     defaultHeight: 'standard',
     render: (ctx) => (
