@@ -62,7 +62,11 @@ export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linke
   const optionsFor = (index: number, slot: 'nonSuper' | 'super', picked: string[]) => {
     if (!accounts) return [];
     const taken = takenElsewhere(index, slot);
-    return accountOptions(accounts, picked, t('accountMissing')).filter((o) => !taken.has(o.value));
+    // What this box already holds always stays in its list, even if another
+    // box holds it too, so it can be unticked here.
+    return accountOptions(accounts, picked, t('accountMissing')).filter(
+      (o) => picked.includes(o.value) || !taken.has(o.value),
+    );
   };
   const linkedNote = (index: number, slot: 'nonSuper' | 'super', picked: string[]) => {
     if (picked.length === 0) return null;
