@@ -2133,7 +2133,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Negative amount means outgoing: arrow points right
-        expect(screen.getByText(/→ Savings/)).toBeInTheDocument();
+        expect(screen.getByText(/Savings ←/)).toBeInTheDocument();
       });
     });
 

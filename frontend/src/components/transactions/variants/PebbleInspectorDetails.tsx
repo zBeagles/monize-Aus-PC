@@ -13,7 +13,7 @@ import { rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { attachmentsApi } from '@/lib/attachments';
 import { createLogger } from '@/lib/logger';
-import { transferDirection } from '@/lib/transfer-label';
+import { transferArrowLabel } from '@/lib/transfer-label';
 import { warrantiesApi } from '@/lib/warranties';
 import type { Attachment } from '@/types/attachment';
 import type { Transaction, TransactionSplit } from '@/types/transaction';
@@ -137,7 +137,7 @@ export function InspectorSplits({
     if (split.transferAccountId) {
       const name = split.transferAccount?.name;
       if (!name) return t('list.row.transfer');
-      return transferDirection(split.amount) === 'to' ? `→ ${name}` : `${name} →`;
+      return transferArrowLabel(name, split.amount);
     }
     const inv = split.investmentTransaction;
     if (inv) {
