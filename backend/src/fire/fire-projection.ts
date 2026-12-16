@@ -133,8 +133,10 @@ export function projectFire(
   let fundsRunOutYear: number | null = null;
 
   for (let year = startYear; year <= horizonEndYear; year++) {
-    const nonSuperStart = sum(balances.nonSuper);
-    const superStart = sum(balances.super);
+    const nonSuperStarts = [...balances.nonSuper];
+    const superStarts = [...balances.super];
+    const nonSuperStart = sum(nonSuperStarts);
+    const superStart = sum(superStarts);
 
     // The retirement test, on the balances at the start of the year.
     const beforePreservation = year < preservationYear;
@@ -218,10 +220,31 @@ export function projectFire(
       ),
       superContributions: roundMoney(flows.superContributions),
       superWithdrawals: roundMoney(flows.superWithdrawals),
+      nonSuperInvested: roundMoney(sum(flows.people.map((p) => p.invested))),
       nonSuperStart: roundMoney(nonSuperStart),
       nonSuperEnd: roundMoney(sum(balances.nonSuper)),
       superStart: roundMoney(superStart),
       superEnd: roundMoney(sum(balances.super)),
+      people: flows.people.map((p, i) => ({
+        salary: roundMoney(p.salary),
+        otherIncome: roundMoney(p.otherIncome),
+        salaryChanges: roundMoney(p.salaryChanges),
+        otherIncomeChanges: roundMoney(p.otherIncomeChanges),
+        salarySacrifice: roundMoney(p.salarySacrifice),
+        incomeTax: roundMoney(p.incomeTax),
+        medicareLevySurcharge: roundMoney(p.medicareLevySurcharge),
+        division293Tax: roundMoney(p.division293Tax),
+        investmentTax: roundMoney(p.investmentTax),
+        investmentGrowth: roundMoney(p.investmentGrowth),
+        superGrowth: roundMoney(p.superGrowth),
+        superContributions: roundMoney(p.superContributions),
+        superWithdrawals: roundMoney(p.superWithdrawals),
+        nonSuperInvested: roundMoney(p.invested),
+        nonSuperStart: roundMoney(nonSuperStarts[i]),
+        nonSuperEnd: roundMoney(balances.nonSuper[i]),
+        superStart: roundMoney(superStarts[i]),
+        superEnd: roundMoney(balances.super[i]),
+      })),
       bridgeRequired: roundMoney(bridgeRequired),
       superRequired: roundMoney(superRequired),
       superAtPreservation: roundMoney(superAtPreservation),
@@ -269,7 +292,27 @@ interface YearFlowArgs {
   mortgage: number;
 }
 
+/** One person's unrounded part of `YearFlows`. */
+interface PersonFlows {
+  salary: number;
+  otherIncome: number;
+  salaryChanges: number;
+  otherIncomeChanges: number;
+  salarySacrifice: number;
+  incomeTax: number;
+  medicareLevySurcharge: number;
+  division293Tax: number;
+  investmentTax: number;
+  investmentGrowth: number;
+  superGrowth: number;
+  superContributions: number;
+  superWithdrawals: number;
+  /** Net flow into investments outside super (negative: drawn). */
+  invested: number;
+}
+
 interface YearFlows {
+  people: PersonFlows[];
   salary: number;
   otherIncome: number;
   salaryChanges: number;
@@ -307,6 +350,15 @@ function yearFlows(args: YearFlowArgs): YearFlows {
   let otherIncomeTotal = 0;
   let salaryChangesTotal = 0;
   let otherIncomeChangesTotal = 0;
+  const others: number[] = [];
+  const salaryChanges: number[] = [];
+  const otherChanges: number[] = [];
+  const incomeTaxes: number[] = [];
+  const investmentTaxes: number[] = [];
+  const investmentGrowths: number[] = [];
+  const surcharges: number[] = [];
+  const division293s: number[] = [];
+  const superGrowths: number[] = [];
 
   for (let i = 0; i < count; i++) {
     const person = inputs.people[i];
@@ -337,13 +389,17 @@ function yearFlows(args: YearFlowArgs): YearFlows {
     );
     nonConcessionalTotal += nonConcessional;
     otherIncomeTotal += other;
-    salaryChangesTotal += salary - (retired ? 0 : Math.max(0, person.salary));
-    otherIncomeChangesTotal += other - person.otherIncome;
+    others.push(other);
+    salaryChanges.push(salary - (retired ? 0 : Math.max(0, person.salary)));
+    otherChanges.push(other - person.otherIncome);
+    salaryChangesTotal += salaryChanges[i];
+    otherIncomeChangesTotal += otherChanges[i];
   }
 
   for (let i = 0; i < count; i++) {
     const base = taxable[i];
     const tax = incomeTax(base, inputs.taxBrackets, inputs.medicareLevyRate);
+    incomeTaxes.push(tax);
     incomeTaxTotal += tax;
     afterTax += base - tax;
   }
@@ -395,6 +451,8 @@ function yearFlows(args: YearFlowArgs): YearFlows {
       realisedGain * 0.5 * m;
     investmentTaxTotal += tax;
     investmentGrowthTotal += earnings;
+    investmentTaxes.push(tax);
+    investmentGrowths.push(earnings);
     const end = start + nonSuperFlow[i] + earnings - tax;
     if (end < 0) deficit += -end;
     balances.nonSuper[i] = roundMoney(Math.max(0, end));
@@ -419,6 +477,8 @@ function yearFlows(args: YearFlowArgs): YearFlows {
     const div293 = division293Tax(income, concessional[i], inputs.division293);
     surchargeTotal += surcharge;
     division293Total += div293;
+    surcharges.push(surcharge);
+    division293s.push(div293);
     const end = balances.nonSuper[i] - surcharge - div293;
     if (end < 0) deficit += -end;
     balances.nonSuper[i] = roundMoney(Math.max(0, end));
@@ -442,12 +502,29 @@ function yearFlows(args: YearFlowArgs): YearFlows {
       args.growth *
       (1 - inputs.superEarningsTaxRate);
     superGrowthTotal += superEarnings;
+    superGrowths.push(superEarnings);
     balances.super[i] = roundMoney(
       Math.max(0, superStart + superNet + superEarnings),
     );
   }
 
   return {
+    people: inputs.people.map((_p, i) => ({
+      salary: salaries[i],
+      otherIncome: others[i],
+      salaryChanges: salaryChanges[i],
+      otherIncomeChanges: otherChanges[i],
+      salarySacrifice: sacrifices[i],
+      incomeTax: incomeTaxes[i],
+      medicareLevySurcharge: surcharges[i],
+      division293Tax: division293s[i],
+      investmentTax: investmentTaxes[i],
+      investmentGrowth: investmentGrowths[i],
+      superGrowth: superGrowths[i],
+      superContributions: superIn[i],
+      superWithdrawals: superOut[i],
+      invested: nonSuperFlow[i],
+    })),
     salary: sum(salaries),
     otherIncome: otherIncomeTotal,
     salaryChanges: salaryChangesTotal,

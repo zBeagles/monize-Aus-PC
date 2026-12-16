@@ -1,10 +1,12 @@
 'use client';
 
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { useDateFormat } from '@/hooks/useDateFormat';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
 import { INTERACTIVE_ROW_FOCUS_CLASS, activateOnKey } from '@/components/ui/interactive-row';
@@ -19,7 +21,58 @@ interface FireYearTableProps {
   projection: FireProjection;
   /** The dated changes the projection was computed with, for their sub-columns. */
   adjustments: FireAdjustment[];
+  /** The people's names, for the year detail's columns. */
+  names?: string[];
+  /** The inflation rate the projection took off, to show amounts before it. */
+  inflationRate?: number;
+  /** Asks the server for the projection again. */
+  onRefresh?: () => void;
+  /** When the projection on screen was worked out, an ISO instant. */
+  refreshedAt?: string | null;
+  /** True while a newer projection is being worked out. */
+  refreshing?: boolean;
 }
+
+/** The largest and smallest font the table steps between to fit its card, in px. */
+const FONT_MAX_PX = 14;
+const FONT_MIN_PX = 10;
+
+/**
+ * Steps the table's font down from `FONT_MAX_PX` until it fits its container's
+ * width, so large figures shrink rather than scroll; below `FONT_MIN_PX` the
+ * container scrolls instead. Writes a CSS variable on the container directly,
+ * re-run whenever the container resizes or `deps` change.
+ */
+function useFitFont(deps: readonly unknown[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const fit = () => {
+      const table = box.querySelector('table');
+      if (!table) return;
+      for (let px = FONT_MAX_PX; px >= FONT_MIN_PX; px--) {
+        box.style.setProperty('--fire-table-font', `${px}px`);
+        if (table.scrollWidth <= box.clientWidth) break;
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return ref;
+}
+
+/**
+ * The table's cells take their font from `--fire-table-font` (`useFitFont`)
+ * with tighter padding; the header row stays in view while the box scrolls, so
+ * its horizontal scroll bar is never below the screen.
+ */
+const FIT_BOX_CLASS =
+  'mt-4 max-h-[75vh] overflow-auto [&_td]:text-[length:var(--fire-table-font)] [&_th]:text-[length:var(--fire-table-font)] [&_td]:px-2 [&_th]:px-2 [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-10 [&_thead_th]:bg-white dark:[&_thead_th]:bg-gray-800';
 
 /** The table's columns, which an open year's detail row spans. */
 /** Columns in a year's row, not counting the changes column. */
@@ -29,10 +82,25 @@ const BASE_COLUMN_COUNT = 15;
  * The workings, one row per year, folded away until asked for. A year opens
  * into its full detail directly beneath it and closes again on a second click.
  */
-export function FireYearTable({ projection, adjustments }: FireYearTableProps) {
+export function FireYearTable({
+  projection,
+  adjustments,
+  names = [],
+  inflationRate = 0,
+  onRefresh,
+  refreshedAt = null,
+  refreshing = false,
+}: FireYearTableProps) {
   const t = useTranslations('fire.table');
   const { formatCurrency } = useNumberFormat();
+  const { formatDateTime } = useDateFormat();
   const [open, setOpen] = useState(false);
+  // Every figure is in today's dollars; this shows them grown by inflation to
+  // the year they fall in instead.
+  const [beforeInflation, setBeforeInflation] = useState(false);
+  const startYear = projection.summary.startYear;
+  const scaleFor = (year: number) =>
+    beforeInflation ? Math.pow(1 + inflationRate, year - startYear) : 1;
   // Several years can be open at once; each closes on its own.
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const toggle = (r: FireYearRow) =>
@@ -43,7 +111,7 @@ export function FireYearTable({ projection, adjustments }: FireYearTableProps) {
       return next;
     });
   const { getRowHandlers } = useRowPress({ onClick: toggle, onOpenActions: toggle });
-  const money = (v: number) => formatCurrency(v);
+  const fitRef = useFitFont([open, expanded, projection, beforeInflation]);
   // The changes column only appears once there is a change to total.
   const hasChanges = adjustments.length > 0;
   const columnCount = BASE_COLUMN_COUNT + (hasChanges ? 1 : 0);
@@ -53,20 +121,42 @@ export function FireYearTable({ projection, adjustments }: FireYearTableProps) {
     const applying = r.adjustmentAmounts.flatMap((amount, i) =>
       amount === null ? [] : [adjustments[i]?.kind === 'EXPENSE' ? -amount : amount],
     );
-    return applying.length === 0 ? '' : money(sumMoney(applying));
+    return applying.length === 0 ? '' : formatCurrency(sumMoney(applying) * scaleFor(r.year));
   };
 
   return (
     <section className={`${CARD_CLASS} p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('title')}</h2>
-        <Button variant="outline" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          {open ? t('hide') : t('show')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onRefresh && (
+            <>
+              <span className="text-xs text-gray-500 dark:text-gray-400" role="status">
+                {refreshing
+                  ? t('refreshing')
+                  : refreshedAt
+                    ? t('lastRefreshed', { time: formatDateTime(refreshedAt) })
+                    : ''}
+              </span>
+              <Button variant="outline" size="sm" onClick={onRefresh} isLoading={refreshing}>
+                {t('refresh')}
+              </Button>
+            </>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {open ? t('hide') : t('show')}
+          </Button>
+        </div>
       </div>
       {open && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('selectHelp')}</p>}
       {open && (
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <ToggleSwitch checked={beforeInflation} onChange={setBeforeInflation} label={t('beforeInflation')} />
+          <span aria-hidden="true">{t('beforeInflation')}</span>
+        </div>
+      )}
+      {open && (
+        <div ref={fitRef} className={FIT_BOX_CLASS} style={{ '--fire-table-font': `${FONT_MAX_PX}px` } as CSSProperties}>
           <table className={TABLE_CLASS}>
             <thead>
               <tr>
@@ -91,6 +181,8 @@ export function FireYearTable({ projection, adjustments }: FireYearTableProps) {
             <tbody className={TABLE_BODY_CLASS}>
               {projection.years.map((r) => {
                 const isOpen = expanded.has(r.year);
+                const scale = scaleFor(r.year);
+                const money = (v: number) => formatCurrency(v * scale);
                 return (
                   <Fragment key={r.year}>
                     <tr
@@ -135,7 +227,7 @@ export function FireYearTable({ projection, adjustments }: FireYearTableProps) {
                     {isOpen && (
                       <tr>
                         <Td colSpan={columnCount} className="bg-gray-50 dark:bg-gray-900/40">
-                          <FireYearDetail row={r} />
+                          <FireYearDetail row={r} names={names} scale={scale} />
                         </Td>
                       </tr>
                     )}

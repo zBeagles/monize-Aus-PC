@@ -57,6 +57,19 @@ describe('FirePlanner', () => {
     expect(screen.getByText('Bridging to super')).toBeInTheDocument();
   });
 
+  it('asks for the projection again on Refresh and says when it last arrived', async () => {
+    await act(async () => {
+      render(<FirePlanner />);
+    });
+    await waitFor(() => expect(project).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByText(/^Last refreshed /)).toBeInTheDocument(), { timeout: 2000 });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    });
+    await waitFor(() => expect(project).toHaveBeenCalledTimes(2), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByText(/^Last refreshed /)).toBeInTheDocument(), { timeout: 2000 });
+  });
+
   it('says when FIRE is never reached instead of showing a year', async () => {
     project.mockResolvedValue(
       fireProjectionFixture({ fireYear: null, yearsToFire: null, ageAtFire: null, additionalSuperHelps: null }),
