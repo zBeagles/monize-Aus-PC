@@ -5,7 +5,6 @@ import { useHeaderChromeStore } from '@/store/headerChromeStore';
 
 const mockPush = vi.fn();
 const mockLogout = vi.fn().mockResolvedValue(undefined);
-let mockBelowXl = true;
 let mockFirstName = 'Demo';
 const mockHideOnScroll = vi.fn();
 
@@ -29,7 +28,6 @@ vi.mock('@/components/notifications/NotificationBell', () => ({
 
 vi.mock('@/hooks/useIsMobile', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useIsMobile')>()),
-  useIsBelowXl: () => mockBelowXl,
 }));
 
 vi.mock('@/hooks/useHideOnScroll', () => ({
@@ -52,7 +50,6 @@ vi.mock('@/store/authStore', () => ({
 describe('AppHeader below xl', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockBelowXl = true;
     mockFirstName = 'Demo';
     mockHideOnScroll.mockImplementation((enabled: boolean) => ({
       ref: { current: null },
@@ -277,16 +274,15 @@ describe('AppHeader below xl', () => {
     expect(screen.queryByRole('button', { name: 'Switch to another account' })).not.toBeInTheDocument();
   });
 
-  it('stays pinned below xl, where the title collapses into it, and slides away from xl up', () => {
+  it('stays pinned at every width and never slides out of view on scroll', () => {
     const { container, unmount } = render(<AppHeader />);
     expect(mockHideOnScroll).toHaveBeenLastCalledWith(false);
     expect(container.querySelector('header')?.style.transform).toBe('translateY(0px)');
     unmount();
 
-    mockBelowXl = false;
     const desktop = render(<AppHeader />);
-    expect(mockHideOnScroll).toHaveBeenLastCalledWith(true);
-    expect(desktop.container.querySelector('header')?.style.transform).toBe('translateY(-40px)');
+    expect(mockHideOnScroll).toHaveBeenLastCalledWith(false);
+    expect(desktop.container.querySelector('header')?.style.transform).toBe('translateY(0px)');
   });
 
   it('opens and closes the navigation drawer from the menu button', () => {

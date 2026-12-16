@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
-import { useIsBelowXl } from '@/hooks/useIsMobile';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { authApi } from '@/lib/auth';
@@ -107,7 +106,6 @@ export function AppHeader() {
   const setMenuOpen = useHeaderChromeStore((s) => s.setDrawerOpen);
   const toggleMenu = useHeaderChromeStore((s) => s.toggleDrawer);
   const collapsedTitle = useHeaderChromeStore((s) => s.collapsedTitle);
-  const belowXl = useIsBelowXl();
   const toolsRef = useRef<HTMLDivElement>(null);
   const adminRef = useRef<HTMLDivElement>(null);
   const aiRef = useRef<HTMLDivElement>(null);
@@ -129,12 +127,12 @@ export function AppHeader() {
     isNavSectionActive(pathname, link.href),
   );
 
-  // Slide the header out of view when scrolling down, back in when scrolling up,
-  // moving it in lockstep with the scroll position. Keep it pinned while any
-  // menu or the search field is open so the open surface never scrolls away.
-  // Below `xl` it stays put: the page's title collapses into it.
+  // The header stays pinned at every width so the navigation tabs are never
+  // lost when scrolling a long page. The hide-on-scroll hook is kept, switched
+  // off, so the header offset it feeds (and the sub-navs anchored to it) stays
+  // at 0.
   const { ref: headerRef, offset: scrollOffset } =
-    useHideOnScroll<HTMLElement>(!belowXl);
+    useHideOnScroll<HTMLElement>(false);
   const anyMenuOpen =
     menuOpen || toolsExpanded || aiOpen || adminOpen;
   const headerOffset = anyMenuOpen ? 0 : scrollOffset;
