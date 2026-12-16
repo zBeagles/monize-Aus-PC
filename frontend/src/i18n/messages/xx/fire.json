@@ -171,6 +171,7 @@
     "nonSuperAccounts": "[XX-Investment accounts outside super-XX]",
     "superAccounts": "[XX-Super accounts-XX]",
     "noAccountsPicked": "[XX-None picked-XX]",
+    "accountMissing": "[XX-An account no longer in Monize-XX]",
     "accountsUnavailable": "[XX-Accounts could not be loaded-XX]",
     "linkedPending": "[XX-Valuing the accounts picked...-XX]",
     "linkedValue": "[XX-Worth {amount} now in Monize-XX]",

@@ -153,6 +153,27 @@ describe('FirePlanner', () => {
     expect(screen.getByText('Other investments not in Monize')).toBeInTheDocument();
   });
 
+  it('lists the accounts a saved scenario picked, ticked, so they can be taken off', async () => {
+    const saved = {
+      ...fireInputsFixture(),
+      people: [{ ...fireInputsFixture().people[0], nonSuperAccountIds: ['acc-1'] }],
+    };
+    listScenarios.mockResolvedValue([{ id: 's-1', name: 'Mine', inputs: saved, createdAt: '', updatedAt: '' }]);
+    getAllAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'Share account', accountType: 'INVESTMENT', isClosed: false },
+      { id: 'acc-3', name: 'Savings', accountType: 'SAVINGS', isClosed: false },
+    ]);
+    await act(async () => {
+      render(<FirePlanner />);
+    });
+    const trigger = await screen.findByRole('button', { name: /Share account/ }, { timeout: 2000 });
+    fireEvent.click(trigger);
+    const picked = await screen.findByRole('checkbox', { name: 'Share account' });
+    expect(picked).toBeChecked();
+    fireEvent.click(picked);
+    expect(await screen.findAllByText('None picked')).toHaveLength(2);
+  });
+
   it("shows the server's reason when it refuses an account it cannot value", async () => {
     const { AxiosError } = await import('axios');
     const refusal = new AxiosError('Bad Request', '400', undefined, undefined, {
