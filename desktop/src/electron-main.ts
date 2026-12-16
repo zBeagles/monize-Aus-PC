@@ -18,6 +18,7 @@ import {
   showLanFailed,
   showRecoveryKey,
 } from "./dialogs";
+import { installDownloadSaveDialog } from "./download-save-dialog";
 import { createLanSetupWindow } from "./lan-setup";
 import { createLogger } from "./logger";
 import { createLogViewer } from "./log-viewer";
@@ -327,6 +328,7 @@ function run(located: LaunchPaths): void {
       if (saved) void recordRecoveryKeySaved(reminderFile, logger);
     };
     installPermissionPolicy(session.defaultSession, origin, logger);
+    installDownloadSaveDialog(session.defaultSession, app.getPath("documents"));
     const window = createMainWindow({
       origin,
       url,

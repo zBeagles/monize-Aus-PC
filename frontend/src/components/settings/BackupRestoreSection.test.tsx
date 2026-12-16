@@ -131,7 +131,7 @@ describe('BackupRestoreSection', () => {
     expect(screen.getByText('Backup & Restore')).toBeInTheDocument();
     expect(screen.getByText('Create Backup')).toBeInTheDocument();
     expect(screen.getByText('Restore from Backup')).toBeInTheDocument();
-    expect(screen.getByText('Download Backup')).toBeInTheDocument();
+    expect(screen.getByText('Export Backup')).toBeInTheDocument();
     expect(screen.getByText('Restore from Backup...')).toBeInTheDocument();
   });
 
@@ -155,7 +155,7 @@ describe('BackupRestoreSection', () => {
 
     await renderSection(localUser);
 
-    fireEvent.click(screen.getByText('Download Backup'));
+    fireEvent.click(screen.getByText('Export Backup'));
 
     await waitFor(() => {
       expect(backupApi.exportBackup).toHaveBeenCalled();
@@ -192,7 +192,7 @@ describe('BackupRestoreSection', () => {
     global.URL.revokeObjectURL = vi.fn();
 
     await renderSection(localUser);
-    fireEvent.click(screen.getByText('Download Backup'));
+    fireEvent.click(screen.getByText('Export Backup'));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
@@ -227,7 +227,7 @@ describe('BackupRestoreSection', () => {
     global.URL.revokeObjectURL = vi.fn();
 
     await renderSection(localUser);
-    fireEvent.click(screen.getByText('Download Backup'));
+    fireEvent.click(screen.getByText('Export Backup'));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalled();
@@ -273,7 +273,7 @@ describe('BackupRestoreSection', () => {
 
     await renderSection(localUser);
 
-    fireEvent.click(screen.getByText('Download Backup'));
+    fireEvent.click(screen.getByText('Export Backup'));
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Backup downloaded successfully');
@@ -319,7 +319,7 @@ describe('BackupRestoreSection', () => {
 
     await renderSection(localUser);
 
-    fireEvent.click(screen.getByText('Download Backup'));
+    fireEvent.click(screen.getByText('Export Backup'));
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('Backup downloaded successfully');
@@ -337,7 +337,7 @@ describe('BackupRestoreSection', () => {
 
     await renderSection(localUser);
 
-    fireEvent.click(screen.getByText('Download Backup'));
+    fireEvent.click(screen.getByText('Export Backup'));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Failed to create backup');
@@ -1024,7 +1024,7 @@ describe('BackupRestoreSection', () => {
       // A failed status read is not "encryption off" -- exporting on that
       // assumption would hand the user a plaintext copy of everything.
       await waitFor(() =>
-        expect(screen.getByText('Download Backup')).toBeDisabled(),
+        expect(screen.getByText('Export Backup')).toBeDisabled(),
       );
       expect(backupApi.exportBackup).not.toHaveBeenCalled();
     });
@@ -1053,10 +1053,10 @@ describe('BackupRestoreSection', () => {
       await renderSection(localUser);
       // Wait for status to load so the export click sees encryption=enabled.
       await waitFor(() =>
-        expect(screen.getByText('Download Backup')).toBeEnabled(),
+        expect(screen.getByText('Export Backup')).toBeEnabled(),
       );
 
-      fireEvent.click(screen.getByText('Download Backup'));
+      fireEvent.click(screen.getByText('Export Backup'));
       const pwInput = await screen.findByPlaceholderText('Login password');
       fireEvent.change(pwInput, { target: { value: 'my-pw' } });
       fireEvent.click(screen.getByText('Download'));
@@ -1075,9 +1075,9 @@ describe('BackupRestoreSection', () => {
       });
       await renderSection(localUser);
       await waitFor(() =>
-        expect(screen.getByText('Download Backup')).toBeEnabled(),
+        expect(screen.getByText('Export Backup')).toBeEnabled(),
       );
-      fireEvent.click(screen.getByText('Download Backup'));
+      fireEvent.click(screen.getByText('Export Backup'));
       await screen.findByPlaceholderText('Login password');
       fireEvent.click(screen.getByText('Cancel'));
       expect(backupApi.exportBackup).not.toHaveBeenCalled();
@@ -1346,9 +1346,9 @@ describe('BackupRestoreSection', () => {
 
       await renderSection(localUser);
       await waitFor(() =>
-        expect(screen.getByText('Download Backup')).toBeEnabled(),
+        expect(screen.getByText('Export Backup')).toBeEnabled(),
       );
-      fireEvent.click(screen.getByText('Download Backup'));
+      fireEvent.click(screen.getByText('Export Backup'));
       const input = await screen.findByPlaceholderText('Login password');
       fireEvent.change(input, { target: { value: 'pw' } });
       fireEvent.keyDown(input, { key: 'Enter' });

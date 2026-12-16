@@ -139,6 +139,7 @@ export const TEXT = {
     "a password manager or a USB drive in a safe place, and never share it.",
   recoveryExportConfirmSave: "Choose where to save it",
   recoveryExportSaveTitle: "Save the recovery key",
+  downloadSaveTitle: "Choose where to save the file",
   recoveryExportSavedTitle: "The recovery key was saved",
   recoveryExportSavedMessage: (path: string) =>
     `The file is ${path}. Move it somewhere safe and off this PC.`,
