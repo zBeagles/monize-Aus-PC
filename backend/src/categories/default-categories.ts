@@ -31,6 +31,10 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
     subcategories: ["Capital Gains", "Dividends", "Interest"],
   },
   {
+    name: "Investment Property Income",
+    subcategories: ["Other", "Rent"],
+  },
+  {
     name: "Other Income",
     subcategories: [
       "Business Reimbursement",
@@ -153,6 +157,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Takeout",
     ],
   },
+  { name: "Franking Credits", subcategories: [] },
   {
     name: "Furnishings",
     subcategories: [
@@ -225,6 +230,20 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
   },
   { name: "Interest Expense", subcategories: [] },
   {
+    name: "Investment Property Expenses",
+    subcategories: [
+      "Council Rates",
+      "Depreciation",
+      "Insurance",
+      "Interest",
+      "Land Tax",
+      "Property Management",
+      "Repairs & Maintenance",
+      "Strata Fees",
+      "Water",
+    ],
+  },
+  {
     name: "Leisure",
     subcategories: [
       "Books & Magazines",
@@ -249,6 +268,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Miscellaneous",
     subcategories: ["Other", "Postage"],
   },
+  { name: "Other Tax Deductions", subcategories: [] },
   {
     name: "Personal Care",
     subcategories: [
@@ -315,17 +335,23 @@ export const DEFAULT_TRANSFER_CATEGORIES: DefaultCategoryDefinition[] = [
 
 /**
  * The Tax Summary starts from "spending is not tax-relevant" and from "income
- * is taxable", so a new user's catalog carries the Tax excluded flag on every
- * expense parent except these (the ones a tax return actually looks at) and on
- * the income parents listed in `DEFAULT_TAX_EXCLUDED_INCOME`. Subcategories
- * inherit their parent's flag, so only parents are set. English names, matched
- * before the catalog is localized.
+ * is taxable". A new user's catalog marks the parents a tax return claims as
+ * Tax deductible (`DEFAULT_TAX_DEDUCTIBLE_EXPENSE`), keeps those and Taxes in
+ * the summary, and carries the Tax excluded flag on every other expense parent
+ * and on the income parents listed in `DEFAULT_TAX_EXCLUDED_INCOME`.
+ * Subcategories inherit their parent's flags, so only parents are set. English
+ * names, matched before the catalog is localized.
  */
-export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
+export const DEFAULT_TAX_DEDUCTIBLE_EXPENSE: ReadonlySet<string> = new Set([
+  "Business",
   "Charitable Donations",
-  // Accounting is one of its subcategories, and a child inherits its parent's
-  // flag, so the whole group stays in the Tax Summary.
-  "Professional Services",
+  "Franking Credits",
+  "Investment Property Expenses",
+  "Other Tax Deductions",
+]);
+
+export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
+  ...DEFAULT_TAX_DEDUCTIBLE_EXPENSE,
   "Taxes",
 ]);
 
@@ -341,6 +367,14 @@ export function defaultTaxExcluded(
   if (type === "expense") return !DEFAULT_TAX_INCLUDED_EXPENSE.has(parentName);
   if (type === "income") return DEFAULT_TAX_EXCLUDED_INCOME.has(parentName);
   return false;
+}
+
+/** Whether a default parent category starts with Tax deductible switched on. */
+export function defaultTaxDeductible(
+  type: "income" | "expense" | "transfer",
+  parentName: string,
+): boolean {
+  return type === "expense" && DEFAULT_TAX_DEDUCTIBLE_EXPENSE.has(parentName);
 }
 
 /** The country-neutral catalog, used when no country is selected. */

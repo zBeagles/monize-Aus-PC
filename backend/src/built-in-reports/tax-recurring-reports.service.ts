@@ -269,6 +269,8 @@ export class TaxRecurringReportsService {
 
     const incomeBySource = new Map<string, FxAggregate>();
     const deductibleExpenses = new Map<string, FxAggregate>();
+    // Expenses the summary counts (not Tax excluded) that are not deductible.
+    const nonDeductibleExpenses = new Map<string, FxAggregate>();
     const allExpensesByCategory = new Map<string, FxAggregate>();
     const totalIncome = new FxAggregate();
     const totalExpenses = new FxAggregate();
@@ -360,15 +362,19 @@ export class TaxRecurringReportsService {
           totalExpenses.mergeNegated(net);
           addTo(allExpensesByCategory, catName, net, true);
           if (deductible) addTo(deductibleExpenses, catName, net, true);
+          else addTo(nonDeductibleExpenses, catName, net, true);
         }
       },
     );
 
     const deductible = new FxAggregate();
     for (const sum of deductibleExpenses.values()) deductible.merge(sum);
+    const nonDeductible = new FxAggregate();
+    for (const sum of nonDeductibleExpenses.values()) nonDeductible.merge(sum);
     const knownIncome = totalIncome.knownSubtotalAt(places);
     const knownExpenses = totalExpenses.knownSubtotalAt(places);
     const knownDeductible = deductible.knownSubtotalAt(places);
+    const knownNonDeductible = nonDeductible.knownSubtotalAt(places);
     const listOf = (map: Map<string, FxAggregate>) =>
       Array.from(map.entries())
         .map(([name, sum]) => ({ name, total: sum.knownSubtotalAt(places) }))
@@ -377,14 +383,17 @@ export class TaxRecurringReportsService {
     return {
       incomeBySource: listOf(incomeBySource),
       deductibleExpenses: listOf(deductibleExpenses),
+      nonDeductibleExpenses: listOf(nonDeductibleExpenses),
       allExpenses: listOf(allExpensesByCategory),
       totals: {
         income: gaps.headline(knownIncome),
         expenses: gaps.headline(knownExpenses),
         deductible: gaps.headline(knownDeductible),
+        nonDeductible: gaps.headline(knownNonDeductible),
         knownIncome,
         knownExpenses,
         knownDeductible,
+        knownNonDeductible,
       },
       currency: defaultCurrency,
       missingCurrencies: gaps.missingCurrencies,

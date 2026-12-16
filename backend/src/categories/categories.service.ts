@@ -21,7 +21,7 @@ import { UpdateCategoryDto } from "./dto/update-category.dto";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { toCountMap } from "../common/count-map.util";
 import { getDefaultCategories } from "./country-category-additions";
-import { defaultTaxExcluded } from "./default-categories";
+import { defaultTaxDeductible, defaultTaxExcluded } from "./default-categories";
 import { isSupportedLocale } from "../i18n/config";
 import { ImportDefaultsDto } from "./dto/import-defaults.dto";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -1384,6 +1384,7 @@ export class CategoriesService {
               name: localizeCategory(cat.name),
               categoryType: type,
               taxExcluded: defaultTaxExcluded(type, cat.name),
+              taxDeductible: defaultTaxDeductible(type, cat.name),
             }),
           );
           categoryCount++;

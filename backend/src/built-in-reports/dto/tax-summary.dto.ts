@@ -13,14 +13,19 @@ export class TaxTotals {
   income: number | null;
   expenses: number | null;
   deductible: number | null;
+  /** Expenses in the summary (not Tax excluded) that are not deductible. */
+  nonDeductible: number | null;
   knownIncome: number;
   knownExpenses: number;
   knownDeductible: number;
+  knownNonDeductible: number;
 }
 
 export class TaxSummaryResponse {
   incomeBySource: CategoryTotal[];
   deductibleExpenses: CategoryTotal[];
+  /** Expense categories neither Tax excluded nor Tax deductible. */
+  nonDeductibleExpenses: CategoryTotal[];
   allExpenses: CategoryTotal[];
   totals: TaxTotals;
 

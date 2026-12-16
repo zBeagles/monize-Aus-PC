@@ -1361,9 +1361,11 @@ describe("BuiltInReportsService", () => {
         income: 0,
         expenses: 0,
         deductible: 0,
+        nonDeductible: 0,
         knownIncome: 0,
         knownExpenses: 0,
         knownDeductible: 0,
+        knownNonDeductible: 0,
       });
       expect(result.incomeBySource).toEqual([]);
       expect(result.deductibleExpenses).toEqual([]);

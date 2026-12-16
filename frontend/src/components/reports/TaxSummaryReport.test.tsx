@@ -71,6 +71,56 @@ describe('TaxSummaryReport', () => {
     expect(screen.getByText('Medical')).toBeInTheDocument();
   });
 
+  it('lists counted expenses that are not deductible in their own section', async () => {
+    mockGetTaxSummary.mockResolvedValue({
+      incomeBySource: [],
+      deductibleExpenses: [{ name: 'Medical', total: 2000 }],
+      nonDeductibleExpenses: [{ name: 'Insurance', total: 750 }],
+      allExpenses: [
+        { name: 'Medical', total: 2000 },
+        { name: 'Insurance', total: 750 },
+      ],
+      totals: {
+        income: 0,
+        expenses: 2750,
+        deductible: 2000,
+        nonDeductible: 750,
+        knownIncome: 0,
+        knownExpenses: 2750,
+        knownDeductible: 2000,
+        knownNonDeductible: 750,
+      },
+    });
+    render(<TaxSummaryReport />);
+    await waitFor(() => {
+      expect(screen.getByText('Non-Deductible Expenses')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Total Non-Deductible Expenses')).toBeInTheDocument();
+    expect(screen.getAllByText('$750.00').length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByText(/CSV/i));
+    const rows = mockExportToCsv.mock.calls[0][2] as unknown[][];
+    expect(rows).toContainEqual(['Non-Deductible Expenses', 'Insurance', 750]);
+    expect(rows).toContainEqual(['Totals', 'Total Non-Deductible Expenses', 750]);
+  });
+
+  it('says so when no counted expense is non-deductible', async () => {
+    mockGetTaxSummary.mockResolvedValue({
+      incomeBySource: [],
+      deductibleExpenses: [],
+      nonDeductibleExpenses: [],
+      allExpenses: [],
+      totals: { income: 0, expenses: 0, deductible: 0, nonDeductible: 0 },
+    });
+    render(<TaxSummaryReport />);
+    await waitFor(() => {
+      expect(
+        screen.getByText('No spending in categories that are counted but not marked as tax deductible.'),
+      ).toBeInTheDocument();
+    });
+  });
+
   it('renders disclaimer notice', async () => {
     mockGetTaxSummary.mockResolvedValue({
       incomeBySource: [],
