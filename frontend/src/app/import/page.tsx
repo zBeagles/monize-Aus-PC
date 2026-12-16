@@ -243,6 +243,8 @@ function ImportContent() {
             isLoading={wizard.isLoading}
             handleImport={wizard.handleImport}
             setStep={wizard.setStep}
+            markAllReconciled={wizard.markAllReconciled}
+            onMarkAllReconciledChange={wizard.setMarkAllReconciled}
           />
         );
 

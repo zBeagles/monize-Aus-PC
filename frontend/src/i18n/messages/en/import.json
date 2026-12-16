@@ -261,6 +261,8 @@
   },
   "review": {
     "heading": "Review Import",
+    "reconcileAll": "Reconcile all",
+    "reconcileAllHelp": "Import every transaction as reconciled, whatever status the file gives it. A void transaction stays void.",
     "filesHeading": "Files to Import",
     "summaryHeading": "Summary",
     "totalLabel": "Total:",

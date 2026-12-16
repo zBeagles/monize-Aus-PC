@@ -212,6 +212,8 @@ The review step shows a summary of the import:
 
 ![Review Import](images/import-review-step.png)
 
+Switch on **Reconcile all** to import every transaction as reconciled, whatever status the file gives it, for example when the statement you are importing is one you have already checked. A void transaction stays void. The switch is off for each new import.
+
 Click **Import Transactions** to execute the import. Each file is imported inside a database transaction -- if the import fails, none of its changes are kept. A single row that cannot be imported is counted as an error and the rest of the file still imports.
 
 ### Possible Duplicates
