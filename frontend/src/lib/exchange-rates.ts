@@ -345,6 +345,23 @@ export const exchangeRatesApi = {
     return response.data;
   },
 
+  // Store a rate the reader typed in for today, for a pair no provider
+  // answered (internet access off). The server keeps any rate already stored
+  // for today (`saved: false`). Invalidates the same reads `fillRateGaps` does.
+  saveManualRate: async (
+    fromCode: string,
+    toCode: string,
+    rate: number,
+  ): Promise<{ saved: boolean; rateDate: string }> => {
+    const response = await apiClient.post<{ saved: boolean; rateDate: string }>(
+      '/currencies/exchange-rates/manual',
+      { fromCode, toCode, rate },
+    );
+    invalidateCache('exchange-rates:');
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
   getRateStatus: async (): Promise<ExchangeRateStatus> => {
     const response = await apiClient.get<ExchangeRateStatus>('/currencies/exchange-rates/status');
     return response.data;

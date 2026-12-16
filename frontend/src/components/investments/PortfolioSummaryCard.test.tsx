@@ -109,6 +109,29 @@ describe('PortfolioSummaryCard', () => {
     expect(screen.getByText('Gain/Loss')).toBeInTheDocument();
   });
 
+  it('offers a rate entry for each missing pair when the screen can reload', () => {
+    const summary = makeSummary({
+      fxComplete: false,
+      valuationComplete: false,
+      missingRatePairs: ['USD->CAD'],
+    });
+    render(<PortfolioSummaryCard summary={summary} isLoading={false} onRatesChanged={vi.fn()} />);
+    expect(screen.getByLabelText('1 USD in CAD')).toBeInTheDocument();
+  });
+
+  it('offers no rate entry without a reload, or when every rate is known', () => {
+    const missing = makeSummary({
+      fxComplete: false,
+      valuationComplete: false,
+      missingRatePairs: ['USD->CAD'],
+    });
+    const { unmount } = render(<PortfolioSummaryCard summary={missing} isLoading={false} />);
+    expect(screen.queryByLabelText('1 USD in CAD')).not.toBeInTheDocument();
+    unmount();
+    render(<PortfolioSummaryCard summary={makeSummary()} isLoading={false} onRatesChanged={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Save rate' })).not.toBeInTheDocument();
+  });
+
   it('renders return metrics section', () => {
     render(<PortfolioSummaryCard summary={makeSummary()} isLoading={false} />);
     expect(screen.getByText('Simple Return')).toBeInTheDocument();

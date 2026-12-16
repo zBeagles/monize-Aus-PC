@@ -32,7 +32,9 @@ const WRITE_ALLOWLIST: Readonly<Record<string, string>> = {
   "currencies/exchange-rate.service.ts":
     "the provider writers -- saveRate for the daily refresh and " +
     "persistRateSeries for a fetched window; both orient through " +
-    "canonicalRateRow before the upsert",
+    "canonicalRateRow before the upsert -- and saveManualRate, the rate a " +
+    "person types in for today, oriented the same way and inserted with DO " +
+    "NOTHING so it only fills a date the table holds nothing for (INV-FX-004)",
   "import/mny/writers/write-prices.ts":
     "the Money importer, which records whichever orientation the user entered " +
     "and canonicalises it in resolveExchangeRates before a bulk insert that " +

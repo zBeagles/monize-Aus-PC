@@ -2,7 +2,11 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
-import { ExchangeRateService } from "./exchange-rate.service";
+import {
+  ExchangeRateService,
+  MANUAL_RATE_SOURCE,
+} from "./exchange-rate.service";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { ExchangeRate } from "./entities/exchange-rate.entity";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { Currency } from "./entities/currency.entity";
@@ -351,6 +355,68 @@ describe("ExchangeRateService", () => {
     }).compile();
 
     service = module.get<ExchangeRateService>(ExchangeRateService);
+  });
+
+  describe("saveManualRate", () => {
+    const usd = { ...mockCurrency, code: "USD" };
+    const aud = { ...mockCurrency, code: "AUD", name: "Australian Dollar" };
+
+    it("stores today's rate in the canonical orientation, never replacing a row", async () => {
+      currencyRepository.find
+        .mockResolvedValueOnce([usd, aud])
+        .mockResolvedValueOnce([]);
+      dataSource.query.mockResolvedValueOnce([{ id: 7 }]);
+
+      const result = await service.saveManualRate("USD", "AUD", 1.5);
+
+      expect(result).toEqual({ saved: true, rateDate: todayYMD() });
+      const [sql, params] = dataSource.query.mock.calls[0] as [
+        string,
+        unknown[],
+      ];
+      expect(sql).toContain("ON CONFLICT");
+      expect(sql).toContain("DO NOTHING");
+      expect(sql).not.toContain("DO UPDATE");
+      // AUD sorts first, so the row is AUD -> USD at the inverse rate.
+      expect(params).toEqual([
+        "AUD",
+        "USD",
+        todayYMD(),
+        0.6666666667,
+        MANUAL_RATE_SOURCE,
+      ]);
+    });
+
+    it("reports saved false when a rate for today is already stored", async () => {
+      currencyRepository.find
+        .mockResolvedValueOnce([usd, aud])
+        .mockResolvedValueOnce([]);
+      dataSource.query.mockResolvedValueOnce([]);
+
+      const result = await service.saveManualRate("AUD", "USD", 0.65);
+
+      expect(result.saved).toBe(false);
+    });
+
+    it("refuses a currency that does not exist before writing", async () => {
+      currencyRepository.find.mockResolvedValueOnce([usd]);
+
+      await expect(service.saveManualRate("USD", "XYZ", 2)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(dataSource.query).not.toHaveBeenCalled();
+    });
+
+    it("refuses a same-currency pair before writing", async () => {
+      currencyRepository.find
+        .mockResolvedValueOnce([usd])
+        .mockResolvedValueOnce([]);
+
+      await expect(service.saveManualRate("USD", "USD", 1)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(dataSource.query).not.toHaveBeenCalled();
+    });
   });
 
   describe("onModuleInit", () => {
