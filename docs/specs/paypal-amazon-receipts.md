@@ -35,6 +35,7 @@ both unchanged except where section 2 says.
 | Enrich existing transactions or create new ones | Enrich only. An export row with no matching bank line is listed for review, never written. |
 | Date window | 3 days either side of the export row's date. |
 | Amazon order with several items | One split per item, each with a category the user confirms. |
+| Currency conversion | A PayPal payment in another currency is matched on the amount that reached the bank or card, in that account's currency: the funding row's amount, or the payment amount converted at the export row's own exchange rate. The rate comes from the file, never from a guess; where the file gives no rate and no funding amount, the receipt is listed as unmatched and says which figure is missing. An amount in the same currency as the account needs no conversion. |
 | A refund row | Listed only, with the reason. It never proposes an enrichment and never touches the refund transaction. |
 | Who decides | The system recommends a match and a split; the user is notified and approves, edits or rejects each one. Nothing is applied automatically. |
 
@@ -68,8 +69,5 @@ external reference is already stored (the unique key of the receipt store).
 
 ## 5. Open questions for the maintainer
 
-1. The PayPal funding amount can differ from the payment (a fee, a currency
-   conversion). Should the pair be matched on the funding amount, the payment
-   amount, or either?
-2. Should the Amazon item split carry any tax or shipping line, or fold it into
+1. Should the Amazon item split carry any tax or shipping line, or fold it into
    the items?
