@@ -208,11 +208,11 @@ export const UPCOMING_BILLS_DEFAULT: UpcomingBillsConfig = {
   view: 'list',
 };
 
-// The Bills & Deposits chart's own default window, over the cash and savings
-// accounts (the money a bill is paid from) until the reader picks types.
+// The dashboard forecast's default window, over the Transaction accounts (the
+// ones bills are paid from) until the reader picks other types.
 export const CASH_FLOW_FORECAST_DEFAULT: CashFlowForecastConfig = {
   period: 'month',
-  accountTypes: ['CASH', 'SAVINGS'],
+  accountTypes: ['CHEQUING'],
   accountIds: [],
 };
 

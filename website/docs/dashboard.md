@@ -20,6 +20,7 @@ The default layout shows these widgets, in this order:
 |--------|-------|
 | [Favourite Accounts](#favourite-accounts) | Balances of the accounts you starred |
 | [Upcoming Bills & Deposits](#upcoming-bills) | Scheduled transactions coming due |
+| [Cash Flow Forecast](#cash-flow-forecast) | Projected balances of your Transaction accounts from your scheduled transactions |
 | [Top Movers](#top-movers) | The day's biggest price moves among your securities (with investments only) |
 | [Portfolio Value over Time](#portfolio-value-over-time) | Your investments' value over time (with investments only) |
 | [Net Worth](#net-worth-chart) | Net worth month by month |
@@ -101,7 +102,6 @@ The widgets below are hidden by default and can be added with **Add Widget** in 
 
 | Widget | Shows | Availability |
 |--------|-------|--------------|
-| [Cash Flow Forecast](#cash-flow-forecast) | Projected balances from your scheduled transactions | Always |
 | [Favourite Securities](#favourite-securities) | Quotes for the securities you starred | With securities only |
 | Favourite Reports | The reports you've starred; click one to open it | Always |
 | [Spending by Payee](#spending-by-payee) | Spending grouped by payee | Always |
@@ -182,7 +182,7 @@ This helps you anticipate upcoming cash flow needs and ensure sufficient funds a
 
 ## Cash Flow Forecast
 
-The **Cash Flow Forecast** widget (opt-in) is the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, with its own period and accounts. Choose **7D**, **30D**, **90D**, **6M**, or **1Y** in the header, and pick the account types (Cash and Savings by default) and the accounts to forecast in the gear settings. No account selection draws every account of the chosen types as one line.
+The **Cash Flow Forecast** widget is on by default and is the first chart, ahead of Portfolio Value and Net Worth. It is the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, with its own period and accounts. Choose **7D**, **30D**, **90D**, **6M**, or **1Y** in the header, and pick the account types (Transaction accounts by default) and the accounts to forecast in the gear settings. No account selection draws every account of the chosen types as one line.
 
 ![The Cash Flow Forecast widget](images/dashboard-cash-flow-forecast.png)
 

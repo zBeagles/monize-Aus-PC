@@ -16,7 +16,6 @@ let page: Page;
 
 /** The opt-in widgets pictured below, in the order they are appended. */
 const OPT_IN_WIDGETS = [
-  "cash-flow-forecast",
   "favourite-securities",
   "spending-by-payee",
   "monthly-spending-trend",
@@ -35,6 +34,7 @@ const OPT_IN_WIDGETS = [
 const DEFAULT_WIDGETS = [
   "favourite-accounts",
   "upcoming-bills",
+  "cash-flow-forecast",
   "top-movers",
   "portfolio-value",
   "net-worth",
