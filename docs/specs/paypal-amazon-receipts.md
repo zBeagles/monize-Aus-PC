@@ -1,0 +1,74 @@
+# Spec: PayPal and Amazon exports enrich bank transactions
+
+Status: **proposed, awaiting maintainer approval.** Requested in the project
+thread by the maintainer, who also chose the decisions in section 2.
+
+A bank or card line says how much and when, not what was bought or from whom: a
+card statement shows `PAYPAL *APPLE SERVICES` or `AMAZON AU`. A PayPal activity
+export and an Amazon order export say what. This spec adds the two exports as a
+second source of receipts for the pipeline that email receipts already use
+(match, propose, review, approve). It writes no transaction of its own.
+
+Read first: `docs/specs/email-receipt-matching.md` (matching and proposal
+arithmetic), `docs/future-plans/email-receipts.md` (the review queue and
+approval), INV-RECEIPT-003 and INV-RULE-001 in `docs/system-invariants.md`.
+
+## 1. Recommendation
+
+Reuse the email-receipt pipeline instead of building a parallel one. It already
+matches a purchase to a transaction by amount and a date window, builds a split
+proposal by line item with a category per line, queues it for review and
+changes the ledger only on approval. The two exports differ from an email only
+in how a purchase is read out of them, so the new code is two parsers that
+produce the same receipt rows, plus an upload route beside the existing file
+import (`backend/src/email-receipts/import/email-receipt-import.service.ts`).
+Matching is `backend/src/email-receipts/matching/match-receipt.ts` and the
+proposal is `backend/src/email-receipts/proposal/build-receipt-proposal.ts`,
+both unchanged except where section 2 says.
+
+## 2. Decisions taken
+
+| Question | Decision |
+| --- | --- |
+| Enrich existing transactions or create new ones | Enrich only. An export row with no matching bank line is listed for review, never written. |
+| Date window | 3 days either side of the export row's date. |
+| Amazon order with several items | One split per item, each with a category the user confirms. |
+| Who decides | The system recommends a match and a split; the user is notified and approves, edits or rejects each one. Nothing is applied automatically. |
+
+## 3. What each export is read as
+
+**PayPal.** One purchase is a payment row (a merchant name, a negative amount, a
+transaction ID) plus a funding row with no name for the same positive amount.
+A pending or authorisation row that a completed row later repeats is ignored.
+Each completed payment row becomes one receipt: date, merchant, amount, item
+title when present, and the transaction ID as its external reference. The
+funding row is not a receipt. It is the amount that reaches the bank or card,
+so it supplies the amount matching looks for when the payment was funded from
+a card or bank rather than from the PayPal balance.
+
+**Amazon.** Item rows are grouped by order ID; the order-level fields appear on
+the first row of an order only. Each order becomes one receipt: order date, the
+amount the card was charged, one line per item (title, quantity, unit price)
+and the order ID as its external reference. An order with a charged amount of
+zero, or with no item rows, is listed as skipped with the reason.
+
+Names, addresses and other recipient details in an export are not read, stored
+or shown.
+
+## 4. Matching
+
+The receipt's amount is matched exactly to a transaction in the date window.
+Where more than one transaction fits, the receipt is proposed against the
+nearest date and the other candidates are shown. Where none fits, the receipt
+goes to the unmatched list. Re-importing the same export skips a receipt whose
+external reference is already stored (the unique key of the receipt store).
+
+## 5. Open questions for the maintainer
+
+1. A refund: should a PayPal or Amazon refund row propose enriching the refund
+   transaction, or be listed only?
+2. The PayPal funding amount can differ from the payment (a fee, a currency
+   conversion). Should the pair be matched on the funding amount, the payment
+   amount, or either?
+3. Should the Amazon item split carry any tax or shipping line, or fold it into
+   the items?
