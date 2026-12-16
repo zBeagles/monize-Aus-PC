@@ -1,0 +1,19 @@
+{
+  "description": "Money 99 sample file: banking, a split, transfers, a loan, a voided row and investments. Figures are Money 99's own account list.",
+  "file": "../sample-money99.mny",
+  "asOf": "2099-12-31",
+  "userDefaultCurrency": "CAD",
+  "baseCurrency": "USD",
+  "balances": {
+    "Chase Bank": 2105,
+    "Chase Credit card": -185,
+    "Chase Investmen - Cash": 22658,
+    "Chase Savings": 11010,
+    "Loan": -4209.39
+  },
+  "holdings": {
+    "AMzn": 11
+  },
+  "minVoidRows": 1,
+  "forbiddenWarnings": ["holdingsMismatch"]
+}
