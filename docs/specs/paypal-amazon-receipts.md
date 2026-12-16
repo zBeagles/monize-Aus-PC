@@ -19,9 +19,11 @@ Reuse the email-receipt pipeline instead of building a parallel one. It already
 matches a purchase to a transaction by amount and a date window, builds a split
 proposal by line item with a category per line, queues it for review and
 changes the ledger only on approval. The two exports differ from an email only
-in how a purchase is read out of them, so the new code is two parsers that
-produce the same receipt rows, plus an upload route beside the existing file
-import (`backend/src/email-receipts/import/email-receipt-import.service.ts`).
+in how a purchase is read out of them, so the new code is two named sources,
+PayPal and Amazon, each with its own upload, its own parser and its own review
+labels, producing the same receipt rows. They are not a generic CSV mapper: a
+source knows its export's columns, its quirks (section 3) and what its items
+mean. The upload route sits beside the existing file import (`backend/src/email-receipts/import/email-receipt-import.service.ts`).
 Matching is `backend/src/email-receipts/matching/match-receipt.ts` and the
 proposal is `backend/src/email-receipts/proposal/build-receipt-proposal.ts`,
 both unchanged except where section 2 says.
