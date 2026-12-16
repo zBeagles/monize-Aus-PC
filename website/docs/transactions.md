@@ -358,6 +358,8 @@ When you filter by payee, category, tag, or search, a bar chart of the income an
 
 With no payee, category, tag, or search filter, a running-balance chart: for the one account in view, or the combined balance of every account in view. The bar chart of each account's balance is on the [Accounts](accounts.md#account-balances-chart) page. When no start-date filter is set, it spans the account's **entire history**; the axis switches between month and year labels as the span grows, and an all-zero (e.g. closed) account, or several accounts that are all at zero, shows a banner instead. For **liability accounts** (credit cards, loans, mortgages, lines of credit) a negative balance is normal, so the chart uses a neutral **Min Balance** label instead of flagging the low point as a warning.
 
+With one account in view, a **Show forecast** checkbox on the chart adds the projected balance from that account's scheduled bills and deposits, drawn after today. It is not offered for a combined or converted view, and if a schedule stops the projection, a notice says which.
+
 When you filter by a [tag key](tags.md#filtering-transactions-by-tag-key), a **Spending by** chart breaks the spending down by the key's values.
 
 ---

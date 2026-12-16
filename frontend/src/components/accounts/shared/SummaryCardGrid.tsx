@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 export interface SummaryCardItem {
   /** Card label (e.g. "Current Balance"). */
@@ -8,6 +9,8 @@ export interface SummaryCardItem {
   value: ReactNode;
   /** Optional secondary line under the value. */
   note?: ReactNode;
+  /** Help text for an information icon beside the label. */
+  tooltip?: string;
   /** Tailwind text-colour classes for the value; defaults to neutral. */
   valueClass?: string;
   /** Accessible label override for the card article. Defaults to `label`. */
@@ -97,6 +100,7 @@ export function SummaryCardGrid({ cards, className = DEFAULT_SUMMARY_GRID }: Sum
               </span>
             )}
             <span>{card.label}</span>
+            {card.tooltip && <InfoTooltip text={card.tooltip} usePortal />}
           </div>
         );
         const body = card.body ? (

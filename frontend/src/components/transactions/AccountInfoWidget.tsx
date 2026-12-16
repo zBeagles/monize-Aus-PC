@@ -201,6 +201,12 @@ export function AccountInfoWidget({
         : loan.payoffDate
           ? formatChartDate(loan.payoffDate, 'MMM yyyy')
           : unknown,
+      tooltip:
+        loan.offsetBalance > 0
+          ? t('accountWidget.estPayoffOffsetTooltip', {
+              offset: formatCurrency(loan.offsetBalance, account.currencyCode),
+            })
+          : t('accountWidget.estPayoffTooltip'),
       pending,
     });
     details.push({
@@ -209,7 +215,12 @@ export function AccountInfoWidget({
         loan.remainingInterest != null
           ? formatCurrency(loan.remainingInterest, account.currencyCode)
           : unknown,
-      tooltip: t('accountWidget.estRemainingInterestTooltip'),
+      tooltip:
+        loan.offsetBalance > 0
+          ? t('accountWidget.estRemainingInterestOffsetTooltip', {
+              offset: formatCurrency(loan.offsetBalance, account.currencyCode),
+            })
+          : t('accountWidget.estRemainingInterestTooltip'),
       pending,
     });
   }

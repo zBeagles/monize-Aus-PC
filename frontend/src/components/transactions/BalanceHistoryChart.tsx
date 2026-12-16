@@ -79,6 +79,12 @@ interface BalanceHistoryChartProps {
    */
   markers?: readonly ChartMarker[];
   /**
+   * Shows a "Show forecast" checkbox in the card's header. The caller owns the
+   * state and appends the projected points to `data` when it is on; the chart
+   * already draws points after today as the projected stretch.
+   */
+  forecastToggle?: { checked: boolean; onChange: (checked: boolean) => void };
+  /**
    * Drop the green/red colouring of the footer figures. For a series where the
    * sign carries no meaning: a security price is always positive, so tinting
    * every figure green says nothing.
@@ -259,6 +265,7 @@ export function BalanceHistoryChart({
   markerSnap = 'earlier',
   hideExtremeFlags = false,
   onCollapse,
+  forecastToggle,
 }: BalanceHistoryChartProps) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
@@ -548,6 +555,17 @@ export function BalanceHistoryChart({
           )}
         </div>
         <div className="flex items-center gap-2">
+          {forecastToggle && (
+            <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={forecastToggle.checked}
+                onChange={(e) => forecastToggle.onChange(e.target.checked)}
+                className="rounded border-gray-300 dark:border-gray-600"
+              />
+              {t('charts.balanceHistory.showForecast')}
+            </label>
+          )}
           <ChartDownloadButton chartRef={chartRef} filename={downloadFilename} />
           {onCollapse && <ChartCollapseButton onCollapse={onCollapse} />}
         </div>

@@ -41,6 +41,7 @@ import {
 } from '@/lib/mortgage-type';
 import { Category } from '@/types/category';
 import { accountsApi } from '@/lib/accounts';
+import { OFFSETTABLE_LOAN_TYPES } from '@/lib/loan-offset';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { categoriesApi } from '@/lib/categories';
 import { createCategoryFromInput } from '@/lib/category-create';
@@ -191,6 +192,9 @@ const buildAccountSchema = (
   // The amount originally borrowed, apart from the opening balance; shown on
   // both create and edit (`MortgageFields`).
   originalPrincipal: optionalNumber.nullable(),
+  // A transaction or savings account's offset link: the loan or mortgage whose
+  // interest its balance reduces. Empty means none.
+  offsetLoanAccountId: z.string().optional(),
   // Payment matching (create only): the rule that settles the bank's own
   // debit against each installment. `excess`/`shortfall` are never collected
   // here -- the server defaults them and they are editable in Tools > Rules.
@@ -306,8 +310,9 @@ export interface AccountFormInitialValues {
  */
 type AccountSubmitData = Omit<
   AccountFormData,
-  'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
+  'offsetLoanAccountId' | 'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
 > & {
+  offsetLoanAccountId?: string | null;
   prepaymentMode?: PrepaymentMode | null;
   paymentMatching?: PaymentMatching;
   loanFees?: LoanFeeInput[];
@@ -404,6 +409,7 @@ export function AccountForm({
   // cryptocurrency exists", so the hint below waits for a real answer.
   const [currenciesLoaded, setCurrenciesLoaded] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [offsetLoans, setOffsetLoans] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedAssetCategoryId, setSelectedAssetCategoryId] = useState<string>(account?.assetCategoryId || '');
   const [assetCategoryName, setAssetCategoryName] = useState<string>('');
@@ -496,6 +502,7 @@ export function AccountForm({
           originalPrincipal: account.originalPrincipal != null
             ? Math.round(Number(account.originalPrincipal) * 100) / 100
             : undefined,
+          offsetLoanAccountId: account.offsetLoanAccountId || undefined,
         }
       : {
           currencyCode: initialValues?.currencyCode ?? defaultCurrency,
@@ -557,6 +564,7 @@ export function AccountForm({
         paymentMatchingDescriptionPattern,
         ...withoutMortgageType
       } = data;
+      const isOffsetEligible = data.accountType === 'CHEQUING' || data.accountType === 'SAVINGS';
       let payload: AccountSubmitData =
         data.accountType === 'MORTGAGE' && mortgageType
           ? {
@@ -604,9 +612,18 @@ export function AccountForm({
         // means "fall back to the opening balance", sent as an explicit null
         // (the update DTO's own meaning for it) rather than omitted, which
         // would leave a previously-saved value stuck on the account forever.
+        // A typed 0 means the same as an empty field: the update DTO only
+        // accepts a positive amount, so 0 is sent as null rather than refused.
         if (data.accountType === 'MORTGAGE') {
-          payload.originalPrincipal = payload.originalPrincipal ?? null;
+          payload.originalPrincipal = payload.originalPrincipal || null;
         }
+        // Editing: an emptied offset link is sent as null so the server
+        // unlinks it; omitting it would leave the stored link in place.
+        payload.offsetLoanAccountId = isOffsetEligible ? data.offsetLoanAccountId || null : null;
+      } else if (isOffsetEligible && data.offsetLoanAccountId) {
+        payload.offsetLoanAccountId = data.offsetLoanAccountId;
+      } else {
+        delete payload.offsetLoanAccountId;
       }
       if (!cashLedgerChanged(data, cashHalf)) {
         const {
@@ -923,6 +940,39 @@ export function AccountForm({
     loadData();
   }, [isLoanAccount, isMortgageAccount, isLineOfCreditAccount, isAssetAccount]);
 
+  // A transaction or savings account can be linked as an offset against an
+  // open loan or mortgage (docs/specs/loan-offset-accounts.md): the loans it
+  // may be linked to, in its own currency.
+  const isOffsetEligibleType = watchedAccountType === 'CHEQUING' || watchedAccountType === 'SAVINGS';
+  useEffect(() => {
+    if (!isOffsetEligibleType) return;
+    let cancelled = false;
+    accountsApi
+      .getAll(false)
+      .then((all) => {
+        if (!cancelled) setOffsetLoans((all ?? []).filter((a) => OFFSETTABLE_LOAN_TYPES.has(a.accountType) && !a.isClosed));
+      })
+      .catch((error) => logger.error('Failed to load loans for the offset link:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [isOffsetEligibleType]);
+  // The select is uncontrolled and mounts before its options load, so the
+  // browser drops the saved link; re-apply it once the options exist.
+  useEffect(() => {
+    if (offsetLoans.length === 0) return;
+    setValue('offsetLoanAccountId', getValues('offsetLoanAccountId') ?? '');
+  }, [offsetLoans, setValue, getValues]);
+  const offsetLoanOptions = useMemo(
+    () => [
+      { value: '', label: t('form.offsetLoanNone') },
+      ...offsetLoans
+        .filter((a) => a.currencyCode === watchedCurrency || a.id === account?.offsetLoanAccountId)
+        .map((a) => ({ value: a.id, label: a.name })),
+    ],
+    [offsetLoans, watchedCurrency, account?.offsetLoanAccountId, t],
+  );
+
   // The payment-source select is uncontrolled and mounts before its options
   // load, so the browser drops the saved account and shows the placeholder.
   // Re-apply the form value once the options have rendered.
@@ -1178,6 +1228,26 @@ export function AccountForm({
           decimalPlaces={amountDecimalPlaces}
         />
       </div>
+
+      {isOffsetEligibleType && (
+        <div>
+          <div className="flex items-center mb-1">
+            <label
+              htmlFor="select-offset-loan"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              {t('form.offsetLoan')}
+            </label>
+            <InfoTooltip text={t('form.offsetLoanHelp')} placement="top" usePortal />
+          </div>
+          <Select
+            id="select-offset-loan"
+            options={offsetLoanOptions}
+            error={errors.offsetLoanAccountId?.message}
+            {...register('offsetLoanAccountId')}
+          />
+        </div>
+      )}
 
       {showNoCryptoCurrencyHint && (
         <div

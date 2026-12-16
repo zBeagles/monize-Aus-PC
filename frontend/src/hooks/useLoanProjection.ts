@@ -56,6 +56,12 @@ export interface LoanProjectionResult extends LoanFigures {
    * consumer keeps its own fallback for those states.
    */
   currentAnnualRate: number | null;
+  /**
+   * What the loan's offset accounts held when the projection ran, which it
+   * already takes off the balance interest is charged on; 0 while loading,
+   * for a failed load and for a loan with none.
+   */
+  offsetBalance: number;
 }
 
 /** The raw history one account's projection is derived from, with its own key. */
@@ -161,13 +167,14 @@ export function useLoanProjection(account: Account, refreshKey = 0): LoanProject
       payoffDate: null,
       remainingInterest: null,
     };
-    if (!isAmortizingDebt) return { status: 'idle', currentAnnualRate: null, ...unknown };
+    if (!isAmortizingDebt) return { status: 'idle', currentAnnualRate: null, offsetBalance: 0, ...unknown };
     if (failedAccountId === accountId) {
       // The balance is the account's own, so a settled debt still reads as
       // settled even when its history could not be loaded.
       return {
         status: 'error',
         currentAnnualRate: null,
+        offsetBalance: 0,
         ...unknown,
         ...deriveLoanFigures({
           currentBalance: account.currentBalance,
@@ -177,7 +184,7 @@ export function useLoanProjection(account: Account, refreshKey = 0): LoanProject
       };
     }
     if (!data || data.accountId !== accountId)
-      return { status: 'loading', currentAnnualRate: null, ...unknown };
+      return { status: 'loading', currentAnnualRate: null, offsetBalance: 0, ...unknown };
 
     const history = deriveLoanPaymentHistory(
       account,
@@ -207,6 +214,7 @@ export function useLoanProjection(account: Account, refreshKey = 0): LoanProject
     return {
       status: 'ready',
       currentAnnualRate: currentTerms.annualRate,
+      offsetBalance: data.offsetBalance,
       ...deriveLoanFigures({
         currentBalance: account.currentBalance,
         currentInstallment: currentTerms.payment,
