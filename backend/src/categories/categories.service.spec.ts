@@ -2574,6 +2574,69 @@ describe("CategoriesService", () => {
       });
     });
 
+    it("starts every expense parent tax excluded except Taxes, Charitable Donations and Professional Services", async () => {
+      categoriesRepository.count.mockResolvedValue(0);
+      let idCounter = 0;
+      categoriesRepository.create.mockImplementation((data: unknown) => ({
+        ...(data as Record<string, unknown>),
+        id: `gen-${++idCounter}`,
+      }));
+      categoriesRepository.save.mockImplementation((data: unknown) =>
+        Promise.resolve(data),
+      );
+
+      await service.importDefaults("user-1");
+
+      const created = categoriesRepository.create.mock.calls.map(
+        (c: unknown[]) => c[0] as Record<string, unknown>,
+      );
+      const expenseParents = created.filter(
+        (c) => c.categoryType === "expense" && !c.parentId,
+      );
+      const included = expenseParents
+        .filter((c) => c.taxExcluded === false)
+        .map((c) => c.name)
+        .sort();
+      expect(included).toEqual([
+        "Charitable Donations",
+        "Professional Services",
+        "Taxes",
+      ]);
+      expect(expenseParents.length).toBeGreaterThan(3);
+    });
+
+    it("starts Retirement Income tax excluded and every other income and transfer parent included", async () => {
+      categoriesRepository.count.mockResolvedValue(0);
+      let idCounter = 0;
+      categoriesRepository.create.mockImplementation((data: unknown) => ({
+        ...(data as Record<string, unknown>),
+        id: `gen-${++idCounter}`,
+      }));
+      categoriesRepository.save.mockImplementation((data: unknown) =>
+        Promise.resolve(data),
+      );
+
+      await service.importDefaults("user-1");
+
+      const created = categoriesRepository.create.mock.calls.map(
+        (c: unknown[]) => c[0] as Record<string, unknown>,
+      );
+      const parents = created.filter((c) => !c.parentId);
+      const excludedIncome = parents
+        .filter((c) => c.categoryType === "income" && c.taxExcluded === true)
+        .map((c) => c.name);
+      expect(excludedIncome).toEqual(["Retirement Income"]);
+      expect(
+        parents.filter(
+          (c) => c.categoryType === "transfer" && c.taxExcluded !== false,
+        ),
+      ).toEqual([]);
+      // Subcategories inherit from their parent and carry no flag of their own.
+      expect(created.filter((c) => c.parentId && "taxExcluded" in c)).toEqual(
+        [],
+      );
+    });
+
     const importedNames = async (options?: {
       country?: string;
       language?: string;
