@@ -548,4 +548,72 @@ describe("projectFire", () => {
     const drawn = projectFire(drawing, 2026).years[0];
     expect(drawn.nonSuperEnd).toBeCloseTo(40000, 0);
   });
+
+  it("puts each person's share of the surplus in their own investments", () => {
+    const base = defaultFireInputs();
+    const inputs: FireInputs = {
+      ...base,
+      people: [
+        { ...base.people[0], name: "A", salary: 100000, nonSuperBalance: 0 },
+        {
+          ...base.people[0],
+          name: "B",
+          birthDate: "1992-01-01",
+          salary: 60000,
+          nonSuperBalance: 0,
+        },
+      ],
+      annualExpenses: 40000,
+      firstPersonInvestmentShare: 0.25,
+    };
+    const year = projectFire(inputs, 2026).years[0];
+    const [a, b] = year.people;
+    expect(year.nonSuperInvested).toBeGreaterThan(0);
+    expect(a.nonSuperInvested).toBeCloseTo(year.nonSuperInvested * 0.25, 2);
+    expect(b.nonSuperInvested).toBeCloseTo(year.nonSuperInvested * 0.75, 2);
+  });
+
+  it("reports per-person figures that add up to the household's", () => {
+    const base = defaultFireInputs();
+    const inputs: FireInputs = {
+      ...base,
+      people: [
+        { ...base.people[0], name: "A", salary: 120000, superBalance: 80000 },
+        {
+          ...base.people[0],
+          name: "B",
+          birthDate: "1991-06-01",
+          salary: 50000,
+          superBalance: 20000,
+          nonSuperBalance: 30000,
+        },
+      ],
+    };
+    const { years } = projectFire(inputs, 2026);
+    const keys = [
+      "salary",
+      "otherIncome",
+      "salarySacrifice",
+      "incomeTax",
+      "investmentTax",
+      "investmentGrowth",
+      "superGrowth",
+      "superContributions",
+      "superWithdrawals",
+      "nonSuperInvested",
+      "nonSuperStart",
+      "nonSuperEnd",
+      "superStart",
+      "superEnd",
+    ] as const;
+    for (const row of [years[0], years[5], years[years.length - 1]]) {
+      expect(row.people).toHaveLength(2);
+      for (const key of keys) {
+        expect(row.people[0][key] + row.people[1][key]).toBeCloseTo(
+          row[key],
+          1,
+        );
+      }
+    }
+  });
 });

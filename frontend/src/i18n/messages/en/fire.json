@@ -91,7 +91,11 @@
     },
     "selectHelp": "Select a year to open or close its full workings beneath it. Changes over time is the net of that year's changes: extra salary or income adds, extra spending subtracts.",
     "expandYear": "Show the workings for {year}",
-    "collapseYear": "Hide the workings for {year}"
+    "collapseYear": "Hide the workings for {year}",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "lastRefreshed": "Last refreshed {time}",
+    "beforeInflation": "Show amounts before inflation is taken off"
   },
   "detail": {
     "title": "{year} in detail (age {ages})",
@@ -102,13 +106,15 @@
     "none": "None",
     "columns": {
       "item": "Item",
-      "amount": "Amount"
+      "amount": "Amount",
+      "person": "Person {number}",
+      "total": "Total"
     },
     "groups": {
       "taxableIncome": "Taxable income",
       "taxes": "Taxes",
       "expenses": "Expenses",
-      "other": "Other",
+      "other": "Other and investments outside super",
       "super": "Super",
       "test": "FIRE test"
     },
@@ -139,7 +145,10 @@
       "superOk": "Super alone is enough",
       "combinedOk": "Super plus what is left outside super is enough",
       "shortfall": "Spending that could not be funded",
-      "nonSuperStart": "Outside super balance at start of year"
+      "nonSuperStart": "Outside super at start of year",
+      "nonSuperInvested": "Added from savings (drawn if negative)",
+      "nonSuperTaxesPaid": "Taxes paid from investments outside super",
+      "nonSuperEnd": "Outside super at end of year"
     }
   },
   "compare": {
@@ -185,7 +194,7 @@
     "preservationAgeOverride": "Preservation age (blank uses your date of birth)",
     "addPerson": "Add a second person",
     "removePerson": "Remove the second person",
-    "firstPersonShare": "Share of savings invested by person 1"
+    "firstPersonShare": "Share of excess savings per year invested by person 1"
   },
   "assumptions": {
     "title": "Spending and growth",
@@ -194,8 +203,8 @@
     "inflationRate": "Inflation",
     "superMustLastToAge": "Super must last until age",
     "growthRateAccumulation": "Growth while working",
-    "growthRateBridge": "Growth from FIRE to preservation age",
-    "growthRateRetirement": "Growth once super can be reached",
+    "growthRateBridge": "Growth from FIRE to preservation age (SWR)",
+    "growthRateRetirement": "Growth once super can be reached (SWR)",
     "mortgageTitle": "Home loan",
     "noMortgage": "No home loan. If you rent, include rent in your yearly spending.",
     "addMortgage": "Add a home loan",
