@@ -84,6 +84,20 @@ describe('ReviewStep', () => {
     expect(screen.getByRole('button', { name: /Import Transactions/i })).toBeDisabled();
   });
 
+  it('offers Reconcile all and reports a switch', () => {
+    const onChange = vi.fn();
+    render(<ReviewStep {...defaultProps} markAllReconciled={false} onMarkAllReconciledChange={onChange} />);
+    const toggle = screen.getByRole('switch', { name: 'Reconcile all' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('shows Reconcile all switched on', () => {
+    render(<ReviewStep {...defaultProps} markAllReconciled onMarkAllReconciledChange={vi.fn()} />);
+    expect(screen.getByRole('switch', { name: 'Reconcile all' })).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('shows Summary heading for single file import', () => {
     render(<ReviewStep {...defaultProps} />);
     expect(screen.getByText('Summary')).toBeInTheDocument();

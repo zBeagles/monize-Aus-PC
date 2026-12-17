@@ -24,6 +24,7 @@ import {
   validateQifContent,
   DateFormat,
 } from "./qif-parser";
+import { markAllRowsReconciled } from "./qif-status.util";
 import type {
   QifParseResult,
   QifFullParseResult,
@@ -197,7 +198,7 @@ export class ImportService {
   ): Promise<ImportResultDto> {
     return this.importParsedTransactions(
       userId,
-      this.parseQifForImport(dto),
+      this.withReconcileAll(this.parseQifForImport(dto), dto),
       dto.accountId,
       dto.categoryMappings,
       dto.accountMappings,
@@ -218,6 +219,16 @@ export class ImportService {
       dto.accountId,
       dto.categoryMappings,
     );
+  }
+
+  /** The parse with every row reconciled when the person asked for it. */
+  private withReconcileAll(
+    result: QifParseResult,
+    dto: { markAllReconciled?: boolean },
+  ): QifParseResult {
+    return dto.markAllReconciled === true
+      ? markAllRowsReconciled(result)
+      : result;
   }
 
   private parseQifForImport(dto: ImportQifDto): QifParseResult {
@@ -1070,7 +1081,7 @@ export class ImportService {
     // that carry more places than the destination account's currency does.
     return this.importParsedTransactions(
       userId,
-      this.parseOfxForImport(dto),
+      this.withReconcileAll(this.parseOfxForImport(dto), dto),
       dto.accountId,
       dto.categoryMappings,
       dto.accountMappings,
@@ -1137,7 +1148,7 @@ export class ImportService {
   ): Promise<ImportResultDto> {
     return this.importParsedTransactions(
       userId,
-      this.parseCsvForImport(dto),
+      this.withReconcileAll(this.parseCsvForImport(dto), dto),
       dto.accountId,
       dto.categoryMappings,
       dto.accountMappings,

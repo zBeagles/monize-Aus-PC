@@ -247,6 +247,8 @@ export interface ImportDuplicatesResponse {
 
 export interface ImportQifRequest {
   duplicateDecisions?: ImportDuplicateDecision[];
+  /** Import every row as reconciled; a void row stays void. */
+  markAllReconciled?: boolean;
   content: string;
   accountId: string;
   categoryMappings: CategoryMapping[];
@@ -452,6 +454,7 @@ export interface SavedColumnMapping {
 
 export interface ImportOfxRequest {
   duplicateDecisions?: ImportDuplicateDecision[];
+  markAllReconciled?: boolean;
   content: string;
   accountId: string;
   categoryMappings: CategoryMapping[];
@@ -461,6 +464,7 @@ export interface ImportOfxRequest {
 
 export interface ImportCsvRequest {
   duplicateDecisions?: ImportDuplicateDecision[];
+  markAllReconciled?: boolean;
   content: string;
   accountId: string;
   columnMapping: CsvColumnMappingConfig;

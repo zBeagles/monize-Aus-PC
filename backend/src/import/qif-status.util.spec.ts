@@ -1,5 +1,9 @@
 import { TransactionStatus } from "../transactions/entities/transaction-status.enum";
-import { applyQifClearedField, statusFromQifFlags } from "./qif-status.util";
+import {
+  applyQifClearedField,
+  markAllRowsReconciled,
+  statusFromQifFlags,
+} from "./qif-status.util";
 
 describe("applyQifClearedField", () => {
   const apply = (value: string) => {
@@ -64,5 +68,33 @@ describe("statusFromQifFlags", () => {
 
   it("no flags maps to UNRECONCILED", () => {
     expect(statusFromQifFlags({})).toBe(TransactionStatus.UNRECONCILED);
+  });
+});
+
+describe("markAllRowsReconciled", () => {
+  it("marks every row reconciled without changing the rows passed in", () => {
+    const rows = [
+      { reconciled: false, cleared: false },
+      { reconciled: false, cleared: true },
+    ];
+    const input = { accountType: "CHEQUING", transactions: rows };
+
+    const out = markAllRowsReconciled(input);
+
+    expect(out.transactions.map((r) => statusFromQifFlags(r))).toEqual([
+      TransactionStatus.RECONCILED,
+      TransactionStatus.RECONCILED,
+    ]);
+    expect(out.accountType).toBe("CHEQUING");
+    expect(rows[0].reconciled).toBe(false);
+  });
+
+  it("leaves a void row void", () => {
+    const out = markAllRowsReconciled({
+      transactions: [{ reconciled: false, void: true }],
+    });
+    expect(statusFromQifFlags(out.transactions[0])).toBe(
+      TransactionStatus.VOID,
+    );
   });
 });

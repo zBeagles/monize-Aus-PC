@@ -1206,6 +1206,33 @@ describe("ImportService", () => {
         expect(txCreateCall[1].status).toBe(TransactionStatus.UNRECONCILED);
       });
 
+      it("imports an uncleared row as RECONCILED when asked to reconcile all", async () => {
+        mockedParseQif.mockReturnValue({
+          accountType: "CHEQUING",
+          accountName: "",
+          transactions: [
+            makeQifTransaction({ cleared: false, reconciled: false }),
+          ],
+          categories: [],
+          transferAccounts: [],
+          securities: [],
+          detectedDateFormat: "MM/DD/YYYY",
+          sampleDates: [],
+          openingBalance: null,
+          openingBalanceDate: null,
+        });
+
+        await service.importQifFile(
+          userId,
+          makeBaseDto({ markAllReconciled: true }),
+        );
+
+        const txCreateCall = mockQueryRunner.manager.create.mock.calls.find(
+          (call: unknown[]) => call[0] === Transaction,
+        );
+        expect(txCreateCall[1].status).toBe(TransactionStatus.RECONCILED);
+      });
+
       it("moves the account balance with an atomic delta, not a read-modify-write", async () => {
         mockQueryRunner.manager.findOne.mockImplementation(
           (entity: unknown, options: { where?: { id?: string } }) => {
