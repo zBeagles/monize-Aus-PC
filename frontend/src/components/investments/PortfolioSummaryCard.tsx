@@ -2,6 +2,7 @@
 
 import { CARD_CLASS } from '@/components/ui/Card';
 import { type ReactNode, useMemo } from 'react';
+import { ManualRateEntry } from './ManualRateEntry';
 import { useTranslations } from 'next-intl';
 import { PortfolioSummary } from '@/types/investment';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -42,6 +43,11 @@ interface PortfolioSummaryCardProps {
    * headline where the style sets it as a block (`PortfolioValueBackdrop`).
    */
   valueBackdrop?: ReactNode;
+  /**
+   * Asks the figures again after the reader typed a rate for a missing pair.
+   * Absent, the card offers no rate entry.
+   */
+  onRatesChanged?: () => void;
 }
 
 export function PortfolioSummaryCard({
@@ -51,6 +57,7 @@ export function PortfolioSummaryCard({
   titleSuffix,
   hasAccountFilter = false,
   valueBackdrop,
+  onRatesChanged,
 }: PortfolioSummaryCardProps) {
   const t = useTranslations('investments');
   const { formatCurrency, formatSignedPercent } = useNumberFormat();
@@ -389,6 +396,9 @@ export function PortfolioSummaryCard({
               <li key={reason}>{reason}</li>
             ))}
           </ul>
+          {onRatesChanged && !completeness.fxComplete && missingRatePairs.length > 0 && (
+            <ManualRateEntry pairs={missingRatePairs} onSaved={onRatesChanged} />
+          )}
         </div>
       )}
 

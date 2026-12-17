@@ -71,7 +71,7 @@ In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-th
 | | **MWR (Money-Weighted)** | The annual rate your own money earned, weighting each purchase, sale and dividend by when it happened |
 | | **CAGR** | Your annualized growth rate based on net invested against the current value |
 
-When a holding has no current price, or an exchange rate is missing, the card says the figures are incomplete, names what is missing, and shows **Portfolio Value (partial)** instead of a total.
+When a holding has no current price, or an exchange rate is missing, the card says the figures are incomplete, names what is missing, and shows **Portfolio Value (partial)** instead of a total. When an exchange rate is missing, for example because internet access is off in Settings, the card also offers a box for each currency pair: type today's rate (how many of the second currency one of the first buys) and click **Save rate**. The rate is stored for today and the totals are worked out again with it. A rate already stored for today is kept, and a rate fetched later for the same day replaces yours. Like any stored rate it is used for up to 45 days, so enter it again if internet access stays off longer.
 
 ### Asset Allocation
 

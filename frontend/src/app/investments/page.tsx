@@ -456,6 +456,7 @@ function InvestmentsContent() {
             <PortfolioSummaryCard
               summary={data.portfolioSummary}
               isLoading={data.isSummaryLoading}
+              onRatesChanged={refreshAfterWrite}
               singleAccountCurrency={
                 data.selectedAccountIds.length === 1
                   ? data.accounts.find(a => a.id === data.selectedAccountIds[0])?.currencyCode ?? null
