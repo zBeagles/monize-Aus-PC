@@ -153,6 +153,60 @@ describe('FirePlanner', () => {
     expect(screen.getByText('Other investments not in Monize')).toBeInTheDocument();
   });
 
+  it('lists the accounts a saved scenario picked, ticked, so they can be taken off', async () => {
+    const saved = {
+      ...fireInputsFixture(),
+      people: [{ ...fireInputsFixture().people[0], nonSuperAccountIds: ['acc-1'] }],
+    };
+    listScenarios.mockResolvedValue([{ id: 's-1', name: 'Mine', inputs: saved, createdAt: '', updatedAt: '' }]);
+    getAllAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'Share account', accountType: 'INVESTMENT', isClosed: false },
+      { id: 'acc-3', name: 'Savings', accountType: 'SAVINGS', isClosed: false },
+    ]);
+    await act(async () => {
+      render(<FirePlanner />);
+    });
+    const trigger = await screen.findByRole('button', { name: /Share account/ }, { timeout: 2000 });
+    fireEvent.click(trigger);
+    const picked = await screen.findByRole('checkbox', { name: 'Share account' });
+    expect(picked).toBeChecked();
+    fireEvent.click(picked);
+    expect(await screen.findAllByText('None picked')).toHaveLength(2);
+  });
+
+  it('keeps an account picked in two boxes ticked in both, so it can be taken off either', async () => {
+    const saved = {
+      ...fireInputsFixture(),
+      people: [{ ...fireInputsFixture().people[0], nonSuperAccountIds: ['acc-1'], superAccountIds: ['acc-1'] }],
+    };
+    listScenarios.mockResolvedValue([{ id: 's-1', name: 'Mine', inputs: saved, createdAt: '', updatedAt: '' }]);
+    getAllAccounts.mockResolvedValue([{ id: 'acc-1', name: 'Share account', accountType: 'INVESTMENT', isClosed: false }]);
+    await act(async () => {
+      render(<FirePlanner />);
+    });
+    const triggers = await screen.findAllByRole('button', { name: /Share account/ }, { timeout: 2000 });
+    expect(triggers).toHaveLength(2);
+    fireEvent.click(triggers[1]);
+    expect(await screen.findByRole('checkbox', { name: 'Share account' })).toBeChecked();
+  });
+
+  it('lists a picked account Monize no longer has, ticked, so it can be taken off', async () => {
+    const saved = {
+      ...fireInputsFixture(),
+      people: [{ ...fireInputsFixture().people[0], nonSuperAccountIds: ['gone-1'] }],
+    };
+    listScenarios.mockResolvedValue([{ id: 's-1', name: 'Mine', inputs: saved, createdAt: '', updatedAt: '' }]);
+    getAllAccounts.mockResolvedValue([{ id: 'acc-1', name: 'Share account', accountType: 'INVESTMENT', isClosed: false }]);
+    await act(async () => {
+      render(<FirePlanner />);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /An account no longer in Monize/ }, { timeout: 2000 }));
+    const gone = await screen.findByRole('checkbox', { name: 'An account no longer in Monize' });
+    expect(gone).toBeChecked();
+    fireEvent.click(gone);
+    expect(await screen.findAllByText('None picked')).toHaveLength(2);
+  });
+
   it("shows the server's reason when it refuses an account it cannot value", async () => {
     const { AxiosError } = await import('axios');
     const refusal = new AxiosError('Bad Request', '400', undefined, undefined, {
