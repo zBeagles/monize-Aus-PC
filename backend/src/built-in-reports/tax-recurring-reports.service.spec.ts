@@ -211,9 +211,11 @@ describe("TaxRecurringReportsService", () => {
         income: 0,
         expenses: 0,
         deductible: 0,
+        nonDeductible: 0,
         knownIncome: 0,
         knownExpenses: 0,
         knownDeductible: 0,
+        knownNonDeductible: 0,
       });
     });
 
@@ -277,6 +279,49 @@ describe("TaxRecurringReportsService", () => {
       expect(deductibleNames).toContain("Medical Expenses");
       expect(deductibleNames).toContain("Charitable Donation");
       expect(result.totals.deductible).toBe(800);
+    });
+
+    it("lists counted expenses that are not deductible on their own", async () => {
+      scopedManager.query.mockResolvedValue([
+        { category_id: "cat-medical", currency_code: "USD", amount: "-500.00" },
+        {
+          category_id: "cat-groceries",
+          currency_code: "USD",
+          amount: "-200.00",
+        },
+      ]);
+      categoriesRepository.find.mockResolvedValue([
+        mockMedicalCategory,
+        mockGroceriesCategory,
+      ]);
+
+      const result = await service.getTaxSummary(mockUserId, 2025);
+
+      expect(result.nonDeductibleExpenses).toEqual([
+        { name: "Groceries", total: 200 },
+      ]);
+      expect(result.totals.nonDeductible).toBe(200);
+      expect(result.totals.knownNonDeductible).toBe(200);
+      expect(result.totals.deductible).toBe(500);
+      expect(result.totals.expenses).toBe(700);
+    });
+
+    it("leaves a tax excluded expense out of the non-deductible list", async () => {
+      scopedManager.query.mockResolvedValue([
+        {
+          category_id: "cat-groceries",
+          currency_code: "USD",
+          amount: "-200.00",
+        },
+      ]);
+      categoriesRepository.find.mockResolvedValue([
+        { ...mockGroceriesCategory, taxExcluded: true },
+      ]);
+
+      const result = await service.getTaxSummary(mockUserId, 2025);
+
+      expect(result.nonDeductibleExpenses).toEqual([]);
+      expect(result.totals.nonDeductible).toBe(0);
     });
 
     it("counts a subcategory of a flagged parent as deductible", async () => {

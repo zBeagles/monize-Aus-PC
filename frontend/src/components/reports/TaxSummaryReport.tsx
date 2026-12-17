@@ -62,6 +62,7 @@ export function TaxSummaryReport() {
 
   const incomeBySource = taxData?.incomeBySource ?? [];
   const deductibleExpenses = taxData?.deductibleExpenses ?? [];
+  const nonDeductibleExpenses = taxData?.nonDeductibleExpenses ?? [];
   const allExpenses = taxData?.allExpenses ?? [];
   // The server withholds a total (`null`) when a row could not be converted and
   // sends the part that did as `known*`. What is shown is that part, marked as a
@@ -71,13 +72,19 @@ export function TaxSummaryReport() {
     income: 0,
     expenses: 0,
     deductible: 0,
+    nonDeductible: 0,
     knownIncome: 0,
     knownExpenses: 0,
     knownDeductible: 0,
+    knownNonDeductible: 0,
   };
   const income = reportTotal(totals.income ?? totals.knownIncome, totals.income === null ? taxData : null);
   const expenses = reportTotal(totals.expenses ?? totals.knownExpenses, totals.expenses === null ? taxData : null);
   const deductible = reportTotal(totals.deductible ?? totals.knownDeductible, totals.deductible === null ? taxData : null);
+  const nonDeductible = reportTotal(
+    totals.nonDeductible ?? totals.knownNonDeductible,
+    totals.nonDeductible === null ? taxData : null,
+  );
   const reportingCurrency = taxData?.currency ?? defaultCurrency;
   // A figure in a file has no tooltip, so the label itself carries the marker.
   const marker = (total: typeof income) => (isComplete(total) ? '' : ' *');
@@ -97,6 +104,9 @@ export function TaxSummaryReport() {
     for (const item of deductibleExpenses) {
       rows.push([t('taxSummary.csvSectionDeductions'), item.name, item.total]);
     }
+    for (const item of nonDeductibleExpenses) {
+      rows.push([t('taxSummary.csvSectionNonDeductible'), item.name, item.total]);
+    }
     for (const item of allExpenses) {
       rows.push([t('taxSummary.csvSectionExpenses'), item.name, item.total]);
     }
@@ -108,6 +118,7 @@ export function TaxSummaryReport() {
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalIncome'), income), income.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalExpenses'), expenses), expenses.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalDeductions'), deductible), deductible.value]);
+    rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalNonDeductible'), nonDeductible), nonDeductible.value]);
     exportToCsv(`tax-summary-${yearLabel(selectedYear)}`, headers, rows);
   };
 
@@ -250,6 +261,39 @@ export function TaxSummaryReport() {
             <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalPotentialDeductions')}</span>
             <span className="text-blue-600 dark:text-blue-400">
               <PartialTotal total={deductible} displayCurrency={reportingCurrency}>{formatCurrency(deductible.value)}</PartialTotal>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Counted, non-deductible expenses */}
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        <div className="px-6 py-4 bg-amber-50 dark:bg-amber-900/20 border-b border-gray-200 dark:border-gray-700">
+          <h3 className="text-lg font-semibold text-amber-700 dark:text-amber-300">
+            {t('taxSummary.nonDeductibleExpenses')}
+          </h3>
+        </div>
+        <div className="divide-y divide-gray-200 dark:divide-gray-700">
+          {nonDeductibleExpenses.length === 0 ? (
+            <p className="px-6 py-4 text-gray-500 dark:text-gray-400">
+              {t('taxSummary.noNonDeductible')}
+            </p>
+          ) : (
+            nonDeductibleExpenses.map((item, index) => (
+              <div key={index} className="px-6 py-3 flex items-center justify-between">
+                <span className="text-gray-900 dark:text-gray-100">{item.name}</span>
+                <span className="font-medium text-amber-600 dark:text-amber-400">
+                  {formatCurrency(item.total)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+        {nonDeductibleExpenses.length > 0 && (
+          <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between font-semibold">
+            <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalNonDeductible')}</span>
+            <span className="text-amber-600 dark:text-amber-400">
+              <PartialTotal total={nonDeductible} displayCurrency={reportingCurrency}>{formatCurrency(nonDeductible.value)}</PartialTotal>
             </span>
           </div>
         )}

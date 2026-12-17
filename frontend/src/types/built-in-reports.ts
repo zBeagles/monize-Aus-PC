@@ -555,16 +555,20 @@ export interface CategoryTotal {
 export interface TaxSummaryResponse {
   incomeBySource: CategoryTotal[];
   deductibleExpenses: CategoryTotal[];
+  /** Expense categories in the summary (not Tax excluded) that are not deductible. */
+  nonDeductibleExpenses: CategoryTotal[];
   allExpenses: CategoryTotal[];
   totals: {
     /** `null` when a row could not be converted; see the `known*` figure. */
     income: number | null;
     expenses: number | null;
     deductible: number | null;
+    nonDeductible: number | null;
     /** The part that did convert; render through `PartialTotal` when the field above is `null`. */
     knownIncome: number;
     knownExpenses: number;
     knownDeductible: number;
+    knownNonDeductible: number;
   };
   /** Reporting currency every figure is expressed in. */
   currency: string;

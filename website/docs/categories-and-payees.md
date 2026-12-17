@@ -130,7 +130,7 @@ Turn on **Tax deductible** for each expense category whose spending you can clai
 
 Turn on **Tax excluded** for a category that has nothing to do with your tax, such as gifts or an inheritance you receive, or personal spending you track but never claim. The [Tax Summary](reports.md#tax-reports) report then leaves the category out altogether: its income is not counted in taxable income, and its spending is not counted as an expense or a deduction, even when the category is also marked **Tax deductible**. A subcategory of an excluded category is left out too, and its form says so. The setting changes only the Tax Summary; every other report still counts the category as usual.
 
-When you import the default categories, **Tax excluded** starts on for every expense category except Taxes, Charitable Donations and Professional Services (which includes Accounting), and for Retirement Income. Everything else, including Other Income, starts counted. Change any of them on its category form. Categories you already have are not changed.
+When you import the default categories, **Tax deductible** starts on for Business, Charitable Donations, Franking Credits, Investment Property Expenses and Other Tax Deductions. **Tax excluded** starts on for every other expense category except Taxes, and for Retirement Income. Every other income category, including Investment Property Income, starts counted. Change any of them on its category form. Categories you already have are not changed.
 
 ### Categories on Transfers
 

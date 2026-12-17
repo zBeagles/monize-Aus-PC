@@ -2574,7 +2574,7 @@ describe("CategoriesService", () => {
       });
     });
 
-    it("starts every expense parent tax excluded except Taxes, Charitable Donations and Professional Services", async () => {
+    it("starts every expense parent tax excluded except Taxes and the deductible parents", async () => {
       categoriesRepository.count.mockResolvedValue(0);
       let idCounter = 0;
       categoriesRepository.create.mockImplementation((data: unknown) => ({
@@ -2598,11 +2598,30 @@ describe("CategoriesService", () => {
         .map((c) => c.name)
         .sort();
       expect(included).toEqual([
+        "Business",
         "Charitable Donations",
-        "Professional Services",
+        "Franking Credits",
+        "Investment Property Expenses",
+        "Other Tax Deductions",
         "Taxes",
       ]);
-      expect(expenseParents.length).toBeGreaterThan(3);
+      const deductible = expenseParents
+        .filter((c) => c.taxDeductible === true)
+        .map((c) => c.name)
+        .sort();
+      expect(deductible).toEqual([
+        "Business",
+        "Charitable Donations",
+        "Franking Credits",
+        "Investment Property Expenses",
+        "Other Tax Deductions",
+      ]);
+      expect(
+        created.filter(
+          (c) => c.categoryType !== "expense" && c.taxDeductible === true,
+        ),
+      ).toEqual([]);
+      expect(expenseParents.length).toBeGreaterThan(6);
     });
 
     it("starts Retirement Income tax excluded and every other income and transfer parent included", async () => {
