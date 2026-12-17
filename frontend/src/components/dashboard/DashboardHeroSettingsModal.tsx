@@ -16,6 +16,8 @@ import {
   toolbarSegmentClass,
 } from '@/components/ui/segmented-control';
 import { DateRangeSelector } from '@/components/ui/DateRangeSelector';
+import { MultiSelect } from '@/components/ui/MultiSelect';
+import { FORECAST_PERIOD_LABELS } from '@/lib/forecast';
 import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
 import { PORTFOLIO_CHART_RANGES } from '@/components/investments/portfolio-range-window';
 import type { Account } from '@/types/account';
@@ -25,6 +27,8 @@ import {
   DASHBOARD_HERO_SET_CHOICES,
   DASHBOARD_HERO_WIDGET_ID,
   DashboardHeroConfig,
+  FORECAST_ACCOUNT_TYPES,
+  FORECAST_PERIOD_VALUES,
   NET_WORTH_RANGES,
   resolveDashboardHeroConfig,
 } from './widget-config';
@@ -169,7 +173,42 @@ export function DashboardHeroSettingsModal({
                 ))}
               </div>
             </HeroRow>
-            {hero.set !== 'portfolio' && (
+            {(hero.set === 'auto' || hero.set === 'forecast') && (
+              <HeroSetGroup
+                id="customize-hero-group-forecast"
+                title={t('customize.hero.sets.forecast')}
+                labelled={hero.set === 'auto'}
+              >
+                <HeroRow label={t('customize.hero.forecastTypes')} id="customize-hero-forecast-types">
+                  <MultiSelect
+                    ariaLabel={t('customize.hero.forecastTypes')}
+                    placeholder={t('cashFlowForecast.allAccountTypes')}
+                    options={FORECAST_ACCOUNT_TYPES.map((type) => ({
+                      value: type,
+                      label: tc(`accountTypes.${type}` as Parameters<typeof tc>[0]),
+                    }))}
+                    value={hero.forecastAccountTypes}
+                    onChange={(forecastAccountTypes) => setHero((prev) => ({ ...prev, forecastAccountTypes }))}
+                  />
+                </HeroRow>
+                <HeroRow label={t('customize.hero.forecastPeriod')} id="customize-hero-forecast-period">
+                  <div className={SEGMENTED_GROUP_CLASS} role="group" aria-labelledby="customize-hero-forecast-period">
+                    {FORECAST_PERIOD_VALUES.map((period) => (
+                      <button
+                        key={period}
+                        type="button"
+                        aria-pressed={hero.forecastPeriod === period}
+                        onClick={() => setHero((prev) => ({ ...prev, forecastPeriod: period }))}
+                        className={segmentClass(hero.forecastPeriod === period)}
+                      >
+                        {FORECAST_PERIOD_LABELS[period]}
+                      </button>
+                    ))}
+                  </div>
+                </HeroRow>
+              </HeroSetGroup>
+            )}
+            {(hero.set === 'auto' || hero.set === 'netWorth') && (
               <HeroSetGroup
                 id="customize-hero-group-netWorth"
                 title={t('customize.hero.sets.netWorth')}
@@ -192,7 +231,7 @@ export function DashboardHeroSettingsModal({
                 </HeroRow>
               </HeroSetGroup>
             )}
-            {hero.set !== 'netWorth' && (
+            {(hero.set === 'auto' || hero.set === 'portfolio') && (
               <HeroSetGroup
                 id="customize-hero-group-portfolio"
                 title={t('customize.hero.sets.portfolio')}

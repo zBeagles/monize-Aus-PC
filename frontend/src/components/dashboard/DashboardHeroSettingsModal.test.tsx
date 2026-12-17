@@ -206,6 +206,33 @@ describe('DashboardHeroSettingsModal', () => {
     expect(within(section()).getByRole('group', { name: 'Figure' })).toBeInTheDocument();
   });
 
+  it('offers the cash flow forecast set, over Transaction accounts and 30D until the reader chooses', async () => {
+    await renderModal();
+    const forecast = within(section()).getByRole('group', { name: 'Cash flow forecast' });
+    expect(within(forecast).getByRole('group', { name: 'Period' })).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(within(section()).getByRole('button', { name: 'Cash flow forecast' }));
+    });
+    // One set chosen: its rows stand alone, and the other sets' rows are gone.
+    expect(within(section()).queryByRole('group', { name: 'Cash flow forecast' })).not.toBeInTheDocument();
+    expect(within(section()).queryByRole('group', { name: 'Chart' })).not.toBeInTheDocument();
+    expect(within(section()).queryByRole('group', { name: 'Figure' })).not.toBeInTheDocument();
+    const period = within(section()).getByRole('group', { name: 'Period' });
+    expect(within(period).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '7D', '30D', '90D', '6M', '1Y',
+    ]);
+    expect(within(period).getByRole('button', { name: '30D' })).toHaveAttribute('aria-pressed', 'true');
+    await act(async () => {
+      fireEvent.click(within(period).getByRole('button', { name: '90D' }));
+    });
+    await save();
+    expect(updatePreferencesMock.mock.calls[0][0].dashboardWidgetConfig['dashboard-hero']).toEqual({
+      ...DASHBOARD_HERO_DEFAULT,
+      set: 'forecast',
+      forecastPeriod: '90days',
+    });
+  });
+
   it('hides the window choice when the hero is switched off, and saves it off', async () => {
     await renderModal();
     await act(async () => {

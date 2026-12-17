@@ -661,6 +661,8 @@ function DashboardContent() {
               priceRefreshKey={priceRefreshKey}
               header={header}
               scheduledTransactions={scheduledFailed ? undefined : scheduledTransactions}
+              accounts={accounts}
+              scheduledFailed={scheduledFailed}
             />
           )}
 

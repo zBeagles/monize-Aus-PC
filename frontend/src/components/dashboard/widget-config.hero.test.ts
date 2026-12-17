@@ -15,6 +15,8 @@ describe('resolveDashboardHeroConfig', () => {
       portfolioRange: '1d',
       portfolioAccountIds: ['a', 'b'],
       portfolioMetric: 'mwr',
+      forecastPeriod: '6months',
+      forecastAccountTypes: ['SAVINGS', 'CASH'],
     };
     expect(resolveDashboardHeroConfig(stored)).toEqual(stored);
   });
@@ -23,6 +25,15 @@ describe('resolveDashboardHeroConfig', () => {
     expect(DASHBOARD_HERO_DEFAULT.set).toBe('auto');
     expect(resolveDashboardHeroConfig({ set: 'auto' }).set).toBe('auto');
     expect(resolveDashboardHeroConfig({ set: 'netWorth' }).set).toBe('netWorth');
+    expect(resolveDashboardHeroConfig({ set: 'forecast' }).set).toBe('forecast');
+  });
+
+  it('forecasts the Transaction accounts over 30 days unless the reader chose otherwise', () => {
+    expect(DASHBOARD_HERO_DEFAULT.forecastAccountTypes).toEqual(['CHEQUING']);
+    expect(DASHBOARD_HERO_DEFAULT.forecastPeriod).toBe('month');
+    const resolved = resolveDashboardHeroConfig({ forecastPeriod: 'decade', forecastAccountTypes: ['CASH', 7] });
+    expect(resolved.forecastPeriod).toBe('month');
+    expect(resolved.forecastAccountTypes).toEqual(['CASH']);
   });
 
   it('drops stale keys and falls back on any value no longer offered', () => {
