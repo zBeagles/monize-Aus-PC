@@ -6,11 +6,16 @@ export interface ResetPasswordResponse {
 }
 
 export interface CreateUserPayload {
-  email: string;
+  /** The sign-in name. */
+  username: string;
+  /** Optional: where outgoing email goes. Needed only for an invite. */
+  email?: string;
   firstName?: string;
   lastName?: string;
   password?: string;
   sendInvite?: boolean;
+  /** Create the account with no password: it signs in with its username alone. */
+  passwordless?: boolean;
   role?: 'admin' | 'user';
 }
 

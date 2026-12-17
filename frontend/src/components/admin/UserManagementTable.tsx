@@ -103,7 +103,7 @@ export function UserManagementTable({
     if (user.firstName || user.lastName) {
       return [user.firstName, user.lastName].filter(Boolean).join(' ');
     }
-    return user.email || t('userTable.unknown');
+    return user.username || user.email || t('userTable.unknown');
   };
 
   const sortedUsers = useMemo(() => {
@@ -120,7 +120,10 @@ export function UserManagementTable({
           return user.lastLogin ? new Date(user.lastLogin).getTime() : 0;
         default:
           return (
-            [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email || ''
+            [user.firstName, user.lastName].filter(Boolean).join(' ') ||
+            user.username ||
+            user.email ||
+            ''
           ).toLowerCase();
       }
     };
@@ -326,6 +329,9 @@ function UserIdentity({ user, isSelf, name }: { user: AdminUser; isSelf: boolean
         )}
       </div>
       <div className="text-sm text-gray-500 dark:text-gray-400 break-all">
+        {user.username && user.username !== user.email && (
+          <span className="block">{user.username}</span>
+        )}
         {user.email || t('userTable.noEmail')}
       </div>
       </div>
