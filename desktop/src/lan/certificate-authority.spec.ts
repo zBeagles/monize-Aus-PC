@@ -46,7 +46,7 @@ function unconstrainedRoot(): PemPair {
     issuer: subject,
     subject,
     notBefore: new Date(NOW.getTime() - DAY),
-    notAfter: new Date(NOW.getTime() + 30 * DAY),
+    notAfter: new Date(NOW.getTime() + 3650 * DAY),
     publicKey,
     issuerPublicKey: publicKey,
     signingKey: privateKey,
