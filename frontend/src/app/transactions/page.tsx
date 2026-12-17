@@ -38,6 +38,12 @@ const CategoryPayeeBarChart = dynamic(() => import('@/components/transactions/Ca
 import { transferCsvLabel, transferPayeeCsvLabel } from '@/lib/transfer-label';
 import { transactionsApi } from '@/lib/transactions';
 import { accountsApi } from '@/lib/accounts';
+import { BalanceForecastUnavailable } from '@/components/accounts/shared/BalanceForecastUnavailable';
+import {
+  EMPTY_BALANCE_FORECAST_STATE,
+  readBalanceForecast,
+  type BalanceForecastState,
+} from '@/components/accounts/shared/balance-forecast-state';
 import { institutionsApi } from '@/lib/institutions';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { categoriesApi } from '@/lib/categories';
@@ -1292,6 +1298,51 @@ function TransactionsContent() {
     );
   }, [filters.filterAccountIds, filters.selectedAccounts, accounts]);
 
+  // The chart's optional forecast: the scheduled-transaction projection the
+  // account detail pages draw, offered for a single account shown in its own
+  // currency (a converted aggregate has no forecast of its own). The answer is
+  // kept with the account it is for, so a switch of account never draws the
+  // previous account's projection.
+  const [showForecast, setShowForecast] = useState(false);
+  const [forecastAnswer, setForecastAnswer] = useState<{
+    accountId: string;
+    state: BalanceForecastState;
+  } | null>(null);
+  const forecastAccountId =
+    singleFilteredAccount && chartCurrency === singleFilteredAccount.currencyCode
+      ? singleFilteredAccount.id
+      : null;
+  useEffect(() => {
+    if (!showForecast || !forecastAccountId) return;
+    let cancelled = false;
+    accountsApi
+      .getBalanceForecast(forecastAccountId)
+      .then((response) => {
+        if (!cancelled) {
+          setForecastAnswer({ accountId: forecastAccountId, state: readBalanceForecast(response) });
+        }
+      })
+      .catch((error) => {
+        logger.error('Failed to load balance forecast:', error);
+        if (!cancelled) {
+          setForecastAnswer({ accountId: forecastAccountId, state: EMPTY_BALANCE_FORECAST_STATE });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showForecast, forecastAccountId]);
+  const activeForecast =
+    showForecast && forecastAccountId && forecastAnswer?.accountId === forecastAccountId
+      ? forecastAnswer.state
+      : null;
+  // History, then the projected points after today (the forecast's first point
+  // is today, which the history already ends on).
+  const chartSeries = useMemo(
+    () => (activeForecast ? [...chartBalances, ...activeForecast.points.slice(1)] : chartBalances),
+    [chartBalances, activeForecast],
+  );
+
   // Selecting from the widget's caret is the same command as picking one
   // account in the Accounts filter, never `handleAccountFilterClick`, which
   // resets the Show Accounts toggle to All.
@@ -1752,16 +1803,29 @@ function TransactionsContent() {
                   </div>
                 )
               ) : (
-                <BalanceHistoryChart
-                  data={chartBalances}
-                  isLoading={isLoading}
-                  currencyCode={chartCurrency}
-                  accountName={balanceHistoryAccountName}
-                  // Only when narrowed to a single liability account is a
-                  // negative balance expected; an aggregate of accounts is not.
-                  isLiability={isLiabilityAccountType(singleFilteredAccount?.accountType)}
-                  onCollapse={collapseChart}
-                />
+                <>
+                  <BalanceHistoryChart
+                    data={chartSeries}
+                    forecastToggle={
+                      forecastAccountId
+                        ? { checked: showForecast, onChange: setShowForecast }
+                        : undefined
+                    }
+                    isLoading={isLoading}
+                    currencyCode={chartCurrency}
+                    accountName={balanceHistoryAccountName}
+                    // Only when narrowed to a single liability account is a
+                    // negative balance expected; an aggregate of accounts is not.
+                    isLiability={isLiabilityAccountType(singleFilteredAccount?.accountType)}
+                    onCollapse={collapseChart}
+                  />
+                  {activeForecast && (activeForecast.withheld || activeForecast.unavailable) && (
+                    <BalanceForecastUnavailable
+                      gaps={activeForecast.gaps}
+                      reason={activeForecast.unavailable ? 'requestFailed' : 'withheld'}
+                    />
+                  )}
+                </>
               )}
             </div>
           );

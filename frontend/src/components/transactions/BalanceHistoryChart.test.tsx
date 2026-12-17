@@ -111,6 +111,28 @@ describe('BalanceHistoryChart', () => {
     expect(screen.getByText('No balance data available')).toBeInTheDocument();
   });
 
+  it('offers the forecast checkbox only where the page supplies one, and reports a change', () => {
+    const data = [
+      { date: '2025-01-01', balance: 1000 },
+      { date: '2025-01-02', balance: 750 },
+    ];
+    const onChange = vi.fn();
+    const { rerender } = render(<BalanceHistoryChart data={data} isLoading={false} />);
+    expect(screen.queryByLabelText('Show forecast')).not.toBeInTheDocument();
+
+    rerender(
+      <BalanceHistoryChart
+        data={data}
+        isLoading={false}
+        forecastToggle={{ checked: false, onChange }}
+      />,
+    );
+    const box = screen.getByLabelText('Show forecast') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
   it('offers the fold button in every state, only where the page asks for it', () => {
     const onCollapse = vi.fn();
     const data = [

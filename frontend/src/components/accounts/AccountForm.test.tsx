@@ -971,6 +971,102 @@ describe('AccountForm', () => {
     });
   });
 
+  describe('offset link', () => {
+    const loan = (overrides: Partial<Account>) =>
+      createExistingAccount({
+        id: 'loan-1',
+        name: 'Home Loan',
+        accountType: 'MORTGAGE',
+        currencyCode: 'CAD',
+        isClosed: false,
+        ...overrides,
+      });
+    const clickUpdate = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Update Account/i }));
+      });
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalled());
+      return mockOnSubmit.mock.calls[0][0];
+    };
+    const offsetSelect = () => screen.getByLabelText('Offset against loan') as HTMLSelectElement;
+
+    beforeEach(() => {
+      (accountsApi.getAll as ReturnType<typeof vi.fn>).mockResolvedValue([
+        loan({}),
+        loan({ id: 'loan-closed', name: 'Old Loan', isClosed: true }),
+        loan({ id: 'loan-usd', name: 'US Loan', currencyCode: 'USD' }),
+        createExistingAccount({ id: 'chq-9', name: 'Other cheque' }),
+      ]);
+    });
+
+    it('offers only open loans in the account currency on a transaction account', async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'CHEQUING', currencyCode: 'CAD' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Home Loan' })).toBeInTheDocument());
+      expect(screen.queryByRole('option', { name: 'Old Loan' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'US Loan' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'Other cheque' })).not.toBeInTheDocument();
+    });
+
+    it('does not offer the link on an account type that cannot be an offset', async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'CREDIT_CARD' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await screen.findByLabelText('Account Type');
+      expect(screen.queryByLabelText('Offset against loan')).not.toBeInTheDocument();
+    });
+
+    it('shows the stored link and round-trips it on an edit that never touched it', async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'SAVINGS', currencyCode: 'CAD', offsetLoanAccountId: 'loan-1' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await waitFor(() => expect(offsetSelect().value).toBe('loan-1'));
+      const payload = await clickUpdate();
+      expect(payload.offsetLoanAccountId).toBe('loan-1');
+    });
+
+    it('sends an explicit null when the link is cleared, so the server unlinks it', async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'SAVINGS', currencyCode: 'CAD', offsetLoanAccountId: 'loan-1' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await waitFor(() => expect(offsetSelect().value).toBe('loan-1'));
+      fireEvent.change(offsetSelect(), { target: { value: '' } });
+      const payload = await clickUpdate();
+      expect(payload.offsetLoanAccountId).toBeNull();
+    });
+
+    it('sends the chosen loan when a link is added on an edit', async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'CHEQUING', currencyCode: 'CAD' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Home Loan' })).toBeInTheDocument());
+      fireEvent.change(offsetSelect(), { target: { value: 'loan-1' } });
+      const payload = await clickUpdate();
+      expect(payload.offsetLoanAccountId).toBe('loan-1');
+    });
+  });
+
   describe('mortgage type', () => {
     const submitEdit = async (account: Account) => {
       render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
@@ -1118,6 +1214,15 @@ describe('AccountForm', () => {
       // Omitting the field would leave the backend's stored 300000 untouched
       // (it reads an absent key as "no change"); null is this DTO's own
       // meaning for "fall back to the opening balance".
+      expect(payload.originalPrincipal).toBeNull();
+    });
+
+    it('sends null when original principal is typed as 0, which the server would refuse', async () => {
+      await submitEdit(mortgage({ originalPrincipal: 300000, openingBalance: -280000 }));
+      fireEvent.change(screen.getByLabelText('Original Principal'), {
+        target: { value: '0' },
+      });
+      const payload = await clickUpdate();
       expect(payload.originalPrincipal).toBeNull();
     });
 

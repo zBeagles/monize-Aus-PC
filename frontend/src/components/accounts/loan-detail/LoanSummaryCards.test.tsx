@@ -97,6 +97,24 @@ describe('LoanSummaryCards', () => {
     expect(screen.getByText(`$${baseline.totalInterest.toFixed(2)}`)).toBeInTheDocument();
   });
 
+  it('explains the payoff figures on their icons, naming the offset when there is one', () => {
+    const props = {
+      account: makeAccount(),
+      startingBalance: 10000,
+      currentInstallment: 500,
+      currentAnnualRate: 6,
+      baseline: makeBaseline(),
+    };
+    const { rerender } = render(<LoanSummaryCards {...props} />);
+    expect(screen.getByLabelText(/^When the loan is paid off if the current payment/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Interest still to be paid/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/linked offset accounts/)).not.toBeInTheDocument();
+
+    rerender(<LoanSummaryCards {...props} offsetBalance={25000} />);
+    expect(screen.getByLabelText(/^When the loan is paid off .*\$25000\.00 in linked offset accounts/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Interest still to be paid .*\$25000\.00 in linked offset accounts/)).toBeInTheDocument();
+  });
+
   it('shows the effective rate note for Canadian fixed mortgages', () => {
     render(
       <LoanSummaryCards

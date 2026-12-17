@@ -21,6 +21,12 @@ import {
 
 interface LoanSummaryCardsProps {
   account: Account;
+  /**
+   * What the loan's offset accounts hold today. The payoff date and remaining
+   * interest below are projected with it taken off the balance interest is
+   * charged on, and their information icons say so.
+   */
+  offsetBalance?: number;
   /** Original loan amount (opening balance or derived from history) */
   startingBalance: number;
   /**
@@ -56,6 +62,7 @@ interface LoanSummaryCardsProps {
  */
 export function LoanSummaryCards({
   account,
+  offsetBalance = 0,
   startingBalance,
   currentInstallment,
   currentInstallmentDate = null,
@@ -183,6 +190,12 @@ export function LoanSummaryCards({
       : []),
     {
       label: t('loanDetail.summary.estPayoff'),
+      tooltip:
+        offsetBalance > 0
+          ? t('loanDetail.summary.estPayoffOffsetTooltip', {
+              offset: formatCurrency(offsetBalance, currency),
+            })
+          : t('loanDetail.summary.estPayoffTooltip'),
       value: figures.isSettled
         ? t('loanDetail.summary.paidOff')
         : payoffLabel ?? t('loanDetail.summary.notAvailable'),
@@ -190,6 +203,12 @@ export function LoanSummaryCards({
     },
     {
       label: t('loanDetail.summary.estRemainingInterest'),
+      tooltip:
+        offsetBalance > 0
+          ? t('loanDetail.summary.estRemainingInterestOffsetTooltip', {
+              offset: formatCurrency(offsetBalance, currency),
+            })
+          : t('loanDetail.summary.estRemainingInterestTooltip'),
       value:
         figures.remainingInterest != null
           ? formatCurrency(figures.remainingInterest, currency)
