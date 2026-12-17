@@ -401,11 +401,13 @@ export class ExchangeRateService implements OnModuleInit {
   }
 
   /**
-   * Store a rate the person typed in for `from -> to`, dated today, for a pair
-   * no provider can answer (internet access off, or no provider carries it).
+   * Store a rate the person typed in for `from -> to` on `date` (today when
+   * absent), for a pair no provider can answer (internet access off, or no
+   * provider carries it). A past date fills a historical gap, so an amount
+   * dated then converts; a future date is refused, since no rate is known yet.
    *
    * `DO NOTHING`, never `DO UPDATE` (INV-FX-004): the table is shared
-   * reference data, so a row already there for today -- a provider's or an
+   * reference data, so a row already there for that date -- a provider's or an
    * import's -- wins and this reports `saved: false`. A later provider refresh
    * for the same date replaces the typed rate, which loses nothing of the
    * person's (what they actually exchanged at lives on their transactions,
@@ -416,8 +418,19 @@ export class ExchangeRateService implements OnModuleInit {
     from: string,
     to: string,
     rate: number,
+    date?: string,
   ): Promise<{ saved: boolean; rateDate: string }> {
-    const rateDate = todayYMD();
+    const today = todayYMD();
+    const rateDate = date ?? today;
+    if (rateDate > today) {
+      throw new BadRequestException(
+        tr(
+          "errors.currencies.manualRateFutureDate",
+          `A rate cannot be entered for ${rateDate}, which is after today`,
+          { date: rateDate },
+        ),
+      );
+    }
     return withScopedDb(this.dataSource, async (manager) => {
       const found = await manager
         .getRepository(Currency)

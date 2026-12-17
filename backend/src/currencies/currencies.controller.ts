@@ -342,13 +342,14 @@ export class CurrenciesController {
   @Post("exchange-rates/manual")
   @Throttle({ default: { ttl: 60000, limit: 20 } }) // L2: one insert per call
   @ApiOperation({
-    summary: "Enter today's rate for a pair no provider answered",
+    summary:
+      "Enter a rate for a pair no provider answered, for today or a past date",
     description:
-      "Stores the rate for today only when nothing is stored for the pair on that date; a stored observation is never replaced (INV-FX-004).",
+      "Stores the rate for rateDate (today when absent, never a future date) only when nothing is stored for the pair on that date; a stored observation is never replaced (INV-FX-004).",
   })
   @ApiResponse({
     status: 201,
-    description: "`saved: false` means a rate for today was already stored",
+    description: "`saved: false` means a rate for that date was already stored",
   })
   saveManualRate(
     @Body() dto: ManualExchangeRateDto,
@@ -357,6 +358,7 @@ export class CurrenciesController {
       dto.fromCode,
       dto.toCode,
       dto.rate,
+      dto.rateDate,
     );
   }
 

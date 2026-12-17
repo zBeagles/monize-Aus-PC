@@ -42,7 +42,8 @@
     "mnyImport": "[XX-Money import-XX]",
     "kmyImport": "[XX-KMyMoney import-XX]",
     "transaction": "[XX-Transaction-XX]",
-    "unknown": "[XX-Unknown-XX]"
+    "unknown": "[XX-Unknown-XX]",
+    "manual": "[XX-Entered by you-XX]"
   },
   "chart": {
     "title": "[XX-Exchange Rate-XX]",
@@ -110,5 +111,16 @@
     "totalLabel": "[XX-{count, plural, one {# rate} other {# rates}}-XX]",
     "storedTruncated": "[XX-Showing the {count} most recent stored rates; older ones are not listed.-XX]",
     "transactionsTruncated": "[XX-Showing the rates of your {count} most recent transactions; older ones are not listed.-XX]"
+  },
+  "manualRate": {
+    "title": "[XX-Enter a Rate for a Date-XX]",
+    "intro": "[XX-Without internet access, type the rate for a day an amount needs converting. A typed rate fills a day with no stored rate; it never replaces one already stored. Each rate also covers the {days} days after it that have none of their own.-XX]",
+    "date": "[XX-Date-XX]",
+    "rate": "[XX-1 {code} in {currency}-XX]",
+    "save": "[XX-Save Rate-XX]",
+    "saved": "[XX-Saved the rate for {date}.-XX]",
+    "alreadyStored": "[XX-A rate for {date} is already stored, so it was kept.-XX]",
+    "futureDate": "[XX-Pick today or an earlier date.-XX]",
+    "failed": "[XX-The rate could not be saved.-XX]"
   }
 }
