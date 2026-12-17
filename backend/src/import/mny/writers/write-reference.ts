@@ -7,6 +7,10 @@ import { Payee } from "../../../payees/entities/payee.entity";
 import { tr } from "../../../i18n/translate";
 import { assertAccountCurrencyKindIn } from "../../../accounts/account-currency-kind.util";
 import type { ImportSourceFormat } from "../model/import-source";
+import {
+  defaultTaxDeductible,
+  defaultTaxExcluded,
+} from "../../../categories/default-categories";
 import { insertCategoryIfAbsent } from "../../insert-category-if-absent";
 import {
   MappedAccount,
@@ -250,6 +254,19 @@ export async function writeCategories(
       parentId,
       // income-flag-ok: the Money file's own flag
       isIncome: category.isIncome,
+      // The same Tax excluded / Tax deductible start a new user's default
+      // catalog gets, for a top-level category of the file only: a subcategory
+      // (even one whose parent did not map) inherits its parent's flags. Matched on the file's own name, ignoring case.
+      ...(category.parentName === null && {
+        taxExcluded: defaultTaxExcluded(
+          category.isIncome ? "income" : "expense", // income-flag-ok: the file's own flag
+          category.name,
+        ),
+        taxDeductible: defaultTaxDeductible(
+          category.isIncome ? "income" : "expense", // income-flag-ok: the file's own flag
+          category.name,
+        ),
+      }),
     });
     idByFullName.set(category.fullName, id);
     existingByKey.set(key, id);

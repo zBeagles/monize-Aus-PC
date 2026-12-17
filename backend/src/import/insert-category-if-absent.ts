@@ -8,6 +8,9 @@ export interface CategoryToInsert {
   readonly name: string;
   readonly parentId: string | null;
   readonly isIncome: boolean;
+  /** The Tax excluded / Tax deductible flags a new row starts with; both off when omitted. */
+  readonly taxExcluded?: boolean;
+  readonly taxDeductible?: boolean;
 }
 
 /**
@@ -40,11 +43,19 @@ export async function insertCategoryIfAbsent(
   const { userId, name, parentId } = category;
   // The file says income or expense; no importer creates a Transfer category.
   const rows: unknown = await manager.query(
-    `INSERT INTO categories (user_id, name, parent_id, category_type)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO categories
+       (user_id, name, parent_id, category_type, tax_excluded, tax_deductible)
+     VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING
      RETURNING id`,
-    [userId, name, parentId, categoryTypeFromIncomeFlag(category.isIncome)], // income-flag-ok: the file's own flag
+    [
+      userId,
+      name,
+      parentId,
+      categoryTypeFromIncomeFlag(category.isIncome), // income-flag-ok: the file's own flag
+      category.taxExcluded ?? false,
+      category.taxDeductible ?? false,
+    ],
   );
   const insertedId = returnedRows<{ id: string }>(rows)[0]?.id;
   if (insertedId) {

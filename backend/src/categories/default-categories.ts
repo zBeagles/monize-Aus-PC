@@ -359,13 +359,21 @@ export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
   "Retirement Income",
 ]);
 
+/** Whether a name is in one of the sets above, ignoring case: an imported file's own spelling. */
+function inDefaultSet(set: ReadonlySet<string>, name: string): boolean {
+  const wanted = name.trim().toLowerCase();
+  return [...set].some((entry) => entry.toLowerCase() === wanted);
+}
+
 /** Whether a default parent category starts with Tax excluded switched on. */
 export function defaultTaxExcluded(
   type: "income" | "expense" | "transfer",
   parentName: string,
 ): boolean {
-  if (type === "expense") return !DEFAULT_TAX_INCLUDED_EXPENSE.has(parentName);
-  if (type === "income") return DEFAULT_TAX_EXCLUDED_INCOME.has(parentName);
+  if (type === "expense")
+    return !inDefaultSet(DEFAULT_TAX_INCLUDED_EXPENSE, parentName);
+  if (type === "income")
+    return inDefaultSet(DEFAULT_TAX_EXCLUDED_INCOME, parentName);
   return false;
 }
 
@@ -374,7 +382,10 @@ export function defaultTaxDeductible(
   type: "income" | "expense" | "transfer",
   parentName: string,
 ): boolean {
-  return type === "expense" && DEFAULT_TAX_DEDUCTIBLE_EXPENSE.has(parentName);
+  return (
+    type === "expense" &&
+    inDefaultSet(DEFAULT_TAX_DEDUCTIBLE_EXPENSE, parentName)
+  );
 }
 
 /** The country-neutral catalog, used when no country is selected. */
