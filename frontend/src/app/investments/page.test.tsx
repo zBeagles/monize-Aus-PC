@@ -110,6 +110,13 @@ vi.mock('@/lib/investments', () => ({
   },
 }));
 
+const mockListSuperFunds = vi.fn();
+vi.mock('@/lib/superannuation', () => ({
+  superannuationApi: {
+    listFunds: (...args: any[]) => mockListSuperFunds(...args),
+  },
+}));
+
 vi.mock('@/lib/accounts', () => ({
   accountsApi: {
     getAll: (...args: any[]) => mockGetAllAccounts(...args),
@@ -465,6 +472,7 @@ describe('InvestmentsPage', () => {
     }
     mockGetInvestmentAccounts.mockResolvedValue(mockCashAccounts);
     mockGetAllAccounts.mockResolvedValue(mockCashAccounts);
+    mockListSuperFunds.mockResolvedValue([{ id: 'f1', accountId: 'brok-1', accountName: 'RRSP', currencyCode: 'USD', isClosed: false, preservationDate: null }]);
     mockGetPortfolioSummary.mockResolvedValue(mockPortfolioSummary);
     mockGetTransactions.mockResolvedValue(mockTxResponse);
     mockGetPriceStatus.mockResolvedValue({ lastUpdated: null });
@@ -599,6 +607,26 @@ describe('InvestmentsPage', () => {
   describe('Account Filter', () => {
     it('renders account filter with placeholder', async () => {
       await renderPage();
+      await waitFor(() => {
+        expect(screen.getByText('All Investment Accounts')).toBeInTheDocument();
+      });
+    });
+
+    it('narrows to super funds, to the other accounts, and back to all', async () => {
+      await renderPage();
+      await waitFor(() => expect(mockListSuperFunds).toHaveBeenCalled());
+      fireEvent.click(screen.getByRole('button', { name: 'Superannuation' }));
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Superannuation' })).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByText('RRSP')).toBeInTheDocument();
+        expect(screen.queryByText('TFSA')).not.toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Other investments' }));
+      await waitFor(() => {
+        expect(screen.getByText('TFSA')).toBeInTheDocument();
+        expect(screen.queryByText('RRSP')).not.toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'All' }));
       await waitFor(() => {
         expect(screen.getByText('All Investment Accounts')).toBeInTheDocument();
       });
