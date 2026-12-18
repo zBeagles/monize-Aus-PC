@@ -32,7 +32,12 @@ export function transferArrowLabel(
   accountName: string,
   amount: number | string,
 ): string {
-  return `${accountName} ${transferDirection(amount) === 'to' ? '\u2190' : '\u2192'}`;
+  return `${accountName} ${transferArrow(amount)}`;
+}
+
+/** The arrow alone: left for money leaving this account, right for arriving. */
+export function transferArrow(amount: number | string): string {
+  return transferDirection(amount) === 'to' ? '\u2190' : '\u2192';
 }
 
 /**

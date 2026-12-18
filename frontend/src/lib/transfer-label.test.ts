@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   transferCsvLabel,
+  transferArrow,
   transferArrowLabel, transferDirection,
   transferPayeeCsvLabel,
   transferPayeeParams,
@@ -122,5 +123,12 @@ describe('transferArrowLabel', () => {
   it('puts the arrow at the end, pointing left for outgoing and right for incoming', () => {
     expect(transferArrowLabel('Savings', -10)).toBe('Savings ←');
     expect(transferArrowLabel('Savings', 10)).toBe('Savings →');
+  });
+});
+
+describe('transferArrow', () => {
+  it('points left for outgoing and right for incoming', () => {
+    expect(transferArrow(-1)).toBe('\u2190');
+    expect(transferArrow(1)).toBe('\u2192');
   });
 });

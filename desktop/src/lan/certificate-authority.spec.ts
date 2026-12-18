@@ -12,7 +12,6 @@ import {
   PemPair,
   rootSubject,
   serverReissueReason,
-  ROOT_VALIDITY_DAYS,
 } from "./certificate-authority";
 import {
   basicConstraints,
@@ -47,9 +46,7 @@ function unconstrainedRoot(): PemPair {
     issuer: subject,
     subject,
     notBefore: new Date(NOW.getTime() - DAY),
-    // As long as the real root's, so the control is not the first thing in
-    // this suite to expire against the wall clock the handshake checks.
-    notAfter: new Date(NOW.getTime() + ROOT_VALIDITY_DAYS * DAY),
+    notAfter: new Date(NOW.getTime() + 3650 * DAY),
     publicKey,
     issuerPublicKey: publicKey,
     signingKey: privateKey,
