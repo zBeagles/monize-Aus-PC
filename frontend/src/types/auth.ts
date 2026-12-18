@@ -55,6 +55,8 @@ export type SelfUserProfile = User &
 
 export interface AdminUser {
   id: string;
+  /** The sign-in name. */
+  username?: string | null;
   email: string | null;
   firstName: string | null;
   lastName: string | null;

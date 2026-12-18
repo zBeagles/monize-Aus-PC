@@ -139,6 +139,7 @@ export default function AdminUsersPage() {
     loadStorage();
     const userName =
       [result.firstName, result.lastName].filter(Boolean).join(' ') ||
+      result.username ||
       result.email ||
       'the new user';
     if (result.temporaryPassword) {
@@ -167,7 +168,7 @@ export default function AdminUsersPage() {
   const handleChangeRole = async (user: AdminUser, role: 'admin' | 'user') => {
     if (role === user.role) return;
 
-    const userName = user.firstName || user.email || 'this user';
+    const userName = user.firstName || user.username || user.email || 'this user';
     const roleLabel = role === 'admin' ? t('usersPage.toasts.roleAdmin') : t('usersPage.toasts.roleUser');
 
     setConfirmDialog({
@@ -195,7 +196,7 @@ export default function AdminUsersPage() {
 
   const handleToggleStatus = async (user: AdminUser) => {
     const newStatus = !user.isActive;
-    const userName = user.firstName || user.email || 'this user';
+    const userName = user.firstName || user.username || user.email || 'this user';
 
     if (!newStatus) {
       // Confirm before disabling
@@ -229,7 +230,7 @@ export default function AdminUsersPage() {
   };
 
   const handleResetPassword = (user: AdminUser) => {
-    const userName = user.firstName || user.email || 'this user';
+    const userName = user.firstName || user.username || user.email || 'this user';
 
     setConfirmDialog({
       isOpen: true,
@@ -255,7 +256,7 @@ export default function AdminUsersPage() {
   };
 
   const handleUnlinkSso = (user: AdminUser) => {
-    const userName = user.firstName || user.email || 'this user';
+    const userName = user.firstName || user.username || user.email || 'this user';
 
     setConfirmDialog({
       isOpen: true,
@@ -284,7 +285,7 @@ export default function AdminUsersPage() {
   };
 
   const handleResetTwoFactor = (user: AdminUser) => {
-    const userName = user.firstName || user.email || 'this user';
+    const userName = user.firstName || user.username || user.email || 'this user';
 
     setConfirmDialog({
       isOpen: true,
@@ -306,7 +307,7 @@ export default function AdminUsersPage() {
   };
 
   const handleDeleteUser = (user: AdminUser) => {
-    const userName = user.firstName || user.email || 'this user';
+    const userName = user.firstName || user.username || user.email || 'this user';
 
     setConfirmDialog({
       isOpen: true,

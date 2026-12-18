@@ -62,6 +62,7 @@ describe('rate sources', () => {
   it('names each slug, and an unknown one as unknown', () => {
     expect(rateSourceLabelKey('yahoo_crypto')).toBe('yahooCrypto');
     expect(rateSourceLabelKey('mny_import')).toBe('mnyImport');
+    expect(rateSourceLabelKey('manual')).toBe('manual');
     expect(rateSourceLabelKey('kmy_import')).toBe('kmyImport');
     expect(rateSourceLabelKey('frankfurter')).toBe('frankfurter');
     expect(rateSourceLabelKey('frankfurter_v2')).toBe('frankfurterV2');

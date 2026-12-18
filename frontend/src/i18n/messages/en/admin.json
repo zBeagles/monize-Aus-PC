@@ -1,8 +1,10 @@
 {
   "createUserModal": {
     "title": "Add User",
-    "description": "Create a new account. You can email an invite, set a password yourself, or generate a temporary one to share.",
-    "emailLabel": "Email",
+    "description": "Create a new account. You can email an invite, set a password yourself, generate a temporary one to share, or leave it without a password.",
+    "usernameLabel": "Username",
+    "usernamePlaceholder": "jane",
+    "emailOptionalLabel": "Email (optional)",
     "emailPlaceholder": "user@example.com",
     "firstNameLabel": "First name (optional)",
     "firstNamePlaceholder": "First name",
@@ -17,11 +19,14 @@
     "setPasswordLabel": "Set a password now",
     "tempPasswordLabel": "Generate a temporary password",
     "tempPasswordNote": "Shown once after creation. The user must change it on first login.",
+    "noPasswordLabel": "No password",
+    "noPasswordNote": "The user signs in with their username alone and can add a password later in Settings.",
     "passwordFieldLabel": "Password",
     "passwordPlaceholder": "Set a password",
     "createButton": "Create User",
     "validation": {
-      "invalidPassword": "Invalid password."
+      "invalidPassword": "Invalid password.",
+      "inviteNeedsEmail": "Enter an email address to send an invite, or choose another option."
     },
     "toasts": {
       "createFailed": "Failed to create user"

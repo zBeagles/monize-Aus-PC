@@ -135,6 +135,8 @@
   },
   "admin": {
     "passwordOrInviteNotBoth": "[XX-Provide either a password or an email invite, not both.-XX]",
+    "passwordlessNotWithCredentials": "[XX-An account without a password cannot also have a password or an email invite.-XX]",
+    "inviteNeedsEmail": "[XX-An email invite needs an email address.-XX]",
     "smtpNotConfigured": "[XX-SMTP is not configured. Set a password for the user instead.-XX]",
     "emailAlreadyExists": "[XX-A user with this email address already exists.-XX]",
     "cannotChangeOwnRole": "[XX-You cannot change your own role-XX]",
@@ -424,6 +426,7 @@
     "quoteSymbolInUse": "[XX-The coin in the price symbol of \"{{ code }}\" cannot change while accounts, transactions, securities or other records use it; only its fiat side can-XX]",
     "firstQuoteSymbolInUse": "[XX-A price symbol cannot be added to \"{{ code }}\" while other users hold it; it would set the price of their holdings-XX]",
     "manualRateRefused": "[XX-A rate of {{ rate }} cannot be stored for {{ from }} to {{ to }}-XX]",
+    "manualRateFutureDate": "[XX-A rate cannot be entered for {{ date }}, which is after today-XX]",
     "kindConflict": "[XX-Currency \"{{ code }}\" already exists as a {{ kind }} currency and cannot be added as {{ requestedKind }}-XX]"
   },
   "delegation": {
