@@ -3,7 +3,6 @@ import { AddressInfo } from "net";
 import { connect, createServer, Server } from "tls";
 
 import {
-  ROOT_VALIDITY_DAYS,
   certificateNames,
   derOf,
   fingerprintOf,
@@ -47,9 +46,7 @@ function unconstrainedRoot(): PemPair {
     issuer: subject,
     subject,
     notBefore: new Date(NOW.getTime() - DAY),
-    // The real root's lifetime: a 30-day control expired on 2026-12-17 and
-    // the handshake below then failed on the clock rather than the constraints.
-    notAfter: new Date(NOW.getTime() + ROOT_VALIDITY_DAYS * DAY),
+    notAfter: new Date(NOW.getTime() + 3650 * DAY),
     publicKey,
     issuerPublicKey: publicKey,
     signingKey: privateKey,
