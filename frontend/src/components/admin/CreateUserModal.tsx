@@ -12,13 +12,19 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { adminApi, CreateUserResponse } from '@/lib/admin';
-import { buildPasswordSchema, buildEmailSchema } from '@/lib/zod-helpers';
+import {
+  buildPasswordSchema,
+  buildUsernameSchema,
+  buildOptionalEmailSchema,
+} from '@/lib/zod-helpers';
 import { getErrorMessage } from '@/lib/errors';
 
-type CredentialMethod = 'invite' | 'password' | 'temporary';
+type CredentialMethod = 'invite' | 'password' | 'temporary' | 'none';
 
-// The password field is only validated when the "password" credential method
-// is chosen; for invite/temporary it is left blank. A superRefine keeps the
+// The username is the sign-in name and the only required identifier; the email
+// is optional and only needed for an invite. The password field is only
+// validated when the "password" credential method is chosen; for the other
+// methods it is left blank. A superRefine keeps the
 // shared password rules without forcing a password for the other methods.
 // `t` is the `admin` translator, `tc` the `common` one (email + password rules).
 const buildCreateUserSchema = (
@@ -27,14 +33,22 @@ const buildCreateUserSchema = (
 ) =>
   z
     .object({
-      email: buildEmailSchema(tc),
+      username: buildUsernameSchema(tc),
+      email: buildOptionalEmailSchema(tc),
       firstName: z.string().optional(),
       lastName: z.string().optional(),
       role: z.enum(['user', 'admin']),
-      method: z.enum(['invite', 'password', 'temporary']),
+      method: z.enum(['invite', 'password', 'temporary', 'none']),
       password: z.string().optional(),
     })
     .superRefine((data, ctx) => {
+      if (data.method === 'invite' && !data.email) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['email'],
+          message: t('createUserModal.validation.inviteNeedsEmail'),
+        });
+      }
       if (data.method === 'password') {
         const result = buildPasswordSchema(tc).safeParse(data.password ?? '');
         if (!result.success) {
@@ -78,6 +92,7 @@ export function CreateUserModal({
   } = useForm<CreateUserFormData>({
     resolver: zodResolver(buildCreateUserSchema(t, tc)),
     defaultValues: {
+      username: '',
       email: '',
       firstName: '',
       lastName: '',
@@ -95,6 +110,7 @@ export function CreateUserModal({
     setWasOpen(isOpen);
     if (isOpen) {
       reset({
+        username: '',
         email: '',
         firstName: '',
         lastName: '',
@@ -107,13 +123,16 @@ export function CreateUserModal({
 
   const onSubmit = async (data: CreateUserFormData) => {
     try {
+      const email = data.email.trim();
       const result = await adminApi.createUser({
-        email: data.email.trim(),
+        username: data.username.trim(),
+        ...(email ? { email } : {}),
         firstName: data.firstName?.trim() || undefined,
         lastName: data.lastName?.trim() || undefined,
         role: data.role,
         password: data.method === 'password' ? data.password : undefined,
         sendInvite: data.method === 'invite',
+        ...(data.method === 'none' ? { passwordless: true } : {}),
       });
       onCreated(result);
       onClose();
@@ -138,9 +157,17 @@ export function CreateUserModal({
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="space-y-4">
           <Input
-            type="email"
-            label={t('createUserModal.emailLabel')}
+            label={t('createUserModal.usernameLabel')}
             required
+            autoComplete="off"
+            placeholder={t('createUserModal.usernamePlaceholder')}
+            error={errors.username?.message}
+            {...register('username')}
+          />
+
+          <Input
+            type="email"
+            label={t('createUserModal.emailOptionalLabel')}
             placeholder={t('createUserModal.emailPlaceholder')}
             error={errors.email?.message}
             {...register('email')}
@@ -217,6 +244,21 @@ export function CreateUserModal({
                 {t('createUserModal.tempPasswordLabel')}
                 <span className="block text-xs text-gray-500 dark:text-gray-400">
                   {t('createUserModal.tempPasswordNote')}
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="credential-method"
+                className="mt-1"
+                checked={method === 'none'}
+                onChange={() => setValue('method', 'none')}
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                {t('createUserModal.noPasswordLabel')}
+                <span className="block text-xs text-gray-500 dark:text-gray-400">
+                  {t('createUserModal.noPasswordNote')}
                 </span>
               </span>
             </label>

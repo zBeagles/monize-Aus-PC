@@ -135,6 +135,8 @@
   },
   "admin": {
     "passwordOrInviteNotBoth": "[XX-Provide either a password or an email invite, not both.-XX]",
+    "passwordlessNotWithCredentials": "[XX-An account without a password cannot also have a password or an email invite.-XX]",
+    "inviteNeedsEmail": "[XX-An email invite needs an email address.-XX]",
     "smtpNotConfigured": "[XX-SMTP is not configured. Set a password for the user instead.-XX]",
     "emailAlreadyExists": "[XX-A user with this email address already exists.-XX]",
     "cannotChangeOwnRole": "[XX-You cannot change your own role-XX]",

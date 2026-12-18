@@ -15,7 +15,7 @@ import {
   localAuthEnabled,
   oidcPasswordLoginAllowed,
 } from "../auth/oidc/oidc-password-login";
-import { DataSource, EntityManager, FindOptionsWhere } from "typeorm";
+import { DataSource, EntityManager, FindOptionsWhere, Raw } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { skipDeleteAudit } from "../common/db/delete-audit";
 import { withSystemContext } from "../common/db/with-context";
@@ -26,7 +26,11 @@ import { tr } from "../i18n/translate";
 import { emailTranslator } from "../i18n/email-translator";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { User } from "../users/entities/user.entity";
-import { defaultUsernameFor } from "../users/username.util";
+import { defaultUsernameFor, normalizeUsername } from "../users/username.util";
+import {
+  isUsernameViolation,
+  usernameTakenConflict,
+} from "../users/email-change.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { RefreshToken } from "../auth/entities/refresh-token.entity";
 import { PersonalAccessToken } from "../auth/entities/personal-access-token.entity";
@@ -196,8 +200,31 @@ export class AdminService {
   private async createUserWithinContext(
     dto: CreateUserDto,
   ): Promise<CreatedAdminUserProfile> {
-    const email = dto.email.toLowerCase().trim();
+    // Email is optional: an account without one simply gets no mail. The
+    // username is what the holder signs in with; older clients that send only
+    // an email get the address as the username.
+    const email = dto.email ? dto.email.toLowerCase().trim() || null : null;
+    const username = dto.username
+      ? normalizeUsername(dto.username)
+      : defaultUsernameFor(email);
     const role = dto.role === "admin" ? "admin" : "user";
+
+    if (dto.passwordless && (dto.password || dto.sendInvite)) {
+      throw new BadRequestException(
+        tr(
+          "errors.admin.passwordlessNotWithCredentials",
+          "An account without a password cannot also have a password or an email invite.",
+        ),
+      );
+    }
+    if (dto.sendInvite && !email) {
+      throw new BadRequestException(
+        tr(
+          "errors.admin.inviteNeedsEmail",
+          "An email invite needs an email address.",
+        ),
+      );
+    }
 
     if (dto.password && dto.sendInvite) {
       throw new BadRequestException(
@@ -219,100 +246,127 @@ export class AdminService {
     let temporaryPassword: string | undefined;
     let inviteToken: string | undefined;
 
-    const { saved, upgraded } = await withScopedDb(
-      this.dataSource,
-      async (manager) => {
-        const existing = await manager.findOne(User, { where: { email } });
+    const created = withScopedDb(this.dataSource, async (manager) => {
+      const existing = email
+        ? await manager.findOne(User, { where: { email } })
+        : null;
+      const sameUsername = await manager.findOne(User, {
+        where: {
+          username: Raw((alias) => `LOWER(${alias}) = :username`, {
+            username,
+          }),
+        },
+      });
+      if (sameUsername && sameUsername.id !== existing?.id) {
+        throw usernameTakenConflict();
+      }
 
-        let user: User;
-        let upgraded = false;
+      let user: User;
+      let upgraded = false;
 
-        if (existing) {
-          // Only an owner-managed "pure delegate" row (created via Shared
-          // Access, owns no data of its own) may be turned into a full
-          // account here. Any other existing row belongs to a real account
-          // and rotating its credentials would be account takeover. The
-          // is_delegate_only flag is the canonical signal for this state --
-          // it is set when a delegate is provisioned and cleared the moment
-          // the user upgrades into a full account.
-          const claimable =
-            existing.isDelegateOnly === true &&
-            existing.authProvider === "local";
-          if (!claimable) {
-            throw new ConflictException(
-              tr(
-                "errors.admin.emailAlreadyExists",
-                "A user with this email address already exists.",
-              ),
-            );
-          }
-          user = existing;
-          upgraded = true;
-          if (dto.firstName !== undefined) {
-            user.firstName = dto.firstName ?? null;
-          }
-          if (dto.lastName !== undefined) {
-            user.lastName = dto.lastName ?? null;
-          }
-          user.role = role;
-          // Promote out of the owner-managed delegate state: the row becomes
-          // a standalone account (visible in User Management, gets its own
-          // "self" context) while keeping every delegation others granted it.
-          user.isDelegateOnly = false;
-          // Admin-created accounts are trusted (the admin vouches for the
-          // email, and any invite link is delivered to it), so they bypass the
-          // self-service email-verification gate.
-          user.emailVerified = true;
-        } else {
-          user = manager.create(User, {
-            // Admin-created accounts sign in with their email address as their
-            // username; the holder can change it in their profile.
-            username: defaultUsernameFor(email),
-            email,
-            firstName: dto.firstName ?? null,
-            lastName: dto.lastName ?? null,
-            authProvider: "local",
-            role,
-            isDelegateOnly: false,
-            // Admin-created accounts bypass the email-verification gate.
-            emailVerified: true,
-          });
-        }
-
-        if (dto.sendInvite) {
-          const rawToken = crypto.randomBytes(32).toString("hex");
-          user.resetToken = hashToken(rawToken);
-          user.resetTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-          // The invitee sets their own password via the reset link.
-          user.mustChangePassword = false;
-          inviteToken = rawToken;
-        } else if (dto.password) {
-          user.passwordHash = await bcrypt.hash(
-            dto.password,
-            this.BCRYPT_ROUNDS,
+      if (existing) {
+        // Only an owner-managed "pure delegate" row (created via Shared
+        // Access, owns no data of its own) may be turned into a full
+        // account here. Any other existing row belongs to a real account
+        // and rotating its credentials would be account takeover. The
+        // is_delegate_only flag is the canonical signal for this state --
+        // it is set when a delegate is provisioned and cleared the moment
+        // the user upgrades into a full account.
+        const claimable =
+          existing.isDelegateOnly === true && existing.authProvider === "local";
+        if (!claimable) {
+          throw new ConflictException(
+            tr(
+              "errors.admin.emailAlreadyExists",
+              "A user with this email address already exists.",
+            ),
           );
-          user.mustChangePassword = false;
-          user.resetToken = null;
-          user.resetTokenExpiry = null;
-          user.failedLoginAttempts = 0;
-          user.lockedUntil = null;
-        } else {
-          temporaryPassword = generateReadablePassword();
-          user.passwordHash = await bcrypt.hash(
-            temporaryPassword,
-            this.BCRYPT_ROUNDS,
-          );
-          user.mustChangePassword = true;
-          user.resetToken = null;
-          user.resetTokenExpiry = null;
-          user.failedLoginAttempts = 0;
-          user.lockedUntil = null;
         }
+        user = existing;
+        upgraded = true;
+        if (dto.username) {
+          user.username = username;
+        }
+        if (dto.firstName !== undefined) {
+          user.firstName = dto.firstName ?? null;
+        }
+        if (dto.lastName !== undefined) {
+          user.lastName = dto.lastName ?? null;
+        }
+        user.role = role;
+        // Promote out of the owner-managed delegate state: the row becomes
+        // a standalone account (visible in User Management, gets its own
+        // "self" context) while keeping every delegation others granted it.
+        user.isDelegateOnly = false;
+        // Admin-created accounts are trusted (the admin vouches for the
+        // email, and any invite link is delivered to it), so they bypass the
+        // self-service email-verification gate.
+        user.emailVerified = true;
+      } else {
+        user = manager.create(User, {
+          // Admin-created accounts sign in with their email address as their
+          // username; the holder can change it in their profile.
+          username,
+          email,
+          firstName: dto.firstName ?? null,
+          lastName: dto.lastName ?? null,
+          authProvider: "local",
+          role,
+          isDelegateOnly: false,
+          // Admin-created accounts bypass the email-verification gate.
+          emailVerified: true,
+        });
+      }
 
-        const saved = await manager.save(user);
-        return { saved, upgraded };
-      },
-    );
+      if (dto.passwordless) {
+        // The holder signs in with the username alone (see
+        // isPasswordlessAccount); there is no secret to hand over.
+        user.passwordHash = null;
+        user.passwordless = true;
+        user.mustChangePassword = false;
+        user.resetToken = null;
+        user.resetTokenExpiry = null;
+        user.failedLoginAttempts = 0;
+        user.lockedUntil = null;
+      } else if (dto.sendInvite) {
+        user.passwordless = false;
+        const rawToken = crypto.randomBytes(32).toString("hex");
+        user.resetToken = hashToken(rawToken);
+        user.resetTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        // The invitee sets their own password via the reset link.
+        user.mustChangePassword = false;
+        inviteToken = rawToken;
+      } else if (dto.password) {
+        user.passwordless = false;
+        user.passwordHash = await bcrypt.hash(dto.password, this.BCRYPT_ROUNDS);
+        user.mustChangePassword = false;
+        user.resetToken = null;
+        user.resetTokenExpiry = null;
+        user.failedLoginAttempts = 0;
+        user.lockedUntil = null;
+      } else {
+        user.passwordless = false;
+        temporaryPassword = generateReadablePassword();
+        user.passwordHash = await bcrypt.hash(
+          temporaryPassword,
+          this.BCRYPT_ROUNDS,
+        );
+        user.mustChangePassword = true;
+        user.resetToken = null;
+        user.resetTokenExpiry = null;
+        user.failedLoginAttempts = 0;
+        user.lockedUntil = null;
+      }
+
+      const saved = await manager.save(user);
+      return { saved, upgraded };
+    });
+    // A concurrent create can take the username between the check and the
+    // insert; the unique index refuses it and the admin hears why.
+    const { saved, upgraded } = await created.catch((error: unknown) => {
+      if (isUsernameViolation(error)) throw usernameTakenConflict();
+      throw error;
+    });
 
     if (inviteToken) {
       const frontendUrl = this.configService.get<string>(
@@ -326,7 +380,7 @@ export class AdminService {
       const t = emailTranslator(this.i18n, lang);
       this.emailService
         .sendMail(
-          email,
+          email as string,
           t("emails.accountInvite.subject", "Your Monize account is ready"),
           accountInviteTemplate(dto.firstName || "", inviteUrl, t),
         )
