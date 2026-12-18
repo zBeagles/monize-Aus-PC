@@ -8,7 +8,7 @@ This is the complete guide to migrating your financial data from Quicken to Moni
 
 Quicken uses QIF (Quicken Interchange Format) for data export. Monize includes a comprehensive QIF import wizard that handles:
 
-- Regular banking transactions (chequing, savings, credit cards)
+- Regular banking transactions (transaction, savings, credit cards)
 - Investment transactions (buy, sell, dividends, splits, reinvestments)
 - Split transactions (multiple categories per transaction)
 - Account-to-account transfers
@@ -42,7 +42,7 @@ Export one account at a time:
 2. Go to **File > Export > QIF File**
 3. **Important:** Change the **"to"** date to **today's date**. Quicken defaults this to a far-future date (e.g., 31/12/2099), which will include scheduled and future-dated transactions that Monize cannot import.
 4. Select the transactions to include
-5. Save the `.qif` file with a descriptive name (e.g., `Chequing.qif`, `Visa.qif`)
+5. Save the `.qif` file with a descriptive name (e.g., `Everyday.qif`, `Visa.qif`)
 6. Repeat for each account
 
 ![Quicken QIF Export dialog — change the highlighted "to" date to today's date](images/quicken-qif-export.png)
@@ -145,7 +145,7 @@ A gray information box shows:
 - **File:** The filename being imported
 - **Transactions:** Number of transactions found
 - **Date Range:** Earliest to latest transaction dates
-- **Detected Type:** Account type from the QIF header (e.g., Chequing, Investment, Credit Card)
+- **Detected Type:** Account type from the QIF header (e.g., Transaction, Investment, Credit Card)
 
 #### Selecting an Account
 
@@ -391,7 +391,7 @@ Understanding the QIF format can help when troubleshooting or manually editing f
 
 | QIF Header | Monize Account Type |
 |------------|-------------------|
-| `!Type:Bank` | Chequing |
+| `!Type:Bank` | Transaction |
 | `!Type:Cash` | Cash |
 | `!Type:CCard` | Credit Card |
 | `!Type:Invst` | Investment |

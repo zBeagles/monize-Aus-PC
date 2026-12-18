@@ -34,7 +34,7 @@ Monize supports 11 account types:
 
 **Asset** accounts track the value of physical assets like property or vehicles. Transactions on asset accounts represent changes in value, booked to a value-change category you choose.
 
-**Crypto Wallet** accounts hold one cryptocurrency, such as bitcoin, as the account's currency. They work like a chequing account kept in the coin, and their balance is converted to your home currency at the coin's exchange rate. See [Cryptocurrency Wallets](#cryptocurrency-wallets).
+**Crypto Wallet** accounts hold one cryptocurrency, such as bitcoin, as the account's currency. They work like a transaction account kept in the coin, and their balance is converted to your home currency at the coin's exchange rate. See [Cryptocurrency Wallets](#cryptocurrency-wallets).
 
 ---
 
@@ -94,7 +94,7 @@ When you create a **Loan**, the **Loan Payment Details** panel asks for:
 | **Payment Amount** | The regular payment made against the loan |
 | **Payment Frequency** | Weekly, Every 2 Weeks, Semi-Monthly, Monthly, Quarterly, or Yearly |
 | **First Payment Date** | The date the first scheduled payment is due |
-| **Payment From Account** | The account the payment is drawn from (e.g. your chequing account) |
+| **Payment From Account** | The account the payment is drawn from (e.g. your transaction account) |
 | **Interest Category** | The expense category the interest portion of each payment is booked to |
 
 As you fill in the loan amount, interest rate, payment, frequency, and first payment date, a **Payment Preview** appears showing the principal and interest portions of the first payment, the total number of payments, and the estimated payoff date.
@@ -139,7 +139,7 @@ Each fee becomes its own line of the scheduled mortgage payment, and the payment
 
 An offset account is a transaction or savings account whose balance reduces the amount of a loan or mortgage that interest is charged on. With $400,000 owing and $50,000 in the offset account, interest is charged on $350,000. Your repayment stays the same, so the interest you no longer pay goes to principal and the loan is paid off sooner.
 
-To link one, open the loan or mortgage's detail page and use the **Offset accounts** panel: choose the account under **Choose an account to offset** and click **Link**. A loan can have several offset accounts; each account can offset one loan. You can also link from the offset account itself: edit a transaction or savings account and choose the loan under **Offset against loan** (choose **None** to unlink). Only open transaction (chequing) and savings accounts in the loan's currency can be linked, and an overdrawn account offsets nothing. **Unlink** removes the link and leaves the account and its money as they were.
+To link one, open the loan or mortgage's detail page and use the **Offset accounts** panel: choose the account under **Choose an account to offset** and click **Link**. A loan can have several offset accounts; each account can offset one loan. You can also link from the offset account itself: edit a transaction or savings account and choose the loan under **Offset against loan** (choose **None** to unlink). Only open transaction and savings accounts in the loan's currency can be linked, and an overdrawn account offsets nothing. **Unlink** removes the link and leaves the account and its money as they were.
 
 Every scheduled repayment is split into principal and interest using what the offset accounts held on its due date, and the payoff projection, the overpayment simulator, the amortisation report and the debt payoff timeline charge interest on the balance less the offset. The panel shows the total offset balance, the interest it saves and how many repayments sooner the loan is paid off. Those savings assume the offset balance stays at today's amount until the loan is paid off. **Est. Payoff** and **Est. Remaining Interest** (on the detail page and in the account panel beside the register) use the same offset, and their information icons say how much is offsetting; they appear once a recurring payment is set up.
 
@@ -257,7 +257,7 @@ Below the summary, a bar chart shows the current balance of each open account, i
 The filters above the list narrow down which accounts are shown. On a phone, each filter takes the full width of the screen, and the panel can be folded away: tap **Hide** in its header to fold it to one line, and **Show filters** to open it again; the choice is remembered in this browser. While it is folded, the header counts the filters that apply, offers **Clear**, and shows each one as a chip you can remove with its **X**. On a wider screen the filters are always shown.
 
 - **Status** -- Switch between **All**, **Active**, and **Closed** accounts. The list opens on **Active** every time you start the app or open it in a new tab, so closed accounts stay out of the way until you ask for them. A status you pick holds while you move around the app, and **Clear** returns to **Active**.
-- **Account Type** -- Show only selected account types (e.g. only chequing and savings). It lists just the types you actually have; leaving it empty shows all types.
+- **Account Type** -- Show only selected account types (e.g. only transaction and savings). It lists just the types you actually have; leaving it empty shows all types.
 - **Search** -- A text box that filters accounts by name as you type. Click the **X** inside the box to clear the search.
 - **Net Worth** -- Show the accounts included in or excluded from net worth (shown when you have excluded an account).
 - **Shared with me** -- Show only the [joint accounts](shared-access.md#joint-accounts) other people share with you (shown when you have any).
@@ -275,7 +275,7 @@ When you leave the Accounts page and come back, by **Back** or by its tab, the l
 
 An account's **detail page** is tailored to its type, rather than a plain transaction list. The header has **View Transactions** (the account's register) and **Edit Account**, plus **Reconcile** on banking accounts and credit cards (an investment account has its own buttons, below), and a caret beside the account name that switches to another account, with your favourites first. Each account in that menu carries its institution's logo (or its account-type icon when it has no institution), and on a desktop the menu is tall enough to show a long list of accounts without scrolling.
 
-### Banking (Chequing / Savings / Cash)
+### Banking (Transaction / Savings / Cash)
 
 Crypto wallets open this page too, with every figure in the coin (see [Cryptocurrency Wallets](#cryptocurrency-wallets)).
 
@@ -285,7 +285,7 @@ Crypto wallets open this page too, with every figure in the coin (see [Cryptocur
 - **Top Categories** and **Top Payees** this month
 - **Recurring Charges**: the scheduled bills on the account, plus **Possible recurring charges** found in its transactions, each with a **Create bill** button that turns it into a scheduled bill
 
-![The detail page of a chequing account](images/account-banking-detail.png)
+![The detail page of a transaction account](images/account-banking-detail.png)
 
 ### Credit Cards
 
@@ -295,7 +295,7 @@ Crypto wallets open this page too, with every figure in the coin (see [Cryptocur
 - **Spending This Cycle** by category, including **late-posting, unreconciled charges carried over from the previous cycle**, so the amount owed is right
 - **Interest & Fees** charged this year
 - A **Payoff Calculator** that estimates how long the balance takes to clear at a fixed monthly payment
-- **Make a Payment**, which records a payment (the statement balance, the full balance, or a custom amount) from a chequing, savings, or cash account now, or schedules it monthly
+- **Make a Payment**, which records a payment (the statement balance, the full balance, or a custom amount) from a transaction, savings, or cash account now, or schedules it monthly
 
 ![The detail page of a credit card](images/account-credit-card-detail.png)
 
@@ -359,7 +359,7 @@ Because a line of credit revolves rather than amortizing to a fixed payoff, its 
 
 ## Cryptocurrency Wallets
 
-A **Crypto Wallet** account records a cryptocurrency wallet the way a chequing account records a bank account: a register of transactions in the coin, transfers to and from your other accounts, scheduled transactions, reconciliation, and a balance that counts toward your net worth.
+A **Crypto Wallet** account records a cryptocurrency wallet the way a transaction account records a bank account: a register of transactions in the coin, transfers to and from your other accounts, scheduled transactions, reconciliation, and a balance that counts toward your net worth.
 
 Each wallet account holds **one coin**, the account's currency, just as a bank account holds one currency. That is what lets the balance be converted, totalled, and reported like any other account's. A hardware or exchange wallet that holds several coins is several accounts in Monize, one per coin, for example *Ledger BTC* and *Ledger ETH*.
 
@@ -380,7 +380,7 @@ If you have no cryptocurrency yet, the form says so and links to the Currencies 
 
 ### What a Wallet Account Does
 
-A wallet opens the same [detail page](#account-detail-pages) as a chequing account, with its balance, balance history, money in and out, and top categories and payees, all in the coin.
+A wallet opens the same [detail page](#account-detail-pages) as a transaction account, with its balance, balance history, money in and out, and top categories and payees, all in the coin.
 
 ![The detail page of a bitcoin wallet](images/account-crypto-detail.png)
 
@@ -416,9 +416,9 @@ When you send coin, the network fee leaves the wallet too, but it does not arriv
 | What the other account receives | **Transfer** to the other account | `-0.00500000` |
 | The network fee | **Category**, for example *Fees: Network fee* | `-0.00002500` |
 
-The **Total Amount** is everything that left the wallet, `-0.00502500` here. When the other account is in another currency, such as selling coin into your chequing account, the transfer line also asks for the **Amount Received** in that account's currency (`650.00` CAD); between two wallets of the same coin, the other wallet simply receives the transfer line's amount.
+The **Total Amount** is everything that left the wallet, `-0.00502500` here. When the other account is in another currency, such as selling coin into your transaction account, the transfer line also asks for the **Amount Received** in that account's currency (`650.00` CAD); between two wallets of the same coin, the other wallet simply receives the transfer line's amount.
 
-![A split on a bitcoin wallet: a transfer to chequing and a network fee](images/crypto-transfer-fee-split.png)
+![A split on a bitcoin wallet: a transfer to a transaction account and a network fee](images/crypto-transfer-fee-split.png)
 
 > [!TIP]
 > In the category picker, typing `Fees: Network fee` and choosing **Create** makes a *Network fee* category under *Fees*, so every wallet's fees add up in one place in your reports.

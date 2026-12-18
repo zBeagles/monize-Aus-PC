@@ -77,7 +77,7 @@ Click **+ New Rule**. One form creates the rules for several deductions of one p
 |-------|-------------|
 | **Payroll scheduled bill** | The scheduled deposit that is your paycheque. Only active bills that pay in more than they take out are offered |
 | **Resets** | How often the count starts again: **Yearly** |
-| **Reset date** | The day each year the count starts again. A new rule starts on the next 1 January; change it to 1 July for a deduction that follows the Australian income year |
+| **Reset date** | The day each year the count starts again. A new rule starts at the beginning of your next financial year (1 July unless you changed **Financial year starts in** in [Settings](settings-and-security.md)); choose another date for a deduction that resets at a different time |
 | **Deduction category** | One of the bill's deduction lines. Only the bill's own deduction lines are offered, and not those that already have a rule |
 | **Yearly maximum** | The most this category collects in one year, in the bill's currency |
 | **Expected per paycheque** | Shown only when the bill's line for the category is zero: what a paycheque usually deducts once it does. When the bill has a line, the form shows it instead ("The bill's line deducts ... per paycheque") |
