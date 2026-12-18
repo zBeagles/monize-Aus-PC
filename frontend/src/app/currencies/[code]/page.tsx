@@ -14,6 +14,7 @@ import { CurrencyDetailHeader } from '@/components/currencies/detail/CurrencyDet
 import { CurrencySummaryCards } from '@/components/currencies/detail/CurrencySummaryCards';
 import { CurrencyRateHistorySection } from '@/components/currencies/detail/CurrencyRateHistorySection';
 import { RateHistoryCoverage } from '@/components/currencies/RateHistoryCoverage';
+import { ManualDatedRateCard } from '@/components/currencies/detail/ManualDatedRateCard';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -258,6 +259,13 @@ function CurrencyDetailContent() {
                   onFilled={reloadRates}
                 />
               </Card>
+
+              <ManualDatedRateCard
+                key={`manual-${code}`}
+                code={code}
+                reportingCurrency={reportingCurrency}
+                onSaved={reloadRates}
+              />
 
               {ratesFailed ? (
                 <div role="alert">

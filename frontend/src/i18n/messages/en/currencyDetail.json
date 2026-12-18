@@ -42,7 +42,8 @@
     "mnyImport": "Money import",
     "kmyImport": "KMyMoney import",
     "transaction": "Transaction",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "manual": "Entered by you"
   },
   "chart": {
     "title": "Exchange Rate",
@@ -110,5 +111,16 @@
     "totalLabel": "{count, plural, one {# rate} other {# rates}}",
     "storedTruncated": "Showing the {count} most recent stored rates; older ones are not listed.",
     "transactionsTruncated": "Showing the rates of your {count} most recent transactions; older ones are not listed."
+  },
+  "manualRate": {
+    "title": "Enter a Rate for a Date",
+    "intro": "Without internet access, type the rate for a day an amount needs converting. A typed rate fills a day with no stored rate; it never replaces one already stored. Each rate also covers the {days} days after it that have none of their own.",
+    "date": "Date",
+    "rate": "1 {code} in {currency}",
+    "save": "Save Rate",
+    "saved": "Saved the rate for {date}.",
+    "alreadyStored": "A rate for {date} is already stored, so it was kept.",
+    "futureDate": "Pick today or an earlier date.",
+    "failed": "The rate could not be saved."
   }
 }
