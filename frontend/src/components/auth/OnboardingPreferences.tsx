@@ -16,7 +16,7 @@ import {
   detectBrowserLocale,
   resolveLocale,
 } from '@/i18n/config';
-import { detectBrowserCurrency, FALLBACK_CURRENCY } from '@/lib/locale-currency';
+import { ONBOARDING_PICKER_DEFAULT } from '@/lib/locale-currency';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { preferenceCookieAttributes } from '@/lib/preference-cookie';
@@ -60,9 +60,7 @@ export function OnboardingPreferences({
   const [language, setLanguage] = useState(() =>
     resolveLocale(initialLanguage ?? detectBrowserLocale()),
   );
-  const [defaultCurrency, setDefaultCurrency] = useState(
-    () => detectBrowserCurrency() ?? FALLBACK_CURRENCY,
-  );
+  const [defaultCurrency, setDefaultCurrency] = useState(ONBOARDING_PICKER_DEFAULT);
   const [currencies, setCurrencies] = useState<CurrencyLookupResult[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -78,7 +76,7 @@ export function OnboardingPreferences({
         // yet; if this instance does not offer it, drop back to the default so
         // the picker never displays a code it cannot list.
         setDefaultCurrency((current) =>
-          catalog.some((c) => c.code === current) ? current : FALLBACK_CURRENCY,
+          catalog.some((c) => c.code === current) ? current : ONBOARDING_PICKER_DEFAULT,
         );
       })
       .catch((error) => logger.error(error));
