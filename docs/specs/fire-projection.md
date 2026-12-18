@@ -12,7 +12,7 @@ A FIRE (financial independence, retire early) projection answers one question: i
 - The owner's own tax brackets, Medicare levy, concessional cap, contributions tax, super earnings tax, franking rate, how the non-super return arrives (franked, unfranked, discounted gains, other gains, unrealised) and what share of a withdrawal is a capital gain.
 - Saved scenarios (the spreadsheet's "Options"), stored as the inputs only. The projection is recomputed on every request, from the current calendar year.
 
-Out of scope: Age Pension, Division 293, transfer balance cap, bring-forward and carry-forward contributions, sequence-of-returns risk, bracket indexation, and prefilling balances from accounts (a follow-up once superannuation funds are merged).
+Out of scope: Age Pension, transfer balance cap, bring-forward and carry-forward contributions, sequence-of-returns risk, bracket indexation, and reading the mortgage (or its offset accounts) from a Monize loan. Division 293, the Medicare levy surcharge and starting balances from picked accounts were added later (section 4a).
 
 Nothing is fetched. The projection reads only its inputs, so it works offline and under the internet-lookups switch.
 
@@ -22,7 +22,7 @@ Nothing is fetched. The projection reads only its inputs, so it works offline an
 - **FIRE-2 Preserved super is not spent early.** No year before the oldest person's preservation year draws on super. A shortfall in such a year is reported as a shortfall.
 - **FIRE-3 The test runs on opening balances.** FIRE is decided at the start of a year; from that year salary, employer super, salary sacrifice and non-concessional contributions are zero.
 - **FIRE-4 No silent zero.** A FIRE year that is never reached is `null` (with `yearsToFire`, `ageAtFire` and `additionalSuperHelps` also `null`), never 0 or the last year. `fundsRunOutYear` is `null` only when every retired year was funded to the horizon (the oldest person's 100th year).
-- **FIRE-5 Inputs are owned.** Defaults (`fire-defaults.ts`) seed a new scenario and nothing else; a saved scenario keeps what the owner chose. Defaults are the 2026-27 resident rates (0 / 15 / 30 / 37 / 45% at 18,200 / 45,000 / 135,000 / 190,000), 2% Medicare levy, 12% SG, 32,500 concessional cap.
+- **FIRE-5 Inputs are owned.** Defaults (`fire-defaults.ts`) seed a new scenario and nothing else; a saved scenario keeps what the owner chose. Defaults are the 2026-27 resident rates (0 / 15 / 30 / 37 / 45% at 18,200 / 45,000 / 135,000 / 190,000), 2% Medicare levy, 12% SG, 32,500 concessional cap, a preservation age of 60 (the statutory age for anyone born after 30 June 1964; cleared to `null` it follows the birth date).
 
 ## 3. The retirement test (each year t not yet retired)
 

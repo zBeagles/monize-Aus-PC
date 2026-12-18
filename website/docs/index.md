@@ -89,6 +89,10 @@ Monize is a self-hosted, web-based personal finance management application. It p
 | Label transactions with tags | [Tags](tags.md) |
 | Categorize and tag transactions automatically | [Rules](rules.md) |
 | Stop a payroll deduction once the year's maximum is reached | [Taxes](taxes.md) |
+| See my income, expenses and deductions for the financial year | [Reports > Tax Reports](reports.md#tax-reports) |
+| Track super contributions against the caps | [Superannuation](superannuation.md) |
+| Work out when I could retire early | [FIRE Planner](fire-planner.md) |
+| Link an offset account to my mortgage | [Accounts > Offset Accounts](accounts.md#offset-accounts) |
 | Run financial reports | [Reports](reports.md) |
 | View debt payoff projections | [Reports](reports.md) |
 | Hold accounts in more than one currency | [Currency Management](currency-management.md) |
