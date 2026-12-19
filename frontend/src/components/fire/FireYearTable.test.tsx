@@ -30,6 +30,24 @@ describe('FireYearTable', () => {
     expect(within(first).getByText('$1500')).toBeInTheDocument();
   });
 
+  it('shows the phase as Unfunded on red from the first year spending could not be funded', () => {
+    render(<FireYearTable projection={fireProjectionFixture({ fundsRunOutYear: 2045, fundsRunOutAge: 60 })} adjustments={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show workings' }));
+    const phaseOf = (year: number) => within(screen.getByRole('row', { name: `Show the workings for ${year}` }));
+    expect(phaseOf(2026).getByText('Working')).toBeInTheDocument();
+    expect(phaseOf(2035).getByText('Bridging to super')).toBeInTheDocument();
+    const unfunded = phaseOf(2045).getByText('Unfunded');
+    expect(unfunded).toHaveClass('bg-red-100');
+    expect(phaseOf(2045).queryByText('Super accessible')).toBeNull();
+  });
+
+  it('keeps the nominal phase while every year is funded', () => {
+    render(<FireYearTable projection={fireProjectionFixture()} adjustments={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show workings' }));
+    expect(screen.getByText('Super accessible')).toBeInTheDocument();
+    expect(screen.queryByText('Unfunded')).toBeNull();
+  });
+
   it('shows the changes over time as one net total, with no column per change', () => {
     const projection = fireProjectionFixture();
     const years = projection.years.map((r, i) => ({
@@ -111,9 +129,9 @@ describe('FireYearTable year detail', () => {
         .map((h) => h.textContent),
     ).toEqual([
       'Taxable income',
+      'Other and investments outside super',
       'Taxes',
       'Expenses',
-      'Other and investments outside super',
       'Super',
       'FIRE test',
     ]);
@@ -122,7 +140,8 @@ describe('FireYearTable year detail', () => {
       ['Other income', '$0'],
       ['Changes over time: salary', '$10000'],
       ['Changes over time: other income', '$5000'],
-      ['Subtotal', '$135000'],
+      ['Investment income paid out (taxable part)', '$700'],
+      ['Subtotal', '$135700'],
     ]);
     expect(linesOf('Taxes')).toEqual([
       ['Income tax and Medicare levy', '$1000'],
@@ -149,6 +168,8 @@ describe('FireYearTable year detail', () => {
       ['Start of year', '$150000'],
       ['Contributions after contributions tax', '$20000'],
       ['Withdrawals', '$-4000'],
+      ['Growth before earnings tax', '$1765'],
+      ['Super earnings tax', '$-265'],
       ['Growth after earnings tax', '$1500'],
       ['End of year', '$160000'],
     ]);

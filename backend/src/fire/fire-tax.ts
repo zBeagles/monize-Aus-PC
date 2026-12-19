@@ -79,41 +79,16 @@ export function division293Tax(
   return Math.min(concessional, excess) * div293.rate;
 }
 
-/** The rate on the next dollar of `taxable`, including the Medicare levy. */
-export function marginalRate(
-  taxable: number,
-  brackets: FireTaxBracket[],
-  medicareLevyRate: number,
-): number {
-  let rate = 0;
-  for (const bracket of sortedBrackets(brackets)) {
-    if (taxable > bracket.threshold) rate = bracket.rate;
-  }
-  return rate > 0 ? rate + medicareLevyRate : 0;
-}
-
 /**
- * The tax rate on one dollar of portfolio return at marginal rate `m`:
- * franked dividends carry a credit at the company rate (a negative result is a
- * refund), discount-eligible gains are taxed on half, and unrealised gains are
- * not taxed until sold.
+ * The franking credits on one dollar of portfolio return: the franked share
+ * grossed up at the company rate, less the cash dividend. They count in
+ * taxable income (`taxableShare`) and come off the tax, refundable.
  */
-export function investmentTaxRate(
-  m: number,
+export function frankingCreditShare(
   mix: FireReturnMix,
   frankingCreditRate: number,
 ): number {
-  return (
-    mix.frankedDividends * (m - frankingCreditRate) +
-    mix.unfrankedIncome * m +
-    mix.discountedGains * m * 0.5 +
-    mix.undiscountedGains * m
-  );
-}
-
-/** The share of a year's return that is taxable in that year. */
-export function realisedShare(mix: FireReturnMix): number {
-  return 1 - mix.unrealisedGains;
+  return (mix.frankedDividends * frankingCreditRate) / (1 - frankingCreditRate);
 }
 
 /**

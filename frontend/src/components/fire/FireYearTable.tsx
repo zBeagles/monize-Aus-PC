@@ -112,6 +112,10 @@ export function FireYearTable({
     });
   const { getRowHandlers } = useRowPress({ onClick: toggle, onOpenActions: toggle });
   const fitRef = useFitFont([open, expanded, projection, beforeInflation]);
+  // From the first year spending could not be funded, the phase reads
+  // Unfunded instead of the phase the household is nominally in.
+  const fundsRunOutYear = projection.summary.fundsRunOutYear;
+  const isUnfunded = (r: FireYearRow) => fundsRunOutYear !== null && r.year >= fundsRunOutYear;
   // The changes column only appears once there is a change to total.
   const hasChanges = adjustments.length > 0;
   const columnCount = BASE_COLUMN_COUNT + (hasChanges ? 1 : 0);
@@ -206,9 +210,13 @@ export function FireYearTable({
                       </Td>
                       <Td>{r.ages.join(t('ageSeparator'))}</Td>
                       <Td>
-                        <Badge variant={r.phase === 'WORKING' ? 'blue' : r.phase === 'BRIDGING' ? 'amber' : 'green'}>
-                          {t(`phases.${r.phase}`)}
-                        </Badge>
+                        {isUnfunded(r) ? (
+                          <Badge variant="red">{t('phases.UNFUNDED')}</Badge>
+                        ) : (
+                          <Badge variant={r.phase === 'WORKING' ? 'blue' : r.phase === 'BRIDGING' ? 'amber' : 'green'}>
+                            {t(`phases.${r.phase}`)}
+                          </Badge>
+                        )}
                       </Td>
                       <Td align="right">{money(r.salary)}</Td>
                       <Td align="right">{money(r.otherIncome)}</Td>

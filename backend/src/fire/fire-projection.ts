@@ -11,13 +11,11 @@ import {
   birthYear,
   contributionsTax,
   division293Tax,
+  frankingCreditShare,
   incomeTax,
-  investmentTaxRate,
-  marginalRate,
   medicareSurchargeRate,
   oldestIndex,
   preservationAgeOf,
-  realisedShare,
   taxableShare,
   realRate,
 } from "./fire-tax";
@@ -214,6 +212,9 @@ export function projectFire(
       division293Tax: roundMoney(flows.division293Tax),
       investmentTax: roundMoney(flows.investmentTax),
       investmentGrowth: roundMoney(flows.investmentGrowth),
+      investmentIncomeTaxable: roundMoney(flows.investmentIncomeTaxable),
+      superGrowthBeforeTax: roundMoney(flows.superGrowthBeforeTax),
+      superEarningsTax: roundMoney(flows.superEarningsTax),
       superGrowth: roundMoney(flows.superGrowth),
       adjustmentAmounts: inputs.adjustments.map((a) =>
         adjustmentApplies(a, year) ? roundMoney(a.amount) : null,
@@ -236,6 +237,9 @@ export function projectFire(
         division293Tax: roundMoney(p.division293Tax),
         investmentTax: roundMoney(p.investmentTax),
         investmentGrowth: roundMoney(p.investmentGrowth),
+        investmentIncomeTaxable: roundMoney(p.investmentIncomeTaxable),
+        superGrowthBeforeTax: roundMoney(p.superGrowthBeforeTax),
+        superEarningsTax: roundMoney(p.superEarningsTax),
         superGrowth: roundMoney(p.superGrowth),
         superContributions: roundMoney(p.superContributions),
         superWithdrawals: roundMoney(p.superWithdrawals),
@@ -304,6 +308,14 @@ interface PersonFlows {
   division293Tax: number;
   investmentTax: number;
   investmentGrowth: number;
+  /**
+   * The taxable part of the outside-super return paid out this year: franked
+   * dividends grossed up, unfranked income, realised gains (discounted ones
+   * halved) and half the gain realised by a withdrawal.
+   */
+  investmentIncomeTaxable: number;
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
   superGrowth: number;
   superContributions: number;
   superWithdrawals: number;
@@ -323,6 +335,14 @@ interface YearFlows {
   division293Tax: number;
   investmentTax: number;
   investmentGrowth: number;
+  /**
+   * The taxable part of the outside-super return paid out this year: franked
+   * dividends grossed up, unfranked income, realised gains (discounted ones
+   * halved) and half the gain realised by a withdrawal.
+   */
+  investmentIncomeTaxable: number;
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
   superGrowth: number;
   superContributions: number;
   superWithdrawals: number;
@@ -359,6 +379,8 @@ function yearFlows(args: YearFlowArgs): YearFlows {
   const surcharges: number[] = [];
   const division293s: number[] = [];
   const superGrowths: number[] = [];
+  const superGrowthsBeforeTax: number[] = [];
+  const superEarningsTaxes: number[] = [];
 
   for (let i = 0; i < count; i++) {
     const person = inputs.people[i];
@@ -441,14 +463,19 @@ function yearFlows(args: YearFlowArgs): YearFlows {
     taxableInvestment[i] =
       earnings * taxableShare(mix, inputs.frankingCreditRate) +
       realisedGain * 0.5;
-    const m = marginalRate(
-      taxable[i] + earnings * realisedShare(mix) + realisedGain * 0.5,
-      inputs.taxBrackets,
-      inputs.medicareLevyRate,
-    );
+    // The person's own tax with the investment income added, less their tax
+    // without it, less the franking credits it carries (refundable, so the
+    // result can be negative). Working it through the brackets taxes each
+    // dollar at the rate of the bracket it lands in, tax-free threshold
+    // included, rather than all of it at the top dollar's marginal rate.
     const tax =
-      earnings * investmentTaxRate(m, mix, inputs.frankingCreditRate) +
-      realisedGain * 0.5 * m;
+      incomeTax(
+        taxable[i] + taxableInvestment[i],
+        inputs.taxBrackets,
+        inputs.medicareLevyRate,
+      ) -
+      incomeTaxes[i] -
+      earnings * frankingCreditShare(mix, inputs.frankingCreditRate);
     investmentTaxTotal += tax;
     investmentGrowthTotal += earnings;
     investmentTaxes.push(tax);
@@ -497,12 +524,13 @@ function yearFlows(args: YearFlowArgs): YearFlows {
   for (let i = 0; i < count; i++) {
     const superStart = balances.super[i];
     const superNet = superIn[i] - superOut[i];
-    const superEarnings =
-      Math.max(0, superStart + superNet / 2) *
-      args.growth *
-      (1 - inputs.superEarningsTaxRate);
+    const superBeforeTax = Math.max(0, superStart + superNet / 2) * args.growth;
+    const superTax = superBeforeTax * inputs.superEarningsTaxRate;
+    const superEarnings = superBeforeTax - superTax;
     superGrowthTotal += superEarnings;
     superGrowths.push(superEarnings);
+    superGrowthsBeforeTax.push(superBeforeTax);
+    superEarningsTaxes.push(superTax);
     balances.super[i] = roundMoney(
       Math.max(0, superStart + superNet + superEarnings),
     );
@@ -520,6 +548,9 @@ function yearFlows(args: YearFlowArgs): YearFlows {
       division293Tax: division293s[i],
       investmentTax: investmentTaxes[i],
       investmentGrowth: investmentGrowths[i],
+      investmentIncomeTaxable: taxableInvestment[i],
+      superGrowthBeforeTax: superGrowthsBeforeTax[i],
+      superEarningsTax: superEarningsTaxes[i],
       superGrowth: superGrowths[i],
       superContributions: superIn[i],
       superWithdrawals: superOut[i],
@@ -535,6 +566,9 @@ function yearFlows(args: YearFlowArgs): YearFlows {
     division293Tax: division293Total,
     investmentTax: investmentTaxTotal,
     investmentGrowth: investmentGrowthTotal,
+    investmentIncomeTaxable: sum(taxableInvestment),
+    superGrowthBeforeTax: sum(superGrowthsBeforeTax),
+    superEarningsTax: sum(superEarningsTaxes),
     superGrowth: superGrowthTotal,
     superContributions: sum(superIn),
     superWithdrawals: sum(superOut),

@@ -1,15 +1,13 @@
 import {
   annualRepayment,
   division293Tax,
+  frankingCreditShare,
   incomeTax,
-  investmentTaxRate,
-  marginalRate,
   medicareSurchargeRate,
   oldestIndex,
   preservationAgeFor,
   preservationAgeOf,
   realRate,
-  realisedShare,
   taxableShare,
 } from "./fire-tax";
 import { defaultFireInputs, defaultFirePerson } from "./fire-defaults";
@@ -36,19 +34,7 @@ describe("fire-tax", () => {
     ).toBeCloseTo(22520, 6);
   });
 
-  it("gives the marginal rate including the levy, and none below the threshold", () => {
-    expect(marginalRate(10000, taxBrackets, medicareLevyRate)).toBe(0);
-    expect(marginalRate(100000, taxBrackets, medicareLevyRate)).toBeCloseTo(
-      0.32,
-      10,
-    );
-    expect(marginalRate(250000, taxBrackets, medicareLevyRate)).toBeCloseTo(
-      0.47,
-      10,
-    );
-  });
-
-  it("credits franking, halves discounted gains and leaves unrealised gains untaxed", () => {
+  it("works out franking credits and the taxable share of a return", () => {
     const mix = {
       frankedDividends: 0.5,
       unfrankedIncome: 0,
@@ -56,13 +42,14 @@ describe("fire-tax", () => {
       undiscountedGains: 0,
       unrealisedGains: 0,
     };
-    // 0.5 x (0.32 - 0.30) + 0.5 x 0.32 x 0.5
-    expect(investmentTaxRate(0.32, mix, 0.3)).toBeCloseTo(0.09, 10);
-    // At a nil marginal rate franking credits are refunded.
-    expect(investmentTaxRate(0, mix, 0.3)).toBeCloseTo(-0.15, 10);
+    // 0.5 grossed up at 30% is 0.714286, of which 0.214286 is the credit.
+    expect(frankingCreditShare(mix, 0.3)).toBeCloseTo(0.2142857, 6);
+    // 0.714286 grossed-up dividends + half of 0.5 discounted gains.
+    expect(taxableShare(mix, 0.3)).toBeCloseTo(0.9642857, 6);
+    // Unrealised growth is neither income nor credited.
     expect(
-      realisedShare({ ...mix, unrealisedGains: 0.7, discountedGains: 0 }),
-    ).toBeCloseTo(0.3, 10);
+      taxableShare({ ...mix, frankedDividends: 0, unrealisedGains: 0.5 }, 0.3),
+    ).toBeCloseTo(0.25, 10);
   });
 
   it.each([
