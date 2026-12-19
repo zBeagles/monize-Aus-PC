@@ -100,6 +100,16 @@ describe('ParsedReceiptView', () => {
     rerender(<ParsedReceiptView parsed={{ ...parsed, source: 'parser' }} currencyCode="USD" categoryLabels={labels} />);
     expect(screen.queryByText('Read from structured data')).not.toBeInTheDocument();
   });
+
+  it('says which export a PayPal or Amazon receipt was read from', () => {
+    const { rerender } = render(
+      <ParsedReceiptView parsed={{ ...parsed, source: 'paypal' }} currencyCode="AUD" categoryLabels={labels} />,
+    );
+    expect(screen.getByText('Read from a PayPal export')).toBeInTheDocument();
+    rerender(<ParsedReceiptView parsed={{ ...parsed, source: 'amazon' }} currencyCode="AUD" categoryLabels={labels} />);
+    expect(screen.getByText('Read from an Amazon export')).toBeInTheDocument();
+    expect(screen.queryByText('Read from a PayPal export')).not.toBeInTheDocument();
+  });
   it('shows the reference the profile read, only when there is one', () => {
     const { rerender } = render(<ParsedReceiptView parsed={parsed} currencyCode="USD" categoryLabels={labels} />);
     expect(screen.queryByText('Reference')).not.toBeInTheDocument();

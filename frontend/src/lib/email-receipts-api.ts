@@ -16,6 +16,8 @@ import type {
   EmailReceiptAskAiResult,
   EmailReceiptDetail,
   EmailReceiptImportResult,
+  ExportImportResult,
+  ExportReceiptSource,
   EmailReceiptListItem,
   EmailReceiptSearch,
   EmailReceiptMailbox,
@@ -117,6 +119,22 @@ export const emailReceiptsApi = {
       const response = await apiClient.post<EmailReceiptImportResult>(`${MAILBOX}/import`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         ...(options.process === undefined ? {} : { params: { process: String(options.process) } }),
+        timeout: 180_000,
+      });
+      return response.data;
+    },
+
+    /**
+     * Upload a PayPal activity or Amazon order export (CSV): each purchase is
+     * stored as a receipt and goes through the same matching and review as an
+     * email. Re-uploading the same file stores nothing twice.
+     */
+    importExport: async (source: ExportReceiptSource, file: File): Promise<ExportImportResult> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await apiClient.post<ExportImportResult>(`${MAILBOX}/import-export`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        params: { source },
         timeout: 180_000,
       });
       return response.data;

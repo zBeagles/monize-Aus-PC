@@ -144,6 +144,8 @@ export function ParsedReceiptView({ parsed, currencyCode, categoryLabels, parts:
         )}
         {parsed.source === 'ai' && <Badge variant="blue">{t('readByAi')}</Badge>}
         {parsed.source === 'schema_org' && <Badge variant="blue">{t('readFromStructuredData')}</Badge>}
+        {parsed.source === 'paypal' && <Badge variant="blue">{t('readFromPaypalExport')}</Badge>}
+        {parsed.source === 'amazon' && <Badge variant="blue">{t('readFromAmazonExport')}</Badge>}
       </div>
     </div>
   );

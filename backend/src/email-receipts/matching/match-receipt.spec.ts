@@ -4,8 +4,10 @@ import {
   RECEIPT_MATCH_DAYS_BEFORE,
   ReceiptMatchCandidate,
   matchReceipt,
+  preferNearestCandidate,
   receiptCandidateWindow,
 } from "./match-receipt";
+import { EXPORT_MATCH_CONFIG } from "../exports/export-match";
 import { DEFAULT_MATCH_CONFIG } from "../parsing/receipt-match-config";
 
 const RECEIVED = "2026-03-10";
@@ -544,5 +546,52 @@ describe("matchReceipt: only an expense is a candidate", () => {
       ["amount_date"],
     );
     expect(result.considered).toBe(1);
+  });
+});
+
+describe("preferNearestCandidate (an export receipt)", () => {
+  const exportMatch = (candidates: ReceiptMatchCandidate[]) =>
+    preferNearestCandidate(
+      matchReceipt(
+        { orderId: null, total: TOTAL },
+        RECEIVED,
+        candidates,
+        null,
+        EXPORT_MATCH_CONFIG,
+      ),
+      candidates,
+      RECEIVED,
+    );
+
+  it("proposes against the strictly nearest date and keeps the others", () => {
+    const near = amount({ transactionDate: "2026-03-11" });
+    const far = amount({ transactionDate: "2026-03-13" });
+    expect(exportMatch([far, near])).toMatchObject({
+      kind: "matched",
+      transactionId: near.id,
+      matchKind: "amount_date",
+      otherCandidateIds: [far.id],
+    });
+  });
+
+  it("stays ambiguous on a tie, and leaves a single or no match alone", () => {
+    const before = amount({ transactionDate: "2026-03-09" });
+    const after = amount({ transactionDate: "2026-03-11" });
+    expect(exportMatch([before, after]).kind).toBe("ambiguous");
+    const only = amount();
+    expect(exportMatch([only])).toMatchObject({
+      kind: "matched",
+      transactionId: only.id,
+    });
+    expect(exportMatch([]).kind).toBe("unmatched");
+  });
+
+  it("looks only 3 days either side of the export's date", () => {
+    expect(exportMatch([amount({ transactionDate: "2026-03-14" })]).kind).toBe(
+      "unmatched",
+    );
+    expect(exportMatch([amount({ transactionDate: "2026-03-07" })]).kind).toBe(
+      "matched",
+    );
   });
 });
