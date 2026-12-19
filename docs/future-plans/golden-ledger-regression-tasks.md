@@ -13,7 +13,7 @@
 | ID | Task | Depends on | Status |
 |----|------|-----------|--------|
 | G0 | Spike: for each table and chart, record where its figures come from (endpoint or browser) and whether Playwright can read them | -- | [x] |
-| G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] slices 1 (banking) and 2 (loan with offsets, daily accrual target) drafted; rest pending |
+| G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] slices 1 (banking), 2 (loan with offsets, daily accrual target) and 3 (super, two people) drafted; rest pending |
 | G2 | Loader: create the ledger through the real services, used by the backend check | G1 | [ ] |
 | G3 | Figures check in `backend/test/integration/`: compare every endpoint in the G0 list with the sheet | G2 | [ ] |
 | G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [ ] |
@@ -28,6 +28,8 @@
 **G0** Output is a table in this directory's plan, not code. Names each figure's source (for example account balances, net worth, loan schedule, category spending, tax summary, super caps) and marks each chart as readable or endpoint-only. Settles the open question in section 6.
 
 **G1** Files: `backend/test/fixtures/golden-ledger/ledger.json`, `expected.json`, `DERIVATIONS.md` (new). Fixed dates only. The first compare against the app is done here by hand; each disagreement is raised with Beagle before the sheet is frozen.
+
+**Help documentation.** Beagle asked (2026-12-19) that the daily-accrual assumptions be put into the help documentation. The help must describe what the app does, so it is updated in the same change that makes the app accrue daily, not before: `website/docs/accounts.md` (Offset Accounts and Loan and Mortgage Setup) and any in-app help copy for loans state 365-day actual accrual, that a payment lowers the balance from its due date, and that interest is rounded once per installment. Until then the help correctly describes per-installment pricing. That change needs its own spec and is not a task here.
 
 **G2 and G3** The loader goes through `withScopedDb` services, never a repository injection or a bare query. The spec reads the whole sheet, so a figure with no check fails, and "no figures found" is a failure.
 

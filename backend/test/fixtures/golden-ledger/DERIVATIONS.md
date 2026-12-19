@@ -72,3 +72,50 @@ Enter a 20,000.00 deposit into Offset A dated 2026-06-20. Instalment 1 is unchan
 - 365 days in every year, including a leap year (actual/365).
 - A day's interest uses that day's balances, and a payment on the instalment date reduces the balance from that day onward.
 - Interest is rounded once per instalment, not per day.
+
+# Slice 3: superannuation, two people, super year 2026-27
+
+Status: DRAFT, same rules as slice 1. Files: `ledger-super.json`, `expected-super.json`. Source rules: `docs/specs/superannuation.md` sections 3, 4, 5 and 5a. Caps 32,500.00 concessional and 130,000.00 non-concessional, as the spec's defaults for 2026-27. Super year is 1 July to 30 June, named by the year it ends in, so 2026-27 is `financialYear=2027`.
+
+## The people and funds
+
+Alex owns Alex Super 1 and Alex Super 2. Sam owns Sam Super. Savings is an ordinary account outside every fund. Caps are per person and never added across people (spec section 5a).
+
+## Rows (July to December 2026, on the 15th of each month)
+
+- Alex Super 1: employer 1,500.00 and salary sacrifice 500.00 a month; fees -10.00, insurance -40.00 and contributions tax -300.00 a month; after-tax contribution 5,000.00 on 2026-09-01; 2,000.00 transferred in from Savings on 2026-10-01 with no category; a VOID employer row of 1,500.00 on 2026-12-20; a 10,000.00 rollover in from Alex Super 2 on 2026-12-01.
+- Alex Super 2: employer 25,000.00 on 2026-11-01; the 10,000.00 rollover out on 2026-12-01.
+- Sam Super: employer 1,200.00 and fees -10.00 a month; one employer row of 1,200.00 on 2026-06-30 (the previous super year).
+
+## Fund balances
+
+- Alex Super 1: 100,000.00 opening + 9,000.00 employer + 3,000.00 salary sacrifice - 60.00 fees - 240.00 insurance - 1,800.00 tax + 5,000.00 after-tax + 2,000.00 transfer + 10,000.00 rollover = **126,900.00**. The VOID row moves nothing.
+- Alex Super 2: 50,000.00 + 25,000.00 - 10,000.00 = **65,000.00**.
+- Sam Super: 80,000.00 + 1,200.00 (30 June) + 7,200.00 - 60.00 = **88,340.00**.
+- Savings: 50,000.00 - 2,000.00 = **48,000.00**.
+
+## 2026-27 summary
+
+Roles are the signed sum of rows carrying the category, VOID excluded.
+
+- **Alex concessional:** employer 9,000.00 + 25,000.00 = 34,000.00, plus salary sacrifice 3,000.00 = **37,000.00**; remaining 32,500.00 - 37,000.00 = **-4,500.00** (4,500.00 over).
+- **Alex non-concessional:** **5,000.00**; remaining **125,000.00**.
+- **Alex deductions:** fees 60.00 + insurance 240.00 + tax 1,800.00 = **2,100.00**.
+- **Alex uncategorised transfers in:** the 2,000.00 from Savings, **1 row, 2,000.00**, not counted towards any cap. The rollover between Alex's own two funds is neither a contribution nor an uncategorised transfer.
+- **Sam concessional:** 6 x 1,200.00 = **7,200.00**; remaining **25,300.00**. The 30 June row is in the previous year and not counted. Non-concessional **0.00**, remaining **130,000.00**. Deductions **60.00**. Uncategorised transfers in **0 rows**.
+- Added together as one household the concessional figures would read 44,200.00 against 65,000.00 and hide Alex's 4,500.00 excess, so the figures are never combined.
+
+## 2025-26 summary
+
+Sam concessional **1,200.00**, remaining **31,300.00** (the 30 June row). Alex has nothing that year.
+
+## Scenarios
+
+1. Enter a 5,000.00 salary sacrifice into Alex Super 1 dated 2026-12-15: Alex concessional 37,000.00 + 5,000.00 = **42,000.00**, remaining **-9,500.00**; Alex Super 1 becomes **131,900.00**.
+2. Give the 2,000.00 uncategorised transfer the After-tax category: Alex non-concessional 5,000.00 + 2,000.00 = **7,000.00**, remaining **123,000.00**; uncategorised transfers in **0 rows, 0.00**.
+
+## Assumptions to confirm when the app is first compared
+
+- Contributions are booked on the cash half of a cash/brokerage pair, which the loader (G2) creates for each fund; the fund balance is both halves added.
+- Contributions tax is recorded as a monthly 300.00 row (15 percent of the 2,000.00 concessional deposit) in the tax category, as the fund deducts it; the app does not compute it.
+- No investments are held, so each fund's value is its cash.
