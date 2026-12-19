@@ -1,0 +1,26 @@
+{
+  "asOf": "2026-07-15",
+  "status": "DRAFT: derived by hand, not yet compared with the app or reviewed by Beagle",
+  "offsetBalance": 40000.0,
+  "installments": [
+    { "date": "2026-06-15", "debtBefore": 400000.0, "offset": 40000.0, "interest": 1800.0, "principal": 700.0, "debtAfter": 399300.0 },
+    { "date": "2026-07-15", "debtBefore": 399300.0, "offset": 40000.0, "interest": 1796.5, "principal": 703.5, "debtAfter": 398596.5 }
+  ],
+  "withoutOffsets": [
+    { "date": "2026-06-15", "interest": 2000.0, "principal": 500.0, "debtAfter": 399500.0 },
+    { "date": "2026-07-15", "interest": 1997.5, "principal": 502.5, "debtAfter": 398997.5 }
+  ],
+  "interestSavedByOffsets": { "first": 200.0, "second": 201.0, "firstTwo": 401.0 },
+  "truthTable": [
+    { "debt": 200000.0, "offset": 0.0, "periodicRatePercent": 0.5, "payment": 1500.0, "interest": 1000.0, "principal": 500.0 },
+    { "debt": 200000.0, "offset": 50000.0, "periodicRatePercent": 0.5, "payment": 1500.0, "interest": 750.0, "principal": 750.0 },
+    { "debt": 200000.0, "offset": 250000.0, "periodicRatePercent": 0.5, "payment": 1500.0, "interest": 0.0, "principal": 1500.0 },
+    { "debt": 200000.0, "offset": -500.0, "periodicRatePercent": 0.5, "payment": 1500.0, "interest": 1000.0, "principal": 500.0 }
+  ],
+  "scenarios": [
+    {
+      "name": "Enter a deposit of 20,000.00 into Offset A dated 2026-06-20",
+      "expect": { "offsetBalance": 60000.0, "installments": [ { "date": "2026-07-15", "interest": 1696.5, "principal": 803.5, "debtAfter": 398496.5 } ] }
+    }
+  ]
+}

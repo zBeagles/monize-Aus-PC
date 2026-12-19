@@ -30,3 +30,43 @@ The transfer t3 is not spending. The split t6 counts per split line. VOID t5 is 
 ## Not yet derived
 
 Home loan with offsets, ASX trades, super, USD, scheduled bills, tax-year summary and FIRE scenarios. Each needs its rules read from `docs/financial-semantics.md`, `docs/specs/loan-offset-accounts.md`, `docs/specs/fire-projection.md` and the super spec, and Beagle's review, before a figure is written.
+
+# Slice 2: home loan with offset accounts
+
+Status: DRAFT, same rules as slice 1. Files: `ledger-loan.json`, `expected-loan.json`. Source rules: `docs/specs/loan-offset-accounts.md` sections 3 and 4 (INV-LOAN-012), the periodic rate from `getPeriodicRate`, and `interestBearingDebt`.
+
+## Rules used
+
+- Periodic rate (monthly) = annual rate / 100 / 12 = 6.00 / 100 / 12 = **0.005**. Nominal, not compounded to the period (`calculateStandardPeriodicRate`).
+- Offset balance on a date = sum over linked accounts of max(0, balance). An overdrawn account offsets nothing.
+- Interest = max(0, debt - offset) x periodic rate. Principal = payment - interest. The payment is fixed at 2,500.00 (the configured repayment); only the term shortens.
+
+## Offset balance
+
+Offset A 30,000.00 + Offset B 10,000.00 + Offset C max(0, -500.00) = 0.00 = **40,000.00**, constant over both installments (no deposits or withdrawals are entered).
+
+## Installments
+
+1. 2026-06-15: debt 400,000.00. Interest (400,000.00 - 40,000.00) x 0.005 = **1,800.00**. Principal 2,500.00 - 1,800.00 = **700.00**. Debt after **399,300.00**.
+2. 2026-07-15: debt 399,300.00. Interest (399,300.00 - 40,000.00) x 0.005 = 359,300.00 x 0.005 = **1,796.50**. Principal **703.50**. Debt after **398,596.50**.
+
+## Same loan with no offsets (for interest saved)
+
+1. 400,000.00 x 0.005 = 2,000.00; principal 500.00; debt 399,500.00.
+2. 399,500.00 x 0.005 = 1,997.50; principal 502.50; debt 398,997.50.
+
+Interest saved: first installment 2,000.00 - 1,800.00 = **200.00**; second 1,997.50 - 1,796.50 = **201.00** (the offset's 200.00 plus 1.00 on the 200.00 less debt); both **401.00**.
+
+## Truth table (spec section 4)
+
+Periodic rate 0.5 percent, payment 1,500.00: debt 200,000.00 with offset 0 gives interest 1,000.00 and principal 500.00; offset 50,000.00 gives 750.00 and 750.00; offset 250,000.00 gives 0.00 and 1,500.00 (interest never negative); an overdrawn offset of -500.00 gives 1,000.00 and 500.00 (no extra interest).
+
+## Scenario
+
+Enter a 20,000.00 deposit into Offset A dated 2026-06-20: offset on 2026-07-15 becomes 60,000.00. Installment 1 (2026-06-15) is unchanged. Installment 2 interest (399,300.00 - 60,000.00) x 0.005 = 339,300.00 x 0.005 = **1,696.50**; principal **803.50**; debt after **398,496.50**.
+
+## Assumptions to confirm on the first compare with the app
+
+- The loan is set up with a monthly 6.00 percent rate and a 2,500.00 repayment, and the two installments are posted on 15 June and 15 July.
+- The installments are booked on the loan alone here; paying them from a transaction account would change that account, so this slice keeps them apart from slice 1.
+- Amounts are shown to the cent; the stored figure has four decimals, and every figure above is exact to the cent.
