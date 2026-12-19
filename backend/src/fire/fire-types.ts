@@ -154,6 +154,16 @@ export interface FirePersonYear {
   superGrowthBeforeTax: number;
   superEarningsTax: number;
   superGrowth: number;
+  /**
+   * Concessional contributions (employer super guarantee plus salary
+   * sacrifice), before the contributions tax taken on deposit.
+   */
+  concessionalContributions: number;
+  /** The contributions tax on `concessionalContributions`. */
+  contributionsTax: number;
+  /** Non-concessional (after income tax) contributions; not taxed on deposit. */
+  nonConcessionalContributions: number;
+  /** Concessional less contributions tax plus non-concessional. */
   superContributions: number;
   superWithdrawals: number;
   /** Savings added to (positive) or drawn from (negative) investments outside super. */
@@ -222,6 +232,16 @@ export interface FireYearRow {
    * `inputs.adjustments`; null where the change does not apply.
    */
   adjustmentAmounts: (number | null)[];
+  /**
+   * Concessional contributions (employer super guarantee plus salary
+   * sacrifice), before the contributions tax taken on deposit.
+   */
+  concessionalContributions: number;
+  /** The contributions tax on `concessionalContributions`. */
+  contributionsTax: number;
+  /** Non-concessional (after income tax) contributions; not taxed on deposit. */
+  nonConcessionalContributions: number;
+  /** Concessional less contributions tax plus non-concessional. */
   superContributions: number;
   superWithdrawals: number;
   /**

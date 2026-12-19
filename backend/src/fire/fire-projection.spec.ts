@@ -220,6 +220,32 @@ describe("projectFire", () => {
       2026,
     );
     expect(years[0].superContributions).toBeCloseTo(30000 * 0.85, 4);
+    expect(years[0].concessionalContributions).toBeCloseTo(30000, 4);
+    expect(years[0].contributionsTax).toBeCloseTo(4500, 4);
+    expect(years[0].nonConcessionalContributions).toBe(0);
+  });
+
+  it("taxes concessional contributions on deposit but not non-concessional ones", () => {
+    const { years } = projectFire(
+      single(
+        {
+          salary: 100000,
+          employerSuperRate: 0.12,
+          salarySacrificeRate: 0.05,
+          nonConcessionalRate: 0.1,
+        },
+        { annualExpenses: 1_000_000, contributionsTaxRate: 0.15 },
+      ),
+      2026,
+    );
+    const [first] = years;
+    // 12,000 super guarantee + 5,000 salary sacrifice, 15% taxed on deposit.
+    expect(first.concessionalContributions).toBeCloseTo(17000, 4);
+    expect(first.contributionsTax).toBeCloseTo(2550, 4);
+    // 10,000 from after-tax pay goes in whole.
+    expect(first.nonConcessionalContributions).toBeCloseTo(10000, 4);
+    expect(first.superContributions).toBeCloseTo(17000 - 2550 + 10000, 4);
+    expect(first.people[0].contributionsTax).toBeCloseTo(2550, 4);
   });
 
   it("applies an adjustment from its first year to its last, inclusive", () => {
@@ -723,6 +749,9 @@ describe("projectFire", () => {
       "superGrowthBeforeTax",
       "superEarningsTax",
       "superGrowth",
+      "concessionalContributions",
+      "contributionsTax",
+      "nonConcessionalContributions",
       "superContributions",
       "superWithdrawals",
       "nonSuperInvested",

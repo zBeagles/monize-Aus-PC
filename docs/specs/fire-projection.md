@@ -48,7 +48,7 @@ Retire when `bridgeOk && combinedOk`. `additionalSuperHelps` is `!superOk` in th
 
 ## 4. A year's flows
 
-Per person: employer = `min(cap, salary * SG)`; sacrifice = `min(cap - employer, salary * rate)`; non-concessional = `salary * rate`; taxable = `salary - sacrifice + otherIncome`; super receives `(employer + sacrifice) * (1 - contributionsTax) + nonConcessional`.
+Per person: employer = `min(cap, salary * SG)`; sacrifice = `min(cap - employer, salary * rate)`; non-concessional = `salary * rate`; taxable = `salary - sacrifice + otherIncome`; super receives `(employer + sacrifice) * (1 - contributionsTax) + nonConcessional`. A row reports the concessional contributions (`employer + sacrifice`), the contributions tax on them and the non-concessional contributions separately; `superContributions` is what lands.
 
 Household cash = after-tax income minus non-concessional contributions, spending and the mortgage. A surplus is invested outside super, split by `firstPersonInvestmentShare`. A deficit is drawn from outside super (largest balance first), then from super once `t >= P`; what remains is the year's shortfall.
 
