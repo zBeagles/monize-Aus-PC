@@ -28,7 +28,7 @@ A fixed "as of" date and fixed dates throughout, so no figure depends on today's
 | Superannuation fund with employer and personal contributions | per-person caps and categories |
 | USD account with a stored rate | FX conversion, a total names its currency (INV-FX-001, INV-FX-002) |
 | Scheduled bills, one with an override | the occurrence, not the snapshot (INV-OCCURRENCE-003) |
-| Franked and half-franked dividends (target) | credit, grossed-up income and tax offset; fails until the feature is built |
+| Franking credits and AMIT entered once a year per holding (target) | grossed-up income, tax offset and cost base adjustment; fails until the feature is built |
 | Dates either side of 30 June | financial-year totals |
 | Payee, category and tag set | reports and filters |
 

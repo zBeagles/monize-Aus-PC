@@ -234,27 +234,30 @@ Left out of every figure: transfers, VOID rows, rows outside the year (30 June 2
 
 Assumption: an investment distribution reaches the summary as its gross plus each categorised charge line (`docs/specs/investment-charges.md` section 9.3); to confirm on the first compare.
 
-# Slice 9: franking credits (TARGET)
+# Slice 9: franking credits and AMIT, entered once a year per holding (TARGET)
 
-Status: DRAFT and a **target**. Files: `ledger-franking.json`, `expected-franking.json`. Working: sheet `Franking`. Beagle asked (2026-12-19) for franking credits to be in this model and for the feature itself to be built in its own thread and PR. The app has no franking-credit field today, so a check against these figures fails until that feature is built, and its spec may refine the rules below.
+Status: DRAFT and a **target**. Files: `ledger-franking.json`, `expected-franking.json`. Working: sheet `Franking`. Beagle (2026-12-19) asked for franking credits in this model, and said franking credits and AMIT are entered only through a yearly end-of-financial-year (EOFY) tax-statement form per holding, never per dividend. The franking credits thread builds the form and owns its layout, so the field names here are working names. The app has no such field today, so a check against these figures fails until it is built.
 
-## Rules used (Australian imputation, as a target)
+## Rules used
 
-- Credit = net dividend x franked share x t / (1 - t), where t is the company tax rate: 30 percent, or 25 percent for a base rate entity. Rounded to the cent per dividend.
-- Grossed-up dividend = net dividend + credit. This is the amount reported as income.
-- The credit is a tax offset, not cash: brokerage cash holds the net only.
-- A franking credit is never a deduction.
+- The franked amount, the unfranked amount and the franking credits are typed from the yearly statement, not computed per dividend.
+- Distributions on the statement should equal the cash dividends received in the year; a difference is shown, not hidden.
+- Grossed-up dividend income = distributions + franking credits. The credit is a tax offset: not cash, not a deduction.
+- An AMIT cost base net amount adjusts the holding's cost base once a year: an excess (negative) lowers it, a shortfall (positive) raises it.
+- Sanity check only: franked amount x 30 / 70 should be close to the stated credit.
 
-## Figures (t = 30 percent)
+## Holding EXM, FY2026
 
-- d1, the slice 5 dividend, net 120.00, fully franked: credit 120.00 x 0.30 / 0.70 = 51.4286, **51.43**; grossed up **171.43**.
-- d2, net 70.00, half franked: credit 70.00 x 0.5 x 0.30 / 0.70 = **15.00**; grossed up **85.00**.
-- Total cash received **190.00**; total grossed-up income **256.43**; total credits (tax offset) **66.43**.
+- Cash dividends during the year: 120.00 (20 April) + 70.00 (15 May) = **190.00**.
+- Statement: franked 155.00, unfranked 35.00, franking credits 66.43. Distributions 155.00 + 35.00 = **190.00**, a difference from cash of **0.00**.
+- Grossed-up dividend income 190.00 + 66.43 = **256.43**; tax offset **66.43**; brokerage cash **190.00** (net only).
+- Sanity: 155.00 x 30 / 70 = 66.4286, which rounds to the stated **66.43**.
+- **Scenario:** the registry corrects the statement to franking credits 60.00: grossed-up income **250.00**, tax offset **60.00**, cash unchanged at **190.00**.
 
-## Scenario: company tax rate 25 percent
+## Holding EPT (a made-up AMIT trust)
 
-d1 credit 120.00 x 0.25 / 0.75 = **40.00**, grossed up 160.00. d2 credit 70.00 x 0.5 x 0.25 / 0.75 = 11.6667, **11.67**, grossed up 81.67. Cash unchanged at **190.00**; credits **51.67**; grossed-up income **241.67**.
+Cost base 5,000.00 over 500 units (10.00 a unit). The statement gives an AMIT cost base net amount of **-30.00**, an excess, so the cost base becomes **4,970.00** and the average cost **9.94** a unit.
 
 ## Not derived
 
-How the credit appears on the Tax Summary page (a separate offset line is assumed), per-person ownership of credits, a credit on a reinvested dividend, and the FIRE planner, which has its own franking assumption (`frankingCreditRate`) that this slice does not touch.
+How the credit appears on the Tax Summary page (a separate offset line is assumed), per-person ownership of credits, an AMIT shortfall, the FIRE planner (its own franking assumption, `frankingCreditRate`, is untouched), and a statement that arrives in a later financial year than the dividends.

@@ -1,23 +1,38 @@
 {
-  "name": "Golden ledger, slice 9 (franking credits, TARGET)",
+  "name": "Golden ledger, slice 9 (franking credits and AMIT, entered once a year per holding; TARGET)",
   "asOf": "2026-07-15",
   "baseCurrency": "AUD",
-  "companyTaxRatePercent": 30.0,
-  "status": "TARGET: the app has no franking-credit field yet. Figures describe the intended behaviour and depend on the spec of the franking credits thread; a check against them fails until it is built.",
-  "dividends": [
+  "financialYear": 2026,
+  "status": "TARGET: the app has no franking-credit or AMIT field yet. Beagle (2026-12-19): franking credits and AMIT are entered only through a yearly end-of-financial-year (EOFY) tax-statement form per holding, never per dividend. The franking credits thread owns the form's layout, so field names here are working names.",
+  "cashDividendsDuringYear": [
     {
+      "holding": "EXM",
       "key": "d1",
       "date": "2026-04-20",
-      "netDeposited": 120.0,
-      "frankedPercent": 100.0,
-      "note": "the slice 5 dividend, fully franked"
+      "netDeposited": 120.0
     },
     {
+      "holding": "EXM",
       "key": "d2",
       "date": "2026-05-15",
-      "netDeposited": 70.0,
-      "frankedPercent": 50.0,
-      "note": "a second dividend, half franked"
+      "netDeposited": 70.0
+    }
+  ],
+  "eofyStatements": [
+    {
+      "holding": "EXM",
+      "kind": "company",
+      "statedFrankedAmount": 155.0,
+      "statedUnfrankedAmount": 35.0,
+      "statedFrankingCredits": 66.43
+    },
+    {
+      "holding": "EPT",
+      "kind": "AMIT trust",
+      "costBaseBefore": 5000.0,
+      "units": 500,
+      "statedAmitCostBaseNetAmount": -30.0,
+      "note": "a made-up trust; the figure is an excess, so the cost base falls"
     }
   ]
 }
