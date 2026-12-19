@@ -229,9 +229,10 @@ export class TaxRecurringReportsService {
         p.currency_code,
         ${rateBasisColumnsSql("$4", "p")},
         p.amount,
+        -- Income a holding earned is its owner's, wherever the cash landed.
         pa.household_member_id
       FROM ${investmentCategoryPostingsSql()} p
-      LEFT JOIN accounts pa ON pa.id = p.account_id
+      LEFT JOIN accounts pa ON pa.id = p.investment_account_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
     `;
 

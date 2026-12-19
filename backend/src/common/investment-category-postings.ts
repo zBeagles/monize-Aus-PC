@@ -32,6 +32,7 @@ import {
  * | `charge_id` | the line, `NULL` for an income posting |
  * | `user_id` | the row's owner |
  * | `account_id` | where the cash moved: the linked cash row's account, the split parent's for an embedded row, the row's own account for a row with no cash effect |
+ * | `investment_account_id` | the investment row's own account, which holds the security (its owner is whose income or charge it is) |
  * | `transaction_date` | the investment row's date |
  * | `category_id` | the line's category, or the income category |
  * | `amount` | signed, in `currency_code` |
@@ -162,6 +163,7 @@ const EXCHANGE_RATE = `CASE
 function sharedColumns(): string {
   return `it.user_id,
       COALESCE(icp_cash.account_id, icp_parent.account_id, it.account_id) AS account_id,
+      it.account_id AS investment_account_id,
       it.transaction_date,
       ${POSTING_CURRENCY} AS currency_code,
       ${ORIGINAL_CURRENCY} AS original_currency_code,

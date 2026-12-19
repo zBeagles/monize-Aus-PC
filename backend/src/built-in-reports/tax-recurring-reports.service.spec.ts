@@ -287,6 +287,14 @@ describe("TaxRecurringReportsService", () => {
         expect(result.missingCurrencies).toEqual([]);
       });
 
+      it("gives investment income to the holder of the security, not the account the cash landed in", async () => {
+        await service.getTaxSummary(mockUserId, 2025);
+
+        const sql = scopedManager.query.mock.calls[0][0] as string;
+        expect(sql).toContain("pa.id = p.investment_account_id");
+        expect(sql).toContain("it.account_id AS investment_account_id");
+      });
+
       it("refuses a member that is not the caller's own", async () => {
         householdMembersRepository.count.mockResolvedValueOnce(0);
 
