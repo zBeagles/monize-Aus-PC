@@ -68,3 +68,19 @@ No new job and no change under `.github/`.
 ## 7. Invariants touched
 
 None change. The harness reads INV-LOAN-012, INV-FX-001, INV-FX-002, INV-OCCURRENCE-003 and INV-TRANSFER-001; a new invariant ID for "golden figures are frozen" is proposed in G6.
+
+## 8. G0 findings: where each figure comes from (2026-12-19)
+
+Read from the controllers and chart components; not yet run against a live stack.
+
+| Figure | Backend source | Screen check |
+|---|---|---|
+| Account balances, subtotals | `GET /accounts`, `/accounts/summary`, `/accounts/balances-as-of` | read the Accounts table |
+| Net worth over time | `GET /net-worth/monthly` | chart: endpoint, plus the chart's table view where it has one |
+| Investment value and results | `GET /net-worth/investments-*` | holdings table |
+| Spending by category or payee, income vs expenses, cash flow, tax summary | `GET /built-in-reports/*` | the report's "table" toggle (`ReportChart`), which exposes every value |
+| Loan figures | `POST /accounts/loan-preview`, `/accounts/mortgage-preview`; part of the schedule is computed in the browser | screen check is the only layer for the browser part |
+| Super | `GET /superannuation/summary`, `/funds` | the super page |
+| FIRE | `POST /fire/projection` over `backend/src/fire` | the `/fire` workings table; the chart is a recharts `role="img"` with an aria-label only, so no values |
+
+Result: most charts are recharts SVG with no readable values, but every built-in report offers a table view with the same numbers. So the screen check reads the table view, and a chart is checked through its endpoint. This is the default recorded in section 6; no chart is checked by pixels.
