@@ -52,4 +52,17 @@ export class TaxSummaryResponse {
 
   /** Last day of the financial year, `YYYY-MM-DD`. */
   endDate: string;
+
+  /**
+   * The household member the figures are for, or `null` for everyone. One
+   * person's figures take their own accounts whole and an equal share of
+   * every joint or unassigned account (docs/specs/household-members.md).
+   */
+  householdMemberId: string | null;
+
+  /**
+   * How many people a joint or unassigned account was split between in one
+   * person's view; `null` in everyone's view.
+   */
+  jointSplitBetween: number | null;
 }

@@ -26,6 +26,16 @@ vi.mock('@/hooks/useNumberFormat', async () => {
   };
 });
 const mockGetTaxSummary = vi.fn();
+const mockMembers = vi.fn(() => [] as { id: string; name: string; sortOrder: number; accountCount: number }[]);
+vi.mock('@/hooks/useHouseholdMembers', () => ({
+  useHouseholdMembers: () => ({
+    members: mockMembers(),
+    loaded: true,
+    isLoading: false,
+    error: null,
+    reload: vi.fn(),
+  }),
+}));
 
 vi.mock('@/lib/built-in-reports', () => ({
   builtInReportsApi: {
@@ -45,6 +55,48 @@ vi.mock('@/lib/logger', () => ({
 describe('TaxSummaryReport', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockMembers.mockReturnValue([]);
+  });
+
+  describe('household members', () => {
+    const summary = (memberId: string | null) => ({
+      incomeBySource: [],
+      deductibleExpenses: [],
+      allExpenses: [],
+      totals: { income: 0, expenses: 0, deductible: 0 },
+      householdMemberId: memberId,
+      jointSplitBetween: memberId ? 2 : null,
+    });
+
+    it('hides the person picker when the household has no people', async () => {
+      mockGetTaxSummary.mockResolvedValue(summary(null));
+      render(<TaxSummaryReport />);
+      await waitFor(() => expect(mockGetTaxSummary).toHaveBeenCalled());
+      expect(screen.queryByLabelText('Person:')).not.toBeInTheDocument();
+      expect(mockGetTaxSummary).toHaveBeenCalledWith(expect.any(Number), null);
+    });
+
+    it("asks for one person's figures and says how joint accounts were split", async () => {
+      mockMembers.mockReturnValue([
+        { id: 'm-alex', name: 'Alex', sortOrder: 0, accountCount: 2 },
+        { id: 'm-sam', name: 'Sam', sortOrder: 1, accountCount: 1 },
+      ]);
+      mockGetTaxSummary.mockImplementation((_year: number, member: string | null) =>
+        Promise.resolve(summary(member)),
+      );
+      render(<TaxSummaryReport />);
+      const picker = await screen.findByLabelText('Person:');
+      expect(screen.getByRole('option', { name: 'Everyone' })).toBeInTheDocument();
+
+      fireEvent.change(picker, { target: { value: 'm-sam' } });
+
+      await waitFor(() =>
+        expect(mockGetTaxSummary).toHaveBeenLastCalledWith(expect.any(Number), 'm-sam'),
+      );
+      expect(
+        await screen.findByText(/Showing Sam's own accounts, plus an equal share \(1 of 2\)/),
+      ).toBeInTheDocument();
+    });
   });
 
   it('shows loading state initially', () => {
@@ -315,7 +367,7 @@ describe('TaxSummaryReport: the financial year', () => {
     await act(async () => {
       render(<TaxSummaryReport />);
     });
-    expect(mockGetTaxSummary).toHaveBeenCalledWith(2026);
+    expect(mockGetTaxSummary).toHaveBeenCalledWith(2026, null);
     const options = Array.from(screen.getByRole('combobox').querySelectorAll('option')).map((o) => o.textContent);
     expect(options).toEqual(['FY2026', 'FY2025', 'FY2024', 'FY2023', 'FY2022']);
     expect(screen.getByText('2025-07-01 to 2026-06-30')).toBeInTheDocument();
@@ -371,6 +423,6 @@ describe('TaxSummaryReport: the user day', () => {
     await act(async () => {
       render(<TaxSummaryReport />);
     });
-    expect(mockGetTaxSummary).toHaveBeenCalledWith(year);
+    expect(mockGetTaxSummary).toHaveBeenCalledWith(year, null);
   });
 });

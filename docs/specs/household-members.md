@@ -20,7 +20,7 @@ The member is a property of the account, not of the transaction. A transaction b
 ## 3. How pages use it
 
 - **Superannuation** (`docs/specs/superannuation.md` section 5a): a fund belongs to its account's member; caps and contributions are summed per member and each member's caps are shown separately. Funds with no member are shown as "Not assigned" and never added to anyone's cap.
-- **Tax summary**: a person picker (Everyone, or one person). One person's view takes their own accounts plus an equal share of joint (`NULL`) accounts, and says so.
+- **Tax summary** (`backend/src/built-in-reports/tax-member-share.ts`, `GET /built-in-reports/tax-summary?member=<id>`): a person picker (Everyone, or one person), shown once the household has members. One person's view takes each row of their own accounts whole, each row of a joint or unassigned (`NULL`) account at 1/N where N is the number of members, and nothing from another member's accounts; the share is applied in the row's own currency at `MONEY_SCALE`, before conversion, and another member's rows are dropped before conversion so their rate gaps withhold nothing. The member is checked as the caller's own (`assertHouseholdMemberOwned`) in the read's transaction. The response names the member (`householdMemberId`) and N (`jointSplitBetween`), and the page states the split. Investment charges and distributions follow the account the posting settles in.
 
 ## 4. API
 

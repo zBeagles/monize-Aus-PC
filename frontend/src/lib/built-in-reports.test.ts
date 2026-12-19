@@ -126,6 +126,14 @@ describe('builtInReportsApi', () => {
     });
   });
 
+  it('getTaxSummary sends the selected household member', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: {} });
+    await builtInReportsApi.getTaxSummary(2026, 'member-1');
+    expect(apiClient.get).toHaveBeenCalledWith('/built-in-reports/tax-summary', {
+      params: { year: 2026, member: 'member-1' },
+    });
+  });
+
   it('getRecurringExpenses defaults minOccurrences to 3', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: {} });
     await builtInReportsApi.getRecurringExpenses();

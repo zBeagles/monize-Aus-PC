@@ -498,7 +498,24 @@ describe("BuiltInReportsController", () => {
       const result = await controller.getTaxSummary(mockReq, "2024");
 
       expect(result).toEqual(expected);
-      expect(mockService.getTaxSummary).toHaveBeenCalledWith("user-1", 2024);
+      expect(mockService.getTaxSummary).toHaveBeenCalledWith(
+        "user-1",
+        2024,
+        undefined,
+      );
+    });
+
+    it("passes the selected household member to the service", async () => {
+      mockService.getTaxSummary.mockResolvedValue({});
+      const member = "11111111-1111-4111-8111-111111111111";
+
+      await controller.getTaxSummary(mockReq, "2026", member);
+
+      expect(mockService.getTaxSummary).toHaveBeenCalledWith(
+        "user-1",
+        2026,
+        member,
+      );
     });
 
     it.each(["abc", ""])(
@@ -510,6 +527,7 @@ describe("BuiltInReportsController", () => {
 
         expect(mockService.getTaxSummary).toHaveBeenCalledWith(
           "user-1",
+          undefined,
           undefined,
         );
       },
@@ -525,11 +543,13 @@ describe("BuiltInReportsController", () => {
         1,
         "user-1",
         1900,
+        undefined,
       );
       expect(mockService.getTaxSummary).toHaveBeenNthCalledWith(
         2,
         "user-1",
         2100,
+        undefined,
       );
     });
   });

@@ -1720,7 +1720,11 @@
     "csvTotalNonDeductible": "[XX-Total Non-Deductible Expenses-XX]",
     "pdfTitlePrefix": "[XX-Tax Summary - -XX]",
     "pdfIncomeExpensesDeductions": "[XX-Income: {income} | Expenses: {expenses} | Deductions: {deductions}-XX]",
-    "pdfTotalsLabel": "[XX-Total Income / Expenses / Deductions-XX]"
+    "pdfTotalsLabel": "[XX-Total Income / Expenses / Deductions-XX]",
+    "person": "[XX-Person:-XX]",
+    "everyone": "[XX-Everyone-XX]",
+    "personScope": "[XX-Showing {name}'s own accounts, plus an equal share (1 of {count}) of each joint or unassigned account. Set an account's owner on the account's edit form.-XX]",
+    "pdfTitleForPerson": "[XX-Tax Summary - {year} - {name}-XX]"
   },
   "payrollDeductions": {
     "year": "[XX-Year-XX]",

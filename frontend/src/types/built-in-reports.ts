@@ -583,6 +583,13 @@ export interface TaxSummaryResponse {
   /** First and last day of the financial year, `YYYY-MM-DD`. */
   startDate?: string;
   endDate?: string;
+  /**
+   * The household member the figures are for, `null` for everyone: their own
+   * accounts plus an equal share of joint ones (docs/specs/household-members.md).
+   */
+  householdMemberId?: string | null;
+  /** How many people a joint account was split between; `null` for everyone. */
+  jointSplitBetween?: number | null;
 }
 
 // Recurring expenses types
