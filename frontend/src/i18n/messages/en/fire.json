@@ -24,6 +24,7 @@
     "deleteFailed": "Failed to delete the scenario",
     "export": "Export to file",
     "import": "Import from file",
+    "importAccountsMissing": "These accounts are not in this Monize, so pick them again: {names}",
     "importFile": "FIRE scenario file",
     "imported": "Scenario loaded from file. Save it to keep it.",
     "importErrors": {
