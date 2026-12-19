@@ -84,6 +84,7 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["accounts", "user_id"],
   ["shared_groups", "owner_user_id"],
   ["payees", "user_id"],
+  ["household_members", "user_id"],
   ["institutions", "user_id"],
   ["categories", "user_id"],
   ["refresh_tokens", "user_id"],

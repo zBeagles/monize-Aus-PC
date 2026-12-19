@@ -1198,5 +1198,9 @@
   "superannuation": {
     "duplicateRoleCategory": "[XX-Choose a different category for each kind of contribution and deduction-XX]",
     "notInvestmentAccount": "[XX-Only an investment account can be a superannuation fund-XX]"
+  },
+  "householdMembers": {
+    "notFound": "[XX-Household member with ID {{ id }} not found-XX]",
+    "nameConflict": "[XX-A person named \"{{ name }}\" is already in your household-XX]"
   }
 }

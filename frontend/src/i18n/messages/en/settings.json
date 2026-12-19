@@ -868,6 +868,7 @@
         "sharedLedgerLinks": "Linked personal transactions",
         "superannuationFunds": "Superannuation funds",
         "superannuationSettings": "Superannuation settings",
+        "householdMembers": "Household members",
         "budgetBuckets": "Budget buckets",
         "budgetPeriodBuckets": "Budget period buckets",
         "investmentTransactionCharges": "Investment fees and taxes",
@@ -1095,7 +1096,8 @@
     "dangerZone": "Danger Zone",
     "about": "About",
     "payeeLookup": "Payee Lookup",
-    "bankSync": "Bank Sync"
+    "bankSync": "Bank Sync",
+    "household": "Household"
   },
   "page": {
     "title": "Settings",
@@ -1934,6 +1936,26 @@
       "stopped": "Syncing stopped",
       "resume": "Resume syncing",
       "lastKnownConnected": "SimpleFIN was connected at the last successful check."
+    }
+  },
+  "household": {
+    "heading": "People in your household",
+    "description": "Add each person whose money you keep here, such as you and your partner. You can then choose who owns each account (in the account's settings), and the Superannuation and Tax pages show contribution caps, thresholds and totals per person. Accounts with no owner are treated as joint.",
+    "empty": "No one added yet. Everything is shown as one combined household.",
+    "newName": "Name",
+    "add": "Add person",
+    "save": "Save",
+    "remove": "Remove",
+    "nameFor": "Name of {name}",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "accountCount": "{count, plural, =0 {No accounts} one {# account} other {# accounts}}",
+    "removeTitle": "Remove person",
+    "removeMessage": "Remove {name} from your household? {count, plural, =0 {They own no accounts.} one {Their # account becomes joint.} other {Their # accounts become joint.}} No transactions change.",
+    "toasts": {
+      "renamed": "Name saved",
+      "saveFailed": "Could not save the person",
+      "removeFailed": "Could not remove the person"
     }
   }
 }

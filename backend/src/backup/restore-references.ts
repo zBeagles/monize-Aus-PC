@@ -96,6 +96,7 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     asset_category_id: "categories",
     linked_loan_account_id: "accounts",
     offset_loan_account_id: "accounts",
+    household_member_id: "household_members",
     payment_matching_rule_id: "transaction_rules",
   },
   scheduled_transactions: {

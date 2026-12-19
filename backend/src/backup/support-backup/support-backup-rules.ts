@@ -168,6 +168,14 @@ export const RULES: Record<string, TableRules> = {
     alias: mask,
     created_at: keep,
   },
+  household_members: {
+    id: keep,
+    user_id: keep,
+    name: mask,
+    sort_order: keep,
+    created_at: keep,
+    updated_at: keep,
+  },
   institutions: {
     id: keep,
     user_id: keep,
@@ -227,6 +235,7 @@ export const RULES: Record<string, TableRules> = {
     date_acquired: keep,
     linked_loan_account_id: keep,
     offset_loan_account_id: keep,
+    household_member_id: keep,
     mortgage_type: keep,
     prepayment_mode: keep,
     term_months: keep,

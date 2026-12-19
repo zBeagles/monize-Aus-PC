@@ -382,6 +382,8 @@ export interface BackupData {
   payees: Record<string, unknown>[];
   payee_aliases: Record<string, unknown>[];
   institutions: Record<string, unknown>[];
+  /** Absent from an artifact written before household members existed. */
+  household_members?: Record<string, unknown>[];
   accounts: Record<string, unknown>[];
   tags: Record<string, unknown>[];
   transaction_rules: Record<string, unknown>[];
