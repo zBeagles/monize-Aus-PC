@@ -75,6 +75,7 @@
 <li><strong>Accounts</strong> of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize&#x27;s linked cash and brokerage pair, matching how Money itself stores them. Money&#x27;s watch accounts (&quot;Investments to Watch&quot;) are created excluded from net worth, since they track quotes rather than money you hold.</li>
 <li><strong>Transactions</strong>, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped.</li>
 <li><strong>Transfers</strong>, using Money&#x27;s own record of which two rows are the two sides. Nothing is matched by guesswork.</li>
+<li><strong>Tax flags on new categories.</strong> Each top-level category the import creates starts with the same <strong>Tax deductible</strong> and <strong>Tax excluded</strong> settings as the <a href="/docs/categories-and-payees#tax-excluded-categories">default categories</a>, matched on the category&#x27;s name whatever its capitalisation: for example Taxes and Charitable Donations stay in the Tax Summary, Retirement Income and every other expense category start excluded. A subcategory takes its parent&#x27;s. Categories you already have in Monize are not changed, and you can change any of them on its category form.</li>
 <li><strong>Loan and mortgage payments</strong>, with the principal leg wired to the loan account as a transfer split. Where the payments make it unambiguous, the loan&#x27;s funding account, payment amount and interest category are filled in too. Money&#x27;s <strong>Pmt Num</strong> arrives in the loan register&#x27;s reference number column.</li>
 <li><strong>Securities and investment transactions</strong>: buys, sells, dividends, reinvestments, share transfers between accounts, and stock splits. Each trade puts exactly one row in one cash register, wherever Money put it: the account&#x27;s own cash side for a trade paid out of it, the paying account for one funded from elsewhere. A commission becomes one fee line, and the category Money gives a dividend or other distribution becomes the transaction&#x27;s Income Category, not a category on its cash row. A category that cannot be held that way (a trade&#x27;s, or an Expense category on a distribution) is left off and counted in the import summary; the amounts are imported unchanged.</li>
 <li><strong>Price history and exchange rates</strong>, both additive -- importing on top of prices a quote provider already fetched converges rather than duplicating. Exchange rates are shared by everyone on your Monize server, so a rate from your file only fills a date Monize has no rate for; it never replaces one already stored.</li>
@@ -88,7 +89,7 @@
 <p><strong>A failure after the data was saved says so.</strong> If an import fails after its records were written (a final check, for example), the wizard tells you the records are in your account and does not offer to try again: importing the same file again would duplicate them. Check your accounts before importing anything else.</p>
 <p><strong>Securities quoted in another currency than their account.</strong> Money records a trade in the account&#x27;s currency. Monize stores the trade&#x27;s price and total in the security&#x27;s own currency, converted with the exchange rate your file holds for that date, and keeps the cash movement in the account&#x27;s currency. If your file has no rate for that pair within 45 days before the trade, the market rate for the date is used, or failing that the trade is imported unconverted; either way the report lists it, so you can check the price.</p>
 <p><strong>Foreign-currency cost basis.</strong> Money stores a foreign holding&#x27;s cost basis converted to your base currency at the historical rate, not in the security&#x27;s own currency. Monize imports what the file says, so a holding bought in a currency other than your base one can show a cost basis that differs from what you paid in the original currency. The verification report flags these, and the share counts themselves are unaffected.</p>
-<p><strong>Two Money codes are still unconfirmed.</strong> Money&#x27;s <code>act</code> 5 and 14 -- a reinvestment variant and a cash corporate action -- have never appeared in any file available to this project, so their handling is inferred. Any transaction mapped through one carries a note in the report rather than being silently accepted.</p>
+<p><strong>Some Money codes are still unconfirmed.</strong> Money&#x27;s <code>act</code> 5 and 14 (a reinvestment variant and a cash corporate action) have never appeared in any file available to this project, and <code>act</code> 10, 24, 26 and 30 (Reinvest Interest, short- and long-term capital-gain distributions paid to cash, and Redeem CD/Bond) are known only by name, so their handling is inferred. <code>act</code> 12, Money&#x27;s Add Shares, imports as an Add Shares with the value you entered as its cost basis, and records no income and no cash; a zero value imports with the cost unknown. Files imported before this change keep the reinvestment they were given. Any transaction mapped through one of these codes carries a note in the report rather than being silently accepted.</p>
 <p><strong>Securities sharing a symbol.</strong> Money allows two funds with the same ticker. Monize&#x27;s symbols are unique per user, so the second gets a suffix (<code>VOO-2</code>) and a note in the report -- never collapsed into the first. A security with no symbol gets a generated placeholder and is excluded from automatic price updates.</p>
 <h3 id="after-the-import">After the Import<a class="hlink" href="#after-the-import" aria-label="Link to this section">#</a></h3>
 <p>The verification report does most of the checking for you, so the post-import work is short:</p>
@@ -112,7 +113,7 @@
 <h2 id="part-2-the-qif-method-alternative">Part 2: The QIF Method (Alternative)<a class="hlink" href="#part-2-the-qif-method-alternative" aria-label="Link to this section">#</a></h2>
 <p>Everything from here on describes the older QIF route: exporting one file per account from Microsoft Money and importing those. It is still fully supported, and the QIF import wizard handles:</p>
 <ul>
-<li>Regular banking transactions (chequing, savings, credit cards)</li>
+<li>Regular banking transactions (transaction, savings, credit cards)</li>
 <li>Investment transactions (buy, sell, dividends, splits, reinvestments)</li>
 <li>Split transactions (multiple categories per transaction)</li>
 <li>Account-to-account transfers</li>
@@ -128,7 +129,7 @@
 <p>Before exporting, take these preparatory steps in Microsoft Money to ensure a clean migration.</p>
 <h3 id="31-note-your-account-details">3.1 Note Your Account Details<a class="hlink" href="#31-note-your-account-details" aria-label="Link to this section">#</a></h3>
 <p>Create a spreadsheet or list with the following for each account:</p>
-<div class="table-wrap"><table><thead><tr><th>Detail</th><th>Example</th></tr></thead><tbody><tr><td>Account Name</td><td>&quot;Main Chequing&quot;</td></tr><tr><td>Account Type</td><td>Chequing, Savings, Credit Card, Investment, etc.</td></tr><tr><td>Currency</td><td>USD, CAD, GBP, etc.</td></tr><tr><td>Opening Balance</td><td>$1,234.56</td></tr><tr><td>Opening Balance Date</td><td>January 1, 2005</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Detail</th><th>Example</th></tr></thead><tbody><tr><td>Account Name</td><td>&quot;Everyday Account&quot;</td></tr><tr><td>Account Type</td><td>Transaction, Savings, Credit Card, Investment, etc.</td></tr><tr><td>Currency</td><td>USD, CAD, GBP, etc.</td></tr><tr><td>Opening Balance</td><td>$1,234.56</td></tr><tr><td>Opening Balance Date</td><td>January 1, 2005</td></tr></tbody></table></div>
 <blockquote>
 <p><strong>Why this matters:</strong> The opening balance and date are critical. For imported accounts to show the correct current balance, the opening balance must be set to the balance as of the first transaction date in the QIF file. Microsoft Money often includes an &quot;Opening Balance&quot; transaction in the QIF export, which Monize detects automatically. However, having this information written down gives you a fallback if the auto-detection does not match.</p>
 </blockquote>
@@ -139,7 +140,7 @@
 </blockquote>
 <h3 id="33-make-a-list-of-all-accounts">3.3 Make a List of All Accounts<a class="hlink" href="#33-make-a-list-of-all-accounts" aria-label="Link to this section">#</a></h3>
 <p>Microsoft Money exports one account at a time, so make a checklist:</p>
-<pre><code>[ ] Main Chequing (Regular)
+<pre><code>[ ] Everyday Account (Regular)
 [ ] Savings (Regular)
 [ ] Visa Credit Card (Regular)
 [ ] Emergency Fund (Regular)
@@ -164,7 +165,7 @@
 <p>This makes it easy to select all the files a certain type for bulk-import.</p>
 <h2 id="part-4-exporting-from-microsoft-money">Part 4: Exporting from Microsoft Money<a class="hlink" href="#part-4-exporting-from-microsoft-money" aria-label="Link to this section">#</a></h2>
 <h3 id="exporting-regular-accounts">Exporting Regular Accounts<a class="hlink" href="#exporting-regular-accounts" aria-label="Link to this section">#</a></h3>
-<p>Follow these steps for each chequing, savings, credit card, cash, line of credit, and asset account:</p>
+<p>Follow these steps for each transaction, savings, credit card, cash, line of credit, and asset account:</p>
 <p><strong>Step 1:</strong> Open Microsoft Money and load your <code>.mny</code> file</p>
 <p><strong>Step 2:</strong> Go to <strong>File &gt; Export</strong></p>
 <figure><img src="/docs/images/ms-money-file-export.png" alt="Microsoft Money: File &gt; Export" width="212" height="292" loading="lazy" decoding="async"/><figcaption>Microsoft Money: File &gt; Export</figcaption></figure>
@@ -267,7 +268,7 @@
 <li><strong>File:</strong> The filename being imported</li>
 <li><strong>Transactions:</strong> Number of transactions found</li>
 <li><strong>Date Range:</strong> Earliest to latest transaction dates</li>
-<li><strong>Detected Type:</strong> Account type identified from the QIF header (e.g., Chequing, Investment, Credit Card)</li>
+<li><strong>Detected Type:</strong> Account type identified from the QIF header (e.g., Transaction, Investment, Credit Card)</li>
 </ul>
 <h4 id="selecting-an-account">Selecting an Account<a class="hlink" href="#selecting-an-account" aria-label="Link to this section">#</a></h4>
 <p>Choose from the <strong>&quot;Import into account&quot;</strong> dropdown. The dropdown shows all compatible accounts:</p>
@@ -285,8 +286,8 @@
 <li>Click <strong>+ Create new account</strong> (<strong>+ Create new</strong> under a file in a bulk import)</li>
 <li>Fill in:
 <ul>
-<li><strong>Account name</strong> (e.g., &quot;My Chequing&quot;)</li>
-<li><strong>Account type</strong> (Chequing, Savings, Credit Card, etc.)</li>
+<li><strong>Account name</strong> (e.g., &quot;My Everyday Account&quot;)</li>
+<li><strong>Account type</strong> (Transaction, Savings, Credit Card, etc.)</li>
 <li><strong>Currency</strong> (USD, CAD, etc.)</li>
 </ul>
 </li>

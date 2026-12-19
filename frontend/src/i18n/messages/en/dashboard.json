@@ -50,7 +50,9 @@
       "meta": "{manual, select, true {Paid by hand} other {Posts automatically}}",
       "metaWithPayee": "{payee} · {manual, select, true {paid by hand} other {posts automatically}}",
       "record": "{kind, select, deposit {Record deposit} transfer {Record transfer} reminder {Record it} other {Record payment}}"
-    }
+    },
+    "forecastLabel": "Cash flow forecast",
+    "forecastScope": "Projected balance over {period}, {types}"
   },
   "trivia": {
     "title": "Trivia",
@@ -523,6 +525,7 @@
     "uncategorized": "Uncategorized",
     "other": "Other",
     "insideOther": "{count, plural, one {# category in Other} other {# categories in Other}}",
+    "netRefunds": "Net refunds",
     "topLevelOnly": "Top level categories",
     "topLevelOnlyHint": "Count subcategories against their parent",
     "viewCallouts": "Labels",
@@ -547,12 +550,13 @@
     },
     "hero": {
       "title": "Dashboard hero",
-      "description": "The opening figures and chart under the greeting: your net worth, your portfolio, or Auto to alternate between them every minute.",
+      "description": "The opening figures and chart under the greeting: your cash flow forecast, your net worth, your portfolio, or Auto to alternate between them every minute.",
       "show": "Show the dashboard hero",
       "range": "Chart",
       "set": "Show",
       "sets": {
         "auto": "Auto",
+        "forecast": "Cash flow forecast",
         "netWorth": "Net worth",
         "portfolio": "Portfolio value"
       },
@@ -562,7 +566,9 @@
         "twr": "TWR",
         "mwr": "MWR",
         "cagr": "CAGR"
-      }
+      },
+      "forecastPeriod": "Period",
+      "forecastTypes": "Account types"
     }
   },
   "edit": {

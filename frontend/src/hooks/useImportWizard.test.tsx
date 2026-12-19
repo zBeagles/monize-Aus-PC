@@ -1001,6 +1001,38 @@ describe('useImportWizard - CSV investment mode', () => {
 
     expect(mockImportCsv).toHaveBeenCalledTimes(1);
     expect(mockImportCsv.mock.calls[0][0].securityMappings).toBeUndefined();
+    expect(mockImportCsv.mock.calls[0][0].markAllReconciled).toBeUndefined();
+  });
+
+  it('sends markAllReconciled when Reconcile all is switched on', async () => {
+    mockGetAllAccounts.mockResolvedValue([baseAccount()]);
+    mockParseCsvHeaders.mockResolvedValue({ headers: ['Date', 'Amount'], sampleRows: [], rowCount: 0, columnDateFormats: [null, null] });
+    mockParseCsv.mockResolvedValue(baseParsedQif({
+      accountType: 'CHEQUING',
+      categories: [],
+      securities: [],
+    }));
+    mockImportCsv.mockResolvedValue(importResult({ imported: 2 }));
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+
+    await uploadCsv(result, 'bank.csv');
+    await act(async () => {
+      await result.current.handleCsvMappingComplete();
+    });
+
+    act(() => result.current.setSelectedAccountId('acc-1'));
+    act(() => result.current.setMarkAllReconciled(true));
+    await act(async () => {
+      await result.current.handleImport();
+    });
+
+    expect(mockImportCsv).toHaveBeenCalledTimes(1);
+    expect(mockImportCsv.mock.calls[0][0].markAllReconciled).toBe(true);
+
+    act(() => result.current.handleImportMore());
+    expect(result.current.markAllReconciled).toBe(false);
   });
 
   it('a securities list from a non-investment parse is ignored', async () => {

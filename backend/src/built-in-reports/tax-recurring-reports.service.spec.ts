@@ -6,6 +6,7 @@ import { TaxRecurringReportsService } from "./tax-recurring-reports.service";
 import { RawRateBasis, ReportCurrencyService } from "./report-currency.service";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { Category } from "../categories/entities/category.entity";
+import { HouseholdMember } from "../household-members/entities/household-member.entity";
 import {
   investmentExclusionSql,
   reportableTransactionAmountSql,
@@ -28,6 +29,7 @@ describe("TaxRecurringReportsService", () => {
   let service: TaxRecurringReportsService;
   let transactionsRepository: Record<string, jest.Mock>;
   let categoriesRepository: Record<string, jest.Mock>;
+  let householdMembersRepository: Record<string, jest.Mock>;
   let currencyService: Record<string, jest.Mock>;
 
   const mockUserId = "user-1";
@@ -149,6 +151,10 @@ describe("TaxRecurringReportsService", () => {
       find: jest.fn().mockResolvedValue([]),
     };
 
+    householdMembersRepository = {
+      count: jest.fn().mockResolvedValue(0),
+    };
+
     currencyService = {
       getDefaultCurrency: jest.fn().mockResolvedValue("USD"),
       // A January start, so the cases below that name a year read it as the
@@ -168,6 +174,7 @@ describe("TaxRecurringReportsService", () => {
       createScopedDbMocks([
         [Transaction, transactionsRepository as never],
         [Category, categoriesRepository as never],
+        [HouseholdMember, householdMembersRepository as never],
       ]));
 
     const module: TestingModule = await Test.createTestingModule({
@@ -198,6 +205,106 @@ describe("TaxRecurringReportsService", () => {
   // getTaxSummary
   // ---------------------------------------------------------------------------
   describe("getTaxSummary", () => {
+    describe("one household member's view", () => {
+      const ALEX = "member-alex";
+      const SAM = "member-sam";
+      const rows = [
+        // Alex's own salary account.
+        {
+          category_id: "cat-salary",
+          currency_code: "USD",
+          amount: "6000.00",
+          household_member_id: ALEX,
+        },
+        // Sam's own salary account.
+        {
+          category_id: "cat-salary",
+          currency_code: "USD",
+          amount: "4000.00",
+          household_member_id: SAM,
+        },
+        // A joint account: a deductible donation.
+        {
+          category_id: "cat-donation",
+          currency_code: "USD",
+          amount: "-300.00",
+          household_member_id: null,
+        },
+      ];
+
+      beforeEach(() => {
+        scopedManager.query.mockResolvedValue(rows);
+        categoriesRepository.find.mockResolvedValue([
+          mockSalaryCategory,
+          mockDonationCategory,
+        ]);
+      });
+
+      it("counts everyone's rows whole when no member is selected", async () => {
+        const result = await service.getTaxSummary(mockUserId, 2025);
+
+        expect(result.totals.income).toBe(10000);
+        expect(result.totals.deductible).toBe(300);
+        expect(result.householdMemberId).toBeNull();
+        expect(result.jointSplitBetween).toBeNull();
+        expect(householdMembersRepository.count).not.toHaveBeenCalled();
+      });
+
+      it("takes the member's own accounts and an equal share of joint ones", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1) // the member is the caller's own
+          .mockResolvedValueOnce(2); // the household has two people
+
+        const result = await service.getTaxSummary(mockUserId, 2025, ALEX);
+
+        expect(result.totals.income).toBe(6000);
+        expect(result.totals.deductible).toBe(150);
+        expect(result.householdMemberId).toBe(ALEX);
+        expect(result.jointSplitBetween).toBe(2);
+      });
+
+      it("leaves out a rate gap on another member's row", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        scopedManager.query.mockResolvedValue([
+          ...rows,
+          {
+            category_id: "cat-salary",
+            currency_code: "EUR",
+            amount: "100.00",
+            household_member_id: SAM,
+          },
+        ]);
+        currencyService.convertRow.mockImplementation(
+          (amount: number, row: RawRateBasis) =>
+            row.currency_code === "EUR" ? null : amount,
+        );
+
+        const result = await service.getTaxSummary(mockUserId, 2025, ALEX);
+
+        expect(result.totals.income).toBe(6000);
+        expect(result.missingCurrencies).toEqual([]);
+      });
+
+      it("gives investment income to the holder of the security, not the account the cash landed in", async () => {
+        await service.getTaxSummary(mockUserId, 2025);
+
+        const sql = scopedManager.query.mock.calls[0][0] as string;
+        expect(sql).toContain("pa.id = p.investment_account_id");
+        expect(sql).toContain("it.account_id AS investment_account_id");
+      });
+
+      it("refuses a member that is not the caller's own", async () => {
+        householdMembersRepository.count.mockResolvedValueOnce(0);
+
+        await expect(
+          service.getTaxSummary(mockUserId, 2025, "member-other"),
+        ).rejects.toThrow("not found");
+        expect(scopedManager.query).not.toHaveBeenCalled();
+      });
+    });
+
     it("returns empty result when no transactions exist", async () => {
       scopedManager.query.mockResolvedValue([]);
       categoriesRepository.find.mockResolvedValue([]);
@@ -211,9 +318,11 @@ describe("TaxRecurringReportsService", () => {
         income: 0,
         expenses: 0,
         deductible: 0,
+        nonDeductible: 0,
         knownIncome: 0,
         knownExpenses: 0,
         knownDeductible: 0,
+        knownNonDeductible: 0,
       });
     });
 
@@ -277,6 +386,49 @@ describe("TaxRecurringReportsService", () => {
       expect(deductibleNames).toContain("Medical Expenses");
       expect(deductibleNames).toContain("Charitable Donation");
       expect(result.totals.deductible).toBe(800);
+    });
+
+    it("lists counted expenses that are not deductible on their own", async () => {
+      scopedManager.query.mockResolvedValue([
+        { category_id: "cat-medical", currency_code: "USD", amount: "-500.00" },
+        {
+          category_id: "cat-groceries",
+          currency_code: "USD",
+          amount: "-200.00",
+        },
+      ]);
+      categoriesRepository.find.mockResolvedValue([
+        mockMedicalCategory,
+        mockGroceriesCategory,
+      ]);
+
+      const result = await service.getTaxSummary(mockUserId, 2025);
+
+      expect(result.nonDeductibleExpenses).toEqual([
+        { name: "Groceries", total: 200 },
+      ]);
+      expect(result.totals.nonDeductible).toBe(200);
+      expect(result.totals.knownNonDeductible).toBe(200);
+      expect(result.totals.deductible).toBe(500);
+      expect(result.totals.expenses).toBe(700);
+    });
+
+    it("leaves a tax excluded expense out of the non-deductible list", async () => {
+      scopedManager.query.mockResolvedValue([
+        {
+          category_id: "cat-groceries",
+          currency_code: "USD",
+          amount: "-200.00",
+        },
+      ]);
+      categoriesRepository.find.mockResolvedValue([
+        { ...mockGroceriesCategory, taxExcluded: true },
+      ]);
+
+      const result = await service.getTaxSummary(mockUserId, 2025);
+
+      expect(result.nonDeductibleExpenses).toEqual([]);
+      expect(result.totals.nonDeductible).toBe(0);
     });
 
     it("counts a subcategory of a flagged parent as deductible", async () => {

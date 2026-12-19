@@ -17,6 +17,13 @@ import {
   rateBasisColumnsSql,
 } from "./report-currency.service";
 import { FxAggregate } from "../common/fx-aggregate";
+import { HouseholdMember } from "../household-members/entities/household-member.entity";
+import { assertHouseholdMemberOwned } from "../household-members/household-member-owned";
+import {
+  TaxMemberScope,
+  applyTaxMemberShare,
+  taxMemberShare,
+} from "./tax-member-share";
 import {
   TaxSummaryResponse,
   RecurringExpensesResponse,
@@ -178,6 +185,7 @@ export class TaxRecurringReportsService {
   async getTaxSummary(
     userId: string,
     year?: number,
+    householdMemberId?: string,
   ): Promise<TaxSummaryResponse> {
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
@@ -198,7 +206,8 @@ export class TaxRecurringReportsService {
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
-        COALESCE(ts.amount, t.amount) as amount
+        COALESCE(ts.amount, t.amount) as amount,
+        a.household_member_id
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -219,19 +228,58 @@ export class TaxRecurringReportsService {
         p.category_id,
         p.currency_code,
         ${rateBasisColumnsSql("$4", "p")},
-        p.amount
+        p.amount,
+        -- Income a holding earned is its owner's, wherever the cash landed.
+        pa.household_member_id
       FROM ${investmentCategoryPostingsSql()} p
+      LEFT JOIN accounts pa ON pa.id = p.investment_account_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
     `;
 
     interface RawTaxRow extends RawRateBasis {
       category_id: string | null;
       amount: string;
+      household_member_id: string | null;
     }
 
-    const rawResults: RawTaxRow[] = await withScopedDb(this.dataSource, (m) =>
-      m.query(query, [userId, startDate, endDate, defaultCurrency]),
+    // One person's view (docs/specs/household-members.md section 3): the
+    // member is checked as the caller's own and the household counted in the
+    // same transaction as the read.
+    const { rows: allRows, scope } = await withScopedDb(
+      this.dataSource,
+      async (m) => {
+        let memberScope: TaxMemberScope | null = null;
+        if (householdMemberId) {
+          await assertHouseholdMemberOwned(m, userId, householdMemberId);
+          const memberCount = await m
+            .getRepository(HouseholdMember)
+            .count({ where: { userId } });
+          memberScope = { memberId: householdMemberId, memberCount };
+        }
+        const rows: RawTaxRow[] = await m.query(query, [
+          userId,
+          startDate,
+          endDate,
+          defaultCurrency,
+        ]);
+        return { rows, scope: memberScope };
+      },
     );
+    // Each row carries the selected person's part of it. A row owned by
+    // someone else is dropped before conversion, so a missing rate on it
+    // withholds nothing from this person's figures.
+    const rawResults = allRows
+      .map((row) => {
+        const share = taxMemberShare(row.household_member_id, scope);
+        return {
+          ...row,
+          amount: String(
+            applyTaxMemberShare(toMoneyNumber(row.amount, MONEY_SCALE), share),
+          ),
+          share,
+        };
+      })
+      .filter((row) => row.share > 0);
     // A category nets its rows of both signs, so a category with a row no
     // rate reaches on its date is left out whole: a debit kept beside a
     // dropped refund would overstate it, or count it deductible.
@@ -269,6 +317,8 @@ export class TaxRecurringReportsService {
 
     const incomeBySource = new Map<string, FxAggregate>();
     const deductibleExpenses = new Map<string, FxAggregate>();
+    // Expenses the summary counts (not Tax excluded) that are not deductible.
+    const nonDeductibleExpenses = new Map<string, FxAggregate>();
     const allExpensesByCategory = new Map<string, FxAggregate>();
     const totalIncome = new FxAggregate();
     const totalExpenses = new FxAggregate();
@@ -360,15 +410,19 @@ export class TaxRecurringReportsService {
           totalExpenses.mergeNegated(net);
           addTo(allExpensesByCategory, catName, net, true);
           if (deductible) addTo(deductibleExpenses, catName, net, true);
+          else addTo(nonDeductibleExpenses, catName, net, true);
         }
       },
     );
 
     const deductible = new FxAggregate();
     for (const sum of deductibleExpenses.values()) deductible.merge(sum);
+    const nonDeductible = new FxAggregate();
+    for (const sum of nonDeductibleExpenses.values()) nonDeductible.merge(sum);
     const knownIncome = totalIncome.knownSubtotalAt(places);
     const knownExpenses = totalExpenses.knownSubtotalAt(places);
     const knownDeductible = deductible.knownSubtotalAt(places);
+    const knownNonDeductible = nonDeductible.knownSubtotalAt(places);
     const listOf = (map: Map<string, FxAggregate>) =>
       Array.from(map.entries())
         .map(([name, sum]) => ({ name, total: sum.knownSubtotalAt(places) }))
@@ -377,14 +431,17 @@ export class TaxRecurringReportsService {
     return {
       incomeBySource: listOf(incomeBySource),
       deductibleExpenses: listOf(deductibleExpenses),
+      nonDeductibleExpenses: listOf(nonDeductibleExpenses),
       allExpenses: listOf(allExpensesByCategory),
       totals: {
         income: gaps.headline(knownIncome),
         expenses: gaps.headline(knownExpenses),
         deductible: gaps.headline(knownDeductible),
+        nonDeductible: gaps.headline(knownNonDeductible),
         knownIncome,
         knownExpenses,
         knownDeductible,
+        knownNonDeductible,
       },
       currency: defaultCurrency,
       missingCurrencies: gaps.missingCurrencies,
@@ -393,6 +450,8 @@ export class TaxRecurringReportsService {
       financialYearStartMonth: startMonth,
       startDate,
       endDate,
+      householdMemberId: scope?.memberId ?? null,
+      jointSplitBetween: scope ? Math.max(1, scope.memberCount) : null,
     };
   }
 

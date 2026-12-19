@@ -579,6 +579,29 @@ describe('AccountInfoWidget', () => {
       expect(detailValue('Final Payment')).toMatch(/^CAD 300,?500\.00, due .*2053/);
     });
 
+    it('says on the payoff and remaining-interest icons whether an offset is in the projection', async () => {
+      getAllTransactions.mockResolvedValue({ data: [], pagination: { hasMore: false } });
+      await renderMortgage(makeMortgage());
+      await waitFor(() =>
+        expect(screen.getByLabelText(/^When the loan is paid off if the current payment/)).toBeInTheDocument(),
+      );
+      expect(screen.getByLabelText(/^When the loan is paid off if the current payment/).getAttribute('aria-label'))
+        .not.toMatch(/offset accounts/);
+      expect(screen.getByLabelText(/^Interest still to be paid/).getAttribute('aria-label'))
+        .toMatch(/Shown once a recurring payment is set up/);
+    });
+
+    it('names the offset balance on both icons when the loan has offset accounts', async () => {
+      const { fetchLoanOffsetBalance } = await import('@/lib/loan-offset');
+      (fetchLoanOffsetBalance as ReturnType<typeof vi.fn>).mockResolvedValueOnce(25000);
+      getAllTransactions.mockResolvedValue({ data: [], pagination: { hasMore: false } });
+      await renderMortgage(makeMortgage());
+      await waitFor(() =>
+        expect(screen.getByLabelText(/^When the loan is paid off .* in linked offset accounts/)).toBeInTheDocument(),
+      );
+      expect(screen.getByLabelText(/^Interest still to be paid .* in linked offset accounts/)).toBeInTheDocument();
+    });
+
     it('leaves the loan rows off an account type that does not amortize', async () => {
       await renderMortgage(makeMortgage({ accountType: 'CHEQUING', currentBalance: 500 }));
 

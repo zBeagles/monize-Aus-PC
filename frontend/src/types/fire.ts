@@ -105,6 +105,31 @@ export interface FireInputs {
 
 export type FirePhase = 'WORKING' | 'BRIDGING' | 'SUPER_ACCESSIBLE';
 
+/** One person's part of a year's figures; the household's are their sums. */
+export interface FirePersonYear {
+  salary: number;
+  otherIncome: number;
+  salaryChanges: number;
+  otherIncomeChanges: number;
+  salarySacrifice: number;
+  incomeTax: number;
+  medicareLevySurcharge: number;
+  division293Tax: number;
+  investmentTax: number;
+  investmentGrowth: number;
+  investmentIncomeTaxable: number;
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
+  superGrowth: number;
+  superContributions: number;
+  superWithdrawals: number;
+  nonSuperInvested: number;
+  nonSuperStart: number;
+  nonSuperEnd: number;
+  superStart: number;
+  superEnd: number;
+}
+
 export interface FireYearRow {
   year: number;
   ages: number[];
@@ -123,15 +148,24 @@ export interface FireYearRow {
   division293Tax: number;
   investmentTax: number;
   investmentGrowth: number;
+  /** The taxable part of the outside-super return paid out this year (franking grossed up, gains halved). */
+  investmentIncomeTaxable: number;
+  /** Super earnings before, and the tax on them; `superGrowth` is what is left. */
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
   superGrowth: number;
   /** Each dated change's amount this year, by input order; null where it does not apply. */
   adjustmentAmounts: (number | null)[];
   superContributions: number;
   superWithdrawals: number;
+  /** The year's surplus added to investments outside super; negative when drawn on. */
+  nonSuperInvested: number;
   nonSuperStart: number;
   nonSuperEnd: number;
   superStart: number;
   superEnd: number;
+  /** Each person's part, in the order of the inputs' people. */
+  people: FirePersonYear[];
   bridgeRequired: number;
   superRequired: number;
   superAtPreservation: number;

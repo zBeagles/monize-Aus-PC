@@ -229,6 +229,9 @@ CREATE TABLE accounts (
     -- The loan or mortgage this transaction/savings account offsets (docs/specs/loan-offset-accounts.md):
     -- its positive balance reduces the balance that loan's interest is charged on. FK added below.
     offset_loan_account_id UUID,
+    -- The household member who owns the account (docs/specs/household-members.md);
+    -- NULL is joint or not assigned. FK added after household_members.
+    household_member_id UUID,
     -- Mortgage-specific fields
     -- Compounding convention and amortization method (docs/specs/mortgage-types.md):
     -- 'ANNUITY' | 'CANADIAN_FIXED' | 'LINEAR' | 'INTEREST_ONLY'. Read only on a
@@ -281,6 +284,8 @@ CREATE INDEX idx_accounts_linked_account_id ON accounts(linked_account_id);
 CREATE INDEX idx_accounts_linked_loan_account_id ON accounts(linked_loan_account_id);
 CREATE INDEX idx_accounts_offset_loan_account_id ON accounts(offset_loan_account_id)
     WHERE offset_loan_account_id IS NOT NULL;
+CREATE INDEX idx_accounts_household_member_id ON accounts(household_member_id)
+    WHERE household_member_id IS NOT NULL;
 CREATE INDEX idx_accounts_asset_category ON accounts(asset_category_id);
 CREATE INDEX idx_accounts_term_end_date ON accounts(term_end_date) WHERE account_type = 'MORTGAGE' AND term_end_date IS NOT NULL;
 CREATE INDEX idx_accounts_interest_category ON accounts(interest_category_id);
@@ -3873,6 +3878,25 @@ CREATE TABLE loan_fees (
 CREATE INDEX idx_loan_fees_user ON loan_fees(user_id);
 CREATE INDEX idx_loan_fees_category ON loan_fees(category_id);
 
+-- Household members (migration 20261219002359_household_members.sql,
+-- docs/specs/household-members.md): the people in the owner's household, so an
+-- account can belong to one of them and super and tax figures can be shown per
+-- person.
+CREATE TABLE household_members (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(80) NOT NULL CHECK (char_length(btrim(name)) > 0),
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_household_members_user_name UNIQUE (user_id, name)
+);
+
+CREATE INDEX idx_household_members_user ON household_members(user_id);
+
+ALTER TABLE accounts ADD CONSTRAINT fk_accounts_household_member
+    FOREIGN KEY (household_member_id) REFERENCES household_members(id) ON DELETE SET NULL;
+
 -- Australian superannuation (migration 20261206225249_superannuation.sql,
 -- docs/specs/superannuation.md): which investment accounts are super funds,
 -- and the owner's caps and the categories that classify fund rows.
@@ -4134,6 +4158,10 @@ CREATE TRIGGER trg_sched_overrides_category_fits_update
 
 CREATE TRIGGER update_loan_fees_updated_at
   BEFORE UPDATE ON loan_fees
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_household_members_updated_at
+  BEFORE UPDATE ON household_members
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_superannuation_funds_updated_at
@@ -4754,6 +4782,7 @@ DECLARE
         'gem_strategy_accounts',
         'gem_strategy_assets',
         'gem_strategy_signals',
+        'household_members',
         'import_column_mappings',
         'import_jobs',
         'import_staged_files',

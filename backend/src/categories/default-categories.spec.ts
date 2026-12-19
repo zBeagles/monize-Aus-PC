@@ -4,6 +4,10 @@ import {
   DEFAULT_TRANSFER_CATEGORIES,
   GENERIC_CATEGORY_SET,
   DefaultCategoryDefinition,
+  defaultTaxDeductible,
+  defaultTaxExcluded,
+  DEFAULT_TAX_DEDUCTIBLE_EXPENSE,
+  DEFAULT_TAX_INCLUDED_EXPENSE,
 } from "./default-categories";
 import { getDefaultCategories } from "./country-category-additions";
 
@@ -346,5 +350,71 @@ describe("default-categories", () => {
       expect(GENERIC_CATEGORY_SET.income).toBe(DEFAULT_INCOME_CATEGORIES);
       expect(GENERIC_CATEGORY_SET.expense).toBe(DEFAULT_EXPENSE_CATEGORIES);
     });
+  });
+});
+
+describe("defaultTaxExcluded", () => {
+  it("excludes an expense parent unless it is one a tax return looks at", () => {
+    expect(defaultTaxExcluded("expense", "Groceries")).toBe(true);
+    expect(defaultTaxExcluded("expense", "Automobile")).toBe(true);
+    expect(defaultTaxExcluded("expense", "Taxes")).toBe(false);
+    expect(defaultTaxExcluded("expense", "Charitable Donations")).toBe(false);
+    expect(defaultTaxExcluded("expense", "Professional Services")).toBe(true);
+    expect(defaultTaxExcluded("expense", "Business")).toBe(false);
+    expect(defaultTaxExcluded("expense", "Franking Credits")).toBe(false);
+    expect(defaultTaxExcluded("expense", "Other Tax Deductions")).toBe(false);
+    expect(defaultTaxExcluded("expense", "Investment Property Expenses")).toBe(
+      false,
+    );
+  });
+
+  it("excludes only Retirement Income among the income parents", () => {
+    expect(defaultTaxExcluded("income", "Retirement Income")).toBe(true);
+    for (const category of DEFAULT_INCOME_CATEGORIES) {
+      expect(defaultTaxExcluded("income", category.name)).toBe(
+        category.name === "Retirement Income",
+      );
+    }
+  });
+
+  it("never excludes a transfer category", () => {
+    expect(defaultTaxExcluded("transfer", "Transfers")).toBe(false);
+  });
+
+  it("names only parents that exist in the generic catalog", () => {
+    const expenseNames = DEFAULT_EXPENSE_CATEGORIES.map((c) => c.name);
+    for (const name of DEFAULT_TAX_INCLUDED_EXPENSE) {
+      expect(expenseNames).toContain(name);
+    }
+    const incomeNames = DEFAULT_INCOME_CATEGORIES.map((c) => c.name);
+    expect(incomeNames).toContain("Investment Property Income");
+  });
+});
+
+describe("defaultTaxDeductible", () => {
+  it("marks only the deductible expense parents", () => {
+    const deductible = DEFAULT_EXPENSE_CATEGORIES.map((c) => c.name).filter(
+      (name) => defaultTaxDeductible("expense", name),
+    );
+    expect(deductible).toEqual([
+      "Business",
+      "Charitable Donations",
+      "Franking Credits",
+      "Investment Property Expenses",
+      "Other Tax Deductions",
+    ]);
+  });
+
+  it("never marks an income or transfer parent", () => {
+    for (const category of DEFAULT_INCOME_CATEGORIES) {
+      expect(defaultTaxDeductible("income", category.name)).toBe(false);
+    }
+    expect(defaultTaxDeductible("transfer", "Transfers")).toBe(false);
+  });
+
+  it("keeps every deductible parent in the Tax Summary", () => {
+    for (const name of DEFAULT_TAX_DEDUCTIBLE_EXPENSE) {
+      expect(defaultTaxExcluded("expense", name)).toBe(false);
+    }
   });
 });

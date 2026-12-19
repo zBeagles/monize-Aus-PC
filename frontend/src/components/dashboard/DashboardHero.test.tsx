@@ -18,6 +18,13 @@ vi.mock('@/hooks/useUiStyle', async (importOriginal) => ({
   useUiStyle: () => uiStyle.current,
 }));
 
+vi.mock('./ForecastHero', () => ({
+  ForecastHero: ({ config }: any) => (
+    <div data-testid="forecast-hero" data-period={config.forecastPeriod} data-types={config.forecastAccountTypes.join(',')}>
+      <ActiveProbe />
+    </div>
+  ),
+}));
 vi.mock('./NetWorthHero', () => ({
   NetWorthHero: ({ config }: any) => (
     <div data-testid="net-worth-hero" data-range={config.range}>
@@ -56,7 +63,8 @@ const renderHero = (over: { hasInvestments?: boolean; accountsFailed?: boolean }
   );
 
 const track = () => screen.getByTestId('dashboard-hero-track');
-const onPortfolio = () => track().style.transform === 'translateX(-100%)';
+/** Which set the track shows: 0 forecast, 1 net worth, 2 portfolio (every set drawn). */
+const shown = () => Math.abs(Number.parseInt(/-?\d+/.exec(track().style.transform)?.[0] ?? '0', 10)) / 100;
 const advance = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
 
 describe('DashboardHero', () => {
@@ -70,41 +78,48 @@ describe('DashboardHero', () => {
     vi.useRealTimers();
   });
 
-  it('opens on net worth, holding the greeting above the track', () => {
+  it('opens on the cash flow forecast over Transaction accounts, holding the greeting above the track', () => {
     renderHero();
-    expect(screen.getByTestId('net-worth-hero')).toHaveAttribute('data-range', '1y');
+    expect(screen.getByTestId('forecast-hero')).toHaveAttribute('data-types', 'CHEQUING');
+    expect(screen.getByTestId('forecast-hero')).toHaveAttribute('data-period', 'month');
     const greeting = screen.getByRole('heading', { name: 'Good evening, Ken' });
     expect(track()).not.toContainElement(greeting);
-    expect(onPortfolio()).toBe(false);
+    expect(shown()).toBe(0);
   });
 
   it('asks for the other set only once the first has settled and time has passed', async () => {
     renderHero();
     expect(screen.queryByTestId('portfolio-hero')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('net-worth-hero')).not.toBeInTheDocument();
     await advance(HERO_PRELOAD_MS);
     expect(screen.getByTestId('portfolio-hero')).toBeInTheDocument();
-    expect(onPortfolio()).toBe(false);
+    expect(screen.getByTestId('net-worth-hero')).toBeInTheDocument();
+    expect(shown()).toBe(0);
   });
 
-  it('slides to the other set every minute in Auto, and back', async () => {
+  it('slides to the next set every minute in Auto, forecast then net worth then portfolio, and round', async () => {
     renderHero();
     await advance(HERO_CYCLE_MS);
-    expect(onPortfolio()).toBe(true);
+    expect(shown()).toBe(1);
     expect(track().className).toContain('transition-transform');
     expect(track().className).toContain('motion-reduce:transition-none');
     await advance(HERO_CYCLE_MS);
-    expect(onPortfolio()).toBe(false);
+    expect(shown()).toBe(2);
+    await advance(HERO_CYCLE_MS);
+    expect(shown()).toBe(0);
   });
 
   it('lets only the set on screen hand its headline to the app header', async () => {
     renderHero();
     await advance(HERO_PRELOAD_MS);
     const probeIn = (id: string) => within(screen.getByTestId(id)).getByTestId('active-probe');
-    expect(probeIn('net-worth-hero')).toHaveTextContent('true');
+    expect(probeIn('forecast-hero')).toHaveTextContent('true');
+    expect(probeIn('net-worth-hero')).toHaveTextContent('false');
     expect(probeIn('portfolio-hero')).toHaveTextContent('false');
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show Portfolio value' }));
     });
+    expect(probeIn('forecast-hero')).toHaveTextContent('false');
     expect(probeIn('net-worth-hero')).toHaveTextContent('false');
     expect(probeIn('portfolio-hero')).toHaveTextContent('true');
   });
@@ -138,14 +153,15 @@ describe('DashboardHero', () => {
     await advance(HERO_PRELOAD_MS);
     const panelOf = (id: string) => screen.getByTestId(id).closest('[inert]');
     expect(panelOf('portfolio-hero')).not.toBeNull();
-    expect(panelOf('net-worth-hero')).toBeNull();
+    expect(panelOf('net-worth-hero')).not.toBeNull();
+    expect(panelOf('forecast-hero')).toBeNull();
   });
 
   it('does not advance in a hidden tab', async () => {
     const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     renderHero();
     await advance(HERO_CYCLE_MS);
-    expect(onPortfolio()).toBe(false);
+    expect(shown()).toBe(0);
     hidden.mockRestore();
   });
 
@@ -154,11 +170,16 @@ describe('DashboardHero', () => {
     expect(screen.getByRole('group', { name: 'Choose what the hero shows' })).toBeInTheDocument();
   });
 
-  it('has nothing to cycle without investments', async () => {
+  it('cycles the forecast and net worth without investments, and never the portfolio', async () => {
     renderHero({ hasInvestments: false });
-    expect(screen.queryByRole('group', { name: 'Choose what the hero shows' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show Cash flow forecast' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show Net worth' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show Portfolio value' })).not.toBeInTheDocument();
     await advance(HERO_CYCLE_MS);
     expect(screen.getByTestId('net-worth-hero')).toBeInTheDocument();
+    expect(shown()).toBe(1);
+    await advance(HERO_CYCLE_MS);
+    expect(shown()).toBe(0);
     expect(screen.queryByTestId('portfolio-hero')).not.toBeInTheDocument();
   });
 
@@ -168,12 +189,12 @@ describe('DashboardHero', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show Portfolio value' }));
     });
-    expect(onPortfolio()).toBe(true);
+    expect(shown()).toBe(2);
     expect(screen.getByRole('button', { name: 'Show Portfolio value' })).toHaveAttribute('aria-pressed', 'true');
     await advance(HERO_CYCLE_MS - 1000);
-    expect(onPortfolio()).toBe(true);
+    expect(shown()).toBe(2);
     await advance(1000);
-    expect(onPortfolio()).toBe(false);
+    expect(shown()).toBe(0);
   });
 
   it('stays on a chosen set, and still answers the pager', async () => {
@@ -184,12 +205,21 @@ describe('DashboardHero', () => {
     expect(hero).toHaveAttribute('data-metric', 'cagr');
     expect(screen.queryByTestId('net-worth-hero')).not.toBeInTheDocument();
     await advance(HERO_CYCLE_MS * 2);
-    expect(onPortfolio()).toBe(true);
+    expect(shown()).toBe(2);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show Net worth' }));
     });
-    expect(onPortfolio()).toBe(false);
+    expect(shown()).toBe(1);
     expect(screen.getByTestId('net-worth-hero')).toBeInTheDocument();
+  });
+
+  it('shows the forecast set alone with the reader\'s own period and account types', () => {
+    prefs.current = { 'dashboard-hero': { set: 'forecast', forecastPeriod: '90days', forecastAccountTypes: ['SAVINGS', 'CASH'] } };
+    renderHero();
+    const hero = screen.getByTestId('forecast-hero');
+    expect(hero).toHaveAttribute('data-period', '90days');
+    expect(hero).toHaveAttribute('data-types', 'SAVINGS,CASH');
+    expect(screen.queryByTestId('net-worth-hero')).not.toBeInTheDocument();
   });
 
   it('does not slide into place on the first paint of a chosen portfolio', () => {

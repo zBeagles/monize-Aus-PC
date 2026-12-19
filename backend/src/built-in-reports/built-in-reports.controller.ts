@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseGuards, Request } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+  Request,
+} from "@nestjs/common";
 import { AuthGuard } from "@nestjs/passport";
 import {
   ApiTags,
@@ -225,12 +232,13 @@ export class BuiltInReportsController {
   getTaxSummary(
     @Request() req,
     @Query("year") year: string,
+    @Query("member", new ParseUUIDPipe({ optional: true })) member?: string,
   ): Promise<TaxSummaryResponse> {
     const parsed = parseInt(year, 10);
     const safeYear = Number.isNaN(parsed)
       ? undefined
       : Math.min(Math.max(parsed, 1900), 2100);
-    return this.reportsService.getTaxSummary(req.user.id, safeYear);
+    return this.reportsService.getTaxSummary(req.user.id, safeYear, member);
   }
 
   @Get("recurring-expenses")

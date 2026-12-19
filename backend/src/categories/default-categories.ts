@@ -31,6 +31,10 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
     subcategories: ["Capital Gains", "Dividends", "Interest"],
   },
   {
+    name: "Investment Property Income",
+    subcategories: ["Other", "Rent"],
+  },
+  {
     name: "Other Income",
     subcategories: [
       "Business Reimbursement",
@@ -153,6 +157,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Takeout",
     ],
   },
+  { name: "Franking Credits", subcategories: [] },
   {
     name: "Furnishings",
     subcategories: [
@@ -225,6 +230,20 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
   },
   { name: "Interest Expense", subcategories: [] },
   {
+    name: "Investment Property Expenses",
+    subcategories: [
+      "Council Rates",
+      "Depreciation",
+      "Insurance",
+      "Interest",
+      "Land Tax",
+      "Property Management",
+      "Repairs & Maintenance",
+      "Strata Fees",
+      "Water",
+    ],
+  },
+  {
     name: "Leisure",
     subcategories: [
       "Books & Magazines",
@@ -249,6 +268,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Miscellaneous",
     subcategories: ["Other", "Postage"],
   },
+  { name: "Other Tax Deductions", subcategories: [] },
   {
     name: "Personal Care",
     subcategories: [
@@ -312,6 +332,61 @@ export const DEFAULT_TRANSFER_CATEGORIES: DefaultCategoryDefinition[] = [
     ],
   },
 ];
+
+/**
+ * The Tax Summary starts from "spending is not tax-relevant" and from "income
+ * is taxable". A new user's catalog marks the parents a tax return claims as
+ * Tax deductible (`DEFAULT_TAX_DEDUCTIBLE_EXPENSE`), keeps those and Taxes in
+ * the summary, and carries the Tax excluded flag on every other expense parent
+ * and on the income parents listed in `DEFAULT_TAX_EXCLUDED_INCOME`.
+ * Subcategories inherit their parent's flags, so only parents are set. English
+ * names, matched before the catalog is localized.
+ */
+export const DEFAULT_TAX_DEDUCTIBLE_EXPENSE: ReadonlySet<string> = new Set([
+  "Business",
+  "Charitable Donations",
+  "Franking Credits",
+  "Investment Property Expenses",
+  "Other Tax Deductions",
+]);
+
+export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
+  ...DEFAULT_TAX_DEDUCTIBLE_EXPENSE,
+  "Taxes",
+]);
+
+export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
+  "Retirement Income",
+]);
+
+/** Whether a name is in one of the sets above, ignoring case: an imported file's own spelling. */
+function inDefaultSet(set: ReadonlySet<string>, name: string): boolean {
+  const wanted = name.trim().toLowerCase();
+  return [...set].some((entry) => entry.toLowerCase() === wanted);
+}
+
+/** Whether a default parent category starts with Tax excluded switched on. */
+export function defaultTaxExcluded(
+  type: "income" | "expense" | "transfer",
+  parentName: string,
+): boolean {
+  if (type === "expense")
+    return !inDefaultSet(DEFAULT_TAX_INCLUDED_EXPENSE, parentName);
+  if (type === "income")
+    return inDefaultSet(DEFAULT_TAX_EXCLUDED_INCOME, parentName);
+  return false;
+}
+
+/** Whether a default parent category starts with Tax deductible switched on. */
+export function defaultTaxDeductible(
+  type: "income" | "expense" | "transfer",
+  parentName: string,
+): boolean {
+  return (
+    type === "expense" &&
+    inDefaultSet(DEFAULT_TAX_DEDUCTIBLE_EXPENSE, parentName)
+  );
+}
 
 /** The country-neutral catalog, used when no country is selected. */
 export const GENERIC_CATEGORY_SET: DefaultCategorySet = {

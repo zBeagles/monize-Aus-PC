@@ -7,12 +7,35 @@ import {
   MaxLength,
   MinLength,
   Matches,
+  ValidateIf,
 } from "class-validator";
+import {
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  USERNAME_PATTERN,
+} from "../../users/username.util";
 
 export class CreateUserDto {
+  /**
+   * The sign-in name. Required unless an email is given, in which case older
+   * clients that send only `email` get the address as the username.
+   */
+  @ValidateIf((o: CreateUserDto) => !o.email)
+  @IsString()
+  @MinLength(USERNAME_MIN_LENGTH)
+  @MaxLength(USERNAME_MAX_LENGTH)
+  @Matches(USERNAME_PATTERN, {
+    message:
+      "Username may contain only letters, numbers, and the characters . _ @ + -",
+  })
+  username?: string;
+
+  /** Where outgoing email goes. Optional; an empty string or null means none. */
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
   @IsEmail()
   @MaxLength(255)
-  email: string;
+  email?: string | null;
 
   @IsOptional()
   @IsString()
@@ -46,6 +69,14 @@ export class CreateUserDto {
   @IsOptional()
   @IsBoolean()
   sendInvite?: boolean;
+
+  /**
+   * When true, create the account with no password: it signs in with its
+   * username alone. Mutually exclusive with password and sendInvite.
+   */
+  @IsOptional()
+  @IsBoolean()
+  passwordless?: boolean;
 
   @IsOptional()
   @IsIn(["admin", "user"])

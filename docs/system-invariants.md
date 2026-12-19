@@ -2094,9 +2094,11 @@ Statement           exchange_rates is reference data every user on the
 Source of truth     exchange_rates, UNIQUE (from_currency, to_currency,
                     rate_date).
 Enforcement         writeExchangeRates in import/mny/writers/write-prices.ts
-                    inserts with ON CONFLICT ... DO NOTHING rather than DO
-                    UPDATE, so an existing observation -- a provider's or an
-                    earlier import's -- wins, and the count it reports is the
+                    and saveManualRate in currencies/exchange-rate.service.ts
+                    (a rate the person types in for today when no provider
+                    answered) insert with ON CONFLICT ... DO NOTHING rather
+                    than DO UPDATE, so an existing observation -- a
+                    provider's or an earlier import's -- wins, and the count it reports is the
                     rows RETURNING gave back, not the rows the file offered.
                     currencies/exchange-rate-orientation.guard.spec.ts
                     allowlists the two files that write the table, so a third

@@ -20,8 +20,14 @@ function PreservationBadge({ fund }: { fund: SuperFundYear }) {
   );
 }
 
+interface SuperannuationFundsTableProps {
+  funds: SuperFundYear[];
+  /** Each owning member's name by id; a fund with none shows no owner line. */
+  ownerNames?: ReadonlyMap<string, string>;
+}
+
 /** Each fund's contributions and deductions for the year, one row per fund. */
-export function SuperannuationFundsTable({ funds }: { funds: SuperFundYear[] }) {
+export function SuperannuationFundsTable({ funds, ownerNames }: SuperannuationFundsTableProps) {
   const t = useTranslations('taxes.superannuation');
   const { formatCurrency } = useNumberFormat();
   const withTransfers = funds.filter((f) => f.uncategorisedTransfersIn.count > 0);
@@ -43,6 +49,11 @@ export function SuperannuationFundsTable({ funds }: { funds: SuperFundYear[] }) 
             <tr key={fund.fundId}>
               <Td>
                 <div className="font-medium">{fund.accountName}</div>
+                {fund.householdMemberId && ownerNames?.get(fund.householdMemberId) && (
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('funds.owner', { name: ownerNames.get(fund.householdMemberId)! })}
+                  </div>
+                )}
                 <div className="mt-1">
                   <PreservationBadge fund={fund} />
                 </div>

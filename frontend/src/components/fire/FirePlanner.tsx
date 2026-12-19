@@ -58,6 +58,8 @@ interface ProjectionState {
   failed: boolean;
   /** The server's reason when it refused, such as an account it cannot value. */
   message: string | null;
+  /** When this answer arrived, an ISO instant. */
+  at: string;
 }
 
 /**
@@ -76,6 +78,10 @@ export function FirePlanner() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [result, setResult] = useState<ProjectionState | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
+  // Bumped by the Refresh button: asks for the projection again even though
+  // nothing was typed, and marks the one on screen as being refreshed.
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [refreshedFor, setRefreshedFor] = useState(0);
 
   // The account pickers are extra: a failed load leaves them disabled and
   // says so, while the typed amounts keep working.
@@ -124,29 +130,45 @@ export function FirePlanner() {
     let cancelled = false;
     const key = draftKey;
     const inputs = draft;
+    const forRefresh = refreshCount;
     const timer = setTimeout(() => {
       fireApi
         .project(draft)
         .then((projection) => {
-          if (!cancelled) setResult({ key, inputs, projection, failed: false, message: null });
+          if (cancelled) return;
+          setResult({ key, inputs, projection, failed: false, message: null, at: new Date().toISOString() });
+          setRefreshedFor(forRefresh);
         })
         .catch((error) => {
           if (cancelled) return;
           logger.error(error);
-          setResult({ key, inputs, projection: null, failed: true, message: refusalReason(error) });
+          setResult({
+            key,
+            inputs,
+            projection: null,
+            failed: true,
+            message: refusalReason(error),
+            at: new Date().toISOString(),
+          });
+          setRefreshedFor(forRefresh);
         });
     }, PROJECTION_DEBOUNCE_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [draft, draftKey, canProject]);
+  }, [draft, draftKey, canProject, refreshCount]);
 
   const selectScenario = (id: string | null) => {
     setSelectedId(id);
     const scenario = scenarios.find((s) => s.id === id);
     if (scenario) setDraft(scenario.inputs);
     else if (defaults) setDraft(defaults);
+  };
+
+  const onImported = (inputs: FireInputs) => {
+    setSelectedId(null);
+    setDraft(inputs);
   };
 
   const onSaved = (saved: FireScenario) => {
@@ -166,6 +188,7 @@ export function FirePlanner() {
   // computed, the last one; a failure is said, never drawn as an empty chart.
   const projection = result?.projection ?? null;
   const stale = result !== null && result.key !== draftKey;
+  const refreshing = stale || refreshedFor !== refreshCount;
 
   return (
     <PageLayout>
@@ -184,6 +207,7 @@ export function FirePlanner() {
               selectedId={selectedId}
               inputs={draft}
               onSelect={selectScenario}
+              onImported={onImported}
               onSaved={onSaved}
               onDeleted={onDeleted}
             />
@@ -216,7 +240,17 @@ export function FirePlanner() {
             <FireAssumptionsSection inputs={draft} onChange={setDraft} />
             <FireAdjustmentsSection inputs={draft} onChange={setDraft} startYear={startYear} />
             <FireTaxSection inputs={draft} onChange={setDraft} defaults={defaults} />
-            {projection && result && <FireYearTable projection={projection} adjustments={result.inputs.adjustments} />}
+            {projection && result && (
+              <FireYearTable
+                projection={projection}
+                adjustments={result.inputs.adjustments}
+                names={result.inputs.people.map((p) => p.name)}
+                inflationRate={result.inputs.inflationRate}
+                onRefresh={() => setRefreshCount((n) => n + 1)}
+                refreshedAt={result.at}
+                refreshing={refreshing}
+              />
+            )}
           </>
         )}
       </main>

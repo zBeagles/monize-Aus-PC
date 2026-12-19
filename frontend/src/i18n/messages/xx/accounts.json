@@ -158,6 +158,9 @@
     "noCryptoCurrencies": "[XX-A crypto wallet holds one cryptocurrency, and none is set up yet. Add one on the <currencies>Currencies page</currencies>, then choose it here. <guide>How to add a cryptocurrency</guide>-XX]",
     "openingBalance": "[XX-Opening Balance-XX]",
     "loanAmount": "[XX-Loan Amount-XX]",
+    "offsetLoan": "[XX-Offset against loan-XX]",
+    "offsetLoanNone": "[XX-None-XX]",
+    "offsetLoanHelp": "[XX-Link this account to a loan or mortgage in the same currency. Its balance reduces the balance that loan's interest is charged on, so your repayments stay the same and the loan is paid off sooner.-XX]",
     "mortgageAmount": "[XX-Mortgage Amount-XX]",
     "accountNumber": "[XX-Account Number (optional)-XX]",
     "institution": "[XX-Institution (optional)-XX]",
@@ -213,7 +216,10 @@
     "statementSettlementDayPlaceholder": "[XX-e.g. 25-XX]",
     "fxFeeTitle": "[XX-Foreign Currency Conversion Fee (optional)-XX]",
     "jointSharedWith": "[XX-Joint account shared with {count, plural, one {# person} other {# people}}-XX]",
-    "jointManage": "[XX-Manage sharing-XX]"
+    "jointManage": "[XX-Manage sharing-XX]",
+    "owner": "[XX-Owner-XX]",
+    "ownerJoint": "[XX-Not assigned (treated as joint)-XX]",
+    "ownerHelp": "[XX-The person in your household who owns this account. Superannuation caps and tax figures are worked out per person from it. Add people under Settings, Household.-XX]"
   },
   "exportModal": {
     "title": "[XX-Export {name}-XX]",
@@ -374,7 +380,7 @@
     },
     "originalPrincipal": {
       "label": "[XX-Original Principal-XX]",
-      "help": "[XX-The amount you originally borrowed. For an account whose recorded history starts after the mortgage did, this is the amount borrowed, not the opening balance — which is the debt at the start of your history.-XX]"
+      "help": "[XX-The amount you originally borrowed. Leave it empty or enter 0 to use the mortgage amount. For an account whose recorded history starts after the mortgage did, this is the amount borrowed, not the opening balance — which is the debt at the start of your history.-XX]"
     },
     "previewTitle": "[XX-Amortization Preview-XX]",
     "previewPaymentAmount": "[XX-Payment Amount:-XX]",
@@ -516,6 +522,10 @@
       "payment": "[XX-Payment-XX]",
       "estPayoff": "[XX-Est. Payoff-XX]",
       "estRemainingInterest": "[XX-Est. Remaining Interest-XX]",
+      "estPayoffTooltip": "[XX-When the loan is paid off if the current payment and rate continue. Shown once a recurring payment is set up.-XX]",
+      "estPayoffOffsetTooltip": "[XX-When the loan is paid off if the current payment and rate continue, with {offset} in linked offset accounts reducing the balance interest is charged on. Shown once a recurring payment is set up.-XX]",
+      "estRemainingInterestTooltip": "[XX-Interest still to be paid if the current payment and rate continue. Shown once a recurring payment is set up.-XX]",
+      "estRemainingInterestOffsetTooltip": "[XX-Interest still to be paid if the current payment and rate continue, with {offset} in linked offset accounts reducing the balance interest is charged on. Shown once a recurring payment is set up.-XX]",
       "notSet": "[XX-Not set-XX]",
       "notAvailable": "[XX-N/A-XX]",
       "paidOff": "[XX-Paid off-XX]",

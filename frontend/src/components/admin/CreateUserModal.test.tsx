@@ -21,6 +21,12 @@ describe('CreateUserModal', () => {
     vi.clearAllMocks();
   });
 
+  function typeUsername(value = 'newuser') {
+    fireEvent.change(screen.getByPlaceholderText('jane'), {
+      target: { value },
+    });
+  }
+
   function renderModal(smtpConfigured = true) {
     return render(
       <CreateUserModal
@@ -63,6 +69,7 @@ describe('CreateUserModal', () => {
     mockCreateUser.mockResolvedValue({ email: 'new@example.com', invited: true, upgraded: false });
     renderModal(true);
 
+    typeUsername();
     fireEvent.change(screen.getByPlaceholderText('user@example.com'), {
       target: { value: 'new@example.com' },
     });
@@ -73,6 +80,7 @@ describe('CreateUserModal', () => {
     await waitFor(() =>
       expect(mockCreateUser).toHaveBeenCalledWith(
         expect.objectContaining({
+          username: 'newuser',
           email: 'new@example.com',
           sendInvite: true,
           role: 'user',
@@ -86,6 +94,7 @@ describe('CreateUserModal', () => {
   it('rejects a weak password without calling the API', async () => {
     renderModal(false);
 
+    typeUsername();
     fireEvent.change(screen.getByPlaceholderText('user@example.com'), {
       target: { value: 'new@example.com' },
     });
@@ -107,6 +116,7 @@ describe('CreateUserModal', () => {
     mockCreateUser.mockResolvedValue({ email: 'boss@example.com', invited: false, upgraded: false });
     renderModal(false);
 
+    typeUsername();
     fireEvent.change(screen.getByPlaceholderText('user@example.com'), {
       target: { value: 'boss@example.com' },
     });
@@ -131,11 +141,55 @@ describe('CreateUserModal', () => {
     );
   });
 
+  it('creates an account with a username and no email or password', async () => {
+    mockCreateUser.mockResolvedValue({ username: 'jane', email: null, invited: false, upgraded: false });
+    renderModal(false);
+
+    typeUsername('jane');
+    fireEvent.click(screen.getByRole('radio', { name: /no password/i }));
+    expect(screen.queryByPlaceholderText('Set a password')).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create User' }));
+    });
+
+    await waitFor(() => expect(mockCreateUser).toHaveBeenCalled());
+    const payload = mockCreateUser.mock.calls[0][0];
+    expect(payload).toMatchObject({ username: 'jane', passwordless: true, sendInvite: false });
+    expect(payload).not.toHaveProperty('email');
+    expect(payload.password).toBeUndefined();
+  });
+
+  it('asks for an email before sending an invite', async () => {
+    renderModal(true);
+
+    typeUsername('jane');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create User' }));
+    });
+
+    expect(mockCreateUser).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByText(/enter an email address to send an invite/i)).toBeInTheDocument(),
+    );
+  });
+
+  it('requires a username', async () => {
+    renderModal(false);
+
+    fireEvent.click(screen.getByRole('radio', { name: /no password/i }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create User' }));
+    });
+
+    expect(mockCreateUser).not.toHaveBeenCalled();
+  });
+
   it('shows an error toast when the API call fails', async () => {
     const toast = await import('react-hot-toast');
     mockCreateUser.mockRejectedValue(new Error('boom'));
     renderModal(false);
 
+    typeUsername();
     fireEvent.change(screen.getByPlaceholderText('user@example.com'), {
       target: { value: 'new@example.com' },
     });

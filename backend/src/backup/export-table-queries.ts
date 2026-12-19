@@ -403,6 +403,12 @@ export function buildExportTableQueries(
             FROM institutions WHERE user_id = $1 ORDER BY name`,
     },
     {
+      // Before accounts: accounts.household_member_id references it
+      // (docs/specs/household-members.md).
+      key: "household_members",
+      sql: "SELECT * FROM household_members WHERE user_id = $1 ORDER BY sort_order, name, id",
+    },
+    {
       key: "accounts",
       sql: `SELECT a.*, a.shared_expense_group_id IN (${SHARED_EXPORT_GROUPS}) AS _shared_visible FROM accounts a WHERE a.user_id = $1 ORDER BY a.name`,
       transformRow: ({ _shared_visible, ...row }) =>

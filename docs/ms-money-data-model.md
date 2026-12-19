@@ -324,8 +324,8 @@ lot) and `TRN_XFER` (whether Money records a cash counterpart at all).
 | 16 | Remove shares / close lots | yes | — | REMOVE_SHARES, or TRANSFER_OUT when paired |
 | 24 | S-Term Cap Gains Dist, paid to cash | ? | — | CAPITAL_GAIN_SHORT + warning |
 | 26 | L-Term Cap Gains Dist, paid to cash | ? | — | CAPITAL_GAIN_LONG + warning |
-| 27 | Reinvest S-Term CG Dist | ? | — | REINVEST_CAPITAL_GAIN_SHORT + warning |
-| 29 | Reinvest L-Term CG Dist | ? | — | REINVEST_CAPITAL_GAIN_LONG + warning |
+| 27 | Reinvest S-Term CG Dist | yes | **0 of 7** | REINVEST_CAPITAL_GAIN_SHORT |
+| 29 | Reinvest L-Term CG Dist | yes | **0 of 4** | REINVEST_CAPITAL_GAIN_LONG |
 | 30 | Redeem CD/Bond | ? | — | REDEEM + warning; proceeds from `TRN.amt` less `TRN_INV.amtInt`, which becomes a linked INTEREST row |
 | 32 / 33 | Share transfer in / out | yes | — | TRANSFER_IN / TRANSFER_OUT |
 | -1 | Regular non-investment transaction | no | — | — |
@@ -335,10 +335,15 @@ observed, and issue #1149 supplies Money's own name for it ("Add Shares") --
 Monize keeps mapping it to REINVEST so the stated value survives as cost basis.
 The `act` 10 / 24 / 26 / 27 / 29 / 30 family was named by issue #1149's reporter
 against Money's own register (the labels match Money's QIF vocabulary --
-`ReinvInt`, `CGShort`, `CGLong`, `ReinvSh`, `ReinvLg`), but no file measured
-here carries one, so their `TRN_INV` shape is marked `?` above. All of these are
-listed in `MNY_UNCONFIRMED_ACTIONS`, so every transaction mapped through them
-carries a warning rather than a silent mapping. `act` 4 is the code that
+`ReinvInt`, `CGShort`, `CGLong`, `ReinvSh`, `ReinvLg`). Issue #2962 measured
+`act` 27 and 29 on a Money Plus file: they are stored exactly as the `act` 9
+reinvestment is (`grftt` 16, `TRN.amt` negative, a `TRN_INV` row with a nonzero
+`qty` and `dPrice`, no `TRN_XFER` link), every holding and balance they touched
+imported equal to Money's, and they left `MNY_UNCONFIRMED_ACTIONS`. No file
+measured here carries 10, 24, 26 or 30, so their `TRN_INV` shape is still marked
+`?` above. Those, and 5, 12 and 14, are listed in `MNY_UNCONFIRMED_ACTIONS`, so
+every transaction mapped through them carries a warning rather than a silent
+mapping. `act` 4 is the code that
 graduated: its cash-only shape was measured on both Money Plus files, issue
 #1149 named it (Money's "Interest" activity, `IntInc` in QIF), and it now maps
 to INTEREST -- it imported as DIVIDEND while the name was unknown, which
@@ -369,16 +374,16 @@ times in 1,090, while `act` 12 does so **zero** times in 92 -- exactly like the
 `fEmpMatch` set, which is what the units appear to be: an employer's side of a
 plan contribution, credited without passing through the member's cash.
 
-REINVEST is the Monize action that matches: a value and a position, no cash leg,
-cost basis preserved.
-
-Issue #1149 supplied Money's own name for the code: it is the "Add Shares"
-activity, which Money also uses for zero-quantity account true-ups and
-sub-account transfers that leave the parent account unchanged (those rows
-carry a price and a memo but move nothing, and import as valueless REINVEST
-rows). The REINVEST mapping is kept deliberately -- Monize's ADD_SHARES
-records shares with no cost, so mapping to it would discard the stated value
-that Money's Add Shares preserves as basis.
+Money's own name for the code is "Add Shares" (issue #1149), and ADD_SHARES is
+the Monize action that matches: a position, no cash leg, no income. The row's
+`TRN.amt` is the cost of the units, so the importer prices the row at
+`|amt| / qty` and Monize keeps that as cost basis (issue #2966). A zero `amt` -- Money
+also uses Add Shares for zero-quantity account true-ups and sub-account
+transfers, which carry a zero `dPrice` and a memo -- leaves the row unpriced,
+so its basis is unknown rather than invented. The code is no longer in
+`MNY_UNCONFIRMED_ACTIONS`: the effect is measured and the name is known.
+Until issue #2966 it imported as REINVEST to keep the basis, which counted the
+value as reinvested dividend income; rows imported that way are not rewritten.
 
 #### `act` 16 closes lots; it is not a sale
 

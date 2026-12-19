@@ -212,6 +212,8 @@ The review step shows a summary of the import:
 
 ![Review Import](images/import-review-step.png)
 
+Switch on **Reconcile all** to import every transaction as reconciled, whatever status the file gives it, for example when the statement you are importing is one you have already checked. A void transaction stays void. The switch is off for each new import.
+
 Click **Import Transactions** to execute the import. Each file is imported inside a database transaction -- if the import fails, none of its changes are kept. A single row that cannot be imported is counted as an error and the rest of the file still imports.
 
 ### Possible Duplicates
@@ -321,7 +323,7 @@ Every OFX row carries the bank's own transaction ID. Monize remembers it, so whe
 
 | Statement Type | Description |
 |----------------|-------------|
-| BANKMSGSRSV1 | Chequing and savings accounts |
+| BANKMSGSRSV1 | Transaction and savings accounts |
 | CREDITCARDMSGSRSV1 | Credit card accounts |
 
 > **Note:** Investment statements (INVSTMTMSGSRSV1) are not supported in OFX format. Use QIF or a brokerage CSV export for investment account imports.
@@ -418,7 +420,7 @@ Click **Remove** to delete a rule.
 | Field | Pattern | Target Account | Matches |
 |-------|---------|----------------|---------|
 | Payee | Transfer to Savings | Savings | "Transfer to Savings - Jan" |
-| Payee | INTERAC e-Transfer | Chequing | "INTERAC e-Transfer JOHN DOE" |
+| Payee | INTERAC e-Transfer | Everyday Account | "INTERAC e-Transfer JOHN DOE" |
 | Category | Transfer | Savings | Any transaction where category contains "Transfer" |
 
 When a rule matches, the transaction is:
@@ -446,7 +448,7 @@ If you regularly import CSV files from the same bank, you can save your column m
 
 1. Configure your column mapping, date format, delimiter, and transfer rules
 2. Click **Save Current** in the Saved Mappings section
-3. Enter a descriptive name (e.g., "TD Chequing CSV", "Visa Statement")
+3. Enter a descriptive name (e.g., "Everyday Account CSV", "Visa Statement")
 4. Click **Save** (or press Enter)
 
 If a mapping with the same name already exists, it is overwritten (a "Will overwrite" warning appears).

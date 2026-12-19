@@ -66,6 +66,8 @@ import {
 import { PAGE_SIZE } from '@/lib/constants';
 import { usePageAddChoices } from '@/store/pageAddActionStore';
 import { useRetainScrollPosition } from '@/hooks/useRetainScrollPosition';
+import { InvestmentKindFilter, type InvestmentKind } from '@/components/investments/InvestmentKindFilter';
+import { superannuationApi } from '@/lib/superannuation';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
 
@@ -343,14 +345,52 @@ function InvestmentsContent() {
   // the desktop's pinned bar names the selection in its title and opens the
   // same picker from a caret beside it, so both choose the same way.
   const accountIcon = useAccountPickerIcon();
+  // Super funds are investment accounts marked as funds; the filter narrows
+  // the picker, and the selection, to one kind. A fund list that cannot be
+  // read (a delegate session, a failed request) leaves every account in "All".
+  const [kind, setKind] = useLocalStorage<InvestmentKind>('monize-investments-kind', 'all');
+  const [superAccountIds, setSuperAccountIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let cancelled = false;
+    superannuationApi
+      .listFunds()
+      .then((funds) => {
+        if (!cancelled) setSuperAccountIds(new Set(funds.map((f) => f.accountId)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const kindAccounts = useMemo(
+    () =>
+      data.selectableAccounts.filter((a: Account) =>
+        kind === 'all' ? true : kind === 'superannuation' ? superAccountIds.has(a.id) : !superAccountIds.has(a.id),
+      ),
+    [data.selectableAccounts, kind, superAccountIds],
+  );
+  const handleKindChange = useCallback(
+    (next: InvestmentKind) => {
+      setKind(next);
+      // An empty selection means every account, so a kind is selected by id.
+      const ids =
+        next === 'all'
+          ? []
+          : data.selectableAccounts
+              .filter((a: Account) => (next === 'superannuation') === superAccountIds.has(a.id))
+              .map((a: Account) => a.id);
+      data.handleAccountChange(ids);
+    },
+    [setKind, data, superAccountIds],
+  );
   const accountOptions = useMemo(
     () =>
-      data.selectableAccounts.map((account: Account) => ({
+      kindAccounts.map((account: Account) => ({
         value: account.id,
         label: getAccountDisplayName(account),
         icon: accountIcon(account),
       })),
-    [data.selectableAccounts, getAccountDisplayName, accountIcon],
+    [kindAccounts, getAccountDisplayName, accountIcon],
   );
   const accountPicker = (
     <MultiSelect
@@ -366,7 +406,8 @@ function InvestmentsContent() {
   // desktop's pinned bar watches: once its account names have scrolled behind
   // the app header, the bar takes over.
   const accountControls = (
-    <div ref={accountPickerRef} className="flex items-stretch gap-3 w-full sm:w-auto">
+    <div ref={accountPickerRef} className="flex flex-wrap items-stretch gap-3 w-full sm:w-auto">
+      <InvestmentKindFilter value={kind} onChange={handleKindChange} />
       <div className="flex-1 sm:flex-none sm:w-64 min-w-0">{accountPicker}</div>
       {refreshButton}
     </div>
@@ -456,6 +497,7 @@ function InvestmentsContent() {
             <PortfolioSummaryCard
               summary={data.portfolioSummary}
               isLoading={data.isSummaryLoading}
+              onRatesChanged={refreshAfterWrite}
               singleAccountCurrency={
                 data.selectedAccountIds.length === 1
                   ? data.accounts.find(a => a.id === data.selectedAccountIds[0])?.currencyCode ?? null

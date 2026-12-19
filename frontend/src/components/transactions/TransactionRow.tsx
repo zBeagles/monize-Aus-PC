@@ -26,6 +26,7 @@ import { HIGHLIGHT_FLASH, HIGHLIGHT_FLASH_CELL, useScrollIntoViewWhen } from '@/
 import { getDecimalPlacesForCurrency } from '@/lib/format';
 import { foreignTransactionFee } from '@/lib/fx-fees';
 import { transferDirection } from '@/lib/transfer-label';
+import { TransferArrowLabel } from './TransferArrowLabel';
 import { usePayeeDisplay } from '@/hooks/usePayeeDisplay';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
@@ -532,9 +533,7 @@ export const TransactionRow = memo(function TransactionRow({
                       className="inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors px-2 py-1"
                       title={t('list.row.transferTitle', { direction: transferDirection(transaction.amount), name: transaction.linkedTransaction.account.name })}
                     >
-                      {transferDirection(transaction.amount) === 'to'
-                        ? `\u2192 ${transaction.linkedTransaction.account.name}`
-                        : `${transaction.linkedTransaction.account.name} \u2192`}
+                      {<TransferArrowLabel accountName={transaction.linkedTransaction.account.name} amount={transaction.amount} />}
                     </button>
                   ) : (
                     <span
@@ -544,9 +543,7 @@ export const TransactionRow = memo(function TransactionRow({
                         : t('list.row.transfer')}
                     >
                       {transaction.linkedTransaction?.account?.name
-                        ? (transferDirection(transaction.amount) === 'to'
-                            ? `\u2192 ${transaction.linkedTransaction.account.name}`
-                            : `${transaction.linkedTransaction.account.name} \u2192`)
+                        ? <TransferArrowLabel accountName={transaction.linkedTransaction.account.name} amount={transaction.amount} />
                         : t('list.row.transfer')}
                     </span>
                   )}
@@ -778,9 +775,7 @@ export const TransactionRow = memo(function TransactionRow({
                 className={`inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 truncate max-w-[160px] hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors ${density === 'dense' ? 'px-1.5 py-0.5' : 'px-2 py-1'}`}
                 title={`Click to view in ${transaction.linkedTransaction.account.name}`}
               >
-                {transferDirection(transaction.amount) === 'to'
-                  ? `\u2192 ${transaction.linkedTransaction.account.name}`
-                  : `${transaction.linkedTransaction.account.name} \u2192`}
+                {<TransferArrowLabel accountName={transaction.linkedTransaction.account.name} amount={transaction.amount} />}
               </button>
             ) : (
               <span
@@ -790,9 +785,7 @@ export const TransactionRow = memo(function TransactionRow({
                   : t('list.row.transfer')}
               >
                 {transaction.linkedTransaction?.account?.name
-                  ? (transferDirection(transaction.amount) === 'to'
-                      ? `\u2192 ${transaction.linkedTransaction.account.name}`
-                      : `${transaction.linkedTransaction.account.name} \u2192`)
+                  ? <TransferArrowLabel accountName={transaction.linkedTransaction.account.name} amount={transaction.amount} />
                   : t('list.row.transfer')}
               </span>
             )}
@@ -811,9 +804,7 @@ export const TransactionRow = memo(function TransactionRow({
                   <div key={split.id || idx} className="truncate max-w-[240px]">
                     {split.transferAccount ? (
                       <span className="text-blue-600 dark:text-blue-400">
-                        {transferDirection(split.amount) === 'to'
-                          ? `\u2192 ${split.transferAccount.name}`
-                          : `${split.transferAccount.name} \u2192`}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
+                        {<TransferArrowLabel accountName={split.transferAccount.name} amount={split.amount} />}: {formatCurrency(Math.abs(Number(split.amount)), transaction.currencyCode)}
                       </span>
                     ) : split.investmentTransaction ? (
                       <span className="text-green-600 dark:text-green-400">

@@ -12,6 +12,7 @@ Navigate to **Investments** from the top navigation bar. The Investments page gi
 
 At the top of the page:
 
+- **All** / **Other investments** / **Superannuation** -- shows every investment account, only those that are not [super funds](superannuation.md#mark-your-funds), or only your super funds. Choosing one selects its accounts in the list beside it, and the choice is remembered in this browser
 - **All Investment Accounts** -- a multi-select list of your investment accounts. Tick one or more accounts to show only those; every card on the page then names the selection in its title
 - **Refresh** -- fetches the latest prices for your securities (see [Price Updates](#price-updates)). Hover over it to see when prices were last updated
 - **+ New Transaction** -- choose **Investment Transaction** (a buy, sell, dividend and so on) or **Cash Transaction** (a deposit, withdrawal or fee in the account's cash)
@@ -71,7 +72,7 @@ In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-th
 | | **MWR (Money-Weighted)** | The annual rate your own money earned, weighting each purchase, sale and dividend by when it happened |
 | | **CAGR** | Your annualized growth rate based on net invested against the current value |
 
-When a holding has no current price, or an exchange rate is missing, the card says the figures are incomplete, names what is missing, and shows **Portfolio Value (partial)** instead of a total.
+When a holding has no current price, or an exchange rate is missing, the card says the figures are incomplete, names what is missing, and shows **Portfolio Value (partial)** instead of a total. When an exchange rate is missing, for example because internet access is off in Settings, the card also offers a box for each currency pair: type today's rate (how many of the second currency one of the first buys) and click **Save rate**. The rate is stored for today and the totals are worked out again with it. A rate already stored for today is kept, and a rate fetched later for the same day replaces yours. Like any stored rate it is used for up to 45 days, so enter it again if internet access stays off longer.
 
 ### Asset Allocation
 

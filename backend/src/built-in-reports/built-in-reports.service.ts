@@ -167,8 +167,16 @@ export class BuiltInReportsService {
     return this.anomalyReports.getSpendingAnomalies(userId, threshold, months);
   }
 
-  getTaxSummary(userId: string, year?: number): Promise<TaxSummaryResponse> {
-    return this.taxRecurringReports.getTaxSummary(userId, year);
+  getTaxSummary(
+    userId: string,
+    year?: number,
+    householdMemberId?: string,
+  ): Promise<TaxSummaryResponse> {
+    return this.taxRecurringReports.getTaxSummary(
+      userId,
+      year,
+      householdMemberId,
+    );
   }
 
   getRecurringExpenses(

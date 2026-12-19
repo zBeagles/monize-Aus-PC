@@ -264,7 +264,21 @@ class DuplicateDecisionsField {
   duplicateDecisions?: ImportDuplicateDecisionDto[];
 }
 
-export class ImportQifDto extends DuplicateDecisionsField {
+/**
+ * The single-account imports' review options: the duplicate decisions and the
+ * "mark every imported transaction reconciled" switch.
+ */
+class SingleAccountImportOptions extends DuplicateDecisionsField {
+  @ApiPropertyOptional({
+    description:
+      "Import every row as reconciled, whatever status the file gives it; a void row stays void.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  markAllReconciled?: boolean;
+}
+
+export class ImportQifDto extends SingleAccountImportOptions {
   @ApiProperty({ description: "QIF file content as string" })
   @IsString()
   @IsNotEmpty()
@@ -848,7 +862,7 @@ export class ParseOfxDto {
   content: string;
 }
 
-export class ImportOfxDto extends DuplicateDecisionsField {
+export class ImportOfxDto extends SingleAccountImportOptions {
   @ApiProperty({ description: "OFX file content as string" })
   @IsString()
   @IsNotEmpty()
@@ -1321,7 +1335,7 @@ export class ParseCsvDto {
   transferRules?: CsvTransferRuleDto[];
 }
 
-export class ImportCsvDto extends DuplicateDecisionsField {
+export class ImportCsvDto extends SingleAccountImportOptions {
   @ApiProperty({ description: "CSV file content as string" })
   @IsString()
   @IsNotEmpty()

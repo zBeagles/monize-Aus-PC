@@ -9,9 +9,12 @@ import { DateInput } from '@/components/ui/DateInput';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { AccountOwnerSelect } from '@/components/accounts/AccountOwnerSelect';
+import { accountsApi } from '@/lib/accounts';
 import { getErrorMessage } from '@/lib/errors';
 import { superannuationApi } from '@/lib/superannuation';
 import type { Account } from '@/types/account';
+import type { HouseholdMember } from '@/types/household-member';
 import type { SuperannuationFund } from '@/types/superannuation';
 
 /**
@@ -28,10 +31,11 @@ export function fundCandidates(accounts: Account[]): Account[] {
 interface FundRowProps {
   account: Account;
   fund: SuperannuationFund | undefined;
+  members: HouseholdMember[];
   onChanged: () => void;
 }
 
-function FundRow({ account, fund, onChanged }: FundRowProps) {
+function FundRow({ account, fund, members, onChanged }: FundRowProps) {
   const t = useTranslations('taxes.superannuation');
   const [date, setDate] = useState(fund?.preservationDate ?? '');
   const [busy, setBusy] = useState(false);
@@ -67,9 +71,20 @@ function FundRow({ account, fund, onChanged }: FundRowProps) {
         <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{account.name}</span>
       </div>
       {fund && (
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <AccountOwnerSelect
+            id={`fund-owner-${account.id}`}
+            members={members}
+            value={account.householdMemberId ?? ''}
+            disabled={busy}
+            aria-label={t('accounts.owner', { name: account.name })}
+            onChange={(e) =>
+              run(() => accountsApi.update(account.id, { householdMemberId: e.target.value || null }))
+            }
+          />
           <DateInput
             label={t('accounts.preservationDate')}
+            help={t('accounts.preservationDateHelp')}
             value={date}
             onDateChange={setDate}
           />
@@ -89,11 +104,18 @@ function FundRow({ account, fund, onChanged }: FundRowProps) {
 interface SuperannuationFundAccountsProps {
   accounts: Account[];
   funds: SuperannuationFund[];
+  /** The household's people; an owner picker shows once there is one. */
+  members?: HouseholdMember[];
   onChanged: () => void;
 }
 
 /** Which investment accounts are super funds, and when each can be reached. */
-export function SuperannuationFundAccounts({ accounts, funds, onChanged }: SuperannuationFundAccountsProps) {
+export function SuperannuationFundAccounts({
+  accounts,
+  funds,
+  members = [],
+  onChanged,
+}: SuperannuationFundAccountsProps) {
   const t = useTranslations('taxes.superannuation');
   const candidates = fundCandidates(accounts);
   const byAccount = new Map(funds.map((f) => [f.accountId, f]));
@@ -101,6 +123,9 @@ export function SuperannuationFundAccounts({ accounts, funds, onChanged }: Super
     <section className={`${CARD_CLASS} p-4`}>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('accounts.title')}</h2>
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('accounts.help')}</p>
+      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+        {members.length > 0 ? t('accounts.ownerHelp') : t('accounts.noPeopleHelp')}
+      </p>
       {candidates.length === 0 ? (
         <EmptyState title={t('accounts.emptyTitle')} description={t('accounts.emptyBody')} />
       ) : (
@@ -110,6 +135,7 @@ export function SuperannuationFundAccounts({ accounts, funds, onChanged }: Super
               key={`${account.id}:${byAccount.get(account.id)?.preservationDate ?? ''}`}
               account={account}
               fund={byAccount.get(account.id)}
+              members={members}
               onChanged={onChanged}
             />
           ))}

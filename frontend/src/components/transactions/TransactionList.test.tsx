@@ -2133,7 +2133,9 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Negative amount means outgoing: arrow points right
-        expect(screen.getByText(/→ Savings/)).toBeInTheDocument();
+        const arrow = screen.getByText("\u2190");
+        expect(arrow).toHaveClass("text-red-600", "text-[1.4em]");
+        expect(screen.getByText(/Savings/)).toBeInTheDocument();
       });
     });
 
@@ -2160,7 +2162,9 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Positive amount means incoming: arrow points away from source
-        expect(screen.getByText(/Savings →/)).toBeInTheDocument();
+        const arrow = screen.getByText("\u2192");
+        expect(arrow).toHaveClass("text-green-600");
+        expect(screen.getByText(/Savings/)).toBeInTheDocument();
       });
     });
   });

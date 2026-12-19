@@ -21,7 +21,18 @@
     "saved": "[XX-Scenario saved-XX]",
     "saveFailed": "[XX-Failed to save the scenario-XX]",
     "deleted": "[XX-Scenario deleted-XX]",
-    "deleteFailed": "[XX-Failed to delete the scenario-XX]"
+    "deleteFailed": "[XX-Failed to delete the scenario-XX]",
+    "export": "[XX-Export to file-XX]",
+    "import": "[XX-Import from file-XX]",
+    "importFile": "[XX-FIRE scenario file-XX]",
+    "imported": "[XX-Scenario loaded from file. Save it to keep it.-XX]",
+    "importErrors": {
+      "tooLarge": "[XX-That file is too large to be a FIRE scenario-XX]",
+      "notJson": "[XX-That file could not be read as a FIRE scenario-XX]",
+      "notScenario": "[XX-That file is not a FIRE scenario exported from Monize-XX]",
+      "newerVersion": "[XX-That file was exported from a newer version of Monize-XX]",
+      "invalidInputs": "[XX-That file is missing FIRE assumptions or they are malformed-XX]"
+    }
   },
   "summary": {
     "headline": "[XX-You could reach FIRE in {year}, {count, plural, one {# year} other {# years}} from now-XX]",
@@ -87,11 +98,16 @@
     "phases": {
       "WORKING": "[XX-Working-XX]",
       "BRIDGING": "[XX-Bridging to super-XX]",
-      "SUPER_ACCESSIBLE": "[XX-Super accessible-XX]"
+      "SUPER_ACCESSIBLE": "[XX-Super accessible-XX]",
+      "UNFUNDED": "[XX-Unfunded-XX]"
     },
     "selectHelp": "[XX-Select a year to open or close its full workings beneath it. Changes over time is the net of that year's changes: extra salary or income adds, extra spending subtracts.-XX]",
     "expandYear": "[XX-Show the workings for {year}-XX]",
-    "collapseYear": "[XX-Hide the workings for {year}-XX]"
+    "collapseYear": "[XX-Hide the workings for {year}-XX]",
+    "refresh": "[XX-Refresh-XX]",
+    "refreshing": "[XX-Refreshing...-XX]",
+    "lastRefreshed": "[XX-Last refreshed {time}-XX]",
+    "beforeInflation": "[XX-Show amounts before inflation is taken off-XX]"
   },
   "detail": {
     "title": "[XX-{year} in detail (age {ages})-XX]",
@@ -102,13 +118,15 @@
     "none": "[XX-None-XX]",
     "columns": {
       "item": "[XX-Item-XX]",
-      "amount": "[XX-Amount-XX]"
+      "amount": "[XX-Amount-XX]",
+      "person": "[XX-Person {number}-XX]",
+      "total": "[XX-Total-XX]"
     },
     "groups": {
       "taxableIncome": "[XX-Taxable income-XX]",
       "taxes": "[XX-Taxes-XX]",
       "expenses": "[XX-Expenses-XX]",
-      "other": "[XX-Other-XX]",
+      "other": "[XX-Other and investments outside super-XX]",
       "super": "[XX-Super-XX]",
       "test": "[XX-FIRE test-XX]"
     },
@@ -117,6 +135,7 @@
       "otherIncome": "[XX-Other income-XX]",
       "salaryChanges": "[XX-Changes over time: salary-XX]",
       "otherIncomeChanges": "[XX-Changes over time: other income-XX]",
+      "investmentIncomeTaxable": "[XX-Investment income paid out (taxable part)-XX]",
       "salarySacrifice": "[XX-Salary sacrificed to super-XX]",
       "investmentGrowth": "[XX-Investment growth outside super-XX]",
       "subtotal": "[XX-Subtotal-XX]",
@@ -130,6 +149,8 @@
       "superStart": "[XX-Start of year-XX]",
       "superContributions": "[XX-Contributions after contributions tax-XX]",
       "superWithdrawals": "[XX-Withdrawals-XX]",
+      "superGrowthBeforeTax": "[XX-Growth before earnings tax-XX]",
+      "superEarningsTax": "[XX-Super earnings tax-XX]",
       "superGrowth": "[XX-Growth after earnings tax-XX]",
       "superEnd": "[XX-End of year-XX]",
       "bridgeRequired": "[XX-Needed outside super to bridge to preservation-XX]",
@@ -139,7 +160,10 @@
       "superOk": "[XX-Super alone is enough-XX]",
       "combinedOk": "[XX-Super plus what is left outside super is enough-XX]",
       "shortfall": "[XX-Spending that could not be funded-XX]",
-      "nonSuperStart": "[XX-Outside super balance at start of year-XX]"
+      "nonSuperStart": "[XX-Outside super at start of year-XX]",
+      "nonSuperInvested": "[XX-Added from savings (drawn if negative)-XX]",
+      "nonSuperTaxesPaid": "[XX-Taxes paid from investments outside super-XX]",
+      "nonSuperEnd": "[XX-Outside super at end of year-XX]"
     }
   },
   "compare": {
@@ -171,6 +195,7 @@
     "nonSuperAccounts": "[XX-Investment accounts outside super-XX]",
     "superAccounts": "[XX-Super accounts-XX]",
     "noAccountsPicked": "[XX-None picked-XX]",
+    "accountMissing": "[XX-An account no longer in Monize-XX]",
     "accountsUnavailable": "[XX-Accounts could not be loaded-XX]",
     "linkedPending": "[XX-Valuing the accounts picked...-XX]",
     "linkedValue": "[XX-Worth {amount} now in Monize-XX]",
@@ -184,7 +209,7 @@
     "preservationAgeOverride": "[XX-Preservation age (blank uses your date of birth)-XX]",
     "addPerson": "[XX-Add a second person-XX]",
     "removePerson": "[XX-Remove the second person-XX]",
-    "firstPersonShare": "[XX-Share of savings invested by person 1-XX]"
+    "firstPersonShare": "[XX-Share of excess savings per year invested by person 1-XX]"
   },
   "assumptions": {
     "title": "[XX-Spending and growth-XX]",
@@ -193,8 +218,8 @@
     "inflationRate": "[XX-Inflation-XX]",
     "superMustLastToAge": "[XX-Super must last until age-XX]",
     "growthRateAccumulation": "[XX-Growth while working-XX]",
-    "growthRateBridge": "[XX-Growth from FIRE to preservation age-XX]",
-    "growthRateRetirement": "[XX-Growth once super can be reached-XX]",
+    "growthRateBridge": "[XX-Growth from FIRE to preservation age (SWR)-XX]",
+    "growthRateRetirement": "[XX-Growth once super can be reached (SWR)-XX]",
     "mortgageTitle": "[XX-Home loan-XX]",
     "noMortgage": "[XX-No home loan. If you rent, include rent in your yearly spending.-XX]",
     "addMortgage": "[XX-Add a home loan-XX]",

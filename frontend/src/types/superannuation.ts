@@ -41,6 +41,8 @@ export interface SuperannuationFund {
   currencyCode: string;
   isClosed: boolean;
   preservationDate: string | null;
+  /** The household member who owns the fund's account; `null` when not assigned. */
+  householdMemberId: string | null;
 }
 
 export interface SuperFundYear {
@@ -49,6 +51,7 @@ export interface SuperFundYear {
   accountName: string;
   currencyCode: string;
   preservationDate: string | null;
+  householdMemberId: string | null;
   preserved: boolean | null;
   amounts: Record<SuperRole, number>;
   concessionalTotal: number;
@@ -66,6 +69,18 @@ export interface SuperCapUsage {
   excludedAccountIds: string[];
 }
 
+/**
+ * One person's caps against the funds they own (docs/specs/superannuation.md
+ * section 5a). `householdMemberId: null` is the funds no member owns.
+ */
+export interface SuperPersonYear {
+  householdMemberId: string | null;
+  name: string | null;
+  fundIds: string[];
+  concessional: SuperCapUsage;
+  nonConcessional: SuperCapUsage;
+}
+
 export interface SuperannuationSummary {
   financialYear: number;
   startDate: string;
@@ -73,6 +88,6 @@ export interface SuperannuationSummary {
   currencyCode: string;
   unconfiguredRoles: SuperRole[];
   funds: SuperFundYear[];
-  concessional: SuperCapUsage;
-  nonConcessional: SuperCapUsage;
+  /** Members who own a fund, in display order, then the unassigned funds. Never empty. */
+  people: SuperPersonYear[];
 }

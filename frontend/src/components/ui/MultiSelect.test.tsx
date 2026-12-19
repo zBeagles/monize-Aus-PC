@@ -863,4 +863,19 @@ describe('MultiSelect', () => {
     const label = screen.getByText('Joint Tax-Free Savings Account (Questrade)');
     expect(label.className).not.toContain('whitespace-nowrap');
   });
+  it('keeps the list scrolled where the reader left it when an option is ticked', () => {
+    const { rerender } = render(
+      <MultiSelect placeholder="Pick" options={flatOptions} value={[]} onChange={onChange} />,
+    );
+    fireEvent.click(screen.getByText('Pick'));
+    const list = screen.getByText('Gamma').closest('label')!.parentElement as HTMLElement;
+    list.scrollTop = 120;
+    fireEvent.scroll(list);
+    // A browser can snap a re-rendered list back to the top without a scroll event.
+    list.scrollTop = 0;
+    rerender(
+      <MultiSelect placeholder="Pick" options={flatOptions} value={['c']} onChange={onChange} />,
+    );
+    expect(list.scrollTop).toBe(120);
+  });
 });

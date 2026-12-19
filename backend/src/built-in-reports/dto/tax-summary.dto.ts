@@ -13,14 +13,19 @@ export class TaxTotals {
   income: number | null;
   expenses: number | null;
   deductible: number | null;
+  /** Expenses in the summary (not Tax excluded) that are not deductible. */
+  nonDeductible: number | null;
   knownIncome: number;
   knownExpenses: number;
   knownDeductible: number;
+  knownNonDeductible: number;
 }
 
 export class TaxSummaryResponse {
   incomeBySource: CategoryTotal[];
   deductibleExpenses: CategoryTotal[];
+  /** Expense categories neither Tax excluded nor Tax deductible. */
+  nonDeductibleExpenses: CategoryTotal[];
   allExpenses: CategoryTotal[];
   totals: TaxTotals;
 
@@ -47,4 +52,17 @@ export class TaxSummaryResponse {
 
   /** Last day of the financial year, `YYYY-MM-DD`. */
   endDate: string;
+
+  /**
+   * The household member the figures are for, or `null` for everyone. One
+   * person's figures take their own accounts whole and an equal share of
+   * every joint or unassigned account (docs/specs/household-members.md).
+   */
+  householdMemberId: string | null;
+
+  /**
+   * How many people a joint or unassigned account was split between in one
+   * person's view; `null` in everyone's view.
+   */
+  jointSplitBetween: number | null;
 }

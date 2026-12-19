@@ -108,7 +108,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 ## What Is Imported
 
 - **Accounts.** Checking, savings, cash, credit card, loan, investment, money market, certificate of deposit, asset, liability and currency accounts, with opening balances, currencies, and closed and favourite flags. A KMyMoney account's institution becomes the account's institution name. See the table below for how each KMyMoney type maps.
-- **Categories**, at their full depth. Income and expense categories keep their parent and child structure however many levels it has.
+- **Categories**, at their full depth. Income and expense categories keep their parent and child structure however many levels it has. Each top-level category the import creates starts with the same **Tax deductible** and **Tax excluded** settings as the [default categories](categories-and-payees.md#tax-excluded-categories), matched on its name whatever its capitalisation; a subcategory takes its parent's, and categories you already have are not changed.
 - **Transactions**, including splits, reference numbers (check numbers), memos, tags, and the cleared or reconciled state and reconciled date of each side. KMyMoney's "frozen" state arrives as reconciled.
 - **Transfers**, linked exactly from the two sides KMyMoney records. A transaction that mixes transfers and categories, such as a paycheque that also puts money into savings, arrives as one split transaction with a transfer leg and category legs. A cross-currency transfer keeps each side's own amount in its own account's currency and the exchange rate it implies. If the amounts imply no rate and the file does not price the pair, the transfer is imported without a rate and the notes list it: open its receiving side and enter the rate.
 - **Opening balances.** KMyMoney stores an opening balance as a transaction against an equity account. Monize folds the earliest one into the account's opening balance so it does not appear as a transaction.
@@ -156,7 +156,7 @@ Contact details are imported only when they fit Monize's own limits: an email ad
 
 | KMyMoney | Monize |
 |---|---|
-| Checking | Chequing |
+| Checking | Transaction |
 | Savings, Money Market, Certificate of Deposit | Savings |
 | Cash | Cash |
 | Credit Card | Credit Card (the credit limit comes across) |

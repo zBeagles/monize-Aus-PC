@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { getErrorMessage } from '@/lib/errors';
@@ -58,7 +59,11 @@ function SuperannuationContent() {
   const [currencies, setCurrencies] = useState<CurrencyInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const { members, reload: reloadMembers } = useHouseholdMembers();
+  const reload = useCallback(() => {
+    setReloadKey((k) => k + 1);
+    reloadMembers();
+  }, [reloadMembers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,9 +138,14 @@ function SuperannuationContent() {
 
             <SuperannuationCapsCard summary={summary} />
 
-            {summary.funds.length > 0 && <SuperannuationFundsTable funds={summary.funds} />}
+            {summary.funds.length > 0 && (
+              <SuperannuationFundsTable
+                funds={summary.funds}
+                ownerNames={new Map(members.map((m) => [m.id, m.name]))}
+              />
+            )}
 
-            <SuperannuationFundAccounts accounts={accounts} funds={funds} onChanged={reload} />
+            <SuperannuationFundAccounts accounts={accounts} funds={funds} members={members} onChanged={reload} />
 
             <SuperannuationSettingsForm
               key={`${settings.saved}:${settings.currencyCode}:${settings.concessionalCap}`}

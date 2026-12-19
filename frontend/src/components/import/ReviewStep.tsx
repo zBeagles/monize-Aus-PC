@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
   CategoryMapping,
   AccountMapping,
@@ -61,6 +62,9 @@ interface ReviewStepProps {
   isLoading: boolean;
   handleImport: () => void;
   setStep: (step: ImportStep) => void;
+  /** "Reconcile all": import every row as reconciled. */
+  markAllReconciled?: boolean;
+  onMarkAllReconciledChange?: (next: boolean) => void;
 }
 
 export function ReviewStep({
@@ -77,6 +81,8 @@ export function ReviewStep({
   isLoading,
   handleImport,
   setStep,
+  markAllReconciled = false,
+  onMarkAllReconciledChange,
 }: ReviewStepProps) {
   const t = useTranslations('import');
   const mappedCategories = categoryMappings.filter((m) => m.categoryId || m.createNew).length;
@@ -246,6 +252,20 @@ export function ReviewStep({
             </div>
           )}
         </div>
+        {onMarkAllReconciledChange && (
+          <div className="mt-6 flex items-start gap-3 bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+            <ToggleSwitch
+              checked={markAllReconciled}
+              onChange={onMarkAllReconciledChange}
+              label={t('review.reconcileAll')}
+              className="mt-0.5"
+            />
+            <div>
+              <div className="font-medium text-gray-900 dark:text-gray-100">{t('review.reconcileAll')}</div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t('review.reconcileAllHelp')}</p>
+            </div>
+          </div>
+        )}
         <div className="flex justify-between mt-6">
           <Button
             variant="outline"

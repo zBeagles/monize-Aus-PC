@@ -134,6 +134,36 @@ export interface FireInputs {
 
 export type FirePhase = "WORKING" | "BRIDGING" | "SUPER_ACCESSIBLE";
 
+/**
+ * One person's share of a year's figures, in the order of `inputs.people`.
+ * Each household figure on `FireYearRow` of the same name is the sum of these;
+ * spending and the mortgage are the household's and have no per-person part.
+ */
+export interface FirePersonYear {
+  salary: number;
+  otherIncome: number;
+  salaryChanges: number;
+  otherIncomeChanges: number;
+  salarySacrifice: number;
+  incomeTax: number;
+  medicareLevySurcharge: number;
+  division293Tax: number;
+  investmentTax: number;
+  investmentGrowth: number;
+  investmentIncomeTaxable: number;
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
+  superGrowth: number;
+  superContributions: number;
+  superWithdrawals: number;
+  /** Savings added to (positive) or drawn from (negative) investments outside super. */
+  nonSuperInvested: number;
+  nonSuperStart: number;
+  nonSuperEnd: number;
+  superStart: number;
+  superEnd: number;
+}
+
 export interface FireYearRow {
   year: number;
   /** Each person's age in the year (year minus birth year). */
@@ -166,10 +196,25 @@ export interface FireYearRow {
    * the investment return's taxable part; paid from savings.
    */
   division293Tax: number;
-  /** The extra tax the outside-super investment return adds on top of that income. */
+  /**
+   * The extra tax the outside-super investment return adds on top of that
+   * income, worked through each person's own brackets, less the franking
+   * credits it carries.
+   */
   investmentTax: number;
   /** Outside-super investment earnings before tax. */
   investmentGrowth: number;
+  /**
+   * The taxable part of the outside-super return paid out this year: franked
+   * dividends grossed up by their credits, unfranked income, realised gains
+   * (discount-eligible ones halved) and half the gain a withdrawal realises.
+   * Unrealised growth is not in it.
+   */
+  investmentIncomeTaxable: number;
+  /** Super earnings before the super earnings tax. */
+  superGrowthBeforeTax: number;
+  /** The super earnings tax on `superGrowthBeforeTax`. */
+  superEarningsTax: number;
   /** Super earnings after the super earnings tax. */
   superGrowth: number;
   /**
@@ -179,10 +224,17 @@ export interface FireYearRow {
   adjustmentAmounts: (number | null)[];
   superContributions: number;
   superWithdrawals: number;
+  /**
+   * The year's surplus added to investments outside super, split between the
+   * people by `firstPersonInvestmentShare`; negative when spending drew on them.
+   */
+  nonSuperInvested: number;
   nonSuperStart: number;
   nonSuperEnd: number;
   superStart: number;
   superEnd: number;
+  /** Each person's part of the figures above. */
+  people: FirePersonYear[];
   /** Outside-super sum that must exist now to fund the years until preservation. */
   bridgeRequired: number;
   /** Super sum needed at preservation to last to `superMustLastToAge`. */

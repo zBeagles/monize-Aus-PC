@@ -38,6 +38,12 @@ const CategoryPayeeBarChart = dynamic(() => import('@/components/transactions/Ca
 import { transferCsvLabel, transferPayeeCsvLabel } from '@/lib/transfer-label';
 import { transactionsApi } from '@/lib/transactions';
 import { accountsApi } from '@/lib/accounts';
+import { BalanceForecastUnavailable } from '@/components/accounts/shared/BalanceForecastUnavailable';
+import {
+  EMPTY_BALANCE_FORECAST_STATE,
+  readBalanceForecast,
+  type BalanceForecastState,
+} from '@/components/accounts/shared/balance-forecast-state';
 import { institutionsApi } from '@/lib/institutions';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { categoriesApi } from '@/lib/categories';
@@ -78,6 +84,7 @@ import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { useTransactionsPanelCollapsed } from '@/hooks/useTransactionsPanelCollapsed';
 import { ChartCollapseButton, CollapsedChartStrip } from '@/components/transactions/ChartCollapseControls';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useAuthStore } from '@/store/authStore';
 import { useFormModal } from '@/hooks/useFormModal';
@@ -159,6 +166,7 @@ function TransactionsContent() {
   const ta = useTranslations('accountDetail');
   const router = useRouter();
   const { formatDate } = useDateFormat();
+  const { formatCurrency: formatMoney } = useNumberFormat();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const defaultCurrency = preferredCurrency(
     usePreferencesStore((s) => s.preferences?.defaultCurrency),
@@ -1292,6 +1300,51 @@ function TransactionsContent() {
     );
   }, [filters.filterAccountIds, filters.selectedAccounts, accounts]);
 
+  // The chart's optional forecast: the scheduled-transaction projection the
+  // account detail pages draw, offered for a single account shown in its own
+  // currency (a converted aggregate has no forecast of its own). The answer is
+  // kept with the account it is for, so a switch of account never draws the
+  // previous account's projection.
+  const [showForecast, setShowForecast] = useState(false);
+  const [forecastAnswer, setForecastAnswer] = useState<{
+    accountId: string;
+    state: BalanceForecastState;
+  } | null>(null);
+  const forecastAccountId =
+    singleFilteredAccount && chartCurrency === singleFilteredAccount.currencyCode
+      ? singleFilteredAccount.id
+      : null;
+  useEffect(() => {
+    if (!showForecast || !forecastAccountId) return;
+    let cancelled = false;
+    accountsApi
+      .getBalanceForecast(forecastAccountId)
+      .then((response) => {
+        if (!cancelled) {
+          setForecastAnswer({ accountId: forecastAccountId, state: readBalanceForecast(response) });
+        }
+      })
+      .catch((error) => {
+        logger.error('Failed to load balance forecast:', error);
+        if (!cancelled) {
+          setForecastAnswer({ accountId: forecastAccountId, state: EMPTY_BALANCE_FORECAST_STATE });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showForecast, forecastAccountId]);
+  const activeForecast =
+    showForecast && forecastAccountId && forecastAnswer?.accountId === forecastAccountId
+      ? forecastAnswer.state
+      : null;
+  // History, then the projected points after today (the forecast's first point
+  // is today, which the history already ends on).
+  const chartSeries = useMemo(
+    () => (activeForecast ? [...chartBalances, ...activeForecast.points.slice(1)] : chartBalances),
+    [chartBalances, activeForecast],
+  );
+
   // Selecting from the widget's caret is the same command as picking one
   // account in the Accounts filter, never `handleAccountFilterClick`, which
   // resets the Show Accounts toggle to All.
@@ -1752,16 +1805,50 @@ function TransactionsContent() {
                   </div>
                 )
               ) : (
-                <BalanceHistoryChart
-                  data={chartBalances}
-                  isLoading={isLoading}
-                  currencyCode={chartCurrency}
-                  accountName={balanceHistoryAccountName}
-                  // Only when narrowed to a single liability account is a
-                  // negative balance expected; an aggregate of accounts is not.
-                  isLiability={isLiabilityAccountType(singleFilteredAccount?.accountType)}
-                  onCollapse={collapseChart}
-                />
+                <>
+                  <BalanceHistoryChart
+                    data={chartSeries}
+                    forecastToggle={
+                      forecastAccountId
+                        ? { checked: showForecast, onChange: setShowForecast }
+                        : undefined
+                    }
+                    isLoading={isLoading}
+                    currencyCode={chartCurrency}
+                    accountName={balanceHistoryAccountName}
+                    // Only when narrowed to a single liability account is a
+                    // negative balance expected; an aggregate of accounts is not.
+                    isLiability={isLiabilityAccountType(singleFilteredAccount?.accountType)}
+                    onCollapse={collapseChart}
+                  />
+                  {forecastAccountId && showForecast && (
+                    <p
+                      data-testid="balance-forecast-status"
+                      className="-mt-4 mb-6 px-1 text-sm text-gray-600 dark:text-gray-300"
+                    >
+                      {!activeForecast
+                        ? t('charts.balanceHistory.forecastLoading')
+                        : activeForecast.withheld || activeForecast.unavailable
+                          ? null
+                          : activeForecast.points.length > 1
+                            ? t('charts.balanceHistory.forecastEnds', {
+                                date: formatDate(activeForecast.points[activeForecast.points.length - 1].date),
+                                amount: formatMoney(
+                                  activeForecast.points[activeForecast.points.length - 1].balance,
+                                  chartCurrency,
+                                ),
+                                days: 90,
+                              })
+                            : t('charts.balanceHistory.forecastNone', { days: 90 })}
+                    </p>
+                  )}
+                  {activeForecast && (activeForecast.withheld || activeForecast.unavailable) && (
+                    <BalanceForecastUnavailable
+                      gaps={activeForecast.gaps}
+                      reason={activeForecast.unavailable ? 'requestFailed' : 'withheld'}
+                    />
+                  )}
+                </>
               )}
             </div>
           );

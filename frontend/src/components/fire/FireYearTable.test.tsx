@@ -30,6 +30,24 @@ describe('FireYearTable', () => {
     expect(within(first).getByText('$1500')).toBeInTheDocument();
   });
 
+  it('shows the phase as Unfunded on red from the first year spending could not be funded', () => {
+    render(<FireYearTable projection={fireProjectionFixture({ fundsRunOutYear: 2045, fundsRunOutAge: 60 })} adjustments={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show workings' }));
+    const phaseOf = (year: number) => within(screen.getByRole('row', { name: `Show the workings for ${year}` }));
+    expect(phaseOf(2026).getByText('Working')).toBeInTheDocument();
+    expect(phaseOf(2035).getByText('Bridging to super')).toBeInTheDocument();
+    const unfunded = phaseOf(2045).getByText('Unfunded');
+    expect(unfunded).toHaveClass('bg-red-100');
+    expect(phaseOf(2045).queryByText('Super accessible')).toBeNull();
+  });
+
+  it('keeps the nominal phase while every year is funded', () => {
+    render(<FireYearTable projection={fireProjectionFixture()} adjustments={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show workings' }));
+    expect(screen.getByText('Super accessible')).toBeInTheDocument();
+    expect(screen.queryByText('Unfunded')).toBeNull();
+  });
+
   it('shows the changes over time as one net total, with no column per change', () => {
     const projection = fireProjectionFixture();
     const years = projection.years.map((r, i) => ({
@@ -109,13 +127,21 @@ describe('FireYearTable year detail', () => {
       within(detail)
         .getAllByRole('rowheader')
         .map((h) => h.textContent),
-    ).toEqual(['Taxable income', 'Taxes', 'Expenses', 'Other', 'Super', 'FIRE test']);
+    ).toEqual([
+      'Taxable income',
+      'Other and investments outside super',
+      'Taxes',
+      'Expenses',
+      'Super',
+      'FIRE test',
+    ]);
     expect(linesOf('Taxable income')).toEqual([
       ['Salary', '$120000'],
       ['Other income', '$0'],
       ['Changes over time: salary', '$10000'],
       ['Changes over time: other income', '$5000'],
-      ['Subtotal', '$135000'],
+      ['Investment income paid out (taxable part)', '$700'],
+      ['Subtotal', '$135700'],
     ]);
     expect(linesOf('Taxes')).toEqual([
       ['Income tax and Medicare levy', '$1000'],
@@ -130,16 +156,20 @@ describe('FireYearTable year detail', () => {
       ['Mortgage repayments', '$12000'],
       ['Subtotal', '$102000'],
     ]);
-    expect(linesOf('Other')).toEqual([
+    expect(linesOf('Other and investments outside super')).toEqual([
       ['Salary sacrificed to super', '$13000'],
+      ['Outside super at start of year', '$100000'],
+      ['Added from savings (drawn if negative)', '$8100'],
       ['Investment growth outside super', '$2000'],
-      ['Outside super balance at start of year', '$100000'],
-      ['Subtotal', '$115000'],
+      ['Taxes paid from investments outside super', '$-5425'],
+      ['Outside super at end of year', '$110000'],
     ]);
     expect(linesOf('Super')).toEqual([
       ['Start of year', '$150000'],
       ['Contributions after contributions tax', '$20000'],
       ['Withdrawals', '$-4000'],
+      ['Growth before earnings tax', '$1765'],
+      ['Super earnings tax', '$-265'],
       ['Growth after earnings tax', '$1500'],
       ['End of year', '$160000'],
     ]);
@@ -167,5 +197,85 @@ describe('FireYearTable year detail', () => {
     expect(screen.getByRole('table', { name: 'Detailed workings for 2035' })).toBeInTheDocument();
     fireEvent.keyDown(row, { key: ' ' });
     expect(screen.queryByRole('table', { name: 'Detailed workings for 2035' })).toBeNull();
+  });
+});
+
+describe('FireYearTable for two people, before inflation, and refreshed', () => {
+  const couple = () => {
+    const projection = fireProjectionFixture();
+    const years = projection.years.map((r) => ({
+      ...r,
+      salary: 150000,
+      people: [
+        { ...r.people[0], salary: 100000 },
+        { ...r.people[0], salary: 50000 },
+      ],
+    }));
+    return { ...projection, years };
+  };
+
+  it('gives each person a column in the year detail, ending with the total', () => {
+    render(<FireYearTable projection={couple()} adjustments={[]} names={['Alex', 'Sam']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show workings' }));
+    fireEvent.click(screen.getByRole('row', { name: 'Show the workings for 2026' }));
+    const detail = screen.getByRole('table', { name: 'Detailed workings for 2026' });
+    expect(within(detail).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Item',
+      'Alex',
+      'Sam',
+      'Total',
+    ]);
+    const salary = within(detail).getByRole('row', { name: /^Salary \$/ });
+    expect(within(salary).getAllByRole('cell').map((c) => c.textContent)).toEqual([
+      'Salary',
+      '$100000',
+      '$50000',
+      '$150000',
+    ]);
+    // Spending is the household's: no per-person part.
+    const living = within(detail).getByRole('row', { name: /^Living expenses/ });
+    expect(within(living).getAllByRole('cell').map((c) => c.textContent)).toEqual([
+      'Living expenses',
+      '',
+      '',
+      '$60000',
+    ]);
+  });
+
+  it('shows amounts grown by inflation when asked', () => {
+    const projection = fireProjectionFixture();
+    render(<FireYearTable projection={projection} adjustments={[]} inflationRate={0.1} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show workings' }));
+    const later = projection.years[1];
+    const rowFor = () => screen.getByRole('row', { name: `Show the workings for ${later.year}` });
+    expect(within(rowFor()).getByText(`$${later.incomeTax}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Show amounts before inflation is taken off' }));
+    const factor = Math.pow(1.1, later.year - projection.summary.startYear);
+    expect(within(rowFor()).getByText(`$${later.incomeTax * factor}`)).toBeInTheDocument();
+  });
+
+  it('offers a refresh and says when the figures were last worked out', () => {
+    const onRefresh = vi.fn();
+    const { rerender } = render(
+      <FireYearTable
+        projection={fireProjectionFixture()}
+        adjustments={[]}
+        onRefresh={onRefresh}
+        refreshedAt="2026-12-17T01:30:00.000Z"
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^Last refreshed /);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    rerender(
+      <FireYearTable
+        projection={fireProjectionFixture()}
+        adjustments={[]}
+        onRefresh={onRefresh}
+        refreshedAt="2026-12-17T01:30:00.000Z"
+        refreshing
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Refreshing...');
   });
 });

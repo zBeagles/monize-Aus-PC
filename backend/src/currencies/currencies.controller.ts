@@ -55,6 +55,7 @@ import { ExchangeRate } from "./entities/exchange-rate.entity";
 import { CreateCurrencyDto } from "./dto/create-currency.dto";
 import { UpdateCurrencyDto } from "./dto/update-currency.dto";
 import { FillRateGapsDto } from "./dto/fill-rate-gaps.dto";
+import { ManualExchangeRateDto } from "./dto/manual-exchange-rate.dto";
 import { tr } from "../i18n/translate";
 import {
   FxProviderChain,
@@ -338,6 +339,29 @@ export class CurrenciesController {
    * finances. The UI shows `updated` and `failed` and nothing else; the per-pair
    * detail stays in the server log, where the operator can already see everything.
    */
+  @Post("exchange-rates/manual")
+  @Throttle({ default: { ttl: 60000, limit: 20 } }) // L2: one insert per call
+  @ApiOperation({
+    summary:
+      "Enter a rate for a pair no provider answered, for today or a past date",
+    description:
+      "Stores the rate for rateDate (today when absent, never a future date) only when nothing is stored for the pair on that date; a stored observation is never replaced (INV-FX-004).",
+  })
+  @ApiResponse({
+    status: 201,
+    description: "`saved: false` means a rate for that date was already stored",
+  })
+  saveManualRate(
+    @Body() dto: ManualExchangeRateDto,
+  ): Promise<{ saved: boolean; rateDate: string }> {
+    return this.exchangeRateService.saveManualRate(
+      dto.fromCode,
+      dto.toCode,
+      dto.rate,
+      dto.rateDate,
+    );
+  }
+
   @Post("exchange-rates/refresh")
   @ApiOperation({
     summary: "Manually trigger exchange rate refresh",

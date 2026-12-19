@@ -189,6 +189,14 @@ Without preferred exchanges, searching for "Barclays" might return `BCS` (NYSE) 
 
 ---
 
+## Household
+
+**Settings > Household** lists the people whose money you keep in Monize, such as you and your partner. Add a person by name, rename them, move them up or down to set the order pages list them in, or remove them.
+
+Once there is at least one person, each account's settings has an **Owner** field: choose the person who owns it, or leave it **Not assigned (treated as joint)**. Both halves of an investment account always have the same owner. The [Superannuation](superannuation.md) page uses the owner to show each person's contribution caps separately, and the Tax page can show figures per person.
+
+Removing a person does not change any transaction: the accounts they owned become joint (not assigned).
+
 ## Notifications
 
 The **Notifications** section decides what Monize tells you about and how it reaches you. It has three parts: email, the per-notification delivery matrix and the investment movement alert.
@@ -1082,27 +1090,29 @@ Admins can create new user accounts directly from the User Management page. Clic
 
 | Field | Description |
 |-------|-------------|
-| **Email** | The new user's email address (must be unique) |
+| **Username** | What the new user signs in with (must be unique; letters, numbers and `. _ @ + -`; capitals are ignored) |
 
 #### Optional Fields
 
 | Field | Description |
 |-------|-------------|
+| **Email** | Where notifications and password-reset links are sent (must be unique). Leave it blank for an account that gets no email. Needed only for an email invite. |
 | **First name** | The user's first name |
 | **Last name** | The user's last name |
 | **Role** | **User** (default) or **Admin** |
 
 #### Credential Methods
 
-Under **Credentials**, choose one of three methods for setting the new user's initial credentials, then click **Create User**:
+Under **Credentials**, choose one of four methods for setting the new user's initial credentials, then click **Create User**:
 
 | Method | Description |
 |--------|-------------|
 | **Send an email invite to set a password** | Sends the user an invite link to set their own password. The link expires after 24 hours and can only be used once. Requires SMTP to be configured. |
 | **Set a password now** | You provide a password at creation time. The password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a special character. |
 | **Generate a temporary password** | A temporary password is generated and displayed to you once after creation. Share it with the user out-of-band (e.g., in person or via a secure message). The user will be required to change it on first login. |
+| **No password** | The user signs in with their username alone. They can add a password later under **Settings > Security** (see [Signing in without a password](#signing-in-without-a-password)). |
 
-> **Note:** The email invite option is only available when SMTP is configured on the server. If SMTP is not configured, it will be greyed out and the default will be "Set a password now".
+> **Note:** The email invite option is only available when SMTP is configured on the server, and needs an email address. If SMTP is not configured, it will be greyed out and the default will be "Set a password now".
 
 #### Upgrading Delegate-Only Users
 

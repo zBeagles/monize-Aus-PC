@@ -64,7 +64,7 @@ You still decide every occurrence: the bills list labels the amount **Estimated*
 
 #### Estimated Transfers
 
-A transfer, such as the monthly payment of a credit card from your chequing account, has an **Estimate** toggle beside its **Transfer Amount** too. Its starting point is the same estimate, worked out from the last 24 months of transfers from the schedule's account to the **To Account** (no payee or category needed). When the account you pay into owes more than that, the payment is raised to match, and never lowered:
+A transfer, such as the monthly payment of a credit card from your transaction account, has an **Estimate** toggle beside its **Transfer Amount** too. Its starting point is the same estimate, worked out from the last 24 months of transfers from the schedule's account to the **To Account** (no payee or category needed). When the account you pay into owes more than that, the payment is raised to match, and never lowered:
 
 - For a credit card with a **Settlement Date** and a **Due Date** in its account settings, and a monthly schedule, the payment for the statement that last closed is raised to what that statement still owes, and the payment after it to what the card has charged since plus the spending still expected before the open cycle closes: the estimate's share of the days the cycle has left. A large charge early in the cycle is therefore added to a normal month rather than standing in for it, and the figure settles on the actual balance as the cycle runs out. Between the statement's close and its due date, the closed statement's payment is still pending, so the next one counts only the spending since.
 - Reconciling the card with the statement's date equal to its **Settlement Date** closes that statement straight away, even on the settlement day itself. The statement is then what you reconciled: a charge you enter afterwards counts toward the next payment, whatever its date.
@@ -80,7 +80,7 @@ Like regular transactions, scheduled transactions support splits across multiple
 
 ### Transfer Scheduling
 
-You can schedule recurring transfers between accounts (e.g., a monthly transfer from chequing to savings). Choose **Transfer**, then the **From Account**, the **To Account**, and the **Transfer Amount**. You may optionally also assign a **Category**: the transfer is still not counted as income or expense, but it will appear in the monthly category breakdown (useful for tracking recurring investment contributions).
+You can schedule recurring transfers between accounts (e.g., a monthly transfer from your transaction account to savings). Choose **Transfer**, then the **From Account**, the **To Account**, and the **Transfer Amount**. You may optionally also assign a **Category**: the transfer is still not counted as income or expense, but it will appear in the monthly category breakdown (useful for tracking recurring investment contributions).
 
 ### Investment Scheduling
 

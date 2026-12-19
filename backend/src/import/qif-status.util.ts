@@ -49,3 +49,21 @@ export function statusFromQifFlags(row: {
   if (row.cleared) return TransactionStatus.CLEARED;
   return TransactionStatus.UNRECONCILED;
 }
+
+/**
+ * The parsed rows with every one marked reconciled, for an import the person
+ * asked to "reconcile all". A void row stays void (it outranks reconciled in
+ * `statusFromQifFlags`, so its flag is left alone). Returns new rows; the
+ * parse result passed in is not changed.
+ */
+export function markAllRowsReconciled<
+  R extends { transactions: ReadonlyArray<{ reconciled: boolean }> },
+>(result: R): R {
+  return {
+    ...result,
+    transactions: result.transactions.map((row) => ({
+      ...row,
+      reconciled: true,
+    })),
+  };
+}

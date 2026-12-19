@@ -246,7 +246,12 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
           <ReportError inline onRetry={retryLoad} />
         </div>
       ) : (
-        <PortfolioSummaryCard summary={summary} isLoading={isLoading} singleAccountCurrency={currency} />
+        <PortfolioSummaryCard
+          summary={summary}
+          isLoading={isLoading}
+          singleAccountCurrency={currency}
+          onRatesChanged={handleRegisterWrite}
+        />
       )}
 
       <div className={showSummaryError ? 'grid gap-6' : 'grid gap-6 lg:grid-cols-2'}>

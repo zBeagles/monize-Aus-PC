@@ -433,6 +433,88 @@ describe("AdminService", () => {
       expect(savedUser.role).toBe("admin");
     });
 
+    it("gives an email-only request the address as its username", async () => {
+      transactionManager.findOne.mockResolvedValue(null);
+
+      await service.createUser({ email: "Legacy@Example.com" });
+
+      const savedUser = transactionManager.save.mock.calls[0][0];
+      expect(savedUser.username).toBe("legacy@example.com");
+      expect(savedUser.passwordless).toBe(false);
+    });
+
+    it("creates an account with a username and no email or password", async () => {
+      transactionManager.findOne.mockResolvedValue(null);
+
+      const result = await service.createUser({
+        username: " Jane ",
+        passwordless: true,
+      });
+
+      const savedUser = transactionManager.save.mock.calls[0][0];
+      expect(savedUser.username).toBe("jane");
+      expect(savedUser.email).toBeNull();
+      expect(savedUser.passwordHash).toBeNull();
+      expect(savedUser.passwordless).toBe(true);
+      expect(savedUser.mustChangePassword).toBe(false);
+      expect(result.temporaryPassword).toBeUndefined();
+      expect(result.invited).toBe(false);
+      // No address is looked up when there is none.
+      expect(transactionManager.findOne).toHaveBeenCalledTimes(1);
+    });
+
+    it("treats an empty email as no email", async () => {
+      transactionManager.findOne.mockResolvedValue(null);
+
+      await service.createUser({
+        username: "jane",
+        email: "",
+        password: "Sup3rStr0ng!Pass",
+      });
+
+      const savedUser = transactionManager.save.mock.calls[0][0];
+      expect(savedUser.email).toBeNull();
+      expect(savedUser.username).toBe("jane");
+    });
+
+    it("refuses a username another account already signs in with", async () => {
+      transactionManager.findOne.mockResolvedValue({
+        id: "someone-else",
+        username: "jane",
+      });
+
+      await expect(
+        service.createUser({ username: "JANE", passwordless: true }),
+      ).rejects.toThrow("That username is already taken.");
+      expect(transactionManager.save).not.toHaveBeenCalled();
+    });
+
+    it("refuses a passwordless account that also asks for a password or invite", async () => {
+      await expect(
+        service.createUser({
+          username: "jane",
+          passwordless: true,
+          password: "Sup3rStr0ng!Pass",
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.createUser({
+          username: "jane",
+          email: "jane@example.com",
+          passwordless: true,
+          sendInvite: true,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(transactionManager.save).not.toHaveBeenCalled();
+    });
+
+    it("refuses an email invite when there is no email", async () => {
+      await expect(
+        service.createUser({ username: "jane", sendInvite: true }),
+      ).rejects.toThrow("An email invite needs an email address.");
+      expect(transactionManager.save).not.toHaveBeenCalled();
+    });
+
     it("generates a temporary password when neither password nor invite is given", async () => {
       transactionManager.findOne.mockResolvedValue(null);
 

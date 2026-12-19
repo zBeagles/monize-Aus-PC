@@ -25,6 +25,22 @@ export function transferDirection(amount: number | string): TransferDirection {
 }
 
 /**
+ * The arrow chip text for a transfer: the counterpart's name with the arrow at
+ * the end, pointing right for money arriving and left for money leaving.
+ */
+export function transferArrowLabel(
+  accountName: string,
+  amount: number | string,
+): string {
+  return `${accountName} ${transferArrow(amount)}`;
+}
+
+/** The arrow alone: left for money leaving this account, right for arriving. */
+export function transferArrow(amount: number | string): string {
+  return transferDirection(amount) === 'to' ? '\u2190' : '\u2192';
+}
+
+/**
  * The Category cell for a transfer in a CSV export: `Transfer To Savings`.
  *
  * The whole exported file is English -- its headers are literals, as is

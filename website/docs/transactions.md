@@ -141,7 +141,7 @@ Type the amount and as much of the rest as you like, in any order that reads nat
 | You type | Quick Add reads |
 |----------|-----------------|
 | `84.37 loblaws groceries` | A payment of 84.37 to Loblaws, in the Groceries category |
-| `500 chequing to savings` | A transfer of 500 from Chequing to Savings |
+| `500 everyday to savings` | A transfer of 500 from Everyday to Savings |
 | `refund 20 amazon` | A deposit of 20 from Amazon |
 | `12.50 bakery yesterday` | A payment of 12.50 dated yesterday |
 | `45 shell friday` | A payment of 45 dated the most recent Friday |
@@ -253,7 +253,7 @@ The **Table** and **Calendar** buttons at the left of the bar above the list swi
 ![The Transactions page in calendar view](images/transactions-calendar.png)
 
 - **Previous month** and **Next month** move through the months; click the month heading to jump to any month by typing it (for example `Mar 1998` or `2026-03`)
-- The calendar opens on the earliest month shown on the list's current page, and switching back to **Table** after moving to another month turns the list to the page where that month's first transaction is, without changing your date filter, so going back and forth keeps you on the same period
+- The calendar opens on the current month when the list's current page reaches it, and otherwise on the month on that page nearest today (for an account with no recent transactions, the latest month it has any), and switching back to **Table** after moving to another month turns the list to the page where that month's first transaction is, without changing your date filter, so going back and forth keeps you on the same period
 - The **Layers** buttons show or hide each day's **Transactions** and its end-of-day **Balances**; days after today show the projected balance, marked as such
 - Scheduled transactions from [Bills & Deposits](bills-and-deposits.md) appear on their due days, marked **Scheduled** (or **Overdue**)
 - Click a day to see everything on it, add a **New transaction on this day**, or **Add a note**: day notes are sticky notes that can cover one day or a span of days
@@ -358,6 +358,8 @@ When you filter by payee, category, tag, or search, a bar chart of the income an
 
 With no payee, category, tag, or search filter, a running-balance chart: for the one account in view, or the combined balance of every account in view. The bar chart of each account's balance is on the [Accounts](accounts.md#account-balances-chart) page. When no start-date filter is set, it spans the account's **entire history**; the axis switches between month and year labels as the span grows, and an all-zero (e.g. closed) account, or several accounts that are all at zero, shows a banner instead. For **liability accounts** (credit cards, loans, mortgages, lines of credit) a negative balance is normal, so the chart uses a neutral **Min Balance** label instead of flagging the low point as a warning.
 
+With one account in view, a **Show forecast** checkbox on the chart adds the projected balance from that account's scheduled bills and deposits, drawn after today. It is not offered for a combined or converted view, and if a schedule stops the projection, a notice says which.
+
 When you filter by a [tag key](tags.md#filtering-transactions-by-tag-key), a **Spending by** chart breaks the spending down by the key's values.
 
 ---
@@ -387,7 +389,7 @@ A **Transfer** row whose account is in another currency shows two amounts, one a
 
 ## Transfers Between Accounts
 
-Transfers move money between your accounts (e.g., from chequing to savings).
+Transfers move money between your accounts (e.g., from your transaction account to savings).
 
 ### Creating a Transfer
 

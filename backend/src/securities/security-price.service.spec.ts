@@ -10,6 +10,7 @@ import {
   MAX_PRICE_HISTORY_ROWS,
 } from "./dto/price-history-query.dto";
 import { Security } from "./entities/security.entity";
+import { tradePriceInSecurityCurrencySql } from "./trade-price-currency.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { createTestProviderHealth } from "../test-helpers/provider-health-testing";
 import { ProviderHealthService } from "../provider-health/provider-health.service";
@@ -3431,6 +3432,21 @@ describe("SecurityPriceService", () => {
       const upsertCall = dataSourceMock.query.mock.calls[1];
       expect(upsertCall[1][2]).toBe(150.123457);
     });
+
+    // INV-PRICE-001: a cross-currency row at rate 1 is in the account's
+    // currency, so neither the average nor the source it names may read it.
+    // test/integration/transaction-price-currency.integration.spec.ts runs it.
+    it("averages and names its source from rows in the security's currency only", async () => {
+      dataSourceMock.query
+        .mockResolvedValueOnce([{ avg_price: null, latest_action: null }])
+        .mockResolvedValueOnce(undefined);
+
+      await service.upsertTransactionPrice("sec-1", "2025-06-01");
+
+      const [readSql] = dataSourceMock.query.mock.calls[0];
+      expect(readSql).toContain(tradePriceInSecurityCurrencySql("it"));
+      expect(readSql).toContain(tradePriceInSecurityCurrencySql("it2"));
+    });
   });
 
   describe("a quote completes the adjusted basis for the day it is for", () => {
@@ -3962,6 +3978,16 @@ describe("SecurityPriceService", () => {
 
       expect(result.processed).toBe(0);
       expect(result.created).toBe(0);
+    });
+
+    it("averages and names its source from rows in the security's currency only", async () => {
+      dataSourceMock.query.mockResolvedValueOnce([]);
+
+      await service.backfillTransactionPrices();
+
+      const [readSql] = dataSourceMock.query.mock.calls[0];
+      expect(readSql).toContain(tradePriceInSecurityCurrencySql("it"));
+      expect(readSql).toContain(tradePriceInSecurityCurrencySql("it2"));
     });
   });
 

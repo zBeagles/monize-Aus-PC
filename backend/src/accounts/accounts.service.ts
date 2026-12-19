@@ -91,6 +91,7 @@ import {
   assertCategoryOwned,
   assertPayeeOwned,
 } from "../common/owned-references.util";
+import { assertHouseholdMemberOwned } from "../household-members/household-member-owned";
 import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { affectedRowCount } from "../common/db/query-result";
 import {
@@ -627,6 +628,7 @@ export class AccountsService {
       interestCategoryId?: string | null;
       overpaymentCategoryId?: string | null;
       overpaymentPayeeId?: string | null;
+      householdMemberId?: string | null;
     },
   ): Promise<void> {
     if (data.interestCategoryId) {
@@ -634,6 +636,7 @@ export class AccountsService {
     }
     await assertCategoryOwned(m, userId, data.overpaymentCategoryId);
     await assertPayeeOwned(m, userId, data.overpaymentPayeeId);
+    await assertHouseholdMemberOwned(m, userId, data.householdMemberId);
   }
 
   /**
@@ -1582,6 +1585,21 @@ export class AccountsService {
             : null;
         if (updateAccountDto.linkedLoanAccountId !== undefined)
           account.linkedLoanAccountId = updateAccountDto.linkedLoanAccountId;
+        // The owning household member (docs/specs/household-members.md),
+        // checked only when it differs from the stored row (the form resends it).
+        const memberChanged =
+          updateAccountDto.householdMemberId !== undefined &&
+          (updateAccountDto.householdMemberId ?? null) !==
+            (before.householdMemberId ?? null);
+        if (memberChanged) {
+          await assertHouseholdMemberOwned(
+            m,
+            userId,
+            updateAccountDto.householdMemberId,
+          );
+          account.householdMemberId =
+            updateAccountDto.householdMemberId ?? null;
+        }
         // The loan this account offsets (docs/specs/loan-offset-accounts.md).
         // Only a transaction or savings account keeps one, so an edit to any
         // other type unlinks it. A link is checked when it, the account's type
@@ -1677,7 +1695,10 @@ export class AccountsService {
         const institutionChanged = updateAccountDto.institutionId !== undefined;
         const nameChanged = updateAccountDto.name !== undefined;
         const linkedAccount =
-          (currencyChanged || institutionChanged || nameChanged) &&
+          (currencyChanged ||
+            institutionChanged ||
+            nameChanged ||
+            memberChanged) &&
           account.linkedAccountId &&
           account.accountType === AccountType.INVESTMENT
             ? await m.findOne(Account, {
@@ -1737,6 +1758,11 @@ export class AccountsService {
             linkedAccount.institutionId = updateAccountDto.institutionId;
             linkedChanged = true;
           }
+          // A pair is one fund or holding, owned by one person.
+          if (memberChanged) {
+            linkedAccount.householdMemberId = account.householdMemberId;
+            linkedChanged = true;
+          }
           if (linkedChanged) {
             // The changed columns only. The other half was read without a lock,
             // and `save` writes every column that differs from a fresh read --
@@ -1747,6 +1773,7 @@ export class AccountsService {
               name: linkedAccount.name,
               currencyCode: linkedAccount.currencyCode,
               institutionId: linkedAccount.institutionId,
+              householdMemberId: linkedAccount.householdMemberId,
             });
           }
         }

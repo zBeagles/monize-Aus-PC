@@ -226,16 +226,17 @@ export const RECURRING_EXPENSES_DEFAULT: RecurringConfig = {
 // Twelve months is the window the widget always drew; stacked by account
 // type is the bar it draws today.
 /**
- * The dashboard hero above the widget grid, in one of two sets: net worth
- * (its change this month, assets, liabilities, invested, a net worth chart)
- * or the portfolio (its value, holdings and cash, one chosen return, a value
- * chart). It is not one of the ordered widgets (it always sits first and spans
+ * The dashboard hero above the widget grid, in one of three sets: the cash
+ * flow forecast (the projected balance of the chosen accounts, first), net
+ * worth (its change this month, assets, liabilities, invested, a net worth
+ * chart) or the portfolio (its value, holdings and cash, one chosen return, a
+ * value chart). It is not one of the ordered widgets (it always sits first and spans
  * the page), so its settings live here, in the per-widget settings map, rather
  * than in `dashboardWidgets` -- which is also what lets it default on for a
  * reader who customized the grid before it existed. The greeting and date above
  * it are the page header and stay when the hero is off.
  */
-export const DASHBOARD_HERO_SETS = ['netWorth', 'portfolio'] as const;
+export const DASHBOARD_HERO_SETS = ['forecast', 'netWorth', 'portfolio'] as const;
 export type DashboardHeroSet = (typeof DASHBOARD_HERO_SETS)[number];
 
 /**
@@ -263,6 +264,10 @@ export interface DashboardHeroConfig {
   /** The investment accounts the portfolio set covers; empty is all of them. */
   portfolioAccountIds: string[];
   portfolioMetric: DashboardHeroPortfolioMetric;
+  /** The forecast chart's window. */
+  forecastPeriod: ForecastPeriod;
+  /** The account types the forecast covers; empty is every type. */
+  forecastAccountTypes: string[];
 }
 
 export const DASHBOARD_HERO_WIDGET_ID = 'dashboard-hero';
@@ -274,7 +279,30 @@ export const DASHBOARD_HERO_DEFAULT: DashboardHeroConfig = {
   portfolioRange: '1y',
   portfolioAccountIds: [],
   portfolioMetric: 'twr',
+  forecastPeriod: 'month',
+  // Transaction accounts: the ones bills are paid from.
+  forecastAccountTypes: ['CHEQUING'],
 };
+
+/**
+ * The account types a forecast offers, in the order they are listed. Assets
+ * are left out: no scheduled cash flow moves them.
+ */
+export const FORECAST_ACCOUNT_TYPES = [
+  'CHEQUING',
+  'SAVINGS',
+  'CASH',
+  'CREDIT_CARD',
+  'LINE_OF_CREDIT',
+  'LOAN',
+  'MORTGAGE',
+  'INVESTMENT',
+  'CRYPTO',
+  'OTHER',
+] as const;
+
+/** The forecast windows the hero offers: the Bills & Deposits chart's own. */
+export const FORECAST_PERIOD_VALUES: readonly ForecastPeriod[] = ['week', 'month', '90days', '6months', 'year'];
 
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && (list as readonly string[]).includes(value);
@@ -298,6 +326,10 @@ export function resolveDashboardHeroConfig(stored: unknown): DashboardHeroConfig
     portfolioMetric: isOneOf(DASHBOARD_HERO_PORTFOLIO_METRICS, s.portfolioMetric)
       ? s.portfolioMetric
       : d.portfolioMetric,
+    forecastPeriod: isOneOf(FORECAST_PERIOD_VALUES, s.forecastPeriod) ? s.forecastPeriod : d.forecastPeriod,
+    forecastAccountTypes: Array.isArray(s.forecastAccountTypes)
+      ? s.forecastAccountTypes.filter((type): type is string => typeof type === 'string')
+      : d.forecastAccountTypes,
   };
 }
 

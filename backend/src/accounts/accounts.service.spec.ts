@@ -26,6 +26,7 @@ import {
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import { HELD_QUANTITY_THRESHOLD } from "../securities/investment-replay.util";
 import { Institution } from "../institutions/entities/institution.entity";
+import { HouseholdMember } from "../household-members/entities/household-member.entity";
 import { Category } from "../categories/entities/category.entity";
 import { Payee } from "../payees/entities/payee.entity";
 import { ScheduledTransactionsService } from "../scheduled-transactions/scheduled-transactions.service";
@@ -118,6 +119,7 @@ describe("AccountsService", () => {
   let transactionRepository: Record<string, jest.Mock>;
   let investmentTxRepository: Record<string, jest.Mock>;
   let institutionsRepository: Record<string, jest.Mock>;
+  let householdMembersRepository: Record<string, jest.Mock>;
   let scheduledTransactionsService: Record<string, jest.Mock>;
   let categoriesRepository: Record<string, jest.Mock>;
   let payeesRepository: Record<string, jest.Mock>;
@@ -250,6 +252,8 @@ describe("AccountsService", () => {
       find: jest.fn().mockResolvedValue([]),
     };
 
+    householdMembersRepository = { count: jest.fn().mockResolvedValue(1) };
+
     userPreferenceRepository = {
       findOne: jest.fn().mockResolvedValue({ defaultCurrency: "USD" }),
     };
@@ -274,6 +278,7 @@ describe("AccountsService", () => {
       [Transaction, transactionRepository],
       [InvestmentTransaction, investmentTxRepository],
       [Institution, institutionsRepository],
+      [HouseholdMember, householdMembersRepository],
       [UserPreference, userPreferenceRepository],
       [ScheduledTransaction, scheduleRepository],
       [LoanRateChange, rateChangeRepository],
@@ -546,6 +551,19 @@ describe("AccountsService", () => {
       });
       const createCall = accountsRepository.create.mock.calls[0][0];
       expect(createCall.institutionId).toBe("inst-1");
+    });
+
+    it("refuses a household member that does not belong to the user, writing nothing", async () => {
+      householdMembersRepository.count.mockResolvedValue(0);
+      await expect(
+        service.create("user-1", {
+          name: "Bank Account",
+          accountType: AccountType.CHEQUING,
+          currencyCode: "USD",
+          householdMemberId: "someone-elses",
+        } as any),
+      ).rejects.toThrow(NotFoundException);
+      expect(accountsRepository.save).not.toHaveBeenCalled();
     });
 
     it("rejects an institution that does not belong to the user", async () => {
@@ -5113,6 +5131,48 @@ describe("AccountsService", () => {
       // The account itself is saved; the linked partner gets a targeted update.
       expect(mockQueryRunner.manager.save).toHaveBeenCalledTimes(1);
       expect(linkedUpdate("linked-1")?.institutionId).toBe("inst-1");
+    });
+
+    it("syncs the household member to the linked half, refusing an unowned one first", async () => {
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce({
+          ...mockAccount,
+          accountType: AccountType.INVESTMENT,
+          linkedAccountId: "linked-1",
+          householdMemberId: null,
+        })
+        .mockResolvedValueOnce({
+          id: "linked-1",
+          userId: "user-1",
+          householdMemberId: null,
+        });
+      await service.update("user-1", "account-1", {
+        householdMemberId: "member-1",
+      });
+      expect(householdMembersRepository.count).toHaveBeenCalledWith({
+        where: { id: "member-1", userId: "user-1" },
+      });
+      const saved = mockQueryRunner.manager.save.mock.calls[0][0];
+      expect(saved.householdMemberId).toBe("member-1");
+      expect(linkedUpdate("linked-1")?.householdMemberId).toBe("member-1");
+    });
+
+    it("refuses another user's household member and does not re-check an unchanged one", async () => {
+      mockQueryRunner.manager.findOne.mockResolvedValue({
+        ...mockAccount,
+        householdMemberId: "member-1",
+      });
+      await service.update("user-1", "account-1", {
+        householdMemberId: "member-1",
+      });
+      expect(householdMembersRepository.count).not.toHaveBeenCalled();
+      householdMembersRepository.count.mockResolvedValue(0);
+      await expect(
+        service.update("user-1", "account-1", {
+          householdMemberId: "someone-elses",
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockQueryRunner.manager.save).toHaveBeenCalledTimes(1);
     });
 
     it("triggers net-worth recalc when openingBalance changes", async () => {

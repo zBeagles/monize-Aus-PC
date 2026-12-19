@@ -39,7 +39,7 @@ test.describe('Backup & restore', () => {
       }),
     ).toBeVisible();
 
-    await page.getByRole('button', { name: 'Download Backup' }).click();
+    await page.getByRole('button', { name: 'Export Backup' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Encrypt Backup' }),

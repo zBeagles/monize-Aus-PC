@@ -33,7 +33,12 @@ Many more widgets are available but hidden by default; see [Optional Widgets](#o
 
 ### Dashboard Hero
 
-Above the widgets, under the greeting, the dashboard hero sums up where you stand. It has two sets, chosen in **Hero Settings** in [edit mode](#customizing-your-dashboard). On **Auto**, the default, it slides from one to the other every minute if you have investments, and otherwise stays on net worth. Choose **Net worth** or **Portfolio value** instead to keep it on one set. Whichever you choose, the two dots after the greeting's gear and help icons switch to the other set at any time; on Auto, that set then stays for a full minute.
+Above the widgets, under the greeting, the dashboard hero sums up where you stand. It has three sets, chosen in **Hero Settings** in [edit mode](#customizing-your-dashboard): the cash flow forecast, net worth and portfolio value, in that order. On **Auto**, the default, it opens on the forecast and slides to the next set every minute, leaving out the portfolio if you have no investments. Choose **Cash flow forecast**, **Net worth** or **Portfolio value** instead to keep it on one set. Whichever you choose, the dots after the greeting's gear and help icons switch to another set at any time; on Auto, that set then stays for a full minute.
+
+**Cash flow forecast**:
+
+- **Projected balance** -- the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, drawn from your scheduled transactions, with the starting, ending and lowest balance
+- **Accounts** -- your Transaction accounts by default. In **Hero Settings**, choose other account types, and a period of **7D**, **30D** (the default), **90D**, **6M** or **1Y**
 
 **Net worth**:
 
@@ -272,6 +277,7 @@ The **Expenses by Category** widget is a donut chart of your spending by categor
 - Click a segment to open its transactions for the same period and the accounts selected in the widget
 - Small categories are grouped into **Other**; click it to see what it contains
 - Refunds reduce the category they were filed under, so the figures agree with the Spending by Category report
+- A category whose refunds exceed its purchases in the period has no segment; it is listed under **Net refunds** below the donut with its negative amount, and the total inside the donut is net of it. When refunds match or exceed all spending in the period, the widget lists every category with its amount instead of drawing the donut
 - In the gear settings, **Top level categories** counts subcategories against their parent, and the **View** choice names the categories in **Labels** beside the donut or in a **Legend** under it
 
 ![The Expenses by Category widget](images/dashboard-expenses-pie.png)

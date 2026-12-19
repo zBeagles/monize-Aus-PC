@@ -12,15 +12,14 @@ import { FALLBACK_DEFAULT_CURRENCY } from './default-currency';
  */
 
 /**
- * Used when nothing can be detected.
- *
- * Derived from the reporting fallback rather than restating it: the comment here
- * used to claim it matched "the backend's default", which is a claim about
- * another file that nothing checked -- and pre-filling onboarding with one
- * currency while every total falls back to another is the drift that claim was
- * meant to rule out.
+ * What the onboarding picker starts on for a new account. monizeAUD is an
+ * Australian app, so a new account starts on the Australian dollar whatever the
+ * browser reports: en-GB is the app's own English, not a sign the person
+ * banks in sterling. It matches `DEFAULT_PREFERENCE_CURRENCY` on the server
+ * (the row a registration writes); the reporting fallback for a user with no
+ * preference at all is the separate `FALLBACK_DEFAULT_CURRENCY`.
  */
-export const FALLBACK_CURRENCY: string = FALLBACK_DEFAULT_CURRENCY;
+export const ONBOARDING_PICKER_DEFAULT = 'AUD';
 
 /**
  * ISO 3166-1 alpha-2 region -> ISO 4217 currency. Only regions whose currency

@@ -377,6 +377,35 @@
         "investmentContributions": "Investment Contributions",
         "savingsContributions": "Savings Contributions"
       }
+    },
+    "frankingCredits": {
+      "name": "Franking Credits",
+      "sub": {}
+    },
+    "investmentPropertyExpenses": {
+      "name": "Investment Property Expenses",
+      "sub": {
+        "councilRates": "Council Rates",
+        "depreciation": "Depreciation",
+        "insurance": "Insurance",
+        "interest": "Interest",
+        "landTax": "Land Tax",
+        "propertyManagement": "Property Management",
+        "repairsMaintenance": "Repairs & Maintenance",
+        "strataFees": "Strata Fees",
+        "water": "Water"
+      }
+    },
+    "investmentPropertyIncome": {
+      "name": "Investment Property Income",
+      "sub": {
+        "other": "Other",
+        "rent": "Rent"
+      }
+    },
+    "otherTaxDeductions": {
+      "name": "Other Tax Deductions",
+      "sub": {}
     }
   }
 }

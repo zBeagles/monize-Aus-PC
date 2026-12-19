@@ -337,6 +337,15 @@ export class UpdateAccountDto {
   @IsUUID()
   offsetLoanAccountId?: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      "The household member who owns the account (null for joint or not assigned).",
+  })
+  @IsOptional()
+  @ValidateIf((o) => o.householdMemberId !== null)
+  @IsUUID()
+  householdMemberId?: string | null;
+
   // Mortgage-specific fields
   @ApiPropertyOptional({
     example: "CANADIAN_FIXED",

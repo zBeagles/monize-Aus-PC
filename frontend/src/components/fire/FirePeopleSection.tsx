@@ -25,12 +25,26 @@ interface FirePeopleSectionProps {
 /**
  * The accounts a person can count: every asset account, open ones first, and
  * any closed one already picked so a saved choice is never silently dropped.
+ * What is already picked is listed first, ticked, so it is easy to find and
+ * take off; a picked account Monize no longer has is listed too, under
+ * `missingLabel`, so it can still be removed.
  */
-function accountOptions(accounts: Account[], picked: string[]): MultiSelectOption[] {
-  return accounts
+export function accountOptions(accounts: Account[], picked: string[], missingLabel: string): MultiSelectOption[] {
+  const known = new Set(accounts.map((a) => a.id));
+  const listed = accounts
     .filter((a) => !isLiabilityAccountType(a.accountType) && (!a.isClosed || picked.includes(a.id)))
     .sort((a, b) => Number(a.isClosed) - Number(b.isClosed) || a.name.localeCompare(b.name))
-    .map((a) => ({ value: a.id, label: a.name }));
+    .map((a): MultiSelectOption => ({ value: a.id, label: a.name }));
+  const pickedSet = new Set(picked);
+  const first = [
+    ...listed.filter((o) => pickedSet.has(o.value)),
+    ...picked.filter((id) => !known.has(id)).map((id): MultiSelectOption => ({ value: id, label: missingLabel })),
+  ];
+  const rest = listed.filter((o) => !pickedSet.has(o.value));
+  return [
+    ...first.map((o, i) => (i === first.length - 1 && rest.length > 0 ? { ...o, separatorAfter: true } : o)),
+    ...rest,
+  ];
 }
 
 /** Each person's balances, salary and super rates; one or two people. */
@@ -48,7 +62,11 @@ export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linke
   const optionsFor = (index: number, slot: 'nonSuper' | 'super', picked: string[]) => {
     if (!accounts) return [];
     const taken = takenElsewhere(index, slot);
-    return accountOptions(accounts, picked).filter((o) => !taken.has(o.value));
+    // What this box already holds always stays in its list, even if another
+    // box holds it too, so it can be unticked here.
+    return accountOptions(accounts, picked, t('accountMissing')).filter(
+      (o) => picked.includes(o.value) || !taken.has(o.value),
+    );
   };
   const linkedNote = (index: number, slot: 'nonSuper' | 'super', picked: string[]) => {
     if (picked.length === 0) return null;

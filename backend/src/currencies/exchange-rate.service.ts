@@ -1,4 +1,11 @@
-import { Injectable, Logger, OnModuleInit, Optional } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+  Optional,
+} from "@nestjs/common";
 import {
   DataSource,
   EntityManager,
@@ -6,6 +13,7 @@ import {
   MoreThanOrEqual,
   LessThanOrEqual,
   And,
+  In,
 } from "typeorm";
 import { Cron } from "@nestjs/schedule";
 import { ExchangeRate } from "./entities/exchange-rate.entity";
@@ -61,6 +69,10 @@ import { loadCoinLookup } from "./coin-lookup";
 import { loadCurrencyDecimalPlaces } from "./currency-decimal-places";
 import { FxProviderChain } from "./providers/fx-provider-chain";
 import { FxObservation } from "./providers/fx-provider.interface";
+import { tr } from "../i18n/translate";
+
+/** The `source` of a rate the person typed in (`saveManualRate`). */
+export const MANUAL_RATE_SOURCE = "manual";
 
 /**
  * Cap on concurrent window fills from a read path (`ensureRatesForDate`), so a
@@ -386,6 +398,77 @@ export class ExchangeRateService implements OnModuleInit {
         source,
       ),
     );
+  }
+
+  /**
+   * Store a rate the person typed in for `from -> to` on `date` (today when
+   * absent), for a pair no provider can answer (internet access off, or no
+   * provider carries it). A past date fills a historical gap, so an amount
+   * dated then converts; a future date is refused, since no rate is known yet.
+   *
+   * `DO NOTHING`, never `DO UPDATE` (INV-FX-004): the table is shared
+   * reference data, so a row already there for that date -- a provider's or an
+   * import's -- wins and this reports `saved: false`. A later provider refresh
+   * for the same date replaces the typed rate, which loses nothing of the
+   * person's (what they actually exchanged at lives on their transactions,
+   * INV-FX-002). Like any observation it answers for `FX_MAX_RATE_AGE_DAYS`.
+   * Oriented through `canonicalRateRow` (INV-FX-003).
+   */
+  async saveManualRate(
+    from: string,
+    to: string,
+    rate: number,
+    date?: string,
+  ): Promise<{ saved: boolean; rateDate: string }> {
+    const today = todayYMD();
+    const rateDate = date ?? today;
+    if (rateDate > today) {
+      throw new BadRequestException(
+        tr(
+          "errors.currencies.manualRateFutureDate",
+          `A rate cannot be entered for ${rateDate}, which is after today`,
+          { date: rateDate },
+        ),
+      );
+    }
+    return withScopedDb(this.dataSource, async (manager) => {
+      const found = await manager
+        .getRepository(Currency)
+        .find({ where: { code: In([from, to]) }, select: { code: true } });
+      const known = new Set(found.map((r) => r.code));
+      for (const code of [from, to]) {
+        if (!known.has(code)) {
+          throw new NotFoundException(
+            tr("errors.currencies.notFound", `Currency "${code}" not found`, {
+              code,
+            }),
+          );
+        }
+      }
+      const row = canonicalRateRow(
+        from,
+        to,
+        rate,
+        await loadCoinLookup(manager),
+      );
+      if (row === null) {
+        throw new BadRequestException(
+          tr(
+            "errors.currencies.manualRateRefused",
+            `A rate of ${rate} cannot be stored for ${from} to ${to}`,
+            { rate, from, to },
+          ),
+        );
+      }
+      const result: unknown = await manager.query(
+        `INSERT INTO exchange_rates (from_currency, to_currency, rate_date, rate, source)
+         VALUES ($1, $2, $3::DATE, $4, $5)
+         ON CONFLICT (from_currency, to_currency, rate_date) DO NOTHING
+         RETURNING id`,
+        [row.from, row.to, rateDate, row.rate, MANUAL_RATE_SOURCE],
+      );
+      return { saved: returnedRows(result).length > 0, rateDate };
+    });
   }
 
   /**

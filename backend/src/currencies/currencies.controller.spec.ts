@@ -34,6 +34,7 @@ describe("CurrenciesController", () => {
       getRateForDate: jest.fn(),
       getLastUpdateTime: jest.fn(),
       refreshAllRates: jest.fn(),
+      saveManualRate: jest.fn(),
       backfillHistoricalRates: jest.fn(),
     };
 
@@ -490,6 +491,49 @@ describe("CurrenciesController", () => {
         .map((argument) => argument.index);
 
       expect(piped).toEqual([1]);
+    });
+  });
+
+  describe("saveManualRate()", () => {
+    it("delegates to exchangeRateService.saveManualRate with the DTO's pair and rate", async () => {
+      mockExchangeRateService.saveManualRate!.mockResolvedValue({
+        saved: true,
+        rateDate: "2026-12-17",
+      });
+
+      await expect(
+        controller.saveManualRate({
+          fromCode: "USD",
+          toCode: "AUD",
+          rate: 1.52,
+        }),
+      ).resolves.toEqual({ saved: true, rateDate: "2026-12-17" });
+      expect(mockExchangeRateService.saveManualRate).toHaveBeenCalledWith(
+        "USD",
+        "AUD",
+        1.52,
+        undefined,
+      );
+    });
+
+    it("passes the DTO's rate date through", async () => {
+      mockExchangeRateService.saveManualRate!.mockResolvedValue({
+        saved: true,
+        rateDate: "2019-03-15",
+      });
+
+      await controller.saveManualRate({
+        fromCode: "USD",
+        toCode: "AUD",
+        rate: 1.42,
+        rateDate: "2019-03-15",
+      });
+      expect(mockExchangeRateService.saveManualRate).toHaveBeenCalledWith(
+        "USD",
+        "AUD",
+        1.42,
+        "2019-03-15",
+      );
     });
   });
 

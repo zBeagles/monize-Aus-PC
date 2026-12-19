@@ -15,6 +15,7 @@ import { isComplete, reportTotal } from '@/lib/currency-total';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import {
   financialYearOf,
   isCalendarFinancialYear,
@@ -40,10 +41,21 @@ export function TaxSummaryReport() {
 
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
+  // One person's figures (docs/specs/household-members.md section 3): empty
+  // means everyone. The picker appears once the household has people.
+  const { members } = useHouseholdMembers();
+  const [selectedMemberId, setSelectedMemberId] = useState('');
+  const selectedMember = members.find((m) => m.id === selectedMemberId) ?? null;
+  const memberId = selectedMember?.id ?? null;
+
   const { data: taxData, isLoading, error, reload } = useReportData(
-    () => builtInReportsApi.getTaxSummary(selectedYear),
-    [selectedYear],
+    () => builtInReportsApi.getTaxSummary(selectedYear, memberId),
+    [selectedYear, memberId],
   );
+  // A file names whose figures it holds.
+  const fileLabel = selectedMember
+    ? `${yearLabel(selectedYear)}-${selectedMember.name}`
+    : yearLabel(selectedYear);
 
   if (error) {
     return <ReportError onRetry={reload} />;
@@ -62,6 +74,7 @@ export function TaxSummaryReport() {
 
   const incomeBySource = taxData?.incomeBySource ?? [];
   const deductibleExpenses = taxData?.deductibleExpenses ?? [];
+  const nonDeductibleExpenses = taxData?.nonDeductibleExpenses ?? [];
   const allExpenses = taxData?.allExpenses ?? [];
   // The server withholds a total (`null`) when a row could not be converted and
   // sends the part that did as `known*`. What is shown is that part, marked as a
@@ -71,13 +84,19 @@ export function TaxSummaryReport() {
     income: 0,
     expenses: 0,
     deductible: 0,
+    nonDeductible: 0,
     knownIncome: 0,
     knownExpenses: 0,
     knownDeductible: 0,
+    knownNonDeductible: 0,
   };
   const income = reportTotal(totals.income ?? totals.knownIncome, totals.income === null ? taxData : null);
   const expenses = reportTotal(totals.expenses ?? totals.knownExpenses, totals.expenses === null ? taxData : null);
   const deductible = reportTotal(totals.deductible ?? totals.knownDeductible, totals.deductible === null ? taxData : null);
+  const nonDeductible = reportTotal(
+    totals.nonDeductible ?? totals.knownNonDeductible,
+    totals.nonDeductible === null ? taxData : null,
+  );
   const reportingCurrency = taxData?.currency ?? defaultCurrency;
   // A figure in a file has no tooltip, so the label itself carries the marker.
   const marker = (total: typeof income) => (isComplete(total) ? '' : ' *');
@@ -97,6 +116,9 @@ export function TaxSummaryReport() {
     for (const item of deductibleExpenses) {
       rows.push([t('taxSummary.csvSectionDeductions'), item.name, item.total]);
     }
+    for (const item of nonDeductibleExpenses) {
+      rows.push([t('taxSummary.csvSectionNonDeductible'), item.name, item.total]);
+    }
     for (const item of allExpenses) {
       rows.push([t('taxSummary.csvSectionExpenses'), item.name, item.total]);
     }
@@ -108,7 +130,8 @@ export function TaxSummaryReport() {
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalIncome'), income), income.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalExpenses'), expenses), expenses.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalDeductions'), deductible), deductible.value]);
-    exportToCsv(`tax-summary-${yearLabel(selectedYear)}`, headers, rows);
+    rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalNonDeductible'), nonDeductible), nonDeductible.value]);
+    exportToCsv(`tax-summary-${fileLabel}`, headers, rows);
   };
 
   const handleExportPdf = async () => {
@@ -116,10 +139,12 @@ export function TaxSummaryReport() {
     const { headers, rows } = getExportData();
     const totalRow: (string | number)[] = [t('taxSummary.csvSectionTotals'), t('taxSummary.pdfTotalsLabel'), `${formatCurrency(income.value)}${marker(income)} / ${formatCurrency(expenses.value)}${marker(expenses)} / ${formatCurrency(deductible.value)}${marker(deductible)}`];
     await exportToPdf({
-      title: t('taxSummary.pdfTitlePrefix') + yearLabel(selectedYear),
+      title: selectedMember
+        ? t('taxSummary.pdfTitleForPerson', { year: yearLabel(selectedYear), name: selectedMember.name })
+        : t('taxSummary.pdfTitlePrefix') + yearLabel(selectedYear),
       subtitle: t('taxSummary.pdfIncomeExpensesDeductions', { income: `${formatCurrency(income.value)}${marker(income)}`, expenses: `${formatCurrency(expenses.value)}${marker(expenses)}`, deductions: `${formatCurrency(deductible.value)}${marker(deductible)}` }),
       tableData: { headers, rows, totalRow },
-      filename: `tax-summary-${yearLabel(selectedYear)}`,
+      filename: `tax-summary-${fileLabel}`,
     });
   };
 
@@ -141,6 +166,27 @@ export function TaxSummaryReport() {
                 <option key={year} value={year}>{yearLabel(year)}</option>
               ))}
             </select>
+            {members.length > 0 && (
+              <>
+                <label
+                  htmlFor="tax-summary-person"
+                  className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
+                >
+                  {t('taxSummary.person')}
+                </label>
+                <select
+                  id="tax-summary-person"
+                  value={memberId ?? ''}
+                  onChange={(e) => setSelectedMemberId(e.target.value)}
+                  className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                >
+                  <option value="">{t('taxSummary.everyone')}</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+              </>
+            )}
             {taxData?.startDate && taxData?.endDate && (
               <span className="text-sm text-gray-500 dark:text-gray-400">
                 {t('taxSummary.periodRange', {
@@ -152,6 +198,14 @@ export function TaxSummaryReport() {
           </div>
           <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} />
         </div>
+        {selectedMember && taxData?.householdMemberId === selectedMember.id && (
+          <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+            {t('taxSummary.personScope', {
+              name: selectedMember.name,
+              count: taxData.jointSplitBetween ?? members.length,
+            })}
+          </p>
+        )}
       </div>
 
       {/* Summary Cards */}
@@ -250,6 +304,39 @@ export function TaxSummaryReport() {
             <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalPotentialDeductions')}</span>
             <span className="text-blue-600 dark:text-blue-400">
               <PartialTotal total={deductible} displayCurrency={reportingCurrency}>{formatCurrency(deductible.value)}</PartialTotal>
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Counted, non-deductible expenses */}
+      <div className={`${CARD_CLASS} overflow-hidden`}>
+        <div className="px-6 py-4 bg-amber-50 dark:bg-amber-900/20 border-b border-gray-200 dark:border-gray-700">
+          <h3 className="text-lg font-semibold text-amber-700 dark:text-amber-300">
+            {t('taxSummary.nonDeductibleExpenses')}
+          </h3>
+        </div>
+        <div className="divide-y divide-gray-200 dark:divide-gray-700">
+          {nonDeductibleExpenses.length === 0 ? (
+            <p className="px-6 py-4 text-gray-500 dark:text-gray-400">
+              {t('taxSummary.noNonDeductible')}
+            </p>
+          ) : (
+            nonDeductibleExpenses.map((item, index) => (
+              <div key={index} className="px-6 py-3 flex items-center justify-between">
+                <span className="text-gray-900 dark:text-gray-100">{item.name}</span>
+                <span className="font-medium text-amber-600 dark:text-amber-400">
+                  {formatCurrency(item.total)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+        {nonDeductibleExpenses.length > 0 && (
+          <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between font-semibold">
+            <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalNonDeductible')}</span>
+            <span className="text-amber-600 dark:text-amber-400">
+              <PartialTotal total={nonDeductible} displayCurrency={reportingCurrency}>{formatCurrency(nonDeductible.value)}</PartialTotal>
             </span>
           </div>
         )}

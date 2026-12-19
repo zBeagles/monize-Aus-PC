@@ -21,7 +21,18 @@
     "saved": "Scenario saved",
     "saveFailed": "Failed to save the scenario",
     "deleted": "Scenario deleted",
-    "deleteFailed": "Failed to delete the scenario"
+    "deleteFailed": "Failed to delete the scenario",
+    "export": "Export to file",
+    "import": "Import from file",
+    "importFile": "FIRE scenario file",
+    "imported": "Scenario loaded from file. Save it to keep it.",
+    "importErrors": {
+      "tooLarge": "That file is too large to be a FIRE scenario",
+      "notJson": "That file could not be read as a FIRE scenario",
+      "notScenario": "That file is not a FIRE scenario exported from Monize",
+      "newerVersion": "That file was exported from a newer version of Monize",
+      "invalidInputs": "That file is missing FIRE assumptions or they are malformed"
+    }
   },
   "summary": {
     "headline": "You could reach FIRE in {year}, {count, plural, one {# year} other {# years}} from now",
@@ -87,11 +98,16 @@
     "phases": {
       "WORKING": "Working",
       "BRIDGING": "Bridging to super",
-      "SUPER_ACCESSIBLE": "Super accessible"
+      "SUPER_ACCESSIBLE": "Super accessible",
+      "UNFUNDED": "Unfunded"
     },
     "selectHelp": "Select a year to open or close its full workings beneath it. Changes over time is the net of that year's changes: extra salary or income adds, extra spending subtracts.",
     "expandYear": "Show the workings for {year}",
-    "collapseYear": "Hide the workings for {year}"
+    "collapseYear": "Hide the workings for {year}",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "lastRefreshed": "Last refreshed {time}",
+    "beforeInflation": "Show amounts before inflation is taken off"
   },
   "detail": {
     "title": "{year} in detail (age {ages})",
@@ -102,13 +118,15 @@
     "none": "None",
     "columns": {
       "item": "Item",
-      "amount": "Amount"
+      "amount": "Amount",
+      "person": "Person {number}",
+      "total": "Total"
     },
     "groups": {
       "taxableIncome": "Taxable income",
       "taxes": "Taxes",
       "expenses": "Expenses",
-      "other": "Other",
+      "other": "Other and investments outside super",
       "super": "Super",
       "test": "FIRE test"
     },
@@ -117,6 +135,7 @@
       "otherIncome": "Other income",
       "salaryChanges": "Changes over time: salary",
       "otherIncomeChanges": "Changes over time: other income",
+      "investmentIncomeTaxable": "Investment income paid out (taxable part)",
       "salarySacrifice": "Salary sacrificed to super",
       "investmentGrowth": "Investment growth outside super",
       "subtotal": "Subtotal",
@@ -130,6 +149,8 @@
       "superStart": "Start of year",
       "superContributions": "Contributions after contributions tax",
       "superWithdrawals": "Withdrawals",
+      "superGrowthBeforeTax": "Growth before earnings tax",
+      "superEarningsTax": "Super earnings tax",
       "superGrowth": "Growth after earnings tax",
       "superEnd": "End of year",
       "bridgeRequired": "Needed outside super to bridge to preservation",
@@ -139,7 +160,10 @@
       "superOk": "Super alone is enough",
       "combinedOk": "Super plus what is left outside super is enough",
       "shortfall": "Spending that could not be funded",
-      "nonSuperStart": "Outside super balance at start of year"
+      "nonSuperStart": "Outside super at start of year",
+      "nonSuperInvested": "Added from savings (drawn if negative)",
+      "nonSuperTaxesPaid": "Taxes paid from investments outside super",
+      "nonSuperEnd": "Outside super at end of year"
     }
   },
   "compare": {
@@ -171,6 +195,7 @@
     "nonSuperAccounts": "Investment accounts outside super",
     "superAccounts": "Super accounts",
     "noAccountsPicked": "None picked",
+    "accountMissing": "An account no longer in Monize",
     "accountsUnavailable": "Accounts could not be loaded",
     "linkedPending": "Valuing the accounts picked...",
     "linkedValue": "Worth {amount} now in Monize",
@@ -184,7 +209,7 @@
     "preservationAgeOverride": "Preservation age (blank uses your date of birth)",
     "addPerson": "Add a second person",
     "removePerson": "Remove the second person",
-    "firstPersonShare": "Share of savings invested by person 1"
+    "firstPersonShare": "Share of excess savings per year invested by person 1"
   },
   "assumptions": {
     "title": "Spending and growth",
@@ -193,8 +218,8 @@
     "inflationRate": "Inflation",
     "superMustLastToAge": "Super must last until age",
     "growthRateAccumulation": "Growth while working",
-    "growthRateBridge": "Growth from FIRE to preservation age",
-    "growthRateRetirement": "Growth once super can be reached",
+    "growthRateBridge": "Growth from FIRE to preservation age (SWR)",
+    "growthRateRetirement": "Growth once super can be reached (SWR)",
     "mortgageTitle": "Home loan",
     "noMortgage": "No home loan. If you rent, include rent in your yearly spending.",
     "addMortgage": "Add a home loan",

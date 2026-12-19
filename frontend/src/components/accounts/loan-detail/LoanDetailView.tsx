@@ -447,6 +447,7 @@ export function LoanDetailView({
     <div className="space-y-6" ref={viewRef}>
       <LoanSummaryCards
         account={account}
+        offsetBalance={projectionInput?.offsetBalance ?? 0}
         startingBalance={history.startingBalance}
         currentInstallment={currentInstallment}
         currentInstallmentDate={currentTerms.paymentDate}

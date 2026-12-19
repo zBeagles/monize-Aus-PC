@@ -175,6 +175,8 @@ export function useImportWizard() {
   const [securityMappings, setSecurityMappings] = useState<SecurityMapping[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
   const [dateFormat, setDateFormat] = useState<DateFormat>('DD/MM/YYYY');
+  // The review step's "Reconcile all": every imported row lands reconciled.
+  const [markAllReconciled, setMarkAllReconciled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [bulkImportResult, setBulkImportResult] = useState<BulkImportResult | null>(null);
@@ -1056,7 +1058,10 @@ export function useImportWizard() {
     secMappings: SecurityMapping[],
     duplicateDecisions?: ImportDuplicateDecision[],
   ): ImportCsvRequest | ImportOfxRequest | ImportQifRequest => {
-    const decisions = duplicateDecisions && duplicateDecisions.length > 0 ? { duplicateDecisions } : {};
+    const decisions = {
+      ...(duplicateDecisions && duplicateDecisions.length > 0 ? { duplicateDecisions } : {}),
+      ...(markAllReconciled ? { markAllReconciled: true } : {}),
+    };
     if (fileType === 'csv') {
       return {
         content: fileData.fileContent,
@@ -1390,6 +1395,7 @@ export function useImportWizard() {
     setImportResult(null);
     setBulkImportResult(null);
     setDuplicateReview([]);
+    setMarkAllReconciled(false);
     setCategoryMappings([]);
     setAccountMappings([]);
     setSecurityMappings([]);
@@ -1480,6 +1486,7 @@ export function useImportWizard() {
     accountTypeOptions, currencyOptions, getSecurityOptions, securityTypeOptions: SECURITY_TYPE_OPTIONS,
     shouldShowMapAccounts, preselectedAccount,
     scrollContainerRef, dateFormat, setDateFormat, defaultCurrency,
+    markAllReconciled, setMarkAllReconciled,
     // Multi-account QIF
     multiAccountData, multiAccountCurrency, setMultiAccountCurrency, handleMultiAccountImport,
     multiAccountTypeChoices, handleMultiAccountAccountTypeChange,

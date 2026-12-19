@@ -555,16 +555,20 @@ export interface CategoryTotal {
 export interface TaxSummaryResponse {
   incomeBySource: CategoryTotal[];
   deductibleExpenses: CategoryTotal[];
+  /** Expense categories in the summary (not Tax excluded) that are not deductible. */
+  nonDeductibleExpenses: CategoryTotal[];
   allExpenses: CategoryTotal[];
   totals: {
     /** `null` when a row could not be converted; see the `known*` figure. */
     income: number | null;
     expenses: number | null;
     deductible: number | null;
+    nonDeductible: number | null;
     /** The part that did convert; render through `PartialTotal` when the field above is `null`. */
     knownIncome: number;
     knownExpenses: number;
     knownDeductible: number;
+    knownNonDeductible: number;
   };
   /** Reporting currency every figure is expressed in. */
   currency: string;
@@ -579,6 +583,13 @@ export interface TaxSummaryResponse {
   /** First and last day of the financial year, `YYYY-MM-DD`. */
   startDate?: string;
   endDate?: string;
+  /**
+   * The household member the figures are for, `null` for everyone: their own
+   * accounts plus an equal share of joint ones (docs/specs/household-members.md).
+   */
+  householdMemberId?: string | null;
+  /** How many people a joint account was split between; `null` for everyone. */
+  jointSplitBetween?: number | null;
 }
 
 // Recurring expenses types

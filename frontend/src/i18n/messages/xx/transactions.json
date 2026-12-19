@@ -67,7 +67,10 @@
     "currentPaymentTooltip": "[XX-The most recent regular installment, principal plus interest.-XX]",
     "estPayoff": "[XX-Est. Payoff-XX]",
     "estRemainingInterest": "[XX-Est. Remaining Interest-XX]",
-    "estRemainingInterestTooltip": "[XX-Interest still to be paid if the current payment and rate continue.-XX]",
+    "estRemainingInterestTooltip": "[XX-Interest still to be paid if the current payment and rate continue. Shown once a recurring payment is set up.-XX]",
+    "estRemainingInterestOffsetTooltip": "[XX-Interest still to be paid if the current payment and rate continue, with {offset} in linked offset accounts reducing the balance interest is charged on. Shown once a recurring payment is set up.-XX]",
+    "estPayoffTooltip": "[XX-When the loan is paid off if the current payment and rate continue. Shown once a recurring payment is set up.-XX]",
+    "estPayoffOffsetTooltip": "[XX-When the loan is paid off if the current payment and rate continue, with {offset} in linked offset accounts reducing the balance interest is charged on. Shown once a recurring payment is set up.-XX]",
     "notAvailable": "[XX-N/A-XX]",
     "paidOff": "[XX-Paid off-XX]",
     "statementSettlement": "[XX-Settlement Day-XX]",
@@ -639,6 +642,10 @@
       "lowest": "[XX-Lowest-XX]",
       "minBalance": "[XX-Min Balance-XX]",
       "projected": "[XX-Projected-XX]",
+      "showForecast": "[XX-Show forecast-XX]",
+      "forecastLoading": "[XX-Loading the forecast...-XX]",
+      "forecastEnds": "[XX-Forecast from your scheduled payments and deposits: {amount} on {date} (next {days} days).-XX]",
+      "forecastNone": "[XX-No scheduled payments or deposits fall in the next {days} days for this account, so the forecast stays at today's balance. Set up a recurring payment to see it move.-XX]",
       "range": "[XX-{start} – {end}-XX]"
     },
     "zeroBalances": {
