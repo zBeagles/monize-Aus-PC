@@ -187,6 +187,10 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   loan_rate_changes: { account_id: "accounts" },
   loan_fees: { account_id: "accounts", category_id: "categories" },
   superannuation_funds: { account_id: "accounts" },
+  investment_tax_statements: {
+    account_id: "accounts",
+    security_id: "securities",
+  },
   superannuation_settings: {
     employer_category_id: "categories",
     salary_sacrifice_category_id: "categories",

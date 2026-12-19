@@ -341,6 +341,10 @@ export async function deleteAllUserData(
   await manager.query("DELETE FROM loan_fees WHERE user_id = $1", [userId]);
   // Superannuation funds cascade from accounts; the settings name categories.
   // A backup that carries neither must not leave the destination's behind.
+  await manager.query(
+    "DELETE FROM investment_tax_statements WHERE user_id = $1",
+    [userId],
+  );
   await manager.query("DELETE FROM superannuation_funds WHERE user_id = $1", [
     userId,
   ]);
