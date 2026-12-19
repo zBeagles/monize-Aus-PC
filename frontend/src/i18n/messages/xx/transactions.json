@@ -643,6 +643,9 @@
       "minBalance": "[XX-Min Balance-XX]",
       "projected": "[XX-Projected-XX]",
       "showForecast": "[XX-Show forecast-XX]",
+      "forecastLoading": "[XX-Loading the forecast...-XX]",
+      "forecastEnds": "[XX-Forecast from your scheduled payments and deposits: {amount} on {date} (next {days} days).-XX]",
+      "forecastNone": "[XX-No scheduled payments or deposits fall in the next {days} days for this account, so the forecast stays at today's balance. Set up a recurring payment to see it move.-XX]",
       "range": "[XX-{start} – {end}-XX]"
     },
     "zeroBalances": {

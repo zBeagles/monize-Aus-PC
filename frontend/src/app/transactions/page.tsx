@@ -84,6 +84,7 @@ import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { useTransactionsPanelCollapsed } from '@/hooks/useTransactionsPanelCollapsed';
 import { ChartCollapseButton, CollapsedChartStrip } from '@/components/transactions/ChartCollapseControls';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useAuthStore } from '@/store/authStore';
 import { useFormModal } from '@/hooks/useFormModal';
@@ -165,6 +166,7 @@ function TransactionsContent() {
   const ta = useTranslations('accountDetail');
   const router = useRouter();
   const { formatDate } = useDateFormat();
+  const { formatCurrency: formatMoney } = useNumberFormat();
   const weekStartsOn = (usePreferencesStore((s) => s.preferences?.weekStartsOn) ?? 1) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const defaultCurrency = preferredCurrency(
     usePreferencesStore((s) => s.preferences?.defaultCurrency),
@@ -1819,6 +1821,27 @@ function TransactionsContent() {
                     isLiability={isLiabilityAccountType(singleFilteredAccount?.accountType)}
                     onCollapse={collapseChart}
                   />
+                  {forecastAccountId && showForecast && (
+                    <p
+                      data-testid="balance-forecast-status"
+                      className="-mt-4 mb-6 px-1 text-sm text-gray-600 dark:text-gray-300"
+                    >
+                      {!activeForecast
+                        ? t('charts.balanceHistory.forecastLoading')
+                        : activeForecast.withheld || activeForecast.unavailable
+                          ? null
+                          : activeForecast.points.length > 1
+                            ? t('charts.balanceHistory.forecastEnds', {
+                                date: formatDate(activeForecast.points[activeForecast.points.length - 1].date),
+                                amount: formatMoney(
+                                  activeForecast.points[activeForecast.points.length - 1].balance,
+                                  chartCurrency,
+                                ),
+                                days: 90,
+                              })
+                            : t('charts.balanceHistory.forecastNone', { days: 90 })}
+                    </p>
+                  )}
                   {activeForecast && (activeForecast.withheld || activeForecast.unavailable) && (
                     <BalanceForecastUnavailable
                       gaps={activeForecast.gaps}
