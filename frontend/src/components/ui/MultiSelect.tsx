@@ -97,6 +97,12 @@ export function MultiSelect({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // The reader's place in the options list. Ticking an option re-renders the
+  // list (the parent rebuilds options, icons and the selection), and the
+  // browser can reset a scrolled list to the top when that happens; the place
+  // is kept here and put back after every render while the menu is open.
+  const listScrollTopRef = useRef(0);
 
   // Build a flat list with hierarchy info for display, and a map for lookups
   const { flatOptions, optionMap } = useMemo(() => {
@@ -277,6 +283,21 @@ export function MultiSelect({
       dropdown.style.left = `${Math.max(margin, dropdownPos.left - overflow)}px`;
     }
   }, [menuFitsOptions, isOpen, dropdownPos, optionLabelsKey]);
+
+  // Keep the list where the reader left it; it starts at the top whenever the
+  // menu opens or the search text changes the rows.
+  useLayoutEffect(() => {
+    if (!isOpen) listScrollTopRef.current = 0;
+  }, [isOpen]);
+  useLayoutEffect(() => {
+    listScrollTopRef.current = 0;
+  }, [searchText]);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (isOpen && list && list.scrollTop !== listScrollTopRef.current) {
+      list.scrollTop = listScrollTopRef.current;
+    }
+  });
 
   // Update position when opening
   useEffect(() => {
@@ -499,7 +520,13 @@ export function MultiSelect({
           </div>
 
           {/* Options list */}
-          <div className="flex-1 min-h-0 overflow-auto py-1">
+          <div
+            ref={listRef}
+            onScroll={(e) => {
+              listScrollTopRef.current = e.currentTarget.scrollTop;
+            }}
+            className="flex-1 min-h-0 overflow-auto py-1"
+          >
             {filteredOptions.length === 0 && !onCreateNew ? (
               <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
                 {t('multiSelect.noOptions')}
