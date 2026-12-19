@@ -86,6 +86,9 @@ describe('FireYearTable year detail', () => {
             expenses: 90000,
             expenseChanges: 30000,
             mortgageRepayment: 12000,
+            concessionalContributions: 20000,
+            contributionsTax: 3000,
+            nonConcessionalContributions: 3000,
             superContributions: 20000,
             superWithdrawals: 4000,
             medicareLevySurcharge: 450,
@@ -166,7 +169,9 @@ describe('FireYearTable year detail', () => {
     ]);
     expect(linesOf('Super')).toEqual([
       ['Start of year', '$150000'],
-      ['Contributions after contributions tax', '$20000'],
+      ['Concessional contributions (super guarantee and salary sacrifice)', '$20000'],
+      ['Contributions tax on concessional contributions', '$-3000'],
+      ['Non-concessional contributions (after income tax)', '$3000'],
       ['Withdrawals', '$-4000'],
       ['Growth before earnings tax', '$1765'],
       ['Super earnings tax', '$-265'],

@@ -122,7 +122,9 @@ export function FireYearDetail({ row, names = [], scale = 1 }: FireYearDetailPro
   ];
   const superLines = [
     personal('superStart', (p) => p.superStart, row.superStart),
-    personal('superContributions', (p) => p.superContributions, row.superContributions),
+    personal('concessionalContributions', (p) => p.concessionalContributions, row.concessionalContributions),
+    personal('contributionsTax', (p) => -p.contributionsTax, -row.contributionsTax),
+    personal('nonConcessionalContributions', (p) => p.nonConcessionalContributions, row.nonConcessionalContributions),
     personal('superWithdrawals', (p) => -p.superWithdrawals, -row.superWithdrawals),
     personal('superGrowthBeforeTax', (p) => p.superGrowthBeforeTax, row.superGrowthBeforeTax),
     personal('superEarningsTax', (p) => -p.superEarningsTax, -row.superEarningsTax),

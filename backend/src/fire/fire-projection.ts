@@ -219,6 +219,11 @@ export function projectFire(
       adjustmentAmounts: inputs.adjustments.map((a) =>
         adjustmentApplies(a, year) ? roundMoney(a.amount) : null,
       ),
+      concessionalContributions: roundMoney(flows.concessionalContributions),
+      contributionsTax: roundMoney(flows.contributionsTax),
+      nonConcessionalContributions: roundMoney(
+        flows.nonConcessionalContributions,
+      ),
       superContributions: roundMoney(flows.superContributions),
       superWithdrawals: roundMoney(flows.superWithdrawals),
       nonSuperInvested: roundMoney(sum(flows.people.map((p) => p.invested))),
@@ -241,6 +246,11 @@ export function projectFire(
         superGrowthBeforeTax: roundMoney(p.superGrowthBeforeTax),
         superEarningsTax: roundMoney(p.superEarningsTax),
         superGrowth: roundMoney(p.superGrowth),
+        concessionalContributions: roundMoney(p.concessionalContributions),
+        contributionsTax: roundMoney(p.contributionsTax),
+        nonConcessionalContributions: roundMoney(
+          p.nonConcessionalContributions,
+        ),
         superContributions: roundMoney(p.superContributions),
         superWithdrawals: roundMoney(p.superWithdrawals),
         nonSuperInvested: roundMoney(p.invested),
@@ -317,6 +327,11 @@ interface PersonFlows {
   superGrowthBeforeTax: number;
   superEarningsTax: number;
   superGrowth: number;
+  /** Employer (super guarantee) plus salary sacrifice, before contributions tax. */
+  concessionalContributions: number;
+  contributionsTax: number;
+  /** After-tax contributions: no tax on the way in. */
+  nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
   /** Net flow into investments outside super (negative: drawn). */
@@ -344,6 +359,11 @@ interface YearFlows {
   superGrowthBeforeTax: number;
   superEarningsTax: number;
   superGrowth: number;
+  /** Employer (super guarantee) plus salary sacrifice, before contributions tax. */
+  concessionalContributions: number;
+  contributionsTax: number;
+  /** After-tax contributions: no tax on the way in. */
+  nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
   shortfall: number;
@@ -362,6 +382,8 @@ function yearFlows(args: YearFlowArgs): YearFlows {
   const sacrifices: number[] = [];
   const concessional: number[] = [];
   const superIn: number[] = [];
+  const contributionsTaxes: number[] = [];
+  const nonConcessionals: number[] = [];
   let incomeTaxTotal = 0;
   let surchargeTotal = 0;
   let division293Total = 0;
@@ -403,12 +425,10 @@ function yearFlows(args: YearFlowArgs): YearFlows {
     taxable.push(salary - sacrifice + other);
     sacrifices.push(sacrifice);
     concessional.push(employer + sacrifice);
-    superIn.push(
-      employer +
-        sacrifice -
-        contributionsTax(employer + sacrifice, inputs) +
-        nonConcessional,
-    );
+    const contributionTax = contributionsTax(employer + sacrifice, inputs);
+    contributionsTaxes.push(contributionTax);
+    nonConcessionals.push(nonConcessional);
+    superIn.push(employer + sacrifice - contributionTax + nonConcessional);
     nonConcessionalTotal += nonConcessional;
     otherIncomeTotal += other;
     others.push(other);
@@ -552,6 +572,9 @@ function yearFlows(args: YearFlowArgs): YearFlows {
       superGrowthBeforeTax: superGrowthsBeforeTax[i],
       superEarningsTax: superEarningsTaxes[i],
       superGrowth: superGrowths[i],
+      concessionalContributions: concessional[i],
+      contributionsTax: contributionsTaxes[i],
+      nonConcessionalContributions: nonConcessionals[i],
       superContributions: superIn[i],
       superWithdrawals: superOut[i],
       invested: nonSuperFlow[i],
@@ -570,6 +593,9 @@ function yearFlows(args: YearFlowArgs): YearFlows {
     superGrowthBeforeTax: sum(superGrowthsBeforeTax),
     superEarningsTax: sum(superEarningsTaxes),
     superGrowth: superGrowthTotal,
+    concessionalContributions: sum(concessional),
+    contributionsTax: sum(contributionsTaxes),
+    nonConcessionalContributions: sum(nonConcessionals),
     superContributions: sum(superIn),
     superWithdrawals: sum(superOut),
     shortfall,
