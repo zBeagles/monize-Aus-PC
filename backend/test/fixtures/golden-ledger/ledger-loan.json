@@ -1,15 +1,12 @@
 {
-  "name": "Golden ledger, slice 2 (home loan with offset accounts)",
+  "name": "Golden ledger, slice 2 (home loan with offset accounts, daily accrual)",
   "asOf": "2026-07-15",
   "baseCurrency": "AUD",
   "accounts": [
-    { "key": "loan", "name": "Home Loan", "type": "MORTGAGE", "currency": "AUD", "opening": -400000.0, "openingDate": "2026-06-01", "annualRatePercent": 6.0, "paymentFrequency": "MONTHLY", "paymentAmount": 2500.0 },
+    { "key": "loan", "name": "Home Loan", "type": "MORTGAGE", "currency": "AUD", "opening": -400000.0, "openingDate": "2026-06-01", "annualRatePercent": 6.0, "interestAccrual": "DAILY_ACTUAL_365", "paymentFrequency": "MONTHLY", "paymentAmount": 2500.0, "paymentFrom": "offsetB" },
     { "key": "offsetA", "name": "Offset A", "type": "SAVINGS", "currency": "AUD", "opening": 30000.0, "openingDate": "2026-06-01", "offsetLoan": "loan" },
     { "key": "offsetB", "name": "Offset B", "type": "CHEQUING", "currency": "AUD", "opening": 10000.0, "openingDate": "2026-06-01", "offsetLoan": "loan" },
     { "key": "offsetC", "name": "Offset C overdrawn", "type": "CHEQUING", "currency": "AUD", "opening": -500.0, "openingDate": "2026-06-01", "offsetLoan": "loan" }
   ],
-  "installments": [
-    { "date": "2026-06-15", "paymentFrom": "none: the payment is booked on the loan alone in this slice" },
-    { "date": "2026-07-15", "paymentFrom": "none: the payment is booked on the loan alone in this slice" }
-  ]
+  "installments": [{ "date": "2026-06-15" }, { "date": "2026-07-15" }]
 }

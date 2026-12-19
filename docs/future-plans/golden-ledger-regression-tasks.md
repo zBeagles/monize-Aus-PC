@@ -13,7 +13,7 @@
 | ID | Task | Depends on | Status |
 |----|------|-----------|--------|
 | G0 | Spike: for each table and chart, record where its figures come from (endpoint or browser) and whether Playwright can read them | -- | [x] |
-| G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] slices 1 (banking) and 2 (loan with offsets) drafted; rest pending |
+| G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] slices 1 (banking) and 2 (loan with offsets, daily accrual target) drafted; rest pending |
 | G2 | Loader: create the ledger through the real services, used by the backend check | G1 | [ ] |
 | G3 | Figures check in `backend/test/integration/`: compare every endpoint in the G0 list with the sheet | G2 | [ ] |
 | G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [ ] |

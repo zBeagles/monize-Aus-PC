@@ -63,6 +63,7 @@ No new job and no change under `.github/`.
 - **Assumption:** the endpoints behind each table and chart return the figures the screen shows; where the screen computes in the browser (some loan and FIRE figures), the screen check is the only layer that covers it.
 - **Open:** which charts expose their values to Playwright (G0). Default if one does not: check its endpoint only.
 - **Open:** whether the Money import file (`au-regression.mny`, still to be built in Money) should be the same ledger. Default: yes, as the optional final task, so one answer sheet covers import and in-app entry.
+- **Known gap (Beagle, 2026-12-19):** Australian lenders accrue loan interest daily. The app prices it once per installment (annual rate / 12, offsets at the installment date). The golden ledger holds the daily figures as the target, so its loan check fails until the app is changed; that change is a separate proposal with its own spec and is not part of this plan. Until then the loan check is marked as an expected failure and listed as an open item, never loosened to match the app.
 - **Decided (Beagle, 2026-12-19):** FIRE planner calculations are in scope, not deferred. Age Pension is not modelled by the planner, so it is not checked.
 
 ## 7. Invariants touched

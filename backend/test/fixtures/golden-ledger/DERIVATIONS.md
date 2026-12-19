@@ -31,42 +31,44 @@ The transfer t3 is not spending. The split t6 counts per split line. VOID t5 is 
 
 Home loan with offsets, ASX trades, super, USD, scheduled bills, tax-year summary and FIRE scenarios. Each needs its rules read from `docs/financial-semantics.md`, `docs/specs/loan-offset-accounts.md`, `docs/specs/fire-projection.md` and the super spec, and Beagle's review, before a figure is written.
 
-# Slice 2: home loan with offset accounts
+# Slice 2: home loan with offset accounts (daily accrual)
 
-Status: DRAFT, same rules as slice 1. Files: `ledger-loan.json`, `expected-loan.json`. Source rules: `docs/specs/loan-offset-accounts.md` sections 3 and 4 (INV-LOAN-012), the periodic rate from `getPeriodicRate`, and `interestBearingDebt`.
+Status: DRAFT, same rules as slice 1. Files: `ledger-loan.json`, `expected-loan.json`. Beagle chose (2026-12-19) daily accrual as the target and instalments paid from an offset account.
+
+**Known gap.** The app today prices interest once per instalment (annual rate / 12 on the debt less offsets at the instalment date; `docs/specs/loan-offset-accounts.md` section 4). A check against these figures fails until the app accrues daily. That is a separate change needing its own spec, not part of this plan's PR.
 
 ## Rules used
 
-- Periodic rate (monthly) = annual rate / 100 / 12 = 6.00 / 100 / 12 = **0.005**. Nominal, not compounded to the period (`calculateStandardPeriodicRate`).
-- Offset balance on a date = sum over linked accounts of max(0, balance). An overdrawn account offsets nothing.
-- Interest = max(0, debt - offset) x periodic rate. Principal = payment - interest. The payment is fixed at 2,500.00 (the configured repayment); only the term shortens.
+- Daily rate = annual rate / 100 / 365 = 0.06 / 365 (actual days over 365).
+- Each day's interest = (debt - offset) x daily rate, with offset = sum over linked accounts of max(0, balance), so an overdrawn account offsets nothing (`docs/specs/loan-offset-accounts.md` section 3).
+- Interest is added up over the days from the previous instalment date (or the loan's opening date) up to but not including the instalment date, then charged on the instalment date, rounded once to the cent.
+- The payment (2,500.00) comes out of Offset B on the instalment date, so Offset B falls and the debt falls by payment less interest from that day on.
 
-## Offset balance
+## Instalment 1: 2026-06-15 (14 days, 1 to 14 June)
 
-Offset A 30,000.00 + Offset B 10,000.00 + Offset C max(0, -500.00) = 0.00 = **40,000.00**, constant over both installments (no deposits or withdrawals are entered).
+Debt 400,000.00; offsets A 30,000.00 + B 10,000.00 + C 0.00 = 40,000.00. Interest = 360,000.00 x 0.06 x 14 / 365 = 302,400.00 / 365 = 828.4932, which is **828.49**. Principal 2,500.00 - 828.49 = **1,671.51**. Debt after **398,328.49**. Offset B after the payment **7,500.00**.
 
-## Installments
+## Instalment 2: 2026-07-15 (30 days, 15 June to 14 July)
 
-1. 2026-06-15: debt 400,000.00. Interest (400,000.00 - 40,000.00) x 0.005 = **1,800.00**. Principal 2,500.00 - 1,800.00 = **700.00**. Debt after **399,300.00**.
-2. 2026-07-15: debt 399,300.00. Interest (399,300.00 - 40,000.00) x 0.005 = 359,300.00 x 0.005 = **1,796.50**. Principal **703.50**. Debt after **398,596.50**.
+Offsets A 30,000.00 + B 7,500.00 = 37,500.00. Interest = (398,328.49 - 37,500.00) x 0.06 x 30 / 365 = 360,828.49 x 1.8 / 365 = 1,779.4282, which is **1,779.43**. Principal **720.57**. Debt after **397,607.92**. Offset B after the payment **5,000.00**.
 
 ## Same loan with no offsets (for interest saved)
 
-1. 400,000.00 x 0.005 = 2,000.00; principal 500.00; debt 399,500.00.
-2. 399,500.00 x 0.005 = 1,997.50; principal 502.50; debt 398,997.50.
+1. 400,000.00 x 0.06 x 14 / 365 = 920.5479, **920.55**; debt after 400,000.00 - (2,500.00 - 920.55) = 398,420.55.
+2. 398,420.55 x 0.06 x 30 / 365 = 1,964.8137, **1,964.81**; debt after 397,885.36.
 
-Interest saved: first installment 2,000.00 - 1,800.00 = **200.00**; second 1,997.50 - 1,796.50 = **201.00** (the offset's 200.00 plus 1.00 on the 200.00 less debt); both **401.00**.
+Interest saved: first 920.55 - 828.49 = **92.06**; second 1,964.81 - 1,779.43 = **185.38**; both **277.44**.
 
-## Truth table (spec section 4)
+## Cap
 
-Periodic rate 0.5 percent, payment 1,500.00: debt 200,000.00 with offset 0 gives interest 1,000.00 and principal 500.00; offset 50,000.00 gives 750.00 and 750.00; offset 250,000.00 gives 0.00 and 1,500.00 (interest never negative); an overdrawn offset of -500.00 gives 1,000.00 and 500.00 (no extra interest).
+An offset larger than the debt (debt 200,000.00, offset 250,000.00) charges **0.00** for every day, never a negative amount.
 
 ## Scenario
 
-Enter a 20,000.00 deposit into Offset A dated 2026-06-20: offset on 2026-07-15 becomes 60,000.00. Installment 1 (2026-06-15) is unchanged. Installment 2 interest (399,300.00 - 60,000.00) x 0.005 = 339,300.00 x 0.005 = **1,696.50**; principal **803.50**; debt after **398,496.50**.
+Enter a 20,000.00 deposit into Offset A dated 2026-06-20. Instalment 1 is unchanged. Instalment 2: 5 days (15 to 19 June) at offsets 37,500.00 and 25 days (20 June to 14 July) at offsets 57,500.00. Interest = 360,828.49 x 0.06 x 5 / 365 + 340,828.49 x 0.06 x 25 / 365 = 296.5690 + 1,400.6674 = 1,697.2364, which is **1,697.24**. Principal **802.76**. Debt after **397,525.73**.
 
-## Assumptions to confirm on the first compare with the app
+## Assumptions to confirm when the app first accrues daily
 
-- The loan is set up with a monthly 6.00 percent rate and a 2,500.00 repayment, and the two installments are posted on 15 June and 15 July.
-- The installments are booked on the loan alone here; paying them from a transaction account would change that account, so this slice keeps them apart from slice 1.
-- Amounts are shown to the cent; the stored figure has four decimals, and every figure above is exact to the cent.
+- 365 days in every year, including a leap year (actual/365).
+- A day's interest uses that day's balances, and a payment on the instalment date reduces the balance from that day onward.
+- Interest is rounded once per instalment, not per day.
