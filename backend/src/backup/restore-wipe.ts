@@ -361,6 +361,12 @@ export async function deleteAllUserData(
   // Accounts
   await manager.query("DELETE FROM accounts WHERE user_id = $1", [userId]);
 
+  // Household members (accounts reference these via household_member_id;
+  // deleted after accounts so no rows still point at them)
+  await manager.query("DELETE FROM household_members WHERE user_id = $1", [
+    userId,
+  ]);
+
   // Institutions (accounts reference these via institution_id; deleted after
   // accounts so no rows still point at them)
   await manager.query("DELETE FROM institutions WHERE user_id = $1", [userId]);

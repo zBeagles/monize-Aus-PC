@@ -138,6 +138,11 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "source_account_id", refTable: "accounts", onMissing: "null" },
     { column: "institution_id", refTable: "institutions", onMissing: "null" },
     {
+      column: "household_member_id",
+      refTable: "household_members",
+      onMissing: "null",
+    },
+    {
       column: "principal_category_id",
       refTable: "categories",
       onMissing: "null",
@@ -364,42 +369,18 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   ],
   // A role category is nullable, ON DELETE SET NULL: settings outlive it.
   superannuation_settings: [
-    {
-      column: "employer_category_id",
-      refTable: "categories",
-      onMissing: "null",
-    },
-    {
-      column: "salary_sacrifice_category_id",
-      refTable: "categories",
-      onMissing: "null",
-    },
-    {
-      column: "personal_concessional_category_id",
-      refTable: "categories",
-      onMissing: "null",
-    },
-    {
-      column: "non_concessional_category_id",
-      refTable: "categories",
-      onMissing: "null",
-    },
-    {
-      column: "fees_category_id",
-      refTable: "categories",
-      onMissing: "null",
-    },
-    {
-      column: "insurance_category_id",
-      refTable: "categories",
-      onMissing: "null",
-    },
-    {
-      column: "tax_category_id",
-      refTable: "categories",
-      onMissing: "null",
-    },
-  ],
+    "employer_category_id",
+    "salary_sacrifice_category_id",
+    "personal_concessional_category_id",
+    "non_concessional_category_id",
+    "fees_category_id",
+    "insurance_category_id",
+    "tax_category_id",
+  ].map((column): RefRule => ({
+    column,
+    refTable: "categories",
+    onMissing: "null",
+  })),
   budget_buckets: [
     { column: "budget_id", refTable: "budgets", onMissing: "dropRow" },
   ],
@@ -688,6 +669,7 @@ const UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> = {
   categories: [{ column: "name", groupBy: ["parent_id"] }],
   tags: [{ column: "name", caseInsensitive: true }],
   institutions: [{ column: "name" }],
+  household_members: [{ column: "name", maxLen: 80 }],
   payee_aliases: [{ column: "alias", caseInsensitive: true }],
   securities: [{ column: "symbol", maxLen: 20 }],
   loan_scenarios: [

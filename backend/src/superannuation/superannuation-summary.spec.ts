@@ -1,6 +1,7 @@
 import {
   assembleSuperannuationSummary,
   SummaryInput,
+  SuperannuationSummary,
   SuperRoleCategories,
 } from "./superannuation-summary";
 import { superannuationYear } from "./superannuation-year";
@@ -23,12 +24,14 @@ describe("assembleSuperannuationSummary", () => {
     id: string,
     currencyCode = "AUD",
     preservationDate: string | null = null,
+    householdMemberId: string | null = null,
   ) => ({
     fundId: id,
     accountId: `acc-${id}`,
     accountName: `Fund ${id}`,
     currencyCode,
     preservationDate,
+    householdMemberId,
   });
   const base = (overrides: Partial<SummaryInput> = {}): SummaryInput => ({
     year: superannuationYear(2027),
@@ -38,10 +41,18 @@ describe("assembleSuperannuationSummary", () => {
     nonConcessionalCap: 130000,
     roles,
     funds: [fund("a")],
+    members: [],
     categoryTotals: [],
     uncategorisedTransfers: [],
     ...overrides,
   });
+
+  /** The single unassigned entry a household with no owners gets. */
+  const household = (summary: SuperannuationSummary) => {
+    expect(summary.people).toHaveLength(1);
+    expect(summary.people[0].householdMemberId).toBeNull();
+    return summary.people[0];
+  };
 
   it("works the spec's example: room left, deductions as costs, transfers reported", () => {
     const summary = assembleSuperannuationSummary(
@@ -63,14 +74,14 @@ describe("assembleSuperannuationSummary", () => {
     expect(a.amounts.insurance).toBe(480);
     expect(a.deductionsTotal).toBe(600);
     expect(a.uncategorisedTransfersIn).toEqual({ count: 1, amount: 5000 });
-    expect(summary.concessional).toEqual({
+    expect(household(summary).concessional).toEqual({
       cap: 32500,
       total: 24000,
       knownSubtotal: 24000,
       remaining: 8500,
       excludedAccountIds: [],
     });
-    expect(summary.nonConcessional.remaining).toBe(130000);
+    expect(household(summary).nonConcessional.remaining).toBe(130000);
     expect(summary.startDate).toBe("2026-07-01");
     expect(summary.endDate).toBe("2027-06-30");
   });
@@ -88,7 +99,7 @@ describe("assembleSuperannuationSummary", () => {
         categoryTotals: [{ fundId: "a", categoryId: "cat-other", amount: 999 }],
       }),
     );
-    expect(summary.concessional.total).toBe(0);
+    expect(household(summary).concessional.total).toBe(0);
     expect(summary.funds[0].deductionsTotal).toBe(0);
   });
 
@@ -102,8 +113,8 @@ describe("assembleSuperannuationSummary", () => {
         ],
       }),
     );
-    expect(summary.concessional.total).toBe(32500.3);
-    expect(summary.concessional.remaining).toBe(-0.3);
+    expect(household(summary).concessional.total).toBe(32500.3);
+    expect(household(summary).concessional.remaining).toBe(-0.3);
   });
 
   it("nets a refund against its own role", () => {
@@ -117,7 +128,7 @@ describe("assembleSuperannuationSummary", () => {
     );
     // A fee refund (positive) reduces the cost, here below zero.
     expect(summary.funds[0].amounts.fees).toBe(-25);
-    expect(summary.nonConcessional.total).toBe(1000);
+    expect(household(summary).nonConcessional.total).toBe(1000);
   });
 
   it("withholds a total a foreign-currency fund holds part of, and keeps the known part", () => {
@@ -130,7 +141,7 @@ describe("assembleSuperannuationSummary", () => {
         ],
       }),
     );
-    expect(summary.concessional).toEqual({
+    expect(household(summary).concessional).toEqual({
       cap: 32500,
       total: null,
       knownSubtotal: 10000,
@@ -138,7 +149,7 @@ describe("assembleSuperannuationSummary", () => {
       excludedAccountIds: ["acc-nz"],
     });
     // Nothing non-concessional anywhere: zero needs no rate.
-    expect(summary.nonConcessional.total).toBe(0);
+    expect(household(summary).nonConcessional.total).toBe(0);
   });
 
   it("reads preservation against today, and an unset date as unknown", () => {
@@ -152,5 +163,107 @@ describe("assembleSuperannuationSummary", () => {
       }),
     );
     expect(summary.funds.map((f) => f.preserved)).toEqual([true, false, null]);
+  });
+
+  describe("per person (section 5a)", () => {
+    const members = [
+      { id: "m-sam", name: "Sam" },
+      { id: "m-alex", name: "Alex" },
+    ];
+
+    it("sets each person's caps against only their own funds, never added together", () => {
+      const summary = assembleSuperannuationSummary(
+        base({
+          members,
+          funds: [
+            fund("alex1", "AUD", null, "m-alex"),
+            fund("alex2", "AUD", null, "m-alex"),
+            fund("sam", "AUD", null, "m-sam"),
+          ],
+          categoryTotals: [
+            { fundId: "alex1", categoryId: "cat-employer", amount: 20000 },
+            { fundId: "alex2", categoryId: "cat-sacrifice", amount: 14000 },
+            { fundId: "sam", categoryId: "cat-employer", amount: 18000 },
+            { fundId: "sam", categoryId: "cat-nonconc", amount: 5000 },
+          ],
+        }),
+      );
+      // Members in display order; no unassigned group when every fund is owned.
+      expect(summary.people.map((p) => p.name)).toEqual(["Sam", "Alex"]);
+      const [sam, alex] = summary.people;
+      expect(sam.fundIds).toEqual(["sam"]);
+      expect(sam.concessional.total).toBe(18000);
+      expect(sam.concessional.remaining).toBe(14500);
+      expect(sam.nonConcessional.total).toBe(5000);
+      // Alex is over on their own, although the household total (52,000)
+      // would read as under two caps (65,000) if added.
+      expect(alex.fundIds).toEqual(["alex1", "alex2"]);
+      expect(alex.concessional.total).toBe(34000);
+      expect(alex.concessional.remaining).toBe(-1500);
+      expect(alex.nonConcessional.total).toBe(0);
+    });
+
+    it("puts funds no one owns in their own group, last, and leaves out members with no fund", () => {
+      const summary = assembleSuperannuationSummary(
+        base({
+          members,
+          funds: [fund("alex", "AUD", null, "m-alex"), fund("loose")],
+          categoryTotals: [
+            { fundId: "loose", categoryId: "cat-employer", amount: 3000 },
+          ],
+        }),
+      );
+      expect(
+        summary.people.map((p) => [p.householdMemberId, p.fundIds]),
+      ).toEqual([
+        ["m-alex", ["alex"]],
+        [null, ["loose"]],
+      ]);
+      expect(summary.people[1].name).toBeNull();
+      expect(summary.people[1].concessional.total).toBe(3000);
+      expect(summary.people[0].concessional.total).toBe(0);
+    });
+
+    it("treats a fund naming an unknown member as unassigned", () => {
+      const summary = assembleSuperannuationSummary(
+        base({ members, funds: [fund("a", "AUD", null, "m-gone")] }),
+      );
+      expect(summary.people).toHaveLength(1);
+      expect(summary.people[0].householdMemberId).toBeNull();
+      expect(summary.people[0].fundIds).toEqual(["a"]);
+    });
+
+    it("keeps one person's foreign fund from withholding another person's total", () => {
+      const summary = assembleSuperannuationSummary(
+        base({
+          members,
+          funds: [
+            fund("sam", "AUD", null, "m-sam"),
+            fund("nz", "NZD", null, "m-alex"),
+          ],
+          categoryTotals: [
+            { fundId: "sam", categoryId: "cat-employer", amount: 1000 },
+            { fundId: "nz", categoryId: "cat-employer", amount: 500 },
+          ],
+        }),
+      );
+      const [sam, alex] = summary.people;
+      expect(sam.concessional.total).toBe(1000);
+      expect(alex.concessional.total).toBeNull();
+      expect(alex.concessional.excludedAccountIds).toEqual(["acc-nz"]);
+    });
+
+    it("answers one empty unassigned group when there are no funds", () => {
+      const summary = assembleSuperannuationSummary(
+        base({ members, funds: [] }),
+      );
+      expect(summary.people).toEqual([
+        expect.objectContaining({
+          householdMemberId: null,
+          fundIds: [],
+          concessional: expect.objectContaining({ total: 0, remaining: 32500 }),
+        }),
+      ]);
+    });
   });
 });

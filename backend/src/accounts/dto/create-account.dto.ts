@@ -327,6 +327,14 @@ export class CreateAccountDto {
   @IsUUID()
   offsetLoanAccountId?: string;
 
+  @ApiPropertyOptional({
+    description:
+      "The household member who owns the account; omit for joint or not assigned.",
+  })
+  @IsOptional()
+  @IsUUID()
+  householdMemberId?: string;
+
   // Mortgage-specific fields
   @ApiPropertyOptional({
     example: "CANADIAN_FIXED",

@@ -131,9 +131,9 @@
     },
     "caps": {
       "concessional": "Concessional contributions",
-      "concessionalHelp": "Before-tax contributions across all your funds: employer contributions, salary sacrifice and personal contributions you claim as a deduction.",
+      "concessionalHelp": "Before-tax contributions across this person's funds: employer contributions, salary sacrifice and personal contributions claimed as a deduction.",
       "nonConcessional": "Non-concessional contributions",
-      "nonConcessionalHelp": "After-tax contributions across all your funds that you do not claim as a deduction.",
+      "nonConcessionalHelp": "After-tax contributions across this person's funds that are not claimed as a deduction.",
       "ofCap": "of {cap}",
       "remaining": "{amount} left under the cap",
       "over": "{amount} over the cap",
@@ -145,7 +145,8 @@
       "preservationUnknown": "Access date not set",
       "preservedUntil": "Preserved until {date}",
       "accessibleSince": "Accessible since {date}",
-      "uncategorisedTransfers": "{fund}: {count, plural, one {# transfer} other {# transfers}} in totalling {amount} have no category, so they are not counted towards a cap. Give each one a contribution category if it was a contribution."
+      "uncategorisedTransfers": "{fund}: {count, plural, one {# transfer} other {# transfers}} in totalling {amount} have no category, so they are not counted towards a cap. Give each one a contribution category if it was a contribution.",
+      "owner": "Owner: {name}"
     },
     "accounts": {
       "title": "Super funds",
@@ -155,7 +156,10 @@
       "preservationDateHelp": "The date your super can be accessed. Until then it is preserved and cannot normally be withdrawn. This is usually your preservation age, which is 60 for anyone born on or after 1 July 1964. Leave it empty if you do not know; the fund then shows the access date as not set.",
       "saveDate": "Save date",
       "emptyTitle": "No investment accounts yet",
-      "emptyBody": "Create an investment account for each super fund, then turn it on here."
+      "emptyBody": "Create an investment account for each super fund, then turn it on here.",
+      "owner": "Owner of {name}",
+      "ownerHelp": "Choose who owns each fund. Caps apply to each person, so each person's contributions are counted against their own caps.",
+      "noPeopleHelp": "If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps."
     },
     "settings": {
       "title": "Caps and categories",
@@ -175,6 +179,10 @@
       "settingsSaveFailed": "Failed to save superannuation settings",
       "fundSaved": "Super fund updated",
       "fundSaveFailed": "Failed to update the super fund"
+    },
+    "people": {
+      "unassigned": "Not assigned",
+      "unassignedHelp": "No one is chosen as the owner of these funds, so their contributions are not counted towards anyone's caps. Choose an owner for each fund under Super funds below."
     }
   }
 }

@@ -8,6 +8,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from "typeorm";
+import { HouseholdMember } from "../../household-members/entities/household-member.entity";
 import { Transaction } from "../../transactions/entities/transaction.entity";
 import { Category } from "../../categories/entities/category.entity";
 import { Payee } from "../../payees/entities/payee.entity";
@@ -350,6 +351,16 @@ export class Account {
   @ManyToOne(() => Account, { nullable: true, onDelete: "SET NULL" })
   @JoinColumn({ name: "offset_loan_account_id" })
   offsetLoanAccount?: Account | null;
+
+  // The household member who owns the account (docs/specs/household-members.md);
+  // null is joint or not assigned. Both halves of an investment pair carry
+  // the same member.
+  @Column({ type: "uuid", name: "household_member_id", nullable: true })
+  householdMemberId: string | null;
+
+  @ManyToOne(() => HouseholdMember, { nullable: true, onDelete: "SET NULL" })
+  @JoinColumn({ name: "household_member_id" })
+  householdMember?: HouseholdMember | null;
 
   // Mortgage-specific fields
   // Read only on a MORTGAGE; every other account carries the default, the

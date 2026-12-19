@@ -185,6 +185,9 @@ export interface Account {
   // is charged on (docs/specs/loan-offset-accounts.md). Absent from an older
   // server, which reads as unlinked.
   offsetLoanAccountId?: string | null;
+  // The household member who owns the account (docs/specs/household-members.md);
+  // null or absent is joint or not assigned.
+  householdMemberId?: string | null;
   // Mortgage-specific fields
   // The stored type, read only on a mortgage; every other account carries the
   // column default, `ANNUITY`, the engine a plain loan uses. Read it through
@@ -323,6 +326,8 @@ export interface CreateAccountData {
   linkedLoanAccountId?: string | null;
   // The loan this transaction or savings account offsets (null unlinks).
   offsetLoanAccountId?: string | null;
+  // The household member who owns the account (null for joint).
+  householdMemberId?: string | null;
   // Mortgage-specific fields. `ANNUITY` when a mortgage is sent without one.
   mortgageType?: MortgageType;
   // LINEAR only; the server writes null for every other type.

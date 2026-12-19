@@ -216,7 +216,10 @@
     "statementSettlementDayPlaceholder": "e.g. 25",
     "fxFeeTitle": "Foreign Currency Conversion Fee (optional)",
     "jointSharedWith": "Joint account shared with {count, plural, one {# person} other {# people}}",
-    "jointManage": "Manage sharing"
+    "jointManage": "Manage sharing",
+    "owner": "Owner",
+    "ownerJoint": "Not assigned (treated as joint)",
+    "ownerHelp": "The person in your household who owns this account. Superannuation caps and tax figures are worked out per person from it. Add people under Settings, Household."
   },
   "exportModal": {
     "title": "Export {name}",

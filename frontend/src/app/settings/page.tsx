@@ -18,6 +18,7 @@ import { ApiAccessSection } from '@/components/settings/ApiAccessSection';
 import { ConnectedAppsSection } from '@/components/settings/ConnectedAppsSection';
 import { PayeeLookupSection } from '@/components/settings/payee-lookup/PayeeLookupSection';
 import { HelpSection } from '@/components/settings/HelpSection';
+import { HouseholdMembersSection } from '@/components/settings/HouseholdMembersSection';
 import { AboutSection } from '@/components/settings/AboutSection';
 import { SettingsNav, SettingsSection } from '@/components/settings/SettingsNav';
 import { useScrollSpy } from '@/hooks/useScrollSpy';
@@ -300,6 +301,12 @@ function OwnerSettingsView() {
                   preferences={preferences}
                   onPreferencesUpdated={setPreferences}
                 />
+              </div>
+            )}
+
+            {!isDemoMode && (
+              <div id="household" className="scroll-mt-32 lg:scroll-mt-22">
+                <HouseholdMembersSection />
               </div>
             )}
 

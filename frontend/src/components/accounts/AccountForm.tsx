@@ -64,6 +64,8 @@ import {
 } from '@/lib/loan-fees';
 import type { LoanFeeInput } from '@/types/loan-fee';
 import { AssetFields } from './AssetFields';
+import { AccountOwnerSelect } from './AccountOwnerSelect';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { AccountExportModal } from './AccountExportModal';
 import { LoanPaymentSetupDialog } from './LoanPaymentSetupDialog';
 
@@ -195,6 +197,8 @@ const buildAccountSchema = (
   // A transaction or savings account's offset link: the loan or mortgage whose
   // interest its balance reduces. Empty means none.
   offsetLoanAccountId: z.string().optional(),
+  // The household member who owns the account; empty means joint.
+  householdMemberId: z.string().optional(),
   // Payment matching (create only): the rule that settles the bank's own
   // debit against each installment. `excess`/`shortfall` are never collected
   // here -- the server defaults them and they are editable in Tools > Rules.
@@ -310,9 +314,10 @@ export interface AccountFormInitialValues {
  */
 type AccountSubmitData = Omit<
   AccountFormData,
-  'offsetLoanAccountId' | 'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
+  'offsetLoanAccountId' | 'householdMemberId' | 'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
 > & {
   offsetLoanAccountId?: string | null;
+  householdMemberId?: string | null;
   prepaymentMode?: PrepaymentMode | null;
   paymentMatching?: PaymentMatching;
   loanFees?: LoanFeeInput[];
@@ -433,6 +438,7 @@ export function AccountForm({
   const [lockKnownFor, setLockKnownFor] = useState<string | null>(null);
   // Financial institution selection + inline create.
   const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const { members: householdMembers } = useHouseholdMembers();
   const [selectedInstitutionId, setSelectedInstitutionId] = useState<string>(account?.institutionId || '');
   const [showInstitutionModal, setShowInstitutionModal] = useState(false);
   const [pendingInstitutionName, setPendingInstitutionName] = useState('');
@@ -503,6 +509,7 @@ export function AccountForm({
             ? Math.round(Number(account.originalPrincipal) * 100) / 100
             : undefined,
           offsetLoanAccountId: account.offsetLoanAccountId || undefined,
+          householdMemberId: account.householdMemberId || '',
         }
       : {
           currencyCode: initialValues?.currencyCode ?? defaultCurrency,
@@ -624,6 +631,15 @@ export function AccountForm({
         payload.offsetLoanAccountId = data.offsetLoanAccountId;
       } else {
         delete payload.offsetLoanAccountId;
+      }
+      // The owner: on edit an emptied choice is sent as null (joint), so the
+      // server clears it; on create an empty choice is simply omitted.
+      if (account) {
+        payload.householdMemberId = data.householdMemberId || null;
+      } else if (data.householdMemberId) {
+        payload.householdMemberId = data.householdMemberId;
+      } else {
+        delete payload.householdMemberId;
       }
       if (!cashLedgerChanged(data, cashHalf)) {
         const {
@@ -1301,6 +1317,12 @@ export function AccountForm({
           error={errors.institutionId?.message}
         />
       </div>
+
+      <AccountOwnerSelect
+        members={householdMembers}
+        error={errors.householdMemberId?.message}
+        {...register('householdMemberId')}
+      />
 
       {/* Balance-threshold alerts (edit only; docs/specs/balance-threshold-notifications.md) */}
       <div className="grid grid-cols-2 gap-4">

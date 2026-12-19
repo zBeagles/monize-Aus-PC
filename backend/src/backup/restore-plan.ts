@@ -109,6 +109,12 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "sharedPersonLinks",
     scopeToUser: true,
   },
+  {
+    // Before `accounts`, whose household_member_id references it.
+    table: "household_members",
+    countKey: "householdMembers",
+    scopeToUser: true,
+  },
   { table: "accounts", countKey: "accounts", scopeToUser: true },
   {
     table: "shared_integrations",
