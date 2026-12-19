@@ -36,4 +36,24 @@ describe("ManualExchangeRateDto", () => {
     );
     expect(errors.map((e) => e.property)).toEqual(["fromCode"]);
   });
+
+  it("accepts a past rate date", async () => {
+    const dto = build({
+      fromCode: "USD",
+      toCode: "AUD",
+      rate: 1.5,
+      rateDate: "2019-03-15",
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it.each(["2019-02-30", "15/03/2019", "2019-03-15T00:00:00Z", ""])(
+    "rejects a rate date of %p",
+    async (rateDate) => {
+      const errors = await validate(
+        build({ fromCode: "USD", toCode: "AUD", rate: 1.5, rateDate }),
+      );
+      expect(errors.map((e) => e.property)).toEqual(["rateDate"]);
+    },
+  );
 });

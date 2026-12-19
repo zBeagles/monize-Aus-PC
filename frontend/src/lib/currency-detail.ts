@@ -26,6 +26,7 @@ export type RateSourceLabelKey =
   | 'frankfurterV2'
   | 'mnyImport'
   | 'kmyImport'
+  | 'manual'
   | 'transaction'
   | 'unknown';
 
@@ -43,6 +44,8 @@ export function rateSourceLabelKey(source: string | null): RateSourceLabelKey {
       return 'mnyImport';
     case 'kmy_import':
       return 'kmyImport';
+    case 'manual':
+      return 'manual';
     case TRANSACTION_RATE_SOURCE:
       return 'transaction';
     default:

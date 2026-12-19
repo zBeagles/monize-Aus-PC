@@ -113,7 +113,7 @@
 <h2 id="part-2-the-qif-method-alternative">Part 2: The QIF Method (Alternative)<a class="hlink" href="#part-2-the-qif-method-alternative" aria-label="Link to this section">#</a></h2>
 <p>Everything from here on describes the older QIF route: exporting one file per account from Microsoft Money and importing those. It is still fully supported, and the QIF import wizard handles:</p>
 <ul>
-<li>Regular banking transactions (chequing, savings, credit cards)</li>
+<li>Regular banking transactions (transaction, savings, credit cards)</li>
 <li>Investment transactions (buy, sell, dividends, splits, reinvestments)</li>
 <li>Split transactions (multiple categories per transaction)</li>
 <li>Account-to-account transfers</li>
@@ -129,7 +129,7 @@
 <p>Before exporting, take these preparatory steps in Microsoft Money to ensure a clean migration.</p>
 <h3 id="31-note-your-account-details">3.1 Note Your Account Details<a class="hlink" href="#31-note-your-account-details" aria-label="Link to this section">#</a></h3>
 <p>Create a spreadsheet or list with the following for each account:</p>
-<div class="table-wrap"><table><thead><tr><th>Detail</th><th>Example</th></tr></thead><tbody><tr><td>Account Name</td><td>&quot;Main Chequing&quot;</td></tr><tr><td>Account Type</td><td>Chequing, Savings, Credit Card, Investment, etc.</td></tr><tr><td>Currency</td><td>USD, CAD, GBP, etc.</td></tr><tr><td>Opening Balance</td><td>$1,234.56</td></tr><tr><td>Opening Balance Date</td><td>January 1, 2005</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Detail</th><th>Example</th></tr></thead><tbody><tr><td>Account Name</td><td>&quot;Everyday Account&quot;</td></tr><tr><td>Account Type</td><td>Transaction, Savings, Credit Card, Investment, etc.</td></tr><tr><td>Currency</td><td>USD, CAD, GBP, etc.</td></tr><tr><td>Opening Balance</td><td>$1,234.56</td></tr><tr><td>Opening Balance Date</td><td>January 1, 2005</td></tr></tbody></table></div>
 <blockquote>
 <p><strong>Why this matters:</strong> The opening balance and date are critical. For imported accounts to show the correct current balance, the opening balance must be set to the balance as of the first transaction date in the QIF file. Microsoft Money often includes an &quot;Opening Balance&quot; transaction in the QIF export, which Monize detects automatically. However, having this information written down gives you a fallback if the auto-detection does not match.</p>
 </blockquote>
@@ -140,7 +140,7 @@
 </blockquote>
 <h3 id="33-make-a-list-of-all-accounts">3.3 Make a List of All Accounts<a class="hlink" href="#33-make-a-list-of-all-accounts" aria-label="Link to this section">#</a></h3>
 <p>Microsoft Money exports one account at a time, so make a checklist:</p>
-<pre><code>[ ] Main Chequing (Regular)
+<pre><code>[ ] Everyday Account (Regular)
 [ ] Savings (Regular)
 [ ] Visa Credit Card (Regular)
 [ ] Emergency Fund (Regular)
@@ -165,7 +165,7 @@
 <p>This makes it easy to select all the files a certain type for bulk-import.</p>
 <h2 id="part-4-exporting-from-microsoft-money">Part 4: Exporting from Microsoft Money<a class="hlink" href="#part-4-exporting-from-microsoft-money" aria-label="Link to this section">#</a></h2>
 <h3 id="exporting-regular-accounts">Exporting Regular Accounts<a class="hlink" href="#exporting-regular-accounts" aria-label="Link to this section">#</a></h3>
-<p>Follow these steps for each chequing, savings, credit card, cash, line of credit, and asset account:</p>
+<p>Follow these steps for each transaction, savings, credit card, cash, line of credit, and asset account:</p>
 <p><strong>Step 1:</strong> Open Microsoft Money and load your <code>.mny</code> file</p>
 <p><strong>Step 2:</strong> Go to <strong>File &gt; Export</strong></p>
 <figure><img src="/docs/images/ms-money-file-export.png" alt="Microsoft Money: File &gt; Export" width="212" height="292" loading="lazy" decoding="async"/><figcaption>Microsoft Money: File &gt; Export</figcaption></figure>
@@ -268,7 +268,7 @@
 <li><strong>File:</strong> The filename being imported</li>
 <li><strong>Transactions:</strong> Number of transactions found</li>
 <li><strong>Date Range:</strong> Earliest to latest transaction dates</li>
-<li><strong>Detected Type:</strong> Account type identified from the QIF header (e.g., Chequing, Investment, Credit Card)</li>
+<li><strong>Detected Type:</strong> Account type identified from the QIF header (e.g., Transaction, Investment, Credit Card)</li>
 </ul>
 <h4 id="selecting-an-account">Selecting an Account<a class="hlink" href="#selecting-an-account" aria-label="Link to this section">#</a></h4>
 <p>Choose from the <strong>&quot;Import into account&quot;</strong> dropdown. The dropdown shows all compatible accounts:</p>
@@ -286,8 +286,8 @@
 <li>Click <strong>+ Create new account</strong> (<strong>+ Create new</strong> under a file in a bulk import)</li>
 <li>Fill in:
 <ul>
-<li><strong>Account name</strong> (e.g., &quot;My Chequing&quot;)</li>
-<li><strong>Account type</strong> (Chequing, Savings, Credit Card, etc.)</li>
+<li><strong>Account name</strong> (e.g., &quot;My Everyday Account&quot;)</li>
+<li><strong>Account type</strong> (Transaction, Savings, Credit Card, etc.)</li>
 <li><strong>Currency</strong> (USD, CAD, etc.)</li>
 </ul>
 </li>

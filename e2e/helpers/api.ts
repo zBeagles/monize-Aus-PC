@@ -81,6 +81,16 @@ export async function registerViaApi(
   ).toBeTruthy();
   // Guarantee a readable csrf_token cookie is present for later mutations.
   await request.get(`${API_PREFIX}/auth/csrf-refresh`);
+  // A new account starts on AUD, but these specs build their accounts and
+  // expectations around USD (no FX between a USD account and the reporting
+  // currency), so pin the reporting currency the specs assume.
+  const pinned = await rawApiRequest(request, 'PATCH', '/users/preferences', {
+    defaultCurrency: 'USD',
+  });
+  expect(
+    pinned.ok(),
+    `pin default currency failed (${pinned.status()}): ${await pinned.text()}`,
+  ).toBeTruthy();
   return user;
 }
 

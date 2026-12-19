@@ -156,7 +156,7 @@ Contact details are imported only when they fit Monize's own limits: an email ad
 
 | KMyMoney | Monize |
 |---|---|
-| Checking | Chequing |
+| Checking | Transaction |
 | Savings, Money Market, Certificate of Deposit | Savings |
 | Cash | Cash |
 | Credit Card | Credit Card (the credit limit comes across) |

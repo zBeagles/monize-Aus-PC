@@ -2,9 +2,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   currencyForLocales,
   detectBrowserCurrency,
-  FALLBACK_CURRENCY,
+  ONBOARDING_PICKER_DEFAULT,
 } from './locale-currency';
-import { FALLBACK_DEFAULT_CURRENCY } from './default-currency';
 
 /** Swap navigator.languages for one assertion; restored in afterEach. */
 function setBrowserLanguages(languages: string[] | undefined) {
@@ -116,10 +115,8 @@ describe('detectBrowserCurrency', () => {
   });
 });
 
-describe('FALLBACK_CURRENCY', () => {
-  it('matches the backend default so skipping onboarding is consistent', () => {
-    // Against the shared constant, not a literal: this value's whole job is to
-    // agree with the currency every total falls back to.
-    expect(FALLBACK_CURRENCY).toBe(FALLBACK_DEFAULT_CURRENCY);
+describe('ONBOARDING_PICKER_DEFAULT', () => {
+  it('is the Australian dollar, matching the server registration default', () => {
+    expect(ONBOARDING_PICKER_DEFAULT).toBe('AUD');
   });
 });
