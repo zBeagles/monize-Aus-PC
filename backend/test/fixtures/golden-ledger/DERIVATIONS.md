@@ -155,3 +155,32 @@ A couple scenario, a Medicare levy surcharge case, an unfunded case, each year's
 ## Open item for G8 and G9
 
 `projectFire(inputs, 2024)` takes the start year, but the API and the page project from the current calendar year, so a check through them needs a scenario whose years are relative to the start, or a frozen clock. The pure-engine check in G8 is not affected.
+
+# Slice 4b: FIRE planner, a couple with made-up figures
+
+Status: DRAFT. Files: `ledger-fire-couple.json` (inputs), `expected-fire-couple.json`. Beagle asked (2026-12-19) for a second person and made-up figures for a better test; the figures are invented for that, not taken from anyone's records. Working: sheet `FIRE couple` in `golden-ledger-workings.xlsx`, as live formulas.
+
+## The scenario
+
+Alex (born 15 March 1980, salary 140,000, 12 percent employer super, 5 percent salary sacrifice, 120,000 outside super, 210,000 in super) and Sam (born 20 September 1983, salary 95,000, 12 percent employer super, 60,000 outside super, 150,000 in super). Spending 92,000. Inflation 3 percent; growth 7, 5 and 4 percent. Super must last to 90. Concessional cap 32,500 and the 2026-27 default brackets. Two dated changes: Sam's salary falls by 35,000 from 2033 (part-time), and Alex has 20,000 rental income from 2030. All growth is unrealised, so there is no investment tax. Projection starts 2026.
+
+## Hand working (spec sections 3 and 4)
+
+- Real rates: 1.07 / 1.03 - 1 = **3.8835 percent** (working); 1.05 / 1.03 - 1 = **1.9417 percent** (to preservation); 1.04 / 1.03 - 1 = **0.9709 percent** (after).
+- Preservation year is the oldest person's: 1980 + 60 = **2040**. Super must last to 1980 + 90 = **2070**.
+- Need: 92,000 until 2029. From 2030 Alex's rental 20,000 is taxed alone: 15 percent x (20,000 - 18,200) = 270.00 plus 2 percent levy 400.00 = 670.00, so the need is 92,000 - (20,000 - 670.00) = **72,670.00**.
+- Working year 2026: Alex employer min(32,500, 16,800) = 16,800, sacrifice min(15,700, 7,000) = 7,000, taxable 133,000; Sam employer 11,400, taxable 95,000. Each year's after-tax income, less 92,000 spending, is the surplus invested outside super; each year's contributions less 15 percent tax go into super; each balance earns on its opening value plus half the year's flow.
+- The test each year, on opening balances: bridge required = present value of each year's need from now to 2039 at the bridge rate; super required = present value of each year's need from 2040 to 2069 at the after-preservation rate; retire when outside-super covers the bridge and (outside-super less bridge) grown to 2040, plus super grown to 2040, covers super required.
+
+## Result
+
+- **FIRE in 2036**, Alex 56 and Sam 53, 10 years from the start. Opening balances: outside super **1,269,232.65**, super **879,826.48**. Bridge required **277,099.25**; super required **1,883,450.58**; super at preservation **950,178.78**. Super alone is short, so extra super would help.
+- The margin in the FIRE year is **+138,194.13**; the year before it is **-88,343.46**, so 2036 is not a rounding accident.
+
+## Compared with the engine
+
+The workbook formulas and a separate Python implementation of the spec agree with each other, and the engine (`projectFire`, start year 2026) gives the same FIRE year, ages and every balance and requirement above to the cent.
+
+## Not yet derived for the couple
+
+Years after retirement and the run-out year, investment tax (needs a return mix that is not all unrealised), the Medicare levy surcharge, and enter-a-value scenarios (for example raising spending or removing the rental income). The engine's own run-out figures would not be independent, so those wait for a hand model of the retired years.
