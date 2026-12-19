@@ -18,6 +18,8 @@ interface DateInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   onDateChange?: (date: string) => void;
+  /** Explains what the date means; shown above the shortcuts in the label's ? tip. */
+  help?: string;
 }
 
 /**
@@ -34,7 +36,7 @@ function parseOrToday(value: string, today: string): Date {
   return new Date(y, m - 1, d);
 }
 
-function DateShortcutTooltip() {
+function DateShortcutTooltip({ help }: { help?: string }) {
   const t = useTranslations('common');
   const iconRef = useRef<HTMLSpanElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -79,6 +81,11 @@ function DateShortcutTooltip() {
           style={{ top: 0, left: 0, maxWidth: 'calc(100vw - 16px)' }}
         >
           <>
+            {help && (
+              <span className="block w-64 mb-2 pb-2 border-b border-gray-200 dark:border-gray-600">
+                {help}
+              </span>
+            )}
             <span className="block font-medium mb-1">{t('dateInput.shortcutsTitle')}</span>
             <span className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
               <kbd className="font-mono">T</kbd><span>{t('dateInput.today')}</span>
@@ -259,7 +266,7 @@ const calendarIconSvg = (
  * pattern (issue #1201), with `browser` resolved to a real pattern upstream.
  */
 export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
-  ({ onDateChange, onKeyDown, onChange: externalOnChange, onBlur: externalOnBlur, value: externalValue, label, id, name, ...props }, ref) => {
+  ({ onDateChange, onKeyDown, onChange: externalOnChange, onBlur: externalOnBlur, value: externalValue, label, help, id, name, ...props }, ref) => {
     const inputId = id || (label ? `input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined);
     const t = useTranslations('common');
     const { datePattern } = useDateFormat();
@@ -516,7 +523,7 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
         >
           {label}
         </label>
-        <DateShortcutTooltip />
+        <DateShortcutTooltip help={help} />
       </div>
     );
 
