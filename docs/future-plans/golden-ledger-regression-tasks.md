@@ -1,0 +1,40 @@
+# Golden ledger regression harness: task list
+
+> Companion to [`golden-ledger-regression.md`](./golden-ledger-regression.md) (the design). One task per agent session, one commit per task. Do them in dependency order. Touching a file outside a task's list is a scope violation: stop and leave a note.
+
+## How to use this list
+
+- Read `AGENTS.md`, `backend/CLAUDE.md`, `e2e/CLAUDE.md` and `docs/testing-contract.md` first. Re-locate code by symbol, never by line.
+- Definition of done for every task: lint, type-check, the task's specs, the guards; new files staged before guards run; English only, no emojis.
+- Every task is **test-only or docs-only**: deploy impact none.
+
+## Task graph
+
+| ID | Task | Depends on | Status |
+|----|------|-----------|--------|
+| G0 | Spike: for each table and chart, record where its figures come from (endpoint or browser) and whether Playwright can read them | -- | [ ] |
+| G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] |
+| G2 | Loader: create the ledger through the real services, used by the backend check | G1 | [ ] |
+| G3 | Figures check in `backend/test/integration/`: compare every endpoint in the G0 list with the sheet | G2 | [ ] |
+| G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [ ] |
+| G5 | Screen check in `e2e/tests/`: tables and chart values, plus the enter-a-value scenarios | G4 | [ ] |
+| G6 | Guard: the sheet cannot change without a derivation changing; docs and the invariant entry | G3, G5 | [ ] |
+| G7 | Optional: build the same ledger as `au-regression.mny` and check it against the same sheet (extends PR 102's harness) | G1 | [ ] |
+
+## Task notes
+
+**G0** Output is a table in this directory's plan, not code. Names each figure's source (for example account balances, net worth, loan schedule, category spending, tax summary, super caps) and marks each chart as readable or endpoint-only. Settles the open question in section 6.
+
+**G1** Files: `backend/test/fixtures/golden-ledger/ledger.json`, `expected.json`, `DERIVATIONS.md` (new). Fixed dates only. The first compare against the app is done here by hand; each disagreement is raised with Beagle before the sheet is frozen.
+
+**G2 and G3** The loader goes through `withScopedDb` services, never a repository injection or a bare query. The spec reads the whole sheet, so a figure with no check fails, and "no figures found" is a failure.
+
+**G4 and G5** One fresh user per test, seeded through the API, asserted through the UI, and a reload before the final assertion (persistence). Scenarios are listed in G1's sheet as "enter X, expect Y".
+
+**G6** Source-scanning guard per `docs/guard-tests.md`. Adds one sentence to the layer index and the full entry under `docs/`.
+
+**G7** Needs a `.mny` file built in Microsoft Money by Beagle; the checker and README from PR 102 already exist.
+
+## Order of value
+
+G0 to G3 give a CI-enforced figures check on their own. G4 and G5 add the screen. G6 and G7 make it durable and cover import.
