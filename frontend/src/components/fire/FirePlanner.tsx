@@ -166,6 +166,11 @@ export function FirePlanner() {
     else if (defaults) setDraft(defaults);
   };
 
+  const onImported = (inputs: FireInputs) => {
+    setSelectedId(null);
+    setDraft(inputs);
+  };
+
   const onSaved = (saved: FireScenario) => {
     setScenarios((list) =>
       [...list.filter((s) => s.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)),
@@ -202,6 +207,7 @@ export function FirePlanner() {
               selectedId={selectedId}
               inputs={draft}
               onSelect={selectScenario}
+              onImported={onImported}
               onSaved={onSaved}
               onDeleted={onDeleted}
             />

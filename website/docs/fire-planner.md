@@ -69,4 +69,6 @@ The planner starts with the 2026-27 Australian resident tax rates, the 2% Medica
 
 Name the assumptions and **Save** them to come back later, or **Save as new** to keep a variation, such as a lean and a comfortable budget side by side. Choose a saved scenario from **Scenario** to load it; the planner opens on the scenario you saved last, and the projection is always worked out afresh from the current year. **Delete** removes a scenario.
 
+**Export to file** downloads the assumptions on screen (saved or not) as a `.json` file, handy for a backup or to move a scenario to another Monize. **Import from file** loads such a file as a new, unsaved scenario with its name filled in; press **Save** to keep it. Accounts picked in the file are matched by their identity, so on another Monize pick the accounts again.
+
 With two or more saved scenarios, **Compare scenarios** shows them side by side: each one's FIRE year, age at FIRE, years to FIRE, outside-super balance at preservation and when the money runs out, with each scenario's total balance on one chart.
