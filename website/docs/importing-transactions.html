@@ -169,7 +169,7 @@
 <h3 id="re-importing-overlapping-downloads">Re-Importing Overlapping Downloads<a class="hlink" href="#re-importing-overlapping-downloads" aria-label="Link to this section">#</a></h3>
 <p>Every OFX row carries the bank&#x27;s own transaction ID. Monize remembers it, so when you import a download that overlaps one you imported before, the rows already in the account are skipped and listed under <strong>Skipped rows</strong> as &quot;already imported&quot;. You can therefore download a generous date range each time without creating duplicates. A row you have since edited to a different date or amount is no longer recognized and imports again.</p>
 <h4 id="supported-ofx-statement-types">Supported OFX Statement Types<a class="hlink" href="#supported-ofx-statement-types" aria-label="Link to this section">#</a></h4>
-<div class="table-wrap"><table><thead><tr><th>Statement Type</th><th>Description</th></tr></thead><tbody><tr><td>BANKMSGSRSV1</td><td>Chequing and savings accounts</td></tr><tr><td>CREDITCARDMSGSRSV1</td><td>Credit card accounts</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Statement Type</th><th>Description</th></tr></thead><tbody><tr><td>BANKMSGSRSV1</td><td>Transaction and savings accounts</td></tr><tr><td>CREDITCARDMSGSRSV1</td><td>Credit card accounts</td></tr></tbody></table></div>
 <blockquote>
 <p><strong>Note:</strong> Investment statements (INVSTMTMSGSRSV1) are not supported in OFX format. Use QIF or a brokerage CSV export for investment account imports.</p>
 </blockquote>
@@ -207,7 +207,7 @@
 <div class="table-wrap"><table><thead><tr><th>Part</th><th>Description</th></tr></thead><tbody><tr><td><strong>Field</strong></td><td>Which column to match: Payee or Category</td></tr><tr><td><strong>Pattern</strong></td><td>Text to search for (case-insensitive, &quot;contains&quot; matching)</td></tr><tr><td><strong>Account</strong></td><td>The Monize account the transfer goes to or comes from</td></tr></tbody></table></div>
 <p>Click <strong>Remove</strong> to delete a rule.</p>
 <h4 id="example-rules">Example Rules<a class="hlink" href="#example-rules" aria-label="Link to this section">#</a></h4>
-<div class="table-wrap"><table><thead><tr><th>Field</th><th>Pattern</th><th>Target Account</th><th>Matches</th></tr></thead><tbody><tr><td>Payee</td><td>Transfer to Savings</td><td>Savings</td><td>&quot;Transfer to Savings - Jan&quot;</td></tr><tr><td>Payee</td><td>INTERAC e-Transfer</td><td>Chequing</td><td>&quot;INTERAC e-Transfer JOHN DOE&quot;</td></tr><tr><td>Category</td><td>Transfer</td><td>Savings</td><td>Any transaction where category contains &quot;Transfer&quot;</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Pattern</th><th>Target Account</th><th>Matches</th></tr></thead><tbody><tr><td>Payee</td><td>Transfer to Savings</td><td>Savings</td><td>&quot;Transfer to Savings - Jan&quot;</td></tr><tr><td>Payee</td><td>INTERAC e-Transfer</td><td>Everyday Account</td><td>&quot;INTERAC e-Transfer JOHN DOE&quot;</td></tr><tr><td>Category</td><td>Transfer</td><td>Savings</td><td>Any transaction where category contains &quot;Transfer&quot;</td></tr></tbody></table></div>
 <p>When a rule matches, the transaction is:</p>
 <ol>
 <li>Marked as a transfer</li>
@@ -227,7 +227,7 @@
 <ol>
 <li>Configure your column mapping, date format, delimiter, and transfer rules</li>
 <li>Click <strong>Save Current</strong> in the Saved Mappings section</li>
-<li>Enter a descriptive name (e.g., &quot;TD Chequing CSV&quot;, &quot;Visa Statement&quot;)</li>
+<li>Enter a descriptive name (e.g., &quot;Everyday Account CSV&quot;, &quot;Visa Statement&quot;)</li>
 <li>Click <strong>Save</strong> (or press Enter)</li>
 </ol>
 <p>If a mapping with the same name already exists, it is overwritten (a &quot;Will overwrite&quot; warning appears).</p>

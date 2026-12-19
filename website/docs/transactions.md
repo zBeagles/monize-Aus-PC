@@ -141,7 +141,7 @@ Type the amount and as much of the rest as you like, in any order that reads nat
 | You type | Quick Add reads |
 |----------|-----------------|
 | `84.37 loblaws groceries` | A payment of 84.37 to Loblaws, in the Groceries category |
-| `500 chequing to savings` | A transfer of 500 from Chequing to Savings |
+| `500 everyday to savings` | A transfer of 500 from Everyday to Savings |
 | `refund 20 amazon` | A deposit of 20 from Amazon |
 | `12.50 bakery yesterday` | A payment of 12.50 dated yesterday |
 | `45 shell friday` | A payment of 45 dated the most recent Friday |
@@ -389,7 +389,7 @@ A **Transfer** row whose account is in another currency shows two amounts, one a
 
 ## Transfers Between Accounts
 
-Transfers move money between your accounts (e.g., from chequing to savings).
+Transfers move money between your accounts (e.g., from your transaction account to savings).
 
 ### Creating a Transfer
 

@@ -12,7 +12,7 @@ Monize is a self-hosted, web-based personal finance management application. It p
 
 **Accounts and transactions**
 
-- **Multi-Account Support** -- Track chequing, savings, credit cards, loans, mortgages, lines of credit, investments, cash, crypto wallets, and assets. See [Accounts](accounts.md)
+- **Multi-Account Support** -- Track transaction, savings, credit cards, loans, mortgages, lines of credit, investments, cash, crypto wallets, and assets. See [Accounts](accounts.md)
 - **Transactions** -- Splits, transfers, tags, attachments, reconciliation, an advanced search (`payee:costco -cat:gas`, `amount:50..100`), columns you can sort and hide, and a month calendar view with daily balances and day notes. See [Transactions](transactions.md)
 - **Attachments and Document Scanning** -- Attach receipts and statements to transactions, scan a paper receipt with your phone's camera, and preview files without downloading them
 - **Transaction Rules** -- Fill in the category, payee, description and tags automatically as transactions arrive, split a row or turn it into a transfer, or send it to the AI review inbox
@@ -105,7 +105,7 @@ Monize is a self-hosted, web-based personal finance management application. It p
 | Encrypt my backups before syncing to cloud storage | [Backup and Restore](backup-and-restore.md#encrypted-backups) |
 | Send a maintainer my data without revealing my finances | [Backup and Restore](backup-and-restore.md#support-backup-share-a-bug-report-safely) |
 | Share my accounts with a spouse, accountant, or family member | [Shared Access](shared-access.md) |
-| Share a chequing account with my spouse so it shows up in their own account list | [Shared Access > Joint Accounts](shared-access.md#joint-accounts) |
+| Share a transaction account with my spouse so it shows up in their own account list | [Shared Access > Joint Accounts](shared-access.md#joint-accounts) |
 | Transfer money between my account and one shared with me | [Shared Access > Transfers Between Two People's Accounts](shared-access.md#transfers-between-two-peoples-accounts) |
 | Designate a trusted contact to take over my account in an emergency | [Emergency Access](emergency-access.md) |
 | Search this guide from any screen without leaving what I am doing | [Getting Started > Getting Help in the App](getting-started.md#getting-help-in-the-app) |
