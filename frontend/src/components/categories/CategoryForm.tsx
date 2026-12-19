@@ -115,6 +115,22 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   const hasParent = !!watchedParentId;
   const parentCategory = hasParent ? categories.find(c => c.id === watchedParentId) : null;
 
+  // The Tax Summary counts a category as flagged when it or any ancestor is, so
+  // an ancestor's flag cannot be turned off from here: the switch is shown on and
+  // greyed out, and the form names the ancestor it takes the setting from.
+  const flaggedAncestor = (flag: 'taxDeductible' | 'taxExcluded'): Category | null => {
+    const seen = new Set<string>();
+    let current = parentCategory ?? null;
+    while (current && !seen.has(current.id)) {
+      if (current[flag]) return current;
+      seen.add(current.id);
+      current = current.parentId ? categories.find(c => c.id === current!.parentId) ?? null : null;
+    }
+    return null;
+  };
+  const deductibleFromParent = flaggedAncestor('taxDeductible');
+  const excludedFromParent = flaggedAncestor('taxExcluded');
+
   // Filter out the current category and its children from parent options
   const getAvailableParents = () => {
     // Build set of IDs to exclude (current category and its descendants)
@@ -328,18 +344,19 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         <div>
           <div className="flex items-center gap-2">
             <ToggleSwitch
-              checked={!!watchedTaxDeductible}
+              checked={deductibleFromParent ? true : !!watchedTaxDeductible}
               onChange={(next) => setValue('taxDeductible', next, { shouldDirty: true })}
+              disabled={!!deductibleFromParent}
               label={t('form.taxDeductibleLabel')}
             />
-            <span className="text-sm text-gray-900 dark:text-gray-100">
+            <span className={`text-sm ${deductibleFromParent ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-gray-100'}`}>
               {t('form.taxDeductibleLabel')}
             </span>
           </div>
           <p className="mt-1 text-xs text-gray-500">{t('form.taxDeductibleHelp')}</p>
-          {hasParent && !watchedTaxDeductible && parentCategory?.taxDeductible && (
+          {deductibleFromParent && (
             <p className="mt-1 text-xs text-gray-500">
-              {t('form.taxDeductibleInheritedFrom', { name: parentCategory.name })}
+              {t('form.taxDeductibleInheritedFrom', { name: deductibleFromParent.name })}
             </p>
           )}
         </div>
@@ -349,18 +366,19 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         <div>
           <div className="flex items-center gap-2">
             <ToggleSwitch
-              checked={!!watchedTaxExcluded}
+              checked={excludedFromParent ? true : !!watchedTaxExcluded}
               onChange={(next) => setValue('taxExcluded', next, { shouldDirty: true })}
+              disabled={!!excludedFromParent}
               label={t('form.taxExcludedLabel')}
             />
-            <span className="text-sm text-gray-900 dark:text-gray-100">
+            <span className={`text-sm ${excludedFromParent ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-gray-100'}`}>
               {t('form.taxExcludedLabel')}
             </span>
           </div>
           <p className="mt-1 text-xs text-gray-500">{t('form.taxExcludedHelp')}</p>
-          {hasParent && !watchedTaxExcluded && parentCategory?.taxExcluded && (
+          {excludedFromParent && (
             <p className="mt-1 text-xs text-gray-500">
-              {t('form.taxExcludedInheritedFrom', { name: parentCategory.name })}
+              {t('form.taxExcludedInheritedFrom', { name: excludedFromParent.name })}
             </p>
           )}
         </div>

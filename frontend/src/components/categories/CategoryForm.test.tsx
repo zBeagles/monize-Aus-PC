@@ -378,13 +378,15 @@ describe('CategoryForm tax deductible', () => {
   });
 
   it('loads a category whose cached copy predates the field as off', () => {
-    render(<CategoryForm category={child(undefined)} categories={categories} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    render(<CategoryForm category={child(undefined)} categories={[{ ...parent, taxDeductible: false }] as any[]} onSubmit={vi.fn()} onCancel={vi.fn()} />);
     expect(toggle()).toHaveAttribute('aria-checked', 'false');
   });
 
   it('says a subcategory counts because its parent is flagged', () => {
     render(<CategoryForm category={child(false)} categories={categories} onSubmit={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getByText('Counted as deductible because its parent (Work expenses) is.')).toBeInTheDocument();
+    expect(screen.getByText('Takes on parent setting: it is tax deductible because Work expenses is.')).toBeInTheDocument();
+    expect(toggle()).toBeDisabled();
+    expect(toggle()).toHaveAttribute('aria-checked', 'true');
   });
 
   it('is not offered on an income category', () => {
@@ -436,6 +438,38 @@ describe('CategoryForm tax excluded', () => {
 
   it('says a subcategory is left out because its parent is excluded', () => {
     render(<CategoryForm category={category('income', false, 'p1')} categories={categories} onSubmit={vi.fn()} onCancel={vi.fn()} />);
-    expect(screen.getByText('Left out of tax because its parent (Gifts) is tax excluded.')).toBeInTheDocument();
+    expect(screen.getByText('Takes on parent setting: it is tax excluded because Gifts is.')).toBeInTheDocument();
+  });
+  it('greys the switch out and shows it on when the parent is excluded, whatever the child itself holds', () => {
+    render(<CategoryForm category={category('income', false, 'p1')} categories={categories} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    expect(toggle()).toBeDisabled();
+    expect(toggle()).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('leaves the switch on its own value and usable when no parent is excluded', () => {
+    const free = [{ ...parent, taxExcluded: false }] as any[];
+    render(<CategoryForm category={category('income', false, 'p1')} categories={free} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    expect(toggle()).not.toBeDisabled();
+    expect(toggle()).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByText(/Takes on parent setting/)).not.toBeInTheDocument();
+  });
+
+  it('follows a grandparent and names the category the setting comes from', () => {
+    const tree = [
+      parent,
+      { id: 'mid', name: 'Presents', parentId: 'p1', categoryType: 'income', autoSign: null, effectiveAutoSign: true, taxExcluded: false },
+    ] as any[];
+    render(<CategoryForm category={category('income', false, 'mid')} categories={tree} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    expect(toggle()).toBeDisabled();
+    expect(screen.getByText('Takes on parent setting: it is tax excluded because Gifts is.')).toBeInTheDocument();
+  });
+
+  it('keeps the child\'s own stored value when it is saved under an excluded parent', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<CategoryForm category={category('income', false, 'p1')} categories={categories} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await act(async () => { fireEvent.click(toggle()); });
+    await act(async () => { fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Birthday 2' } }); });
+    await act(async () => { fireEvent.click(screen.getByText('Update Category')); });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ taxExcluded: false });
   });
 });
