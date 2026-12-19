@@ -39,6 +39,8 @@ Held as plain data (JSON) in one place, so the backend check, the screen check a
 
 **Charts.** A chart is checked through the numbers behind it: the backend check compares the series the endpoint returns; the screen check reads each chart's accessible values (labels, tooltips or a data table) wherever the chart exposes them. Task G0 confirms which charts expose values, so the plan does not promise pixel checks.
 
+**FIRE planner.** The FIRE engine (`backend/src/fire`) is a pure calculation over saved scenario inputs, so it is checked with fixed scenarios and a written answer for each, in the same answer sheet. A scenario is the golden household's people, starting balances, spending, super and dated changes. The sheet records, per scenario and per year: the FIRE year, the super balance at preservation age, income tax, investment tax (net of franking credits), Medicare levy surcharge, Division 293, concessional and non-concessional super splits, and the year funds run out if any. The first scenario is Beagle's spreadsheet worked example (super at preservation 427,994; FIRE year 2034, one year after the spreadsheet because it still pays super in the FIRE year; the derivation says so). Further scenarios cover a couple, a surcharge case and an unfunded case. The screen check opens `/fire`, loads a saved scenario and confirms the headline figures and one year's workings detail; entering a changed input (a new spending change, a different retirement age) must move those figures by the sheet's stated amounts.
+
 **Entering a value.** A scenario list of the form "enter X in this field, expect these figures to change by Y": a new deposit, a bill override, an extra offset balance, a backdated trade across 30 June. Each scenario states the exact figures before and after.
 
 ## 4. Where the expected numbers come from
@@ -61,7 +63,7 @@ No new job and no change under `.github/`.
 - **Assumption:** the endpoints behind each table and chart return the figures the screen shows; where the screen computes in the browser (some loan and FIRE figures), the screen check is the only layer that covers it.
 - **Open:** which charts expose their values to Playwright (G0). Default if one does not: check its endpoint only.
 - **Open:** whether the Money import file (`au-regression.mny`, still to be built in Money) should be the same ledger. Default: yes, as the optional final task, so one answer sheet covers import and in-app entry.
-- **Open:** FIRE planner figures are in scope after the first slice. Default: later.
+- **Decided (Beagle, 2026-12-19):** FIRE planner calculations are in scope, not deferred. Age Pension is not modelled by the planner, so it is not checked.
 
 ## 7. Invariants touched
 

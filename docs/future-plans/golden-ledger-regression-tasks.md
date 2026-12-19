@@ -19,6 +19,8 @@
 | G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [ ] |
 | G5 | Screen check in `e2e/tests/`: tables and chart values, plus the enter-a-value scenarios | G4 | [ ] |
 | G6 | Guard: the sheet cannot change without a derivation changing; docs and the invariant entry | G3, G5 | [ ] |
+| G8 | FIRE scenarios and their answer sheet (worked example plus couple, surcharge and unfunded cases), checked against the `backend/src/fire` engine in the backend check | G1 | [ ] |
+| G9 | FIRE screen check on `/fire`: headline figures, one workings year, and changed-input scenarios | G4, G8 | [ ] |
 | G7 | Optional: build the same ledger as `au-regression.mny` and check it against the same sheet (extends PR 102's harness) | G1 | [ ] |
 
 ## Task notes
@@ -33,8 +35,12 @@
 
 **G6** Source-scanning guard per `docs/guard-tests.md`. Adds one sentence to the layer index and the full entry under `docs/`.
 
+**G8** Pure-engine inputs, so no database is needed for the figures themselves; scenarios use the loader's household where they take Monize balances. Derivations come from `docs/specs/fire-projection.md`; each tax figure is worked by hand. Beagle reviews every figure before it is frozen.
+
+**G9** Same conventions as G5. Reads the workings table by year and column; a renamed column is a failing test, so grep `e2e/` for accessible names when the FIRE page changes.
+
 **G7** Needs a `.mny` file built in Microsoft Money by Beagle; the checker and README from PR 102 already exist.
 
 ## Order of value
 
-G0 to G3 give a CI-enforced figures check on their own. G4 and G5 add the screen. G6 and G7 make it durable and cover import.
+G0 to G3 give a CI-enforced figures check on their own. G4 and G5 add the screen. G8 and G9 add the FIRE planner. G6 and G7 make it durable and cover import.
