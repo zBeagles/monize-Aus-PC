@@ -37,7 +37,7 @@ Above the widgets, under the greeting, the dashboard hero sums up where you stan
 
 **Cash flow forecast**:
 
-- **Projected balance** -- the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, drawn from your scheduled transactions, with the starting, ending and lowest balance
+- **Projected balance** -- the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, drawn from your scheduled transactions, with the starting, ending and lowest balance. The hero draws one line, the total of the accounts, and its vertical axis runs from 10% of the forecast's range below its lowest balance to 10% above its highest, so the line fills the chart
 - **Accounts** -- your Transaction accounts by default. In **Hero Settings**, choose other account types, and a period of **7D**, **30D** (the default), **90D**, **6M** or **1Y**
 
 **Net worth**:

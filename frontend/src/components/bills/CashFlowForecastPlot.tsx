@@ -41,6 +41,27 @@ import {
   useAmountEstimateText,
 } from '@/components/scheduled-transactions/useAmountEstimateText';
 
+/**
+ * The Y axis a forecast chart is drawn over when the reader asked for it padded:
+ * the lowest and highest plotted balance, each pushed out by `fraction` of the
+ * range between them, so the line fills the chart with a margin either side. A
+ * flat forecast has no range to take a share of, so its margin is the share of
+ * the balance itself (or 1 when that is zero), and the line still sits mid-chart.
+ */
+export function paddedBalanceDomain(
+  values: readonly number[],
+  fraction: number,
+): [number, number] | null {
+  if (values.length === 0) return null;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const range = high - low;
+  const pad = range > 0 ? range * fraction : Math.abs(high) * fraction || 1;
+  return [low - pad, high + pad];
+}
+
+const NO_ACCOUNT_LINES: CashFlowForecastAccountLine[] = [];
+
 function CashFlowTooltip({
   active,
   payload,
@@ -159,6 +180,13 @@ interface CashFlowForecastPlotProps {
   scheduledTransactions: ScheduledTransaction[];
   /** Height of the chart area. Defaults to the Bills & Deposits page's. */
   chartClassName?: string;
+  /** Draw only the total of the accounts: no line, legend entry or tooltip row per account. */
+  totalOnly?: boolean;
+  /**
+   * Pad the Y axis by this share of the forecast's range (0.1 is 10%) below its
+   * lowest balance and above its highest. Omitted, the axis fits the data.
+   */
+  yAxisPadding?: number;
 }
 
 /**
@@ -171,6 +199,8 @@ export function CashFlowForecastPlot({
   accounts,
   scheduledTransactions,
   chartClassName = 'h-72',
+  totalOnly = false,
+  yAxisPadding,
 }: CashFlowForecastPlotProps) {
   const t = useTranslations('bills');
   const tc = useTranslations('common');
@@ -178,9 +208,19 @@ export function CashFlowForecastPlot({
     useNumberFormat();
   const formatChartDate = useChartDateFormat();
   const estimateText = useAmountEstimateText();
-  const { chartCurrency, isMultiAccount, accountLines, summary, totalForecastedTransactions } =
-    forecast;
+  const { chartCurrency, isMultiAccount, summary, totalForecastedTransactions } = forecast;
+  const accountLines = totalOnly ? NO_ACCOUNT_LINES : forecast.accountLines;
   const forecastData = forecast.points;
+  const yDomain = useMemo<[number | 'auto', number | 'auto']>(
+    () =>
+      (yAxisPadding === undefined
+        ? null
+        : paddedBalanceDomain(
+            forecastData.map((point) => point.balance),
+            yAxisPadding,
+          )) ?? ['auto', 'auto'],
+    [forecastData, yAxisPadding],
+  );
   // High/low value bubbles the user has temporarily dismissed, keyed by the
   // value they marked so a forecast change with a new extreme shows its bubble
   // again. Component-local (not persisted), so it resets on navigation.
@@ -372,7 +412,7 @@ export function CashFlowForecastPlot({
                 axisLine={false}
                 tickFormatter={formatAxis}
                 width="auto"
-                domain={['auto', 'auto']}
+                domain={yDomain}
               />
               <Tooltip
                 content={
@@ -430,7 +470,7 @@ export function CashFlowForecastPlot({
             <LineChart data={forecastData} margin={{ left: 0, right: 8, top: 5, bottom: 0 }}>
               <CartesianGrid {...CHART_GRID_PROPS} />
               <XAxis dataKey="date" tickFormatter={(value: string) => formatChartDate(value, 'MMM d')} tick={{ fill: chartColors.axis, fontSize: 12 }} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval="preserveStartEnd" />
-              <YAxis tick={{ fill: chartColors.axis, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={formatAxis} width="auto" domain={['auto', 'auto']} />
+              <YAxis tick={{ fill: chartColors.axis, fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={formatAxis} width="auto" domain={yDomain} />
               <Tooltip content={<CashFlowTooltip formatValue={formatValue} formatChartDate={formatChartDate} />} />
               <ReferenceLine y={0} stroke={chartColors.expense} strokeDasharray="5 5" strokeOpacity={0.5} />
               <Line activeDot={ChartActiveDot} type="monotone" dataKey="balance" stroke={chartColors.axis} strokeWidth={2} dot={false} strokeDasharray="5 5" />
@@ -465,7 +505,7 @@ export function CashFlowForecastPlot({
                 axisLine={false}
                 tickFormatter={formatAxis}
                 width="auto"
-                domain={['auto', 'auto']}
+                domain={yDomain}
               />
               <Tooltip content={<CashFlowTooltip formatValue={formatValue} formatChartDate={formatChartDate} />} />
               {/* Reference line at $0 */}
