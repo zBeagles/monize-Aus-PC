@@ -21,7 +21,18 @@
     "saved": "Scenario saved",
     "saveFailed": "Failed to save the scenario",
     "deleted": "Scenario deleted",
-    "deleteFailed": "Failed to delete the scenario"
+    "deleteFailed": "Failed to delete the scenario",
+    "export": "Export to file",
+    "import": "Import from file",
+    "importFile": "FIRE scenario file",
+    "imported": "Scenario loaded from file. Save it to keep it.",
+    "importErrors": {
+      "tooLarge": "That file is too large to be a FIRE scenario",
+      "notJson": "That file could not be read as a FIRE scenario",
+      "notScenario": "That file is not a FIRE scenario exported from Monize",
+      "newerVersion": "That file was exported from a newer version of Monize",
+      "invalidInputs": "That file is missing FIRE assumptions or they are malformed"
+    }
   },
   "summary": {
     "headline": "You could reach FIRE in {year}, {count, plural, one {# year} other {# years}} from now",
