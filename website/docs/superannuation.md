@@ -1,6 +1,6 @@
 # Superannuation
 
-Australian superannuation funds are investment accounts with three extra rules: yearly caps on contributions, fees, insurance and tax taken out inside the fund, and a balance you cannot reach until you meet a condition of release. **Tools > Superannuation** tracks all three for every fund you hold. The year runs from 1 July to 30 June, as the caps do, whatever reporting year you use elsewhere.
+Australian superannuation funds are investment accounts with three extra rules: yearly caps on contributions, fees, insurance and tax taken out inside the fund, and a balance you cannot reach until you meet a condition of release. **Tools > Superannuation** tracks all three for every fund you hold. The year runs from 1 July to 30 June, as the caps do, whatever reporting year you use elsewhere. Superannuation is available to the account owner only: it is not in the Tools menu while you are acting for someone else through [Shared Access](shared-access.md).
 
 ### Mark Your Funds
 
@@ -28,6 +28,19 @@ Then choose the category you give each kind of transaction in your funds:
 
 A transaction in either the cash or the holdings half of a fund that carries one of these categories is counted, and so is a category line of a split. Each kind needs its own category. A kind with no category is **Not tracked**, and the page says so above the caps.
 
+### Recording Contributions and Deductions
+
+Monize does not come with super categories, so create one for each kind you want to track, for example **Super: Employer SG**, **Super: Salary Sacrifice**, **Super: Personal Deductible**, **Super: Non-Concessional**, **Super: Fees**, **Super: Insurance** and **Super: Tax**, and choose them under **Caps and categories**. Then, in each fund's cash (see [Investments](investments.md)):
+
+- Record each contribution your statement shows as a deposit with its contribution category: the employer's quarterly SG payment, a salary sacrifice amount, or a contribution from a spouse.
+- Record a personal contribution you pay from your bank as a transfer from that account into the fund, and give it the **Personal (deductible)** or **Non-concessional** category so it counts towards the right cap.
+- Record each fee, insurance premium and tax the fund takes out as a withdrawal with its category. A refund in the same category lowers the year's figure.
+
+Contributions are counted in the year of the transaction's date, so date each one when the fund received it.
+
+> [!TIP]
+> A deposit with a category in a fund's cash counts in the [Tax Summary](reports.md#tax-reports) report like any other income or expense. Employer and salary sacrifice contributions are taxed inside the fund, not as your income, so turn on **Tax excluded** for your super categories (see [Tax Excluded Categories](categories-and-payees.md#tax-excluded-categories)). The Tax Summary does not count a personal deductible contribution as a deduction: allow for it yourself when you do your return.
+
 ### Reading the Page
 
 The caps card shows the year's contributions across all your funds (or, with more than one person, across each person's own funds) against each cap, with the room left or how far over you are. Use the arrows beside the year to look at an earlier or later year. Below it, a row per fund lists each kind's total for the year.
@@ -35,6 +48,11 @@ The caps card shows the year's contributions across all your funds (or, with mor
 A transfer into a fund from one of your other accounts with no category is not counted towards either cap, because Monize cannot tell whether it was a contribution, and of which kind. The page lists those transfers under the table so you can give each one a contribution category. A transfer between two of your super funds (a rollover) is not a contribution and is not listed, even when the two funds belong to different people; record a contribution split to a partner with a contribution category instead.
 
 If one of your funds is in a different currency from the caps and holds contributions, the total and the room left are not shown, because the two cannot be added without a rate; the page shows what it could count instead.
+
+### Super Funds Elsewhere in Monize
+
+- On the [Investments](investments.md#overview) page, the **All**, **Other investments** and **Superannuation** switch above the account list shows every investment account, only those not marked as super funds, or only your super funds.
+- The [FIRE Planner](fire-planner.md#people) can use a fund's current value as a person's starting super balance: pick it under **Super accounts**.
 
 > [!NOTE]
 > The caps are the figures you enter for whichever year you are looking at. Carry-forward of unused concessional cap and the non-concessional bring-forward rule are not worked out for you.

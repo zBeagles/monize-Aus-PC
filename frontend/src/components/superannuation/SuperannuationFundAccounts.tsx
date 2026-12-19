@@ -84,6 +84,7 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
           />
           <DateInput
             label={t('accounts.preservationDate')}
+            help={t('accounts.preservationDateHelp')}
             value={date}
             onDateChange={setDate}
           />

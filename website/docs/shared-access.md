@@ -7,7 +7,7 @@ There are two ways an account can be shared, and they are chosen per account, pe
 | Way to share | How it feels to the other person | Best for |
 |--------------|----------------------------------|----------|
 | **Delegation** (the original behaviour) | They switch context and look at *your* ledger, then switch back | Accountants, bookkeepers, someone helping you occasionally |
-| **Joint account** (added in v1.14.0) | Your account simply appears in *their* own account list, register and net worth -- no context switching | A couple sharing a chequing account |
+| **Joint account** (added in v1.14.0) | Your account simply appears in *their* own account list, register and net worth -- no context switching | A couple sharing a transaction account |
 
 Both are configured from the same **Edit access** dialog, and both are governed by the same per-account read / create / edit / delete grants. Joint is an extra toggle on top of a read grant, not a separate feature.
 
@@ -100,7 +100,7 @@ Each account row has five toggles:
 
 **Read is required for Create, Edit, Delete, and Joint.** On an account row those four toggles stay greyed out until Read is on, and turning Read off clears them. If you grant no Read access at all, the delegate sees nothing for that account.
 
-Accounts are grouped by type (Chequing, Savings, Credit Card, etc.), and each group has a **Grant all** row whose toggles switch a column on or off for every account in the group -- turning on Create, Edit, Delete or Joint there turns on Read as well. This lets you scope access broadly, for example sharing all chequing accounts with your spouse while keeping investment accounts private.
+Accounts are grouped by type (Transaction, Savings, Credit Card, etc.), and each group has a **Grant all** row whose toggles switch a column on or off for every account in the group -- turning on Create, Edit, Delete or Joint there turns on Read as well. This lets you scope access broadly, for example sharing all transaction accounts with your spouse while keeping investment accounts private.
 
 **Joint is disabled for delegates who are not full Monize accounts.** Hovering the toggle explains why: *"Joint accounts can only be shared with users who have their own Monize account"*.
 
@@ -154,7 +154,7 @@ The **Payees > Create** and **Categories > Create** permissions also govern whet
 
 *Added in v1.14.0.*
 
-Plain delegation means *acting as* the other person: you switch context, see their ledger, and switch back. That is right for a bookkeeper and wrong for a couple sharing a chequing account.
+Plain delegation means *acting as* the other person: you switch context, see their ledger, and switch back. That is right for a bookkeeper and wrong for a couple sharing a transaction account.
 
 Turning on **Joint** for an account (on top of **Read**) makes that account appear in the other person's own data as though it were theirs. Nothing to remember, nothing to switch.
 
@@ -167,7 +167,7 @@ Once an account is joint, the grantee sees it in their own context:
 - **Net worth** -- included by default; see [Net Worth](#net-worth)
 - **Account detail page** -- the balance chart, cash flow, top categories, top payees and balance forecast, computed exactly as the owner sees them
 
-![Jordan's own Accounts page: their chequing account, with two of Demo User's accounts listed beside it as Joint, Shared by Demo User](images/shared-access-joint-grantee.png)
+![Jordan's own Accounts page: their transaction account, with two of Demo User's accounts listed beside it as Joint, Shared by Demo User](images/shared-access-joint-grantee.png)
 
 What the grantee can *do* is still your existing per-account grants: **Read**, **Create**, **Edit**, **Delete**. Those grants are enforced by the server, not merely by hiding buttons.
 
@@ -179,7 +179,7 @@ Only everyday banking accounts accept grantee writes. The rest are shared read-o
 
 | Account type | Shareable as joint | Grantee writes |
 |--------------|--------------------|----------------|
-| Chequing, Savings, Cash, Credit Card, Line of Credit | Yes | Create / Edit / Delete, as granted |
+| Transaction, Savings, Cash, Credit Card, Line of Credit | Yes | Create / Edit / Delete, as granted |
 | Investment, Loan, Mortgage, Asset, Crypto Wallet, Other | Yes | **None** -- read-only regardless of the grant flags |
 
 The effective permission the grantee's screen shows is the grant flags combined with this policy, so the interface and the server can never disagree.
