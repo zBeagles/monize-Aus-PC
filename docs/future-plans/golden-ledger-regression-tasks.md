@@ -13,7 +13,7 @@
 | ID | Task | Depends on | Status |
 |----|------|-----------|--------|
 | G0 | Spike: for each table and chart, record where its figures come from (endpoint or browser) and whether Playwright can read them | -- | [x] |
-| G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] slices 1 (banking), 2 (loan with offsets, daily accrual target) and 3 (super, two people) drafted; rest pending |
+| G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] slices 1 (banking), 2 (loan with offsets, daily accrual target) 3 (super, two people) and 4 (FIRE, the spreadsheet's Option 1, partly) drafted; rest pending |
 | G2 | Loader: create the ledger through the real services, used by the backend check | G1 | [ ] |
 | G3 | Figures check in `backend/test/integration/`: compare every endpoint in the G0 list with the sheet | G2 | [ ] |
 | G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [ ] |
@@ -39,7 +39,7 @@
 
 **G8** Pure-engine inputs, so no database is needed for the figures themselves; scenarios use the loader's household where they take Monize balances. Derivations come from `docs/specs/fire-projection.md`; each tax figure is worked by hand. Beagle reviews every figure before it is frozen.
 
-**G9** Same conventions as G5. Reads the workings table by year and column; a renamed column is a failing test, so grep `e2e/` for accessible names when the FIRE page changes.
+**G9** Same conventions as G5. The page projects from the current calendar year, so this needs a scenario with relative years or a frozen clock (see slice 4 in `DERIVATIONS.md`). Reads the workings table by year and column; a renamed column is a failing test, so grep `e2e/` for accessible names when the FIRE page changes.
 
 **G7** Needs a `.mny` file built in Microsoft Money by Beagle; the checker and README from PR 102 already exist.
 

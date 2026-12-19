@@ -119,3 +119,39 @@ Sam concessional **1,200.00**, remaining **31,300.00** (the 30 June row). Alex h
 - Contributions are booked on the cash half of a cash/brokerage pair, which the loader (G2) creates for each fund; the fund balance is both halves added.
 - Contributions tax is recorded as a monthly 300.00 row (15 percent of the 2,000.00 concessional deposit) in the tax category, as the fund deducts it; the app does not compute it.
 - No investments are held, so each fund's value is its cash.
+
+# Slice 4: FIRE planner, the spreadsheet's Option 1
+
+Status: DRAFT. Files: `ledger-fire.json` (the inputs), `expected-fire.json`. Rules: `docs/specs/fire-projection.md`. Unlike slices 1 to 3 only part of this can be worked by hand, so every figure in `expected-fire.json` names its source: **SPREADSHEET** (Beagle's own spreadsheet, the independent truth), **HAND** (worked below from the spec's rules) or **SPEC** (stated in the spec as the engine's result, so not independent).
+
+The scenario is the one the engine was built to reproduce: a single person born 1 July 1978, projection starting 2024, the spreadsheet's 2024 brackets (0, 16, 30, 37 and 45 percent at 0, 18,200, 45,000, 135,000 and 190,000), concessional cap 30,000, spending 80,000, inflation 4 percent, growth 8, 5 and 3.5 percent, super to last to age 80.
+
+## Real rates (Fisher, FIRE-1)
+
+(1 + nominal) / (1 + inflation) - 1: accumulation 1.08 / 1.04 - 1 = **0.0384615**; bridge 1.05 / 1.04 - 1 = **0.0096154**; retirement 1.035 / 1.04 - 1 = **-0.0048077**.
+
+## Preservation
+
+Born after 30 June 1964, so preservation age 60, reached in 1978 + 60 = **2038**.
+
+## Year 2024 (HAND)
+
+- Employer = min(30,000, 180,000 x 12 percent = 21,600) = **21,600.00**.
+- Salary sacrifice = min(30,000 - 21,600 = 8,400, 180,000 x 15 percent = 27,000) = **8,400.00** (the cap binds).
+- Super receives (21,600 + 8,400) x (1 - 15 percent contributions tax) = **25,500.00**.
+- Taxable salary = 180,000 - 8,400 = **171,600.00** (no other income until 2033).
+- Tax through the brackets: 16 percent x (45,000 - 18,200) = 4,288.00; 30 percent x (135,000 - 45,000) = 27,000.00; 37 percent x (171,600 - 135,000) = 13,542.00; total **44,830.00**. Medicare levy 2 percent x 171,600 = **3,432.00**. Income tax **48,262.00**.
+
+## The retirement result
+
+- **Super at preservation if retiring at the start of 2034: 427,994** (SPREADSHEET, to the dollar).
+- The spreadsheet retires in 2033; the engine in **2034**, aged 56, **10 years** from the start, with the bridge covered and super alone short, so extra super contributions would help. The one-year difference is deliberate: the spreadsheet still pays that year's super contributions after the test (spec section 6). This is the figure to settle first when the app is compared.
+- Funds run out in **2056**, aged 78 (SPEC, section 7).
+
+## Not yet derived
+
+A couple scenario, a Medicare levy surcharge case, an unfunded case, each year's investment tax and super earnings, and the enter-a-value scenarios (raising spending, removing the Pension change, changing the retirement age). Each needs the projection rerun by hand to the FIRE year, which is lengthy and needs Beagle's own spreadsheet as the independent check; I have not written a figure I could not source.
+
+## Open item for G8 and G9
+
+`projectFire(inputs, 2024)` takes the start year, but the API and the page project from the current calendar year, so a check through them needs a scenario whose years are relative to the start, or a frozen clock. The pure-engine check in G8 is not affected.
