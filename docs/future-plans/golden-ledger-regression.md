@@ -28,6 +28,7 @@ A fixed "as of" date and fixed dates throughout, so no figure depends on today's
 | Superannuation fund with employer and personal contributions | per-person caps and categories |
 | USD account with a stored rate | FX conversion, a total names its currency (INV-FX-001, INV-FX-002) |
 | Scheduled bills, one with an override | the occurrence, not the snapshot (INV-OCCURRENCE-003) |
+| Franked and half-franked dividends (target) | credit, grossed-up income and tax offset; fails until the feature is built |
 | Dates either side of 30 June | financial-year totals |
 | Payee, category and tag set | reports and filters |
 
@@ -64,6 +65,7 @@ No new job and no change under `.github/`.
 - **Open:** which charts expose their values to Playwright (G0). Default if one does not: check its endpoint only.
 - **Open:** whether the Money import file (`au-regression.mny`, still to be built in Money) should be the same ledger. Default: yes, as the optional final task, so one answer sheet covers import and in-app entry.
 - **Known gap (Beagle, 2026-12-19):** Australian lenders accrue loan interest daily. The app prices it once per installment (annual rate / 12, offsets at the installment date). The golden ledger holds the daily figures as the target, so its loan check fails until the app is changed; that change is a separate proposal with its own spec and is not part of this plan. Until then the loan check is marked as an expected failure and listed as an open item, never loosened to match the app.
+- **Known gap (Beagle, 2026-12-19):** the app has no franking-credit field. The ledger holds the intended figures (slice 9) as a target; the feature is built in its own thread and PR, and its spec may refine the rules. Until it lands this check is an expected failure, as for daily accrual.
 - **Decided (Beagle, 2026-12-19):** FIRE planner calculations are in scope, not deferred. Age Pension is not modelled by the planner, so it is not checked.
 
 ## 7. Invariants touched

@@ -1,0 +1,50 @@
+{
+  "status": "TARGET: the app has no franking-credit field yet. Figures describe the intended behaviour and depend on the spec of the franking credits thread; a check against them fails until it is built.",
+  "rules": [
+    "credit = net x franked share x t / (1 - t), t the company tax rate, rounded to the cent",
+    "grossed-up dividend = net + credit (the amount reported as income)",
+    "the credit is a tax offset, not cash: brokerage cash holds the net only",
+    "a franking credit is never counted as a deduction"
+  ],
+  "base": {
+    "rate": 0.3,
+    "dividends": [
+      {
+        "key": "d1",
+        "net": 120.0,
+        "credit": 51.43,
+        "grossedUp": 171.43
+      },
+      {
+        "key": "d2",
+        "net": 70.0,
+        "credit": 15.0,
+        "grossedUp": 85.0
+      }
+    ],
+    "totalNet": 190.0,
+    "totalCredits": 66.43,
+    "totalGrossedUp": 256.43
+  },
+  "scenario": {
+    "name": "Company tax rate 25 percent (base rate entity)",
+    "rate": 0.25,
+    "dividends": [
+      {
+        "key": "d1",
+        "net": 120.0,
+        "credit": 40.0,
+        "grossedUp": 160.0
+      },
+      {
+        "key": "d2",
+        "net": 70.0,
+        "credit": 11.67,
+        "grossedUp": 81.67
+      }
+    ],
+    "totalNet": 190.0,
+    "totalCredits": 51.67,
+    "totalGrossedUp": 241.67
+  }
+}

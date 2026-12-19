@@ -1,0 +1,23 @@
+{
+  "name": "Golden ledger, slice 9 (franking credits, TARGET)",
+  "asOf": "2026-07-15",
+  "baseCurrency": "AUD",
+  "companyTaxRatePercent": 30.0,
+  "status": "TARGET: the app has no franking-credit field yet. Figures describe the intended behaviour and depend on the spec of the franking credits thread; a check against them fails until it is built.",
+  "dividends": [
+    {
+      "key": "d1",
+      "date": "2026-04-20",
+      "netDeposited": 120.0,
+      "frankedPercent": 100.0,
+      "note": "the slice 5 dividend, fully franked"
+    },
+    {
+      "key": "d2",
+      "date": "2026-05-15",
+      "netDeposited": 70.0,
+      "frankedPercent": 50.0,
+      "note": "a second dividend, half franked"
+    }
+  ]
+}

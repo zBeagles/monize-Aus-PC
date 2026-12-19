@@ -233,3 +233,28 @@ Left out of every figure: transfers, VOID rows, rows outside the year (30 June 2
 - Alex plus Sam equals Everyone for income (6,190.00 + 4,020.00 = 10,210.00) and for expenses (1,742.00 + 1,000.00 = 2,742.00).
 
 Assumption: an investment distribution reaches the summary as its gross plus each categorised charge line (`docs/specs/investment-charges.md` section 9.3); to confirm on the first compare.
+
+# Slice 9: franking credits (TARGET)
+
+Status: DRAFT and a **target**. Files: `ledger-franking.json`, `expected-franking.json`. Working: sheet `Franking`. Beagle asked (2026-12-19) for franking credits to be in this model and for the feature itself to be built in its own thread and PR. The app has no franking-credit field today, so a check against these figures fails until that feature is built, and its spec may refine the rules below.
+
+## Rules used (Australian imputation, as a target)
+
+- Credit = net dividend x franked share x t / (1 - t), where t is the company tax rate: 30 percent, or 25 percent for a base rate entity. Rounded to the cent per dividend.
+- Grossed-up dividend = net dividend + credit. This is the amount reported as income.
+- The credit is a tax offset, not cash: brokerage cash holds the net only.
+- A franking credit is never a deduction.
+
+## Figures (t = 30 percent)
+
+- d1, the slice 5 dividend, net 120.00, fully franked: credit 120.00 x 0.30 / 0.70 = 51.4286, **51.43**; grossed up **171.43**.
+- d2, net 70.00, half franked: credit 70.00 x 0.5 x 0.30 / 0.70 = **15.00**; grossed up **85.00**.
+- Total cash received **190.00**; total grossed-up income **256.43**; total credits (tax offset) **66.43**.
+
+## Scenario: company tax rate 25 percent
+
+d1 credit 120.00 x 0.25 / 0.75 = **40.00**, grossed up 160.00. d2 credit 70.00 x 0.5 x 0.25 / 0.75 = 11.6667, **11.67**, grossed up 81.67. Cash unchanged at **190.00**; credits **51.67**; grossed-up income **241.67**.
+
+## Not derived
+
+How the credit appears on the Tax Summary page (a separate offset line is assumed), per-person ownership of credits, a credit on a reinvested dividend, and the FIRE planner, which has its own franking assumption (`frankingCreditRate`) that this slice does not touch.
