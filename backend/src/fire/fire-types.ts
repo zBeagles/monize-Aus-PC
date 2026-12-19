@@ -150,6 +150,9 @@ export interface FirePersonYear {
   division293Tax: number;
   investmentTax: number;
   investmentGrowth: number;
+  investmentIncomeTaxable: number;
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
   superGrowth: number;
   superContributions: number;
   superWithdrawals: number;
@@ -193,10 +196,25 @@ export interface FireYearRow {
    * the investment return's taxable part; paid from savings.
    */
   division293Tax: number;
-  /** The extra tax the outside-super investment return adds on top of that income. */
+  /**
+   * The extra tax the outside-super investment return adds on top of that
+   * income, worked through each person's own brackets, less the franking
+   * credits it carries.
+   */
   investmentTax: number;
   /** Outside-super investment earnings before tax. */
   investmentGrowth: number;
+  /**
+   * The taxable part of the outside-super return paid out this year: franked
+   * dividends grossed up by their credits, unfranked income, realised gains
+   * (discount-eligible ones halved) and half the gain a withdrawal realises.
+   * Unrealised growth is not in it.
+   */
+  investmentIncomeTaxable: number;
+  /** Super earnings before the super earnings tax. */
+  superGrowthBeforeTax: number;
+  /** The super earnings tax on `superGrowthBeforeTax`. */
+  superEarningsTax: number;
   /** Super earnings after the super earnings tax. */
   superGrowth: number;
   /**

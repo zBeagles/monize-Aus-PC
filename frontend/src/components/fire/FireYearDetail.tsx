@@ -38,7 +38,8 @@ interface Group {
 
 /**
  * Every working the projection used for one year, in the order it is worked
- * out: taxable income, taxes, expenses, other and super, each with its subtotal,
+ * out: taxable income (with the investment income paid out), other and
+ * investments outside super, taxes, expenses and super, each with its subtotal,
  * then the FIRE test. The salary, income and spending a change moved are
  * split into the base figure and the change, as the server reports them. With
  * two people each has a column, and the last column is the household total.
@@ -94,6 +95,7 @@ export function FireYearDetail({ row, names = [], scale = 1 }: FireYearDetailPro
     ),
     personal('salaryChanges', (p) => p.salaryChanges, row.salaryChanges),
     personal('otherIncomeChanges', (p) => p.otherIncomeChanges, row.otherIncomeChanges),
+    personal('investmentIncomeTaxable', (p) => p.investmentIncomeTaxable, row.investmentIncomeTaxable),
   ];
   const taxes = [
     personal('incomeTax', (p) => p.incomeTax, row.incomeTax),
@@ -122,19 +124,21 @@ export function FireYearDetail({ row, names = [], scale = 1 }: FireYearDetailPro
     personal('superStart', (p) => p.superStart, row.superStart),
     personal('superContributions', (p) => p.superContributions, row.superContributions),
     personal('superWithdrawals', (p) => -p.superWithdrawals, -row.superWithdrawals),
+    personal('superGrowthBeforeTax', (p) => p.superGrowthBeforeTax, row.superGrowthBeforeTax),
+    personal('superEarningsTax', (p) => -p.superEarningsTax, -row.superEarningsTax),
     personal('superGrowth', (p) => p.superGrowth, row.superGrowth),
   ];
 
   const groups: Group[] = [
     { key: 'taxableIncome', title: t('groups.taxableIncome'), lines: taxableIncome, subtotal: subtotalOf(taxableIncome) },
-    { key: 'taxes', title: t('groups.taxes'), lines: taxes, subtotal: subtotalOf(taxes) },
-    { key: 'expenses', title: t('groups.expenses'), lines: expenses, subtotal: subtotalOf(expenses) },
     {
       key: 'other',
       title: t('groups.other'),
       lines: other,
       subtotal: personal('nonSuperEnd', (p) => p.nonSuperEnd, row.nonSuperEnd),
     },
+    { key: 'taxes', title: t('groups.taxes'), lines: taxes, subtotal: subtotalOf(taxes) },
+    { key: 'expenses', title: t('groups.expenses'), lines: expenses, subtotal: subtotalOf(expenses) },
     {
       key: 'super',
       title: t('groups.super'),

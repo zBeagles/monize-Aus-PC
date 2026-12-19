@@ -87,7 +87,8 @@
     "phases": {
       "WORKING": "Working",
       "BRIDGING": "Bridging to super",
-      "SUPER_ACCESSIBLE": "Super accessible"
+      "SUPER_ACCESSIBLE": "Super accessible",
+      "UNFUNDED": "Unfunded"
     },
     "selectHelp": "Select a year to open or close its full workings beneath it. Changes over time is the net of that year's changes: extra salary or income adds, extra spending subtracts.",
     "expandYear": "Show the workings for {year}",
@@ -123,6 +124,7 @@
       "otherIncome": "Other income",
       "salaryChanges": "Changes over time: salary",
       "otherIncomeChanges": "Changes over time: other income",
+      "investmentIncomeTaxable": "Investment income paid out (taxable part)",
       "salarySacrifice": "Salary sacrificed to super",
       "investmentGrowth": "Investment growth outside super",
       "subtotal": "Subtotal",
@@ -136,6 +138,8 @@
       "superStart": "Start of year",
       "superContributions": "Contributions after contributions tax",
       "superWithdrawals": "Withdrawals",
+      "superGrowthBeforeTax": "Growth before earnings tax",
+      "superEarningsTax": "Super earnings tax",
       "superGrowth": "Growth after earnings tax",
       "superEnd": "End of year",
       "bridgeRequired": "Needed outside super to bridge to preservation",

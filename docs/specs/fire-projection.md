@@ -52,7 +52,7 @@ Per person: employer = `min(cap, salary * SG)`; sacrifice = `min(cap - employer,
 
 Household cash = after-tax income minus non-concessional contributions, spending and the mortgage. A surplus is invested outside super, split by `firstPersonInvestmentShare`. A deficit is drawn from outside super (largest balance first), then from super once `t >= P`; what remains is the year's shortfall.
 
-Each balance earns on its opening value plus half the year's net flow, at the phase's real rate (working, bridging, super accessible; the same rate for both pools). Outside-super earnings are taxed at the person's marginal rate per return component: franked at `m - frankingRate` (negative is a refund), unfranked and undiscounted gains at `m`, discounted gains at `m / 2`, unrealised at 0. A withdrawal realises `withdrawalGainShare` of itself as a discounted gain. Super earnings are taxed at `superEarningsTaxRate`.
+Each balance earns on its opening value plus half the year's net flow, at the phase's real rate (working, bridging, super accessible; the same rate for both pools). Outside-super earnings are taxed per person through that person's own brackets: the investment tax is `incomeTax(taxable + investmentIncomeTaxable) - incomeTax(taxable)` less the franking credits (`frankingCreditShare`; refundable, so the result can be negative), where `investmentIncomeTaxable` is the return's `taxableShare` (franked grossed up, unfranked and undiscounted gains whole, discounted gains halved, unrealised nil) plus half the gain a withdrawal realises (`withdrawalGainShare` of it). Each dollar is taxed at the rate of the bracket it lands in, not all at the top dollar's marginal rate. Super earnings are taxed at `superEarningsTaxRate`; a row reports growth before the tax (`superGrowthBeforeTax`), the tax (`superEarningsTax`) and growth after it (`superGrowth`).
 
 ## 4a. Starting balances
 
@@ -67,7 +67,7 @@ There is no missing data at projection time: every input is required and validat
 ## 6. Differences from the spreadsheet
 
 - The spreadsheet tests a year after charging that year's super contributions and zeroes salary on a different flag; here the FIRE year has no salary and no contributions (FIRE-3). On the spreadsheet's worked example this moves FIRE from 2033 to 2034; super at preservation for a 2034 start matches the spreadsheet to the dollar (427,994).
-- Discounted gains are taxed at half the marginal rate, and the gain in a withdrawal is taxed (the spreadsheet only let it move the bracket).
+- Discounted gains are taxed on half, and the gain in a withdrawal is taxed (the spreadsheet only let it move the bracket). Investment income is taxed through the brackets on top of the person's other income, not all at the marginal rate of its top dollar as the spreadsheet did.
 - The growth rate after preservation applies to outside-super investments too, as the spreadsheet's label says.
 - `need` nets other income after its tax and includes mortgage repayments year by year (the spreadsheet averaged them and discounted the mortgage balance).
 - Super is per person but reachable from the oldest person's preservation year, as in the spreadsheet; for a couple with a large age gap this is optimistic.
@@ -92,5 +92,5 @@ Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 1
 | Adjustments | inclusive window, open end, negative amounts |
 | Mortgage | fixed nominal repayment deflated, ends when paid (FIRE-1) |
 | Couple | surplus split, largest balance drawn first |
-| Tax helpers | brackets, levy, marginal rate, franking refund, preservation table boundaries, PMT |
+| Tax helpers | brackets, levy, franking credits, taxable share, preservation table boundaries, PMT |
 | Validation | nullable fields required, bounds, at most two people, unknown fields refused |

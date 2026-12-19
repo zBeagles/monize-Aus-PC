@@ -117,6 +117,9 @@ export interface FirePersonYear {
   division293Tax: number;
   investmentTax: number;
   investmentGrowth: number;
+  investmentIncomeTaxable: number;
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
   superGrowth: number;
   superContributions: number;
   superWithdrawals: number;
@@ -145,6 +148,11 @@ export interface FireYearRow {
   division293Tax: number;
   investmentTax: number;
   investmentGrowth: number;
+  /** The taxable part of the outside-super return paid out this year (franking grossed up, gains halved). */
+  investmentIncomeTaxable: number;
+  /** Super earnings before, and the tax on them; `superGrowth` is what is left. */
+  superGrowthBeforeTax: number;
+  superEarningsTax: number;
   superGrowth: number;
   /** Each dated change's amount this year, by input order; null where it does not apply. */
   adjustmentAmounts: (number | null)[];

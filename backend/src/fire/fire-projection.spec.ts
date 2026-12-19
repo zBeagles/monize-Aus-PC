@@ -1,5 +1,6 @@
 import { projectFire } from "./fire-projection";
 import { defaultFireInputs } from "./fire-defaults";
+import { incomeTax } from "./fire-tax";
 import { FireInputs } from "./fire-types";
 
 /**
@@ -369,6 +370,127 @@ describe("projectFire", () => {
     expect(first.investmentTax).toBeLessThan(first.investmentGrowth);
   });
 
+  it("taxes investment income through the person's own brackets, not all at the top rate", () => {
+    // No salary, no spending: the year's only income is a 30,000 unfranked
+    // return, which straddles the tax-free threshold.
+    const inputs = single(
+      { salary: 0, otherIncome: 0, nonSuperBalance: 500000, superBalance: 0 },
+      {
+        annualExpenses: 0,
+        inflationRate: 0,
+        growthRateAccumulation: 0.06,
+        growthRateBridge: 0.06,
+        growthRateRetirement: 0.06,
+        returnMix: {
+          frankedDividends: 0,
+          unfrankedIncome: 1,
+          discountedGains: 0,
+          undiscountedGains: 0,
+          unrealisedGains: 0,
+        },
+      },
+    );
+    const [first] = projectFire(inputs, 2026).years;
+    expect(first.investmentGrowth).toBeCloseTo(30000, 2);
+    expect(first.investmentIncomeTaxable).toBeCloseTo(30000, 2);
+    // (30,000 - 18,200) x 15% + 2% levy on 30,000 = 2,370. Taxing it all at
+    // the 17% marginal rate would give 5,100.
+    expect(first.investmentTax).toBeCloseTo(2370, 2);
+    expect(first.people[0].investmentTax).toBeCloseTo(2370, 2);
+  });
+
+  it("credits franking against the investment tax and refunds any excess", () => {
+    const inputs = single(
+      { salary: 0, otherIncome: 0, nonSuperBalance: 100000, superBalance: 0 },
+      {
+        annualExpenses: 0,
+        inflationRate: 0,
+        growthRateAccumulation: 0.07,
+        growthRateBridge: 0.07,
+        growthRateRetirement: 0.07,
+        frankingCreditRate: 0.3,
+        returnMix: {
+          frankedDividends: 1,
+          unfrankedIncome: 0,
+          discountedGains: 0,
+          undiscountedGains: 0,
+          unrealisedGains: 0,
+        },
+      },
+    );
+    const [first] = projectFire(inputs, 2026).years;
+    // 7,000 of dividends gross up to 10,000, below the tax-free threshold:
+    // the whole 3,000 credit comes back.
+    expect(first.investmentIncomeTaxable).toBeCloseTo(10000, 2);
+    expect(first.investmentTax).toBeCloseTo(-3000, 2);
+  });
+
+  it("works a second person's investment tax on their own income, not the household's", () => {
+    const base = defaultFireInputs();
+    const inputs: FireInputs = {
+      ...base,
+      inflationRate: 0,
+      people: [
+        {
+          ...base.people[0],
+          name: "A",
+          salary: 200000,
+          nonSuperBalance: 100000,
+        },
+        {
+          ...base.people[0],
+          name: "B",
+          salary: 0,
+          otherIncome: 0,
+          nonSuperBalance: 100000,
+          superBalance: 0,
+        },
+      ],
+    };
+    const [first] = projectFire(inputs, 2026).years;
+    const [a, b] = first.people;
+    const credits = (p: typeof a) =>
+      p.investmentGrowth * base.returnMix.frankedDividends * (0.3 / 0.7);
+    // Each person's tax with their own investment income, less without it,
+    // less their own franking credits.
+    expect(b.investmentTax).toBeCloseTo(
+      incomeTax(
+        b.investmentIncomeTaxable,
+        base.taxBrackets,
+        base.medicareLevyRate,
+      ) - credits(b),
+      2,
+    );
+    const aTaxable = a.salary - a.salarySacrifice;
+    expect(a.investmentTax).toBeCloseTo(
+      incomeTax(
+        aTaxable + a.investmentIncomeTaxable,
+        base.taxBrackets,
+        base.medicareLevyRate,
+      ) -
+        incomeTax(aTaxable, base.taxBrackets, base.medicareLevyRate) -
+        credits(a),
+      2,
+    );
+  });
+
+  it("splits super growth into growth before tax, the earnings tax and growth after it", () => {
+    const inputs = { ...spreadsheetExample(), superEarningsTaxRate: 0.15 };
+    const { years } = projectFire(inputs, 2024);
+    for (const row of [years[0], years[12]]) {
+      expect(row.superGrowthBeforeTax).toBeGreaterThan(0);
+      expect(row.superEarningsTax).toBeGreaterThan(0);
+      expect(row.superEarningsTax).toBeCloseTo(
+        row.superGrowthBeforeTax * 0.15,
+        2,
+      );
+      expect(row.superGrowth).toBeCloseTo(
+        row.superGrowthBeforeTax - row.superEarningsTax,
+        2,
+      );
+    }
+  });
+
   it("adds the Medicare levy surcharge and Division 293 tax to a high earner's year", () => {
     const base = defaultFireInputs();
     const highEarner = single(
@@ -597,6 +719,9 @@ describe("projectFire", () => {
       "incomeTax",
       "investmentTax",
       "investmentGrowth",
+      "investmentIncomeTaxable",
+      "superGrowthBeforeTax",
+      "superEarningsTax",
       "superGrowth",
       "superContributions",
       "superWithdrawals",
