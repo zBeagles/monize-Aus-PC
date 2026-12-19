@@ -152,6 +152,7 @@
       "help": "Turn on each investment account that is a superannuation fund. Its cash and holdings stay where they are; the fund only adds it to this page.",
       "toggle": "{name} is a super fund",
       "preservationDate": "Access date",
+      "preservationDateHelp": "The date your super can be accessed. Until then it is preserved and cannot normally be withdrawn. This is usually your preservation age, which is 60 for anyone born on or after 1 July 1964. Leave it empty if you do not know; the fund then shows the access date as not set.",
       "saveDate": "Save date",
       "emptyTitle": "No investment accounts yet",
       "emptyBody": "Create an investment account for each super fund, then turn it on here."

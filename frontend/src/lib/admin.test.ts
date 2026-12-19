@@ -103,7 +103,12 @@ describe('adminApi', () => {
     vi.mocked(apiClient.post).mockResolvedValue({
       data: { id: 'u-9', email: 'new@example.com', invited: true, upgraded: false },
     });
-    const payload = { email: 'new@example.com', sendInvite: true, role: 'user' as const };
+    const payload = {
+      username: 'newuser',
+      email: 'new@example.com',
+      sendInvite: true,
+      role: 'user' as const,
+    };
     const result = await adminApi.createUser(payload);
     expect(apiClient.post).toHaveBeenCalledWith('/admin/users', payload);
     expect(result.invited).toBe(true);

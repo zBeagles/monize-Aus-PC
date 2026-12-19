@@ -512,6 +512,27 @@ describe("CurrenciesController", () => {
         "USD",
         "AUD",
         1.52,
+        undefined,
+      );
+    });
+
+    it("passes the DTO's rate date through", async () => {
+      mockExchangeRateService.saveManualRate!.mockResolvedValue({
+        saved: true,
+        rateDate: "2019-03-15",
+      });
+
+      await controller.saveManualRate({
+        fromCode: "USD",
+        toCode: "AUD",
+        rate: 1.42,
+        rateDate: "2019-03-15",
+      });
+      expect(mockExchangeRateService.saveManualRate).toHaveBeenCalledWith(
+        "USD",
+        "AUD",
+        1.42,
+        "2019-03-15",
       );
     });
   });

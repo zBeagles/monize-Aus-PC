@@ -211,7 +211,7 @@ Two failures look like the app is broken and are configuration:
 
 Everything from here on describes the older QIF route: exporting one file per account from Microsoft Money and importing those. It is still fully supported, and the QIF import wizard handles:
 
-- Regular banking transactions (chequing, savings, credit cards)
+- Regular banking transactions (transaction, savings, credit cards)
 - Investment transactions (buy, sell, dividends, splits, reinvestments)
 - Split transactions (multiple categories per transaction)
 - Account-to-account transfers
@@ -235,8 +235,8 @@ Create a spreadsheet or list with the following for each account:
 
 | Detail | Example |
 |--------|---------|
-| Account Name | "Main Chequing" |
-| Account Type | Chequing, Savings, Credit Card, Investment, etc. |
+| Account Name | "Everyday Account" |
+| Account Type | Transaction, Savings, Credit Card, Investment, etc. |
 | Currency | USD, CAD, GBP, etc. |
 | Opening Balance | $1,234.56 |
 | Opening Balance Date | January 1, 2005 |
@@ -254,7 +254,7 @@ If you have closed accounts in Microsoft Money that you want to import, you may 
 Microsoft Money exports one account at a time, so make a checklist:
 
 ```
-[ ] Main Chequing (Regular)
+[ ] Everyday Account (Regular)
 [ ] Savings (Regular)
 [ ] Visa Credit Card (Regular)
 [ ] Emergency Fund (Regular)
@@ -284,7 +284,7 @@ This makes it easy to select all the files a certain type for bulk-import.
 
 ### Exporting Regular Accounts
 
-Follow these steps for each chequing, savings, credit card, cash, line of credit, and asset account:
+Follow these steps for each transaction, savings, credit card, cash, line of credit, and asset account:
 
 **Step 1:** Open Microsoft Money and load your `.mny` file
 
@@ -426,7 +426,7 @@ A gray information box shows:
 - **File:** The filename being imported
 - **Transactions:** Number of transactions found
 - **Date Range:** Earliest to latest transaction dates
-- **Detected Type:** Account type identified from the QIF header (e.g., Chequing, Investment, Credit Card)
+- **Detected Type:** Account type identified from the QIF header (e.g., Transaction, Investment, Credit Card)
 
 #### Selecting an Account
 
@@ -444,8 +444,8 @@ If the destination account does not exist yet:
 
 1. Click **+ Create new account** (**+ Create new** under a file in a bulk import)
 2. Fill in:
-   - **Account name** (e.g., "My Chequing")
-   - **Account type** (Chequing, Savings, Credit Card, etc.)
+   - **Account name** (e.g., "My Everyday Account")
+   - **Account type** (Transaction, Savings, Credit Card, etc.)
    - **Currency** (USD, CAD, etc.)
 3. Click **Create**
 

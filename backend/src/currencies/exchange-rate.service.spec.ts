@@ -398,6 +398,41 @@ describe("ExchangeRateService", () => {
       expect(result.saved).toBe(false);
     });
 
+    it("stores a rate for a past date the person names", async () => {
+      currencyRepository.find
+        .mockResolvedValueOnce([usd, aud])
+        .mockResolvedValueOnce([]);
+      dataSource.query.mockResolvedValueOnce([{ id: 8 }]);
+
+      const result = await service.saveManualRate(
+        "AUD",
+        "USD",
+        0.65,
+        "2019-03-15",
+      );
+
+      expect(result).toEqual({ saved: true, rateDate: "2019-03-15" });
+      const [sql, params] = dataSource.query.mock.calls[0] as [
+        string,
+        unknown[],
+      ];
+      expect(sql).toContain("DO NOTHING");
+      expect(params).toEqual([
+        "AUD",
+        "USD",
+        "2019-03-15",
+        0.65,
+        MANUAL_RATE_SOURCE,
+      ]);
+    });
+
+    it("refuses a future date before writing", async () => {
+      await expect(
+        service.saveManualRate("AUD", "USD", 0.65, addDaysYMD(todayYMD(), 1)),
+      ).rejects.toThrow(BadRequestException);
+      expect(dataSource.query).not.toHaveBeenCalled();
+    });
+
     it("refuses a currency that does not exist before writing", async () => {
       currencyRepository.find.mockResolvedValueOnce([usd]);
 

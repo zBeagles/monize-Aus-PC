@@ -55,3 +55,12 @@ export function financialYearRange(fy: number, startMonth: number): { start: str
 export function financialYearStart(today: string, startMonth: number): string {
   return financialYearRange(financialYearOf(today, startMonth), startMonth).start;
 }
+
+/**
+ * The opening day of the next financial year after the one `today` falls in:
+ * the first reset a new yearly rule defaults to. On the first day of a
+ * financial year it is a year away, not today.
+ */
+export function nextFinancialYearStart(today: string, startMonth: number): string {
+  return financialYearRange(financialYearOf(today, startMonth) + 1, startMonth).start;
+}
