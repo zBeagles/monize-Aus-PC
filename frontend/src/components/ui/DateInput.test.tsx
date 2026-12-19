@@ -247,6 +247,16 @@ describe('DateInput', () => {
       expect(getByText('Date is required')).toBeInTheDocument();
     });
 
+    it('explains what the date means above the shortcuts when help is given', () => {
+      const { container } = render(
+        <DateInput label="Access date" help="What the date means." onDateChange={onDateChange} />,
+      );
+      fireEvent.mouseEnter(container.querySelector('svg.cursor-help')!.parentElement!);
+      const tooltip = document.querySelector('[role="tooltip"]')!;
+      expect(tooltip.textContent).toContain('What the date means.');
+      expect(tooltip.textContent).toContain('Keyboard shortcuts');
+    });
+
     it('shows keyboard shortcuts tooltip on hover', () => {
       const { container } = renderDateInput();
       const icon = container.querySelector('svg.cursor-help')!;

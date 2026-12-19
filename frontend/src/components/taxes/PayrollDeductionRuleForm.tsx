@@ -13,6 +13,8 @@ import { Select } from '@/components/ui/Select';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
+import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
+import { nextFinancialYearStart } from '@/lib/financial-year';
 import { getCategorySelectOptionsFor } from '@/lib/categoryUtils';
 import { createLogger } from '@/lib/logger';
 import { payrollDeductionsApi } from '@/lib/payroll-deductions';
@@ -192,8 +194,10 @@ export function PayrollDeductionRuleForm({
     [billsById],
   );
   const schema = useMemo(() => buildSchema(t, hasLine), [t, hasLine]);
-  // A new rule defaults to resetting next 1 January.
-  const defaultResetDate = rule?.resetDate ?? `${Number(today.slice(0, 4)) + 1}-01-01`;
+  // A new rule defaults to resetting at the start of the next financial year
+  // (1 July unless the user chose another start month).
+  const financialYearStartMonth = useFinancialYearStartMonth();
+  const defaultResetDate = rule?.resetDate ?? nextFinancialYearStart(today, financialYearStartMonth);
   const windowOpenFor = (anchor: string) =>
     nextPeriodWindowOpen(payrollPeriodOf(anchor, today).nextResetOn, today);
   const editNext = rule?.nextPeriod?.scheduled === true ? rule.nextPeriod : undefined;
@@ -234,7 +238,7 @@ export function PayrollDeductionRuleForm({
       : {
           scheduledTransactionId: bills.length === 1 ? bills[0].id : '',
           resetPeriod: 'YEARLY',
-          // The next 1 January: the count resets at the turn of the year.
+          // The start of the next financial year.
           resetDate: defaultResetDate,
           lines: [emptyLine(windowOpenFor(defaultResetDate))],
         },

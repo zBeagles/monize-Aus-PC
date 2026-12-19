@@ -1,7 +1,9 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import {
+  IsDateString,
   IsNumber,
+  IsOptional,
   IsPositive,
   IsString,
   Length,
@@ -14,8 +16,9 @@ const upper = ({ value }: { value: unknown }) =>
 
 /**
  * A rate the person types in for a pair no stored observation answers, such
- * as when internet access is off. Stored for today only, and only when the
- * table holds nothing for the pair on that date (INV-FX-004).
+ * as when internet access is off. Stored for `rateDate` (today when absent,
+ * never a future date), and only when the table holds nothing for the pair on
+ * that date (INV-FX-004).
  */
 export class ManualExchangeRateDto {
   @ApiProperty({ example: "USD", description: "Currency converted from" })
@@ -44,4 +47,16 @@ export class ManualExchangeRateDto {
   @IsPositive()
   @Max(1_000_000_000)
   rate: number;
+
+  @ApiProperty({
+    example: "2024-03-15",
+    required: false,
+    description: "Day the rate applies to (YYYY-MM-DD); today when absent",
+  })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: "Rate date must be YYYY-MM-DD",
+  })
+  rateDate?: string;
 }

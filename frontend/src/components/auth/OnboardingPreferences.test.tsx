@@ -19,6 +19,7 @@ vi.mock('next/navigation', async () => {
 vi.mock('@/lib/exchange-rates', () => ({
   exchangeRatesApi: {
     getCurrencyCatalog: vi.fn().mockResolvedValue([
+      { code: 'AUD', name: 'Australian Dollar', symbol: 'A$', decimalPlaces: 2 },
       { code: 'USD', name: 'US Dollar', symbol: '$', decimalPlaces: 2 },
       { code: 'CAD', name: 'Canadian Dollar', symbol: 'CA$', decimalPlaces: 2 },
     ]),
@@ -80,21 +81,19 @@ describe('OnboardingPreferences', () => {
     });
   });
 
-  it('pre-selects the currency detected from the browser region', async () => {
-    setBrowserLanguages(['en-CA', 'en']);
+  it('defaults to AUD whatever the browser region, including en-GB', async () => {
+    setBrowserLanguages(['en-GB', 'en']);
     await renderOnboarding();
     await waitFor(() =>
-      expect(screen.getByLabelText('Default currency')).toHaveValue('CAD'),
+      expect(screen.getByLabelText('Default currency')).toHaveValue('AUD'),
     );
   });
 
-  it('falls back to USD when the detected currency is not in the catalog', async () => {
-    // The catalog this instance serves only carries USD and CAD, so a detected
-    // JPY must not leave the picker showing a code it cannot offer.
-    setBrowserLanguages(['ja-JP']);
+  it('defaults to AUD for a non-Australian region too', async () => {
+    setBrowserLanguages(['en-CA', 'en']);
     await renderOnboarding();
     await waitFor(() =>
-      expect(screen.getByLabelText('Default currency')).toHaveValue('USD'),
+      expect(screen.getByLabelText('Default currency')).toHaveValue('AUD'),
     );
   });
 
@@ -106,11 +105,11 @@ describe('OnboardingPreferences', () => {
 
   it('saves the detected values when the user just continues', async () => {
     setBrowserLanguages(['fr-CA', 'fr']);
-    mockUpdatePreferences.mockResolvedValue({ language: 'en', defaultCurrency: 'CAD' });
+    mockUpdatePreferences.mockResolvedValue({ language: 'en', defaultCurrency: 'AUD' });
     await renderAutoDetected();
 
     await waitFor(() =>
-      expect(screen.getByLabelText('Default currency')).toHaveValue('CAD'),
+      expect(screen.getByLabelText('Default currency')).toHaveValue('AUD'),
     );
     await act(async () => {
       fireEvent.click(screen.getByText('Continue'));
@@ -119,7 +118,7 @@ describe('OnboardingPreferences', () => {
     await waitFor(() =>
       expect(mockUpdatePreferences).toHaveBeenCalledWith({
         language: 'en',
-        defaultCurrency: 'CAD',
+        defaultCurrency: 'AUD',
       }),
     );
   });
@@ -175,7 +174,7 @@ describe('OnboardingPreferences', () => {
     await waitFor(() =>
       expect(mockUpdatePreferences).toHaveBeenCalledWith({
         language: 'xx',
-        defaultCurrency: 'USD',
+        defaultCurrency: 'AUD',
       }),
     );
     // The active locale is 'en' in tests, so picking 'xx' must flag the

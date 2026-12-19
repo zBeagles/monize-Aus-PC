@@ -70,6 +70,7 @@ function FundRow({ account, fund, onChanged }: FundRowProps) {
         <div className="flex items-end gap-2">
           <DateInput
             label={t('accounts.preservationDate')}
+            help={t('accounts.preservationDateHelp')}
             value={date}
             onDateChange={setDate}
           />

@@ -4,7 +4,7 @@
 <h2 id="overview">Overview<a class="hlink" href="#overview" aria-label="Link to this section">#</a></h2>
 <p>Quicken uses QIF (Quicken Interchange Format) for data export. Monize includes a comprehensive QIF import wizard that handles:</p>
 <ul>
-<li>Regular banking transactions (chequing, savings, credit cards)</li>
+<li>Regular banking transactions (transaction, savings, credit cards)</li>
 <li>Investment transactions (buy, sell, dividends, splits, reinvestments)</li>
 <li>Split transactions (multiple categories per transaction)</li>
 <li>Account-to-account transfers</li>
@@ -29,7 +29,7 @@
 <li>Go to <strong>File &gt; Export &gt; QIF File</strong></li>
 <li><strong>Important:</strong> Change the <strong>&quot;to&quot;</strong> date to <strong>today&#x27;s date</strong>. Quicken defaults this to a far-future date (e.g., 31/12/2099), which will include scheduled and future-dated transactions that Monize cannot import.</li>
 <li>Select the transactions to include</li>
-<li>Save the <code>.qif</code> file with a descriptive name (e.g., <code>Chequing.qif</code>, <code>Visa.qif</code>)</li>
+<li>Save the <code>.qif</code> file with a descriptive name (e.g., <code>Everyday.qif</code>, <code>Visa.qif</code>)</li>
 <li>Repeat for each account</li>
 </ol>
 <figure><img src="/docs/images/quicken-qif-export.png" alt="Quicken QIF Export dialog — change the highlighted &quot;to&quot; date to today&#x27;s date" width="879" height="675" loading="lazy" decoding="async"/><figcaption>Quicken QIF Export dialog — change the highlighted &quot;to&quot; date to today&#x27;s date</figcaption></figure>
@@ -107,7 +107,7 @@ LFood:Groceries
 <li><strong>File:</strong> The filename being imported</li>
 <li><strong>Transactions:</strong> Number of transactions found</li>
 <li><strong>Date Range:</strong> Earliest to latest transaction dates</li>
-<li><strong>Detected Type:</strong> Account type from the QIF header (e.g., Chequing, Investment, Credit Card)</li>
+<li><strong>Detected Type:</strong> Account type from the QIF header (e.g., Transaction, Investment, Credit Card)</li>
 </ul>
 <h4 id="selecting-an-account">Selecting an Account<a class="hlink" href="#selecting-an-account" aria-label="Link to this section">#</a></h4>
 <p>Choose from the <strong>Import into account</strong> dropdown:</p>
@@ -271,7 +271,7 @@ LFood:Groceries
 <h3 id="qif-record-fields">QIF Record Fields<a class="hlink" href="#qif-record-fields" aria-label="Link to this section">#</a></h3>
 <div class="table-wrap"><table><thead><tr><th>Field Code</th><th>Description</th><th>Example</th></tr></thead><tbody><tr><td><code>D</code></td><td>Date</td><td><code>3/14/2026</code></td></tr><tr><td><code>T</code></td><td>Amount</td><td><code>-45.00</code></td></tr><tr><td><code>P</code></td><td>Payee</td><td><code>Grocery Store</code></td></tr><tr><td><code>M</code></td><td>Memo</td><td><code>Weekly groceries</code></td></tr><tr><td><code>N</code></td><td>Cheque number (regular) or Action (investment)</td><td><code>1234</code> or <code>Buy</code></td></tr><tr><td><code>C</code></td><td>Cleared status (<code>*</code> or <code>c</code> = cleared, <code>X</code> or <code>R</code> = reconciled)</td><td><code>*</code></td></tr><tr><td><code>L</code></td><td>Category (or <code>[Account]</code> for transfers)</td><td><code>Food:Groceries</code> or <code>[Savings]</code></td></tr><tr><td><code>S</code></td><td>Split category</td><td><code>Food:Groceries</code></td></tr><tr><td><code>E</code></td><td>Split memo</td><td><code>Groceries portion</code></td></tr><tr><td><code>$</code></td><td>Split amount</td><td><code>-30.00</code></td></tr><tr><td><code>Y</code></td><td>Security name (investment)</td><td><code>AAPL</code></td></tr><tr><td><code>I</code></td><td>Price per share (investment)</td><td><code>150.25</code></td></tr><tr><td><code>Q</code></td><td>Quantity (investment)</td><td><code>10</code></td></tr><tr><td><code>O</code></td><td>Commission (investment)</td><td><code>9.99</code>, imported as one fee line on the transaction</td></tr><tr><td><code>^</code></td><td>End of record</td><td></td></tr></tbody></table></div>
 <h3 id="account-type-headers">Account Type Headers<a class="hlink" href="#account-type-headers" aria-label="Link to this section">#</a></h3>
-<div class="table-wrap"><table><thead><tr><th>QIF Header</th><th>Monize Account Type</th></tr></thead><tbody><tr><td><code>!Type:Bank</code></td><td>Chequing</td></tr><tr><td><code>!Type:Cash</code></td><td>Cash</td></tr><tr><td><code>!Type:CCard</code></td><td>Credit Card</td></tr><tr><td><code>!Type:Invst</code></td><td>Investment</td></tr><tr><td><code>!Type:Oth A</code></td><td>Asset</td></tr><tr><td><code>!Type:Oth L</code></td><td>Line of Credit</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>QIF Header</th><th>Monize Account Type</th></tr></thead><tbody><tr><td><code>!Type:Bank</code></td><td>Transaction</td></tr><tr><td><code>!Type:Cash</code></td><td>Cash</td></tr><tr><td><code>!Type:CCard</code></td><td>Credit Card</td></tr><tr><td><code>!Type:Invst</code></td><td>Investment</td></tr><tr><td><code>!Type:Oth A</code></td><td>Asset</td></tr><tr><td><code>!Type:Oth L</code></td><td>Line of Credit</td></tr></tbody></table></div>
 <h3 id="quicken-specific-format-notes">Quicken-Specific Format Notes<a class="hlink" href="#quicken-specific-format-notes" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Quicken for Mac:</strong> <code>.qmtf</code> files, <code>!TYPE:</code> and <code>!ACCOUNT</code> headers in capitals, and classic Mac line endings are all read</li>

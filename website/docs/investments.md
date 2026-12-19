@@ -12,6 +12,7 @@ Navigate to **Investments** from the top navigation bar. The Investments page gi
 
 At the top of the page:
 
+- **All** / **Other investments** / **Superannuation** -- shows every investment account, only those that are not [super funds](superannuation.md#mark-your-funds), or only your super funds. Choosing one selects its accounts in the list beside it, and the choice is remembered in this browser
 - **All Investment Accounts** -- a multi-select list of your investment accounts. Tick one or more accounts to show only those; every card on the page then names the selection in its title
 - **Refresh** -- fetches the latest prices for your securities (see [Price Updates](#price-updates)). Hover over it to see when prices were last updated
 - **+ New Transaction** -- choose **Investment Transaction** (a buy, sell, dividend and so on) or **Cash Transaction** (a deposit, withdrawal or fee in the account's cash)
