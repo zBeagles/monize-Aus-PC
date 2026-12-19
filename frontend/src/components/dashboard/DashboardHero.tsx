@@ -20,6 +20,7 @@ import { DASHBOARD_HERO_WIDGET_ID, resolveDashboardHeroConfig, type DashboardHer
 import { HeroPanelActiveContext } from './hero-parts';
 import { NetWorthHero } from './NetWorthHero';
 import { PortfolioHero } from './PortfolioHero';
+import { ForecastHero } from './ForecastHero';
 import { useElementSize } from './useElementSize';
 import { useHeroCycle } from './useHeroCycle';
 import { upcomingOccurrences } from './upcoming-occurrences';
@@ -27,6 +28,9 @@ import type { DashboardHeroFrameProps, HeroNextUp } from './variants/dashboard-h
 import { DashboardHeroFrameStandard } from './variants/DashboardHeroFrameStandard';
 import { DashboardHeroFrameFolio } from './variants/DashboardHeroFrameFolio';
 import { DashboardHeroFramePebble } from './variants/DashboardHeroFramePebble';
+
+const NO_ACCOUNTS: Account[] = [];
+const NO_SCHEDULED: ScheduledTransaction[] = [];
 
 const HERO_FRAME_VARIANTS: StyleVariants<DashboardHeroFrameProps> = {
   standard: DashboardHeroFrameStandard,
@@ -67,6 +71,10 @@ interface DashboardHeroProps {
    * widget reads. The Pebble style shows the next occurrence beside the sets.
    */
   scheduledTransactions?: ScheduledTransaction[];
+  /** The open accounts, which the forecast set projects from. */
+  accounts?: Account[];
+  /** The scheduled transactions request failed, so the forecast set says so. */
+  scheduledFailed?: boolean;
 }
 
 /**
@@ -86,6 +94,8 @@ export function DashboardHero({
   priceRefreshKey = 0,
   header,
   scheduledTransactions,
+  accounts = NO_ACCOUNTS,
+  scheduledFailed = false,
 }: DashboardHeroProps) {
   const t = useTranslations('dashboard');
   const uiStyle = useUiStyle();
@@ -147,7 +157,16 @@ export function DashboardHero({
           <div key={set} className="w-full min-w-0 flex-shrink-0" inert={set !== active}>
             <HeroPanelActiveContext.Provider value={set === active}>
               {mounted.has(set) &&
-                (set === 'portfolio' ? (
+                (set === 'forecast' ? (
+                  <ForecastHero
+                    config={config}
+                    accounts={accounts}
+                    scheduledTransactions={scheduledTransactions ?? NO_SCHEDULED}
+                    isLoading={isLoading}
+                    accountsFailed={accountsFailed}
+                    scheduledFailed={scheduledFailed}
+                  />
+                ) : set === 'portfolio' ? (
                   <PortfolioHero
                     config={config}
                     investmentAccounts={investmentAccounts}

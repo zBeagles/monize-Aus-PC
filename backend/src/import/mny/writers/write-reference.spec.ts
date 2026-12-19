@@ -447,7 +447,7 @@ describe("writeCategories", () => {
     return { manager, query, findOne };
   }
 
-  /** The `[userId, name, parentId, isIncome]` of every category INSERT. */
+  /** The `[userId, name, parentId, type, taxExcluded, taxDeductible]` of every category INSERT. */
   const inserts = (query: jest.Mock) =>
     query.mock.calls.map((call) => call[1] as unknown[]);
 
@@ -466,7 +466,14 @@ describe("writeCategories", () => {
 
     expect(written.created).toBe(2);
     const parentId = written.idByFullName.get("Utilities");
-    expect(inserts(query)[1]).toEqual(["user-1", "Gas", parentId, "expense"]);
+    expect(inserts(query)[1]).toEqual([
+      "user-1",
+      "Gas",
+      parentId,
+      "expense",
+      false,
+      false,
+    ]);
     expect(String(query.mock.calls[0][0])).toContain("ON CONFLICT DO NOTHING");
   });
 
@@ -477,7 +484,97 @@ describe("writeCategories", () => {
       category({ name: "Salary", fullName: "Salary", isIncome: true }),
     ]);
 
-    expect(inserts(query)[0]).toEqual(["user-1", "Salary", null, "income"]);
+    expect(inserts(query)[0]).toEqual([
+      "user-1",
+      "Salary",
+      null,
+      "income",
+      false,
+      false,
+    ]);
+  });
+
+  describe("the default tax flags", () => {
+    const flagsOf = (query: jest.Mock, name: string) => {
+      const row = inserts(query).find((params) => params[1] === name);
+      return { excluded: row?.[4], deductible: row?.[5] };
+    };
+
+    it("starts a top-level expense category tax excluded, as the default catalog does", async () => {
+      const { manager, query } = categoryManager(repoDouble());
+
+      await writeCategories(manager, "user-1", [
+        category({ name: "Groceries", fullName: "Groceries" }),
+      ]);
+
+      expect(flagsOf(query, "Groceries")).toEqual({
+        excluded: true,
+        deductible: false,
+      });
+    });
+
+    it("keeps Taxes in the Tax Summary and marks Charitable Donations deductible, whatever the file's case", async () => {
+      const { manager, query } = categoryManager(repoDouble());
+
+      await writeCategories(manager, "user-1", [
+        category({ handle: 1, name: "TAXES", fullName: "TAXES" }),
+        category({
+          handle: 2,
+          name: "charitable donations",
+          fullName: "charitable donations",
+        }),
+      ]);
+
+      expect(flagsOf(query, "TAXES")).toEqual({
+        excluded: false,
+        deductible: false,
+      });
+      expect(flagsOf(query, "charitable donations")).toEqual({
+        excluded: false,
+        deductible: true,
+      });
+    });
+
+    it("starts Retirement Income tax excluded and other income counted", async () => {
+      const { manager, query } = categoryManager(repoDouble());
+
+      await writeCategories(manager, "user-1", [
+        category({
+          handle: 1,
+          name: "Retirement Income",
+          fullName: "Retirement Income",
+          isIncome: true,
+        }),
+        category({
+          handle: 2,
+          name: "Salary",
+          fullName: "Salary",
+          isIncome: true,
+        }),
+      ]);
+
+      expect(flagsOf(query, "Retirement Income").excluded).toBe(true);
+      expect(flagsOf(query, "Salary").excluded).toBe(false);
+    });
+
+    it("leaves a subcategory unflagged so it inherits its parent's", async () => {
+      const { manager, query } = categoryManager(repoDouble());
+
+      await writeCategories(manager, "user-1", [
+        category({ handle: 1, name: "Taxes", fullName: "Taxes" }),
+        category({
+          handle: 2,
+          parentName: "Taxes",
+          name: "Fuel",
+          fullName: "Taxes:Fuel",
+        }),
+      ]);
+
+      expect(flagsOf(query, "Fuel")).toEqual({
+        excluded: false,
+        deductible: false,
+      });
+    });
   });
 
   it("reuses an existing category matched on name and parent", async () => {
@@ -556,7 +653,15 @@ describe("writeCategories", () => {
     ]);
 
     expect(written.created).toBe(1);
-    expect(inserts(query)[0]).toEqual(["user-1", "Orphan", null, "expense"]);
+    // Not a top-level category of the file, so it takes no default flags.
+    expect(inserts(query)[0]).toEqual([
+      "user-1",
+      "Orphan",
+      null,
+      "expense",
+      false,
+      false,
+    ]);
   });
 });
 

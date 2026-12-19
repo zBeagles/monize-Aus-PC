@@ -29,6 +29,7 @@ import {
   SuperannuationSummary,
   SuperCategoryTotal,
   SuperFundInput,
+  SuperMemberInput,
   SuperRoleCategories,
   SuperUncategorisedTransfers,
 } from "./superannuation-summary";
@@ -64,6 +65,8 @@ export interface SuperannuationFundView {
   currencyCode: string;
   isClosed: boolean;
   preservationDate: string | null;
+  /** The member who owns the fund's account; `null` when not assigned. */
+  householdMemberId: string | null;
 }
 
 /**
@@ -208,7 +211,14 @@ export class SuperannuationService {
         accountName: f.accountName,
         currencyCode: f.currencyCode,
         preservationDate: f.preservationDate,
+        householdMemberId: f.householdMemberId,
       }));
+      // Members are read only when a fund has an owner to group by.
+      const members: SuperMemberInput[] = funds.some(
+        (f) => f.householdMemberId !== null,
+      )
+        ? await this.readMembers(m, userId)
+        : [];
       return assembleSuperannuationSummary({
         year,
         today,
@@ -217,6 +227,7 @@ export class SuperannuationService {
         nonConcessionalCap: settings.nonConcessionalCap,
         roles,
         funds: fundInputs,
+        members,
         categoryTotals,
         uncategorisedTransfers,
       });
@@ -265,9 +276,11 @@ export class SuperannuationService {
       currency_code: string;
       is_closed: boolean;
       preservation_date: string | null;
+      household_member_id: string | null;
     }[] = await m.query(
       `SELECT f.id, f.account_id, a.name, a.currency_code, a.is_closed,
-              TO_CHAR(f.preservation_date, 'YYYY-MM-DD') AS preservation_date
+              TO_CHAR(f.preservation_date, 'YYYY-MM-DD') AS preservation_date,
+              a.household_member_id
          FROM superannuation_funds f
          JOIN accounts a ON a.id = f.account_id
         WHERE f.user_id = $1
@@ -281,7 +294,22 @@ export class SuperannuationService {
       currencyCode: r.currency_code,
       isClosed: r.is_closed === true,
       preservationDate: r.preservation_date,
+      householdMemberId: r.household_member_id ?? null,
     }));
+  }
+
+  /** The household members, in the display order every page uses. */
+  private async readMembers(
+    m: EntityManager,
+    userId: string,
+  ): Promise<SuperMemberInput[]> {
+    const rows: { id: string; name: string }[] = await m.query(
+      `SELECT id, name FROM household_members
+        WHERE user_id = $1
+        ORDER BY sort_order, name, id`,
+      [userId],
+    );
+    return rows.map((r) => ({ id: r.id, name: r.name }));
   }
 
   /**

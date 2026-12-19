@@ -23,6 +23,9 @@ over the same term is not offered.
   the account to another type unlinks it.
 - Deleting the loan unlinks its offset accounts; deleting an offset account just
   removes it from the sum.
+- The link is set from the loan detail page's Offset accounts panel or from the
+  offset account's edit form ("Offset against loan"); clearing it there sends
+  `null`, which unlinks.
 
 ## 3. The offset balance
 

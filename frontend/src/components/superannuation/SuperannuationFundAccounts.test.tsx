@@ -5,6 +5,10 @@ import { fundCandidates, SuperannuationFundAccounts } from './SuperannuationFund
 
 const upsertFund = vi.fn();
 const removeFund = vi.fn();
+const updateAccount = vi.fn();
+vi.mock('@/lib/accounts', () => ({
+  accountsApi: { update: (...args: unknown[]) => updateAccount(...args) },
+}));
 vi.mock('@/lib/superannuation', () => ({
   superannuationApi: {
     upsertFund: (...args: unknown[]) => upsertFund(...args),
@@ -54,7 +58,7 @@ describe('SuperannuationFundAccounts', () => {
     render(
       <SuperannuationFundAccounts
         accounts={[account({})]}
-        funds={[{ id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null }]}
+        funds={[{ id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null }]}
         onChanged={onChanged}
       />,
     );
@@ -66,5 +70,28 @@ describe('SuperannuationFundAccounts', () => {
   it('says what to do with no investment account', () => {
     render(<SuperannuationFundAccounts accounts={[]} funds={[]} onChanged={vi.fn()} />);
     expect(screen.getByText('No investment accounts yet')).toBeInTheDocument();
+  });
+
+  it('sets a fund owner on its account, and says how to add people when there are none', async () => {
+    updateAccount.mockReset().mockResolvedValue({});
+    const onChanged = vi.fn();
+    const fund = { id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null };
+    const { rerender } = render(
+      <SuperannuationFundAccounts accounts={[account({})]} funds={[fund]} onChanged={onChanged} />,
+    );
+    expect(screen.getByText(/add each person under Settings, Household/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Owner of Industry Super')).not.toBeInTheDocument();
+
+    rerender(
+      <SuperannuationFundAccounts
+        accounts={[account({})]}
+        funds={[fund]}
+        members={[{ id: 'm-1', name: 'Alex', sortOrder: 0, accountCount: 0 }]}
+        onChanged={onChanged}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Owner of Industry Super'), { target: { value: 'm-1' } });
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(updateAccount).toHaveBeenCalledWith('acc-b', { householdMemberId: 'm-1' });
   });
 });

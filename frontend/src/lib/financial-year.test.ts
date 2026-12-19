@@ -4,6 +4,7 @@ import {
   financialYearOf,
   financialYearRange,
   financialYearStart,
+  nextFinancialYearStart,
   isCalendarFinancialYear,
   normalizeFinancialYearStartMonth,
 } from './financial-year';
@@ -44,5 +45,12 @@ describe('financial-year', () => {
     expect(financialYearStart('2026-12-07', 7)).toBe('2026-07-01');
     expect(financialYearStart('2026-06-30', 7)).toBe('2025-07-01');
     expect(financialYearStart('2026-12-07', 1)).toBe('2026-01-01');
+  });
+
+  it('names the next financial year start, a year away on its first day', () => {
+    expect(nextFinancialYearStart('2026-12-07', 7)).toBe('2027-07-01');
+    expect(nextFinancialYearStart('2026-04-10', 7)).toBe('2026-07-01');
+    expect(nextFinancialYearStart('2026-07-01', 7)).toBe('2027-07-01');
+    expect(nextFinancialYearStart('2026-12-07', 1)).toBe('2027-01-01');
   });
 });

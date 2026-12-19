@@ -20,7 +20,6 @@ The default layout shows these widgets, in this order:
 |--------|-------|
 | [Favourite Accounts](#favourite-accounts) | Balances of the accounts you starred |
 | [Upcoming Bills & Deposits](#upcoming-bills) | Scheduled transactions coming due |
-| [Cash Flow Forecast](#cash-flow-forecast) | Projected balances of your Transaction accounts from your scheduled transactions |
 | [Top Movers](#top-movers) | The day's biggest price moves among your securities (with investments only) |
 | [Portfolio Value over Time](#portfolio-value-over-time) | Your investments' value over time (with investments only) |
 | [Net Worth](#net-worth-chart) | Net worth month by month |
@@ -34,7 +33,12 @@ Many more widgets are available but hidden by default; see [Optional Widgets](#o
 
 ### Dashboard Hero
 
-Above the widgets, under the greeting, the dashboard hero sums up where you stand. It has two sets, chosen in **Hero Settings** in [edit mode](#customizing-your-dashboard). On **Auto**, the default, it slides from one to the other every minute if you have investments, and otherwise stays on net worth. Choose **Net worth** or **Portfolio value** instead to keep it on one set. Whichever you choose, the two dots after the greeting's gear and help icons switch to the other set at any time; on Auto, that set then stays for a full minute.
+Above the widgets, under the greeting, the dashboard hero sums up where you stand. It has three sets, chosen in **Hero Settings** in [edit mode](#customizing-your-dashboard): the cash flow forecast, net worth and portfolio value, in that order. On **Auto**, the default, it opens on the forecast and slides to the next set every minute, leaving out the portfolio if you have no investments. Choose **Cash flow forecast**, **Net worth** or **Portfolio value** instead to keep it on one set. Whichever you choose, the dots after the greeting's gear and help icons switch to another set at any time; on Auto, that set then stays for a full minute.
+
+**Cash flow forecast**:
+
+- **Projected balance** -- the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, drawn from your scheduled transactions, with the starting, ending and lowest balance
+- **Accounts** -- your Transaction accounts by default. In **Hero Settings**, choose other account types, and a period of **7D**, **30D** (the default), **90D**, **6M** or **1Y**
 
 **Net worth**:
 
@@ -102,6 +106,7 @@ The widgets below are hidden by default and can be added with **Add Widget** in 
 
 | Widget | Shows | Availability |
 |--------|-------|--------------|
+| [Cash Flow Forecast](#cash-flow-forecast) | Projected balances from your scheduled transactions | Always |
 | [Favourite Securities](#favourite-securities) | Quotes for the securities you starred | With securities only |
 | Favourite Reports | The reports you've starred; click one to open it | Always |
 | [Spending by Payee](#spending-by-payee) | Spending grouped by payee | Always |
@@ -182,7 +187,7 @@ This helps you anticipate upcoming cash flow needs and ensure sufficient funds a
 
 ## Cash Flow Forecast
 
-The **Cash Flow Forecast** widget is on by default and is the first chart, ahead of Portfolio Value and Net Worth. It is the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, with its own period and accounts. Choose **7D**, **30D**, **90D**, **6M**, or **1Y** in the header, and pick the account types (Transaction accounts by default) and the accounts to forecast in the gear settings. No account selection draws every account of the chosen types as one line.
+The **Cash Flow Forecast** widget (opt-in) is the same forecast as on the [Bills & Deposits](bills-and-deposits.md#cash-flow-forecast) page, with its own period and accounts. Choose **7D**, **30D**, **90D**, **6M**, or **1Y** in the header, and pick the account types (Cash and Savings by default) and the accounts to forecast in the gear settings. No account selection draws every account of the chosen types as one line.
 
 ![The Cash Flow Forecast widget](images/dashboard-cash-flow-forecast.png)
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DASHBOARD_HERO_SETS,
   type DashboardHeroSet,
@@ -45,7 +45,7 @@ interface HeroCycle {
  * change of set.
  */
 export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOptions): HeroCycle {
-  const home: DashboardHeroSet = choice === 'auto' ? 'netWorth' : choice;
+  const home: DashboardHeroSet = choice === 'auto' ? DASHBOARD_HERO_SETS[0] : choice;
   const [view, setView] = useState<DashboardHeroSet | null>(null);
   const [visited, setVisited] = useState<ReadonlySet<DashboardHeroSet>>(new Set());
   const [animate, setAnimate] = useState(false);
@@ -59,7 +59,18 @@ export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOp
     setAnimate(false);
   }
 
-  const sets = hasInvestments ? DASHBOARD_HERO_SETS : ([home] as const);
+  // The portfolio set needs investments; the others stand without them. A
+  // reader who chose the portfolio set without any keeps it alone, so it can
+  // say there is nothing to show.
+  const sets = useMemo<readonly DashboardHeroSet[]>(
+    () =>
+      hasInvestments
+        ? DASHBOARD_HERO_SETS
+        : home === 'portfolio'
+          ? [home]
+          : DASHBOARD_HERO_SETS.filter((set) => set !== 'portfolio'),
+    [hasInvestments, home],
+  );
   const wanted = view ?? home;
   const active = sets.includes(wanted) ? wanted : sets[0];
   const canCycle = choice === 'auto' && sets.length > 1;
@@ -75,10 +86,10 @@ export function useHeroCycle({ choice, hasInvestments, settled }: UseHeroCycleOp
     const id = setInterval(() => {
       // A hidden tab keeps its place, and the reader comes back to what they left.
       if (document.visibilityState === 'hidden') return;
-      goTo(active === 'netWorth' ? 'portfolio' : 'netWorth');
+      goTo(sets[(sets.indexOf(active) + 1) % sets.length]);
     }, HERO_CYCLE_MS);
     return () => clearInterval(id);
-  }, [canCycle, active, goTo]);
+  }, [canCycle, active, sets, goTo]);
 
   useEffect(() => {
     if (!canCycle || !settled) return;

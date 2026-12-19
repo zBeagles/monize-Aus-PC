@@ -9,6 +9,7 @@ const fund = (overrides: Partial<SuperFundYear> = {}): SuperFundYear => ({
   accountName: 'Industry Super',
   currencyCode: 'AUD',
   preservationDate: '2045-07-01',
+  householdMemberId: null,
   preserved: true,
   amounts: {
     employer: 18000,
@@ -51,5 +52,16 @@ describe('SuperannuationFundsTable', () => {
   it('reports uncategorised transfers in rather than counting them', () => {
     render(<SuperannuationFundsTable funds={[fund({ uncategorisedTransfersIn: { count: 2, amount: 5000 } })]} />);
     expect(screen.getByText(/2 transfers in totalling .*5,000\.00 have no category/)).toBeInTheDocument();
+  });
+
+  it("names each fund's owner", () => {
+    render(
+      <SuperannuationFundsTable
+        funds={[fund({ householdMemberId: 'm-1' }), fund({ fundId: 'fund-2', accountName: 'Hostplus' })]}
+        ownerNames={new Map([['m-1', 'Alex']])}
+      />,
+    );
+    expect(screen.getAllByText(/^Owner:/)).toHaveLength(1);
+    expect(screen.getByText('Owner: Alex')).toBeInTheDocument();
   });
 });

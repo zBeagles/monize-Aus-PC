@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { getErrorMessage } from '@/lib/errors';
 import { householdMembersApi } from '@/lib/household-members';
@@ -156,7 +157,7 @@ export function HouseholdMembersSection() {
         <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">{t('empty')}</p>
       )}
       {members.length > 0 && (
-        <ul className="divide-y divide-gray-200 dark:divide-gray-700 mb-4">
+        <ul className={`mb-4 ${TABLE_BODY_CLASS}`}>
           {members.map((member, i) => (
             <MemberRow
               key={`${member.id}:${member.name}`}

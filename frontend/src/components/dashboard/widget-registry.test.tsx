@@ -9,11 +9,10 @@ import {
 import { WIDGET_HEIGHTS } from './dashboard-layout';
 
 describe('widget-registry', () => {
-  it('default layout opens on the cash flow forecast, ahead of portfolio value and net worth', () => {
+  it('default layout matches the pre-customization dashboard', () => {
     expect(DEFAULT_DASHBOARD_WIDGET_IDS).toEqual([
       'favourite-accounts',
       'upcoming-bills',
-      'cash-flow-forecast',
       'top-movers',
       'portfolio-value',
       'net-worth',
@@ -193,6 +192,7 @@ describe('widget-registry', () => {
       'recurring-expenses',
       'weekend-weekday',
       'cash-flow-sankey',
+      'cash-flow-forecast',
     ];
     for (const id of reportWidgetIds) {
       const def = DASHBOARD_WIDGETS.find((w) => w.id === id);

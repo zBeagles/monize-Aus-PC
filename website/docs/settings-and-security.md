@@ -189,6 +189,14 @@ Without preferred exchanges, searching for "Barclays" might return `BCS` (NYSE) 
 
 ---
 
+## Household
+
+**Settings > Household** lists the people whose money you keep in Monize, such as you and your partner. Add a person by name, rename them, move them up or down to set the order pages list them in, or remove them.
+
+Once there is at least one person, each account's settings has an **Owner** field: choose the person who owns it, or leave it **Not assigned (treated as joint)**. Both halves of an investment account always have the same owner. The [Superannuation](superannuation.md) page uses the owner to show each person's contribution caps separately, and the Tax page can show figures per person.
+
+Removing a person does not change any transaction: the accounts they owned become joint (not assigned).
+
 ## Notifications
 
 The **Notifications** section decides what Monize tells you about and how it reaches you. It has three parts: email, the per-notification delivery matrix and the investment movement alert.

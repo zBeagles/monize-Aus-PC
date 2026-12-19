@@ -1,6 +1,22 @@
 # Taxes
 
-**Tools > Taxes** collects the tools for the deductions and taxes that shape your pay. Its first tool, **Payroll Deductions**, puts a yearly maximum on the deductions your paycheque takes, such as pension contributions and employment insurance premiums, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow.
+**Tools > Taxes** collects the tools for the deductions and taxes that shape your pay. Its first tool, **Payroll Deductions**, puts a yearly maximum on the deductions your paycheque takes, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow.
+
+---
+
+## Tax in Monize Aus
+
+Tax shows up in several places in Monize. Each one is set by you; Monize does not look up tax rates or rules online.
+
+| What | Where |
+|------|-------|
+| **Your financial year** | **Financial year starts in** in [Settings](settings-and-security.md) (July by default). The year is named by the year it ends in, so FY2026 runs from 1 July 2025 to 30 June 2026. Reports and the dashboard offer **FYTD** (financial year to date) beside the calendar **YTD** |
+| **Income, expenses and deductions for a year** | The **Tax Summary** report, under [Tax Reports](reports.md#tax-reports) |
+| **Which spending you can claim** | Turn on **Tax deductible** on each such expense category (see [Tax Deductible Categories](categories-and-payees.md#tax-deductible-categories)) |
+| **What has nothing to do with tax** | Turn on **Tax excluded** on a category, such as gifts or super contributions, to leave it out of the Tax Summary (see [Tax Excluded Categories](categories-and-payees.md#tax-excluded-categories)) |
+| **Super contributions against the caps** | [Superannuation](superannuation.md), its own entry in the Tools menu. The super year is always 1 July to 30 June |
+| **Tax in a retirement projection** | The income tax brackets, Medicare levy, Medicare levy surcharge, Division 293 tax and the tax on super, under **Tax and super** in the [FIRE Planner](fire-planner.md#tax-and-super) |
+| **Deductions that stop at a yearly maximum** | **Payroll Deductions**, below |
 
 ---
 
@@ -18,7 +34,7 @@ Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is avai
 
 ## Payroll Deductions
 
-Many payroll deductions stop for the year once you have paid their maximum: in Canada, for example, CPP contributions and EI premiums, and in the United States the Social Security tax. A scheduled paycheque in Monize would otherwise keep deducting the same amount all year, so the bills you post and the forecast you plan with would be wrong for the last months of every year. A payroll deduction rule fixes that for one deduction on one paycheque.
+Some payroll deductions stop for the year once you have paid their maximum: in Canada, for example, CPP contributions and EI premiums, and in the United States the Social Security tax. In Australia, PAYG withholding and the Medicare levy have no yearly maximum, but you can use a rule to stop a salary sacrifice line once it reaches the amount you planned for the year, for example to keep your concessional contributions under the cap (see [Superannuation](superannuation.md#caps-and-categories)). The examples below use Canadian deductions, but the rules work the same way for any deduction line. A scheduled paycheque in Monize would otherwise keep deducting the same amount all year, so the bills you post and the forecast you plan with would be wrong for the last months of every year. A payroll deduction rule fixes that for one deduction on one paycheque.
 
 ### Before You Start: a Split Paycheque
 
@@ -61,7 +77,7 @@ Click **+ New Rule**. One form creates the rules for several deductions of one p
 |-------|-------------|
 | **Payroll scheduled bill** | The scheduled deposit that is your paycheque. Only active bills that pay in more than they take out are offered |
 | **Resets** | How often the count starts again: **Yearly** |
-| **Reset date** | The day each year the count starts again, usually the first day of the year. A new rule starts on the next 1 January |
+| **Reset date** | The day each year the count starts again. A new rule starts at the beginning of your next financial year (1 July unless you changed **Financial year starts in** in [Settings](settings-and-security.md)); choose another date for a deduction that resets at a different time |
 | **Deduction category** | One of the bill's deduction lines. Only the bill's own deduction lines are offered, and not those that already have a rule |
 | **Yearly maximum** | The most this category collects in one year, in the bill's currency |
 | **Expected per paycheque** | Shown only when the bill's line for the category is zero: what a paycheque usually deducts once it does. When the bill has a line, the form shows it instead ("The bill's line deducts ... per paycheque") |

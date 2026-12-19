@@ -274,8 +274,8 @@ describe('CashFlowForecastWidget', () => {
       account({ id: 'acc-sav', name: 'Savings', accountType: 'SAVINGS', currentBalance: 5000 }),
       account({ id: 'acc-house', name: 'House', accountType: 'ASSET' }),
     ];
-    it('opens on the transaction accounts', () => {
-      expect(CASH_FLOW_FORECAST_DEFAULT.accountTypes).toEqual(['CHEQUING']);
+    it('opens on the cash and savings accounts', () => {
+      expect(CASH_FLOW_FORECAST_DEFAULT.accountTypes).toEqual(['CASH', 'SAVINGS']);
       expect(CASH_FLOW_FORECAST_DEFAULT.accountIds).toEqual([]);
     });
 

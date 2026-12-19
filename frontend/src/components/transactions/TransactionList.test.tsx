@@ -2134,7 +2134,7 @@ describe('TransactionList', () => {
       await waitFor(() => {
         // Negative amount means outgoing: arrow points right
         const arrow = screen.getByText("\u2190");
-        expect(arrow).toHaveClass("text-red-600");
+        expect(arrow).toHaveClass("text-red-600", "text-[1.4em]");
         expect(screen.getByText(/Savings/)).toBeInTheDocument();
       });
     });

@@ -139,6 +139,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 - **Accounts** of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize's linked cash and brokerage pair, matching how Money itself stores them. Money's watch accounts ("Investments to Watch") are created excluded from net worth, since they track quotes rather than money you hold.
 - **Transactions**, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped.
 - **Transfers**, using Money's own record of which two rows are the two sides. Nothing is matched by guesswork.
+- **Tax flags on new categories.** Each top-level category the import creates starts with the same **Tax deductible** and **Tax excluded** settings as the [default categories](categories-and-payees.md#tax-excluded-categories), matched on the category's name whatever its capitalisation: for example Taxes and Charitable Donations stay in the Tax Summary, Retirement Income and every other expense category start excluded. A subcategory takes its parent's. Categories you already have in Monize are not changed, and you can change any of them on its category form.
 - **Loan and mortgage payments**, with the principal leg wired to the loan account as a transfer split. Where the payments make it unambiguous, the loan's funding account, payment amount and interest category are filled in too. Money's **Pmt Num** arrives in the loan register's reference number column.
 - **Securities and investment transactions**: buys, sells, dividends, reinvestments, share transfers between accounts, and stock splits. Each trade puts exactly one row in one cash register, wherever Money put it: the account's own cash side for a trade paid out of it, the paying account for one funded from elsewhere. A commission becomes one fee line, and the category Money gives a dividend or other distribution becomes the transaction's Income Category, not a category on its cash row. A category that cannot be held that way (a trade's, or an Expense category on a distribution) is left off and counted in the import summary; the amounts are imported unchanged.
 - **Price history and exchange rates**, both additive -- importing on top of prices a quote provider already fetched converges rather than duplicating. Exchange rates are shared by everyone on your Monize server, so a rate from your file only fills a date Monize has no rate for; it never replaces one already stored.
@@ -211,7 +212,7 @@ Two failures look like the app is broken and are configuration:
 
 Everything from here on describes the older QIF route: exporting one file per account from Microsoft Money and importing those. It is still fully supported, and the QIF import wizard handles:
 
-- Regular banking transactions (chequing, savings, credit cards)
+- Regular banking transactions (transaction, savings, credit cards)
 - Investment transactions (buy, sell, dividends, splits, reinvestments)
 - Split transactions (multiple categories per transaction)
 - Account-to-account transfers
@@ -235,8 +236,8 @@ Create a spreadsheet or list with the following for each account:
 
 | Detail | Example |
 |--------|---------|
-| Account Name | "Main Chequing" |
-| Account Type | Chequing, Savings, Credit Card, Investment, etc. |
+| Account Name | "Everyday Account" |
+| Account Type | Transaction, Savings, Credit Card, Investment, etc. |
 | Currency | USD, CAD, GBP, etc. |
 | Opening Balance | $1,234.56 |
 | Opening Balance Date | January 1, 2005 |
@@ -254,7 +255,7 @@ If you have closed accounts in Microsoft Money that you want to import, you may 
 Microsoft Money exports one account at a time, so make a checklist:
 
 ```
-[ ] Main Chequing (Regular)
+[ ] Everyday Account (Regular)
 [ ] Savings (Regular)
 [ ] Visa Credit Card (Regular)
 [ ] Emergency Fund (Regular)
@@ -284,7 +285,7 @@ This makes it easy to select all the files a certain type for bulk-import.
 
 ### Exporting Regular Accounts
 
-Follow these steps for each chequing, savings, credit card, cash, line of credit, and asset account:
+Follow these steps for each transaction, savings, credit card, cash, line of credit, and asset account:
 
 **Step 1:** Open Microsoft Money and load your `.mny` file
 
@@ -426,7 +427,7 @@ A gray information box shows:
 - **File:** The filename being imported
 - **Transactions:** Number of transactions found
 - **Date Range:** Earliest to latest transaction dates
-- **Detected Type:** Account type identified from the QIF header (e.g., Chequing, Investment, Credit Card)
+- **Detected Type:** Account type identified from the QIF header (e.g., Transaction, Investment, Credit Card)
 
 #### Selecting an Account
 
@@ -444,8 +445,8 @@ If the destination account does not exist yet:
 
 1. Click **+ Create new account** (**+ Create new** under a file in a bulk import)
 2. Fill in:
-   - **Account name** (e.g., "My Chequing")
-   - **Account type** (Chequing, Savings, Credit Card, etc.)
+   - **Account name** (e.g., "My Everyday Account")
+   - **Account type** (Transaction, Savings, Credit Card, etc.)
    - **Currency** (USD, CAD, etc.)
 3. Click **Create**
 

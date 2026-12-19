@@ -145,7 +145,7 @@ export function createAccount(
     openingBalance?: number;
   } = {},
 ): Promise<CreatedAccount> {
-  // A fresh user's default currency is USD (user_preference default).
+  // registerViaApi pins a fresh user's default currency to USD.
   return api.post<CreatedAccount>('/accounts', {
     name: data.name ?? `E2E Account ${uniqueId()}`,
     accountType: data.accountType ?? 'CHEQUING',

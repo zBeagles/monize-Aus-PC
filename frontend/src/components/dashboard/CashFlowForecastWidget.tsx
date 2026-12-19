@@ -20,29 +20,13 @@ import { WidgetSegmentedControl } from "./WidgetSegmentedControl";
 import {
   CASH_FLOW_FORECAST_DEFAULT,
   CashFlowForecastConfig,
+  FORECAST_ACCOUNT_TYPES,
 } from "./widget-config";
 
 const WIDGET_ID = "cash-flow-forecast";
 
-/**
- * The account types the settings offer, in the order they are listed. Assets
- * are left out: no scheduled cash flow moves them.
- */
-const FORECAST_ACCOUNT_TYPES: readonly AccountType[] = [
-  "CHEQUING",
-  "SAVINGS",
-  "CASH",
-  "CREDIT_CARD",
-  "LINE_OF_CREDIT",
-  "LOAN",
-  "MORTGAGE",
-  "INVESTMENT",
-  "CRYPTO",
-  "OTHER",
-];
-
 function isForecastAccountType(value: unknown): value is AccountType {
-  return FORECAST_ACCOUNT_TYPES.includes(value as AccountType);
+  return (FORECAST_ACCOUNT_TYPES as readonly unknown[]).includes(value);
 }
 
 /** Stand-in while the rows load; stable so it does not rebuild the forecast. */

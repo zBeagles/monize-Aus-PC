@@ -3,6 +3,8 @@ import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import type { Category } from '@/types/category';
 import type { PayrollDeductionRule } from '@/types/payroll-deduction';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
+import type { UserPreferences } from '@/types/auth';
+import { usePreferencesStore } from '@/store/preferencesStore';
 import {
   billDeductionCategoryIds,
   billLineAmount,
@@ -103,6 +105,7 @@ describe('PayrollDeductionRuleForm', () => {
   const onCancel = vi.fn();
 
   beforeEach(() => {
+    usePreferencesStore.setState({ preferences: null });
     vi.clearAllMocks();
     mockToday = '2026-04-10';
     mockSuggest.mockResolvedValue({ expectedPerPaycheque: null, expectedSource: null, yearlyMaximum: null, yearlyMaximumSource: null });
@@ -124,12 +127,12 @@ describe('PayrollDeductionRuleForm', () => {
     });
   };
 
-  it("preselects the only bill, defaults the reset to next 1 January and offers only the bill's deduction lines", async () => {
+  it("preselects the only bill, defaults the reset to the next 1 July and offers only the bill's deduction lines", async () => {
     render(
       <PayrollDeductionRuleForm scheduledTransactions={[bill()]} categories={categories} onSubmit={onSubmit} onCancel={onCancel} />,
     );
     expect(screen.getByLabelText('Payroll scheduled bill')).toHaveValue('st-pay');
-    expect(screen.getByLabelText('Reset date')).toHaveValue(`01/01/${new Date().getFullYear() + 1}`);
+    expect(screen.getByLabelText('Reset date')).toHaveValue('01/07/2026');
     expect(optionLabels(screen.getByLabelText('Deduction category 1'))).toEqual(['--', 'CPP', 'EI']);
     await pickCategory(0, 'cat-ei');
     expect(await screen.findByText("The bill's line deducts $64.00 per paycheque.")).toBeInTheDocument();
@@ -140,9 +143,17 @@ describe('PayrollDeductionRuleForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({
       scheduledTransactionId: 'st-pay',
       resetPeriod: 'YEARLY',
-      resetDate: expect.stringMatching(/^\d{4}-01-01$/),
+      resetDate: '2026-07-01',
       lines: [{ categoryId: 'cat-ei', yearlyMaximum: 1077.48, expectedPerPaycheque: null }],
     });
+  });
+
+  it('defaults the reset to the start of the next financial year the user chose', () => {
+    usePreferencesStore.setState({ preferences: { financialYearStartMonth: 1 } as UserPreferences });
+    render(
+      <PayrollDeductionRuleForm scheduledTransactions={[bill()]} categories={categories} onSubmit={onSubmit} onCancel={onCancel} />,
+    );
+    expect(screen.getByLabelText('Reset date')).toHaveValue('01/01/2027');
   });
 
   it('takes several categories at once, each offered only the lines the others left', async () => {
@@ -156,7 +167,7 @@ describe('PayrollDeductionRuleForm', () => {
     expect(optionLabels(screen.getByLabelText('Deduction category 2'))).toEqual(['--', 'CPP']);
     await pickCategory(1, 'cat-cpp');
     // The zero line supplies nothing, so the ledger's usual figure is offered.
-    expect(mockSuggest).toHaveBeenCalledWith('st-pay', 'cat-cpp', expect.stringMatching(/^\d{4}-01-01$/));
+    expect(mockSuggest).toHaveBeenCalledWith('st-pay', 'cat-cpp', '2026-07-01');
     const expected = await screen.findByLabelText('Expected per paycheque');
     await waitFor(() => expect(expected).toHaveValue('150.00'));
     expect(
@@ -195,7 +206,7 @@ describe('PayrollDeductionRuleForm', () => {
   it('still offers a bill that already has rules when creating, and keeps the rule\'s own bill when editing', async () => {
     const ruled = { id: 'r-ei', scheduledTransactionId: 'st-pay', categoryId: 'cat-ei' } as PayrollDeductionRule;
     const other = bill({ id: 'st-other', name: 'Second job' });
-    const { unmount } = render(
+    const creating = render(
       <PayrollDeductionRuleForm
         scheduledTransactions={[bill(), other]}
         categories={categories}
@@ -213,8 +224,6 @@ describe('PayrollDeductionRuleForm', () => {
     const categoryLabels = optionLabels(screen.getByLabelText('Deduction category 1'));
     expect(categoryLabels).toContain('CPP');
     expect(categoryLabels).not.toContain('EI');
-    unmount();
-    // Editing a rule on a bill that no longer qualifies: the bill stays
     // selected, its line still supplies the expected amount, and the other
     // rule's category is not offered again.
     const rule = {
@@ -227,6 +236,8 @@ describe('PayrollDeductionRuleForm', () => {
       expectedPerPaycheque: 150,
       expectedSource: 'entered',
     } as PayrollDeductionRule;
+    // The creating form is done with; the editing form is checked on its own.
+    creating.unmount();
     render(
       <PayrollDeductionRuleForm
         rule={rule}

@@ -63,6 +63,7 @@ describe("SuperannuationService", () => {
     currency_code: "AUD",
     is_closed: false,
     preservation_date: "2045-07-01",
+    household_member_id: null as string | null,
   };
 
   beforeEach(() => {
@@ -193,6 +194,7 @@ describe("SuperannuationService", () => {
         currencyCode: "AUD",
         isClosed: false,
         preservationDate: "2045-07-01",
+        householdMemberId: null,
       });
     });
 
@@ -292,9 +294,52 @@ describe("SuperannuationService", () => {
         "2027-06-30",
         ["cat-employer", "cat-fees"],
       ]);
-      expect(result.concessional.remaining).toBe(22800);
+      expect(result.people).toHaveLength(1);
+      expect(result.people[0].concessional.remaining).toBe(22800);
       expect(result.funds[0].amounts.fees).toBe(60);
       expect(result.funds[0].preserved).toBe(true);
+    });
+
+    it("groups the caps by the household member who owns each fund", async () => {
+      settings.findOne.mockResolvedValue({
+        concessionalCap: 30000,
+        nonConcessionalCap: 120000,
+        currencyCode: "AUD",
+        employerCategoryId: "cat-employer",
+      });
+      scoped.manager.query
+        .mockResolvedValueOnce([
+          { ...fundRow, household_member_id: "m-alex" },
+          {
+            ...fundRow,
+            id: "fund-2",
+            account_id: "acc-2",
+            name: "Hostplus",
+            household_member_id: "m-sam",
+          },
+        ])
+        .mockResolvedValueOnce([
+          { fund_id: "fund-1", category_id: "cat-employer", amount: "1000" },
+          { fund_id: "fund-2", category_id: "cat-employer", amount: "2500" },
+        ])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          { id: "m-sam", name: "Sam" },
+          { id: "m-alex", name: "Alex" },
+        ]);
+      const result = await service.summary(userId);
+      const [sql, params] = scoped.manager.query.mock.calls[3];
+      expect(sql).toContain("FROM household_members");
+      expect(sql).toContain("ORDER BY sort_order, name");
+      expect(params).toEqual([userId]);
+      expect(result.people.map((p) => [p.name, p.concessional.total])).toEqual([
+        ["Sam", 2500],
+        ["Alex", 1000],
+      ]);
+      expect(result.funds.map((f) => f.householdMemberId)).toEqual([
+        "m-alex",
+        "m-sam",
+      ]);
     });
   });
 });
