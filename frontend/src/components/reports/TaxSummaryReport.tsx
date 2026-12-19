@@ -15,6 +15,7 @@ import { isComplete, reportTotal } from '@/lib/currency-total';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import {
   financialYearOf,
   isCalendarFinancialYear,
@@ -40,10 +41,21 @@ export function TaxSummaryReport() {
 
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
+  // One person's figures (docs/specs/household-members.md section 3): empty
+  // means everyone. The picker appears once the household has people.
+  const { members } = useHouseholdMembers();
+  const [selectedMemberId, setSelectedMemberId] = useState('');
+  const selectedMember = members.find((m) => m.id === selectedMemberId) ?? null;
+  const memberId = selectedMember?.id ?? null;
+
   const { data: taxData, isLoading, error, reload } = useReportData(
-    () => builtInReportsApi.getTaxSummary(selectedYear),
-    [selectedYear],
+    () => builtInReportsApi.getTaxSummary(selectedYear, memberId),
+    [selectedYear, memberId],
   );
+  // A file names whose figures it holds.
+  const fileLabel = selectedMember
+    ? `${yearLabel(selectedYear)}-${selectedMember.name}`
+    : yearLabel(selectedYear);
 
   if (error) {
     return <ReportError onRetry={reload} />;
@@ -119,7 +131,7 @@ export function TaxSummaryReport() {
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalExpenses'), expenses), expenses.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalDeductions'), deductible), deductible.value]);
     rows.push([t('taxSummary.csvSectionTotals'), exportLabel(t('taxSummary.csvTotalNonDeductible'), nonDeductible), nonDeductible.value]);
-    exportToCsv(`tax-summary-${yearLabel(selectedYear)}`, headers, rows);
+    exportToCsv(`tax-summary-${fileLabel}`, headers, rows);
   };
 
   const handleExportPdf = async () => {
@@ -127,10 +139,12 @@ export function TaxSummaryReport() {
     const { headers, rows } = getExportData();
     const totalRow: (string | number)[] = [t('taxSummary.csvSectionTotals'), t('taxSummary.pdfTotalsLabel'), `${formatCurrency(income.value)}${marker(income)} / ${formatCurrency(expenses.value)}${marker(expenses)} / ${formatCurrency(deductible.value)}${marker(deductible)}`];
     await exportToPdf({
-      title: t('taxSummary.pdfTitlePrefix') + yearLabel(selectedYear),
+      title: selectedMember
+        ? t('taxSummary.pdfTitleForPerson', { year: yearLabel(selectedYear), name: selectedMember.name })
+        : t('taxSummary.pdfTitlePrefix') + yearLabel(selectedYear),
       subtitle: t('taxSummary.pdfIncomeExpensesDeductions', { income: `${formatCurrency(income.value)}${marker(income)}`, expenses: `${formatCurrency(expenses.value)}${marker(expenses)}`, deductions: `${formatCurrency(deductible.value)}${marker(deductible)}` }),
       tableData: { headers, rows, totalRow },
-      filename: `tax-summary-${yearLabel(selectedYear)}`,
+      filename: `tax-summary-${fileLabel}`,
     });
   };
 
@@ -152,6 +166,27 @@ export function TaxSummaryReport() {
                 <option key={year} value={year}>{yearLabel(year)}</option>
               ))}
             </select>
+            {members.length > 0 && (
+              <>
+                <label
+                  htmlFor="tax-summary-person"
+                  className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap"
+                >
+                  {t('taxSummary.person')}
+                </label>
+                <select
+                  id="tax-summary-person"
+                  value={memberId ?? ''}
+                  onChange={(e) => setSelectedMemberId(e.target.value)}
+                  className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                >
+                  <option value="">{t('taxSummary.everyone')}</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+              </>
+            )}
             {taxData?.startDate && taxData?.endDate && (
               <span className="text-sm text-gray-500 dark:text-gray-400">
                 {t('taxSummary.periodRange', {
@@ -163,6 +198,14 @@ export function TaxSummaryReport() {
           </div>
           <ReportToolbarActions onExportCsv={handleExportCsv} onExportPdf={handleExportPdf} />
         </div>
+        {selectedMember && taxData?.householdMemberId === selectedMember.id && (
+          <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+            {t('taxSummary.personScope', {
+              name: selectedMember.name,
+              count: taxData.jointSplitBetween ?? members.length,
+            })}
+          </p>
+        )}
       </div>
 
       {/* Summary Cards */}

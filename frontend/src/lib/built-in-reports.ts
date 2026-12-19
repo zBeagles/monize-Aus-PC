@@ -157,10 +157,15 @@ export const builtInReportsApi = {
 
   getTaxSummary: async (
     year: number,
+    householdMemberId?: string | null,
   ): Promise<TaxSummaryResponse> => {
     const response = await apiClient.get<TaxSummaryResponse>(
       '/built-in-reports/tax-summary',
-      { params: { year } },
+      {
+        params: householdMemberId
+          ? { year, member: householdMemberId }
+          : { year },
+      },
     );
     return response.data;
   },
