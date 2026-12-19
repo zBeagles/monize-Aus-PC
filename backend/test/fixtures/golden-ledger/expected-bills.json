@@ -1,0 +1,53 @@
+{
+  "status": "DRAFT: hand-derived from docs/financial-semantics.md section 7, not yet compared with the app or reviewed by Beagle",
+  "slots": [
+    {
+      "slot": "2026-06-30",
+      "effectiveDate": "2026-06-30",
+      "effectiveAmount": 1500.0
+    },
+    {
+      "slot": "2026-07-31",
+      "effectiveDate": "2026-07-31",
+      "effectiveAmount": 1500.0
+    },
+    {
+      "slot": "2026-08-31",
+      "effectiveDate": "2026-09-02",
+      "effectiveAmount": 1650.0
+    },
+    {
+      "slot": "2026-09-30",
+      "effectiveDate": "2026-09-30",
+      "effectiveAmount": 1500.0
+    },
+    {
+      "slot": "2026-10-31",
+      "effectiveDate": "2026-10-31",
+      "effectiveAmount": 1500.0
+    }
+  ],
+  "inWindow": [
+    {
+      "date": "2026-07-31",
+      "amount": 1500.0
+    },
+    {
+      "date": "2026-09-02",
+      "amount": 1650.0
+    },
+    {
+      "date": "2026-09-30",
+      "amount": 1500.0
+    }
+  ],
+  "inWindowTotal": 4650.0,
+  "overdueCarried": [
+    {
+      "date": "2026-06-30",
+      "amount": 1500.0
+    }
+  ],
+  "overdueCount": 1,
+  "totalWithOverdue": 6150.0
+}

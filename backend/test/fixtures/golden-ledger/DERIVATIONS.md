@@ -184,3 +184,52 @@ The workbook formulas and a separate Python implementation of the spec agree wit
 ## Not yet derived for the couple
 
 Years after retirement and the run-out year, investment tax (needs a return mix that is not all unrealised), the Medicare levy surcharge, and enter-a-value scenarios (for example raising spending or removing the rental income). The engine's own run-out figures would not be independent, so those wait for a hand model of the retired years.
+
+# Slice 5: ASX trades
+
+Status: DRAFT. Files: `ledger-trades.json`, `expected-trades.json`. Working: sheet `Trades`. Rules: `docs/financial-semantics.md` section 6 (average cost, commission in the basis, a SPLIT multiplies, a reinvestment is income), `backend/src/securities/investment-replay.util.ts`. A made-up security, Example Mining Ltd (EXM), priced at 26.00 on 2026-07-15. The brokerage cash starts at 10,000.00.
+
+1. 2026-02-10 BUY 100 at 40.00, commission 10.00: cost 100 x 40.00 + 10.00 = **4,010.00**, cash -4,010.00.
+2. 2026-03-15 BUY 50 at 44.00, commission 10.00: cost 2,210.00; 150 shares, cost **6,220.00**, cash -2,210.00.
+3. 2026-04-20 DIVIDEND, net 120.00 deposited, no charges: gross 120.00, cash +120.00. Shares and cost unchanged.
+4. 2026-05-20 REINVEST 5 shares at 46.00, no commission: cost 230.00, a distribution paid in shares, so 230.00 of income and no cash. 155 shares, cost **6,450.00**.
+5. 2026-06-10 SPLIT 2-for-1: shares x 2 = **310**; cost unchanged at 6,450.00; average cost 6,450.00 / 310 = 20.8065.
+6. 2026-07-01 SELL 100 at 25.00, commission 10.00: proceeds 100 x 25.00 - 10.00 = **2,490.00**. Cost relieved at the running average: 100 x 6,450.00 / 310 = **2,080.6452**. Realised gain **409.3548**. Shares **210**, cost **4,369.3548**, cash +2,490.00.
+
+**Results:** brokerage cash 10,000.00 - 4,010.00 - 2,210.00 + 120.00 + 2,490.00 = **6,390.00**. Market value 210 x 26.00 = **5,460.00**; unrealised gain 5,460.00 - 4,369.3548 = **1,090.6452**. Income (dividend gross plus the reinvestment) 120.00 + 230.00 = **350.00**.
+
+**Scenario:** sell 10 more at 26.00 with commission 10.00 on 2026-07-10: proceeds 250.00; cost relieved 10 x 4,369.3548 / 210 = **208.0645** (a sale does not change the average); gain **41.9355**; 200 shares, cost **4,161.2903**, value **5,200.00**, cash **6,640.00**.
+
+**Gap found: franking credits.** The app has no franking-credit field. The dividend is the cash received, a "Franking Credits" category exists but is a deductible-expense category, so a credit recorded there would reduce deductions instead of counting as income. The plan's "franked dividend" is therefore covered only as the cash dividend; modelling the credit is a separate proposal for you to decide.
+
+# Slice 6: USD account and stored rates
+
+Status: DRAFT. Files: `ledger-usd.json`, `expected-usd.json`. Working: sheet `USD`. Rules: `docs/financial-semantics.md` section 3 (rate direction, `applyFxConversion`), INV-FX-001 (`resolveFxRate`, `FX_MAX_RATE_AGE_DAYS` = 45), INV-FX-002.
+
+- A rate is AUD per 1 USD. Stored: 1 June 1.5000, 30 June 1.5200, 15 July 1.5400. The rate for a date is the newest on or before it, no more than 45 days old; otherwise unknown, never 1.
+- The USD account: 1,000.00 opening + 2,000.00 (10 June) - 350.00 (20 June) - 150.00 (5 July). On 25 June it holds **2,650.00 USD** and the rate is **1.5000** (the 30 June rate was struck after it), so **3,975.00 AUD**. On 15 July **2,500.00 USD** at **1.5400** = **3,850.00 AUD**. On 20 August the newest rate is 36 days old, so still **3,850.00 AUD**. On 1 September it is 48 days old: **unknown**, not 2,500.00 as AUD and not rate 1.
+- A foreign entry: USD 100 spent on the AUD travel card with a 3 percent fee at the row's own rate 1.5300: base 100 x 1.53 = **153.00**; fee 3 percent of 153.00 = **4.59**, always making the charge larger; charged **157.59**.
+- Net worth with a currency that has no rate: Cash 1,000.00 + USD in AUD 3,850.00 = known subtotal **4,850.00**; the NZ dollar account (500 NZD, no stored rate) makes the **total unknown**, with NZD named. It is not 5,350.00.
+
+# Slice 7: a scheduled bill with an override
+
+Status: DRAFT. Files: `ledger-bills.json`, `expected-bills.json`. Working: sheet `Bills`. Rules: `docs/financial-semantics.md` section 7 (month-end anchor, override addressed to a slot and moved, overdue carry of the last 31 days; INV-OCCURRENCE-003).
+
+Rent 1,500.00 monthly from 2026-01-31, next due 2026-06-30 (unposted), today 2026-07-15. Slots keep the 31st as the anchor: 30 June, 31 July, 31 August, 30 September (clamped), 31 October. The 31 August slot has an override: 1,650.00 on 2 September.
+
+- Due from today to 15 October: 31 July **1,500.00**, 2 September **1,650.00** (the 31 August slot, moved and repriced), 30 September **1,500.00**: total **4,650.00**.
+- The 30 June occurrence is 15 days overdue (within 31), so it is carried onto today: **1 occurrence, 1,500.00**. A forecast starting today counts **6,150.00**.
+- Not covered yet: a schedule left unposted for more than 31 days.
+
+# Slice 8: Tax Summary FY2026 for everyone, Alex and Sam
+
+Status: DRAFT. Files: `ledger-tax.json`, `expected-tax.json`. Working: sheet `Tax`. Rules: the Tax Summary behaviour in `website/docs/reports.md` and `backend/src/built-in-reports/tax-recurring-reports.service.ts`; per person, `docs/specs/household-members.md` section 3. The year starts in July and is named for the year it ends, so FY2026 is 2025-07-01 to 2026-06-30.
+
+Left out of every figure: transfers, VOID rows, rows outside the year (30 June 2025, 1 July 2026), and a Tax excluded category (Gifts received, 500.00). A refund reduces its deductible category (Work expenses: 300.00 spent, 100.00 refunded). An investment distribution is its gross under its income category (Dividends 120.00 = 108.00 deposited + 12.00 foreign tax withheld) plus each categorised charge (Foreign tax withheld 12.00), owned by the holder of the investment account.
+
+- **Everyone:** income Salary 10,000.00, Interest 90.00, Dividends 120.00 = **10,210.00**. Deductible: Work expenses 380.00, Donations 350.00 = **730.00**. Not deductible: Groceries 2,000.00, Foreign tax withheld 12.00 = **2,012.00**. Expenses **2,742.00**; net **7,468.00**.
+- **Alex** (own accounts whole, joint half, the brokerage whole): Salary 6,000.00, Interest 50.00 + 20.00 = 70.00, Dividends 120.00 = **6,190.00**. Work expenses 330.00 (300 - 100 + 80 + 50), Donations 200.00 = **530.00** deductible; Groceries 1,200.00 + Foreign tax 12.00 = **1,212.00**. Expenses **1,742.00**; net **4,448.00**.
+- **Sam** (own account whole, joint half): Salary 4,000.00, Interest 20.00 = **4,020.00**. Work expenses 50.00, Donations 150.00 = **200.00** deductible; Groceries 800.00. Expenses **1,000.00**; net **3,020.00**.
+- Alex plus Sam equals Everyone for income (6,190.00 + 4,020.00 = 10,210.00) and for expenses (1,742.00 + 1,000.00 = 2,742.00).
+
+Assumption: an investment distribution reaches the summary as its gross plus each categorised charge line (`docs/specs/investment-charges.md` section 9.3); to confirm on the first compare.
