@@ -533,6 +533,8 @@ describe("ingestion (INV-RECEIPT-002)", () => {
       null,
       "pending",
       null,
+      // No reading: only an export row is stored with one.
+      null,
     ]);
   });
 

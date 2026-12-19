@@ -272,6 +272,37 @@ describe('EmailReceiptDetailDialog', () => {
       expect(screen.getAllByText('Structured data').length).toBeGreaterThan(0);
     });
 
+    it('names the PayPal export as the reader, and explains a refund it lists', async () => {
+      api.get.mockResolvedValue(
+        makeDetail({
+          status: 'ignored',
+          displayState: null,
+          statusReason: 'export_refund',
+          parsed: { ...PARSED_RECEIPT, items: [], complete: false, reason: null, source: 'paypal' },
+        }),
+      );
+      await renderDialog();
+      expect(screen.getByText('PayPal export')).toBeInTheDocument();
+      expect(screen.queryByText('None')).not.toBeInTheDocument();
+      expect(
+        screen.getByText('A refund in the PayPal export. It is listed only and never changes a transaction.'),
+      ).toBeInTheDocument();
+    });
+
+    it('names the Amazon export as the reader', async () => {
+      api.get.mockResolvedValue(
+        makeDetail({
+          status: 'ignored',
+          displayState: null,
+          statusReason: 'export_zero_charged',
+          parsed: { ...PARSED_RECEIPT, items: [], complete: false, reason: null, source: 'amazon' },
+        }),
+      );
+      await renderDialog();
+      expect(screen.getByText('Amazon export')).toBeInTheDocument();
+      expect(screen.getByText(/Nothing was charged to a card for this Amazon order/)).toBeInTheDocument();
+    });
+
     it('explains a parse that failed for want of an HTML part', async () => {
       api.get.mockResolvedValue(makeDetail({ status: 'parse_failed', statusReason: 'no_html', parserName: 'Shop HTML' }));
       await renderDialog();

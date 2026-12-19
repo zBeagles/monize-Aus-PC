@@ -44,7 +44,11 @@ import {
   EmailReceiptCategoryAiService,
   type CategoryQuestionItem,
 } from "../ai/email-receipt-category-ai.service";
-import { matchReceipt } from "../matching/match-receipt";
+import {
+  matchReceipt,
+  preferNearestCandidate,
+  type NearestMatchResult,
+} from "../matching/match-receipt";
 import { completeness, parseReceiptLines } from "../parsing/parse-receipt";
 import { resolveMatchConfig } from "../parsing/receipt-match-config";
 import {
@@ -92,6 +96,8 @@ import {
 import { describeFailure, isRefusal, refusalNote } from "./receipt-failure";
 import { loadLinkableTransaction } from "./linkable-transaction";
 import { loadReceiptCandidates } from "./receipt-candidates";
+import { EXPORT_READER_NAME, exportReadingOf } from "../exports/export-receipt";
+import { EXPORT_MATCH_CONFIG } from "../exports/export-match";
 import { ReceiptSourceLines } from "./receipt-source-lines";
 import { readSchemaOrgReceipt } from "./schema-org-reading";
 import {
@@ -418,6 +424,10 @@ export class EmailReceiptPipelineService {
     ) {
       return { result: unchanged(receipt), autoApply: null };
     }
+    // A row of an uploaded PayPal or Amazon export (spec
+    // paypal-amazon-receipts.md): its reading was stored with it, so no parser,
+    // no schema.org and no forwarded identity apply to it.
+    const exportRead = exportReadingOf(receipt.parsed);
     const current = await currentReceiptRequest(
       m,
       userId,
@@ -443,7 +453,7 @@ export class EmailReceiptPipelineService {
     let appliedComponent = false;
     let parsers: EmailReceiptParser[] | null = null;
     if (requestStatus === "applied" && !options.rejoin) {
-      parsers = await loadApprovedParsers(m, userId);
+      parsers = exportRead ? [] : await loadApprovedParsers(m, userId);
       appliedComponent =
         !options.link &&
         !receipt.investmentTransactionId &&
@@ -476,7 +486,7 @@ export class EmailReceiptPipelineService {
         appliedComponent ? null : requestStatus,
         options,
       );
-      await this.healForwardedIdentity(m, userId, receipt);
+      if (!exportRead) await this.healForwardedIdentity(m, userId, receipt);
     }
 
     const link = options.link
@@ -489,7 +499,7 @@ export class EmailReceiptPipelineService {
     const aiMode: EmailReceiptAiMode = mailbox?.aiMode ?? "off";
     const autoApplyOn = mailbox?.autoApply ?? false;
 
-    parsers ??= await loadApprovedParsers(m, userId);
+    parsers ??= exportRead ? [] : await loadApprovedParsers(m, userId);
     const keptLink = {
       transactionId: link?.id ?? null,
       candidateIds: [],
@@ -511,6 +521,20 @@ export class EmailReceiptPipelineService {
         return { result: unchanged(receipt), autoApply: null };
       }
       throw appliedConflict();
+    }
+    // An export row that is listed only (a refund, nothing charged, no bank
+    // amount) keeps its state on every pass; a person's own link still reads it.
+    if (exportRead?.exportHold && !link) {
+      return this.finish(m, userId, receipt, {
+        status: exportRead.exportHold.status,
+        reason: exportRead.exportHold.reason,
+        parserId: null,
+        parsed: exportRead,
+        requestId: null,
+        transactionId: null,
+        candidateIds: [],
+        matchKind: null,
+      });
     }
     if (choice.kind === "invalid") {
       return this.finish(m, userId, receipt, {
@@ -697,6 +721,8 @@ export class EmailReceiptPipelineService {
         structured = await this.readStructured(userId, sources);
         if (structured) parsed = structured;
       }
+    } else if (exportRead) {
+      parsed = exportRead;
     } else {
       structured = await this.readStructured(userId, sources);
       if (!structured) {
@@ -721,9 +747,11 @@ export class EmailReceiptPipelineService {
       (structured ? RECEIPT_SCHEMA_ORG_REASON : null);
     // What the profile says about matching (spec 3a); the defaults when no
     // parser read the email (schema.org, no parser).
-    const matchConfig = resolveMatchConfig(
-      choice.kind === "chosen" ? choice.definition.match : undefined,
-    );
+    const matchConfig = exportRead
+      ? EXPORT_MATCH_CONFIG
+      : resolveMatchConfig(
+          choice.kind === "chosen" ? choice.definition.match : undefined,
+        );
     let stored: {
       parserId: string | null;
       parsed: ParsedReceipt;
@@ -805,6 +833,7 @@ export class EmailReceiptPipelineService {
 
     let transaction: TransactionFacts;
     let matchKind: EmailReceiptMatchKind;
+    let otherCandidateIds: string[] = [];
     if (link) {
       transaction = link;
       matchKind = "manual";
@@ -820,7 +849,7 @@ export class EmailReceiptPipelineService {
     } else {
       // The window is centred on `purchaseDate` (spec section 3). A settlement
       // also sees the transactions another email enriched (linked receipts 6).
-      const candidates = await loadReceiptCandidates(
+      const loaded = await loadReceiptCandidates(
         m,
         userId,
         purchaseDate,
@@ -828,13 +857,25 @@ export class EmailReceiptPipelineService {
         matchConfig,
         isSettlement,
       );
-      const match = matchReceipt(
+      // An export's amount is what reached the bank or card, in that
+      // account's currency: only an account of that currency can hold it.
+      const candidates = exportRead?.currency
+        ? loaded.filter(
+            (candidate) => candidate.accountCurrency === exportRead.currency,
+          )
+        : loaded;
+      const found = matchReceipt(
         parsed,
         purchaseDate,
         candidates,
         parser?.payeeId ?? null,
         matchConfig,
       );
+      // An export proposes against the nearest date and shows the rest (spec
+      // paypal-amazon-receipts.md section 4); an email stays ambiguous.
+      const match: NearestMatchResult = exportRead
+        ? preferNearestCandidate(found, candidates, purchaseDate)
+        : found;
       if (match.kind === "unmatched") {
         return this.finish(m, userId, receipt, {
           status: "unmatched",
@@ -886,6 +927,7 @@ export class EmailReceiptPipelineService {
         referenceNumber: hit.referenceNumber,
       };
       matchKind = match.matchKind;
+      if (match.otherCandidateIds) otherCandidateIds = match.otherCandidateIds;
     }
 
     // A receipt's items land on split category lines: Income and Expense only
@@ -952,14 +994,16 @@ export class EmailReceiptPipelineService {
 
     const matched = {
       transactionId: transaction.id,
-      candidateIds: [] as string[],
+      candidateIds: otherCandidateIds,
       matchKind,
       ...stored,
     };
     // A schema.org reading with no parser behind it is labelled by the sender's
     // domain (as an AI reading is) and names no gateway payee of its own.
     const context: ReceiptProposalContext = {
-      parserName: parser?.name ?? receipt.fromDomain,
+      parserName: exportRead
+        ? EXPORT_READER_NAME[exportRead.source]
+        : (parser?.name ?? receipt.fromDomain),
       parserPayeeId: parser?.payeeId ?? null,
       payeeName: structured && !parser ? null : (payee?.name ?? null),
       categoryNames,
@@ -1102,7 +1146,9 @@ export class EmailReceiptPipelineService {
     });
     return {
       result: committed.result,
-      autoApply: autoApplyAllowed(gate) ? submitted.action : null,
+      // An export row is never applied without a person (spec section 2).
+      autoApply:
+        !exportRead && autoApplyAllowed(gate) ? submitted.action : null,
     };
   }
 

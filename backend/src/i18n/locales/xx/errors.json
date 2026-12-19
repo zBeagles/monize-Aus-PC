@@ -486,6 +486,7 @@
     "aiOff": "[XX-The AI is turned off for this mailbox. Change the AI mode in the mailbox settings first.-XX]",
     "pollBusy": "[XX-The mailbox is being read right now. Try again in a minute.-XX]",
     "importNoFile": "[XX-Choose at least one .eml, .mbox, .msg or .zip file to import.-XX]",
+    "exportNoFile": "[XX-Choose a PayPal or Amazon export (.csv) to import.-XX]",
     "importFileTooLarge": "[XX-A file is larger than the {{ limit }} MB limit.-XX]",
     "importRequestTooLarge": "[XX-The files together are larger than the {{ limit }} MB limit. Import them in smaller groups.-XX]",
     "importInProgress": "[XX-An import is already running. Wait until it finishes.-XX]",

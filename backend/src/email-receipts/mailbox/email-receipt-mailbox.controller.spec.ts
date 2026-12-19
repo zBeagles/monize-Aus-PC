@@ -38,10 +38,12 @@ describe("EmailReceiptMailboxController", () => {
   };
   const poll = { pollNow: jest.fn() };
   const importer = { importFiles: jest.fn() };
+  const exportImporter = { importExport: jest.fn() };
   const controller = new EmailReceiptMailboxController(
     mailbox as never,
     poll as never,
     importer as never,
+    exportImporter as never,
   );
   const proto = EmailReceiptMailboxController.prototype;
 
@@ -272,6 +274,31 @@ describe("EmailReceiptMailboxController", () => {
           }),
         ),
       ).resolves.toBe("ok");
+    });
+  });
+
+  describe("importExport", () => {
+    it("imports the uploaded export for the JWT user", async () => {
+      exportImporter.importExport.mockResolvedValue({ source: "paypal" });
+      const file = { buffer: Buffer.from("csv") } as Express.Multer.File;
+      await expect(
+        controller.importExport(req, file, { source: "paypal" }),
+      ).resolves.toEqual({ source: "paypal" });
+      expect(exportImporter.importExport).toHaveBeenCalledWith(
+        "user-1",
+        "paypal",
+        file.buffer,
+      );
+      expect(Reflect.getMetadata("path", proto.importExport)).toBe(
+        "import-export",
+      );
+    });
+
+    it("refuses a request with no file before reading anything", () => {
+      expect(() =>
+        controller.importExport(req, undefined, { source: "amazon" }),
+      ).toThrow(BadRequestException);
+      expect(exportImporter.importExport).not.toHaveBeenCalled();
     });
   });
 });
