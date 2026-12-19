@@ -273,7 +273,9 @@ Click the **Tools** dropdown to access additional features:
 | **Institutions** | The banks and brokerages your accounts belong to |
 | **Tags** | Manage transaction tags for flexible labelling |
 | **Warranties** | Track warranties, their receipts and their claims (see [Warranties](warranties.md)) |
+| **FIRE Planner** | Predict when you could stop working and still pay your way, using Australian super rules. See [FIRE Planner](fire-planner.md) |
 | **Taxes** | Payroll deduction rules with yearly maximums. See [Taxes](taxes.md) |
+| **Superannuation** | Your super funds, the year's contributions against the caps, and what each fund deducts. See [Superannuation](superannuation.md) |
 | **Rules** | Fill in categories, payees and tags automatically when a transaction is created or imported. See [Rules](rules.md) |
 | **Email Receipts** | Turn order confirmations from a mailbox into itemized transactions (see [Email Receipts](email-receipts.md)) |
 | **Import Transactions** | Import CSV, OFX/QFX and QIF files, or a whole Microsoft Money file |
