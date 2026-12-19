@@ -55,6 +55,14 @@ export interface SuperFundInput {
   accountName: string;
   currencyCode: string;
   preservationDate: string | null;
+  /** The household member who owns the fund's account; `null` when not assigned. */
+  householdMemberId: string | null;
+}
+
+/** A household member, in display order (docs/specs/household-members.md). */
+export interface SuperMemberInput {
+  id: string;
+  name: string;
 }
 
 /** One fund's signed sum of the year's rows carrying one category. */
@@ -81,6 +89,7 @@ export interface SuperFundYear {
   accountName: string;
   currencyCode: string;
   preservationDate: string | null;
+  householdMemberId: string | null;
   /** `null` when no preservation date is set. */
   preserved: boolean | null;
   /** Each role's signed total in the fund's currency; a deduction is positive. */
@@ -107,13 +116,34 @@ export interface SuperCapUsage {
   excludedAccountIds: string[];
 }
 
+/**
+ * One person's caps against the contributions to the funds they own
+ * (docs/specs/superannuation.md section 5a). Caps apply to each person, so
+ * two people's contributions are never added against one cap.
+ */
+export interface SuperPersonYear {
+  /** `null` for the funds no household member owns. */
+  householdMemberId: string | null;
+  /** The member's name; `null` for the unassigned group. */
+  name: string | null;
+  /** The funds counted here, by fund id. */
+  fundIds: string[];
+  concessional: SuperCapUsage;
+  nonConcessional: SuperCapUsage;
+}
+
 export interface SuperannuationSummary extends SuperannuationYear {
   currencyCode: string;
   /** The roles no category has been chosen for, so nothing is counted for them. */
   unconfiguredRoles: SuperRole[];
   funds: SuperFundYear[];
-  concessional: SuperCapUsage;
-  nonConcessional: SuperCapUsage;
+  /**
+   * The caps per person: one entry per household member who owns a fund, in
+   * display order, then one (`householdMemberId: null`) for funds no member
+   * owns. With no member owning a fund this is a single unassigned entry,
+   * the whole household as before. Never empty.
+   */
+  people: SuperPersonYear[];
 }
 
 export interface SummaryInput {
@@ -124,6 +154,8 @@ export interface SummaryInput {
   nonConcessionalCap: number;
   roles: SuperRoleCategories;
   funds: SuperFundInput[];
+  /** Household members in display order. */
+  members: SuperMemberInput[];
   categoryTotals: SuperCategoryTotal[];
   uncategorisedTransfers: SuperUncategorisedTransfers[];
 }
@@ -205,10 +237,61 @@ function capUsage(
   };
 }
 
+function personYear(
+  householdMemberId: string | null,
+  name: string | null,
+  funds: SuperFundYear[],
+  input: SummaryInput,
+): SuperPersonYear {
+  return {
+    householdMemberId,
+    name,
+    fundIds: funds.map((f) => f.fundId),
+    concessional: capUsage(
+      funds,
+      input.concessionalCap,
+      input.currencyCode,
+      (f) => f.concessionalTotal,
+    ),
+    nonConcessional: capUsage(
+      funds,
+      input.nonConcessionalCap,
+      input.currencyCode,
+      (f) => f.nonConcessionalTotal,
+    ),
+  };
+}
+
 /**
- * The year's contributions and deductions per fund, and the caps against the
- * contributions of every fund together (docs/specs/superannuation.md section
- * 5). Pure: the service reads the rows, this decides what they mean.
+ * Group the funds by the member who owns them, members in display order and
+ * the unassigned funds last. A fund naming a member that is not in the list
+ * (deleted in between) counts as unassigned.
+ */
+function peopleYears(
+  funds: SuperFundYear[],
+  input: SummaryInput,
+): SuperPersonYear[] {
+  const known = new Set(input.members.map((m) => m.id));
+  const people: SuperPersonYear[] = [];
+  for (const member of input.members) {
+    const owned = funds.filter((f) => f.householdMemberId === member.id);
+    if (owned.length > 0) {
+      people.push(personYear(member.id, member.name, owned, input));
+    }
+  }
+  const unassigned = funds.filter(
+    (f) => f.householdMemberId === null || !known.has(f.householdMemberId),
+  );
+  if (unassigned.length > 0 || people.length === 0) {
+    people.push(personYear(null, null, unassigned, input));
+  }
+  return people;
+}
+
+/**
+ * The year's contributions and deductions per fund, and each person's caps
+ * against the contributions to the funds they own (docs/specs/superannuation.md
+ * section 5). Pure: the service reads the rows, this decides what they mean.
  */
 export function assembleSuperannuationSummary(
   input: SummaryInput,
@@ -224,17 +307,6 @@ export function assembleSuperannuationSummary(
     currencyCode: input.currencyCode,
     unconfiguredRoles: SUPER_ROLES.filter((r) => !input.roles[r]),
     funds,
-    concessional: capUsage(
-      funds,
-      input.concessionalCap,
-      input.currencyCode,
-      (f) => f.concessionalTotal,
-    ),
-    nonConcessional: capUsage(
-      funds,
-      input.nonConcessionalCap,
-      input.currencyCode,
-      (f) => f.nonConcessionalTotal,
-    ),
+    people: peopleYears(funds, input),
   };
 }

@@ -6,7 +6,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { clamp } from '@/lib/clamp';
-import type { SuperCapUsage, SuperannuationSummary } from '@/types/superannuation';
+import type { SuperCapUsage, SuperPersonYear, SuperannuationSummary } from '@/types/superannuation';
 
 interface CapRowProps {
   title: string;
@@ -15,7 +15,7 @@ interface CapRowProps {
   currencyCode: string;
 }
 
-/** One cap against the year's contributions across every fund, as the server added them. */
+/** One cap against one person's contributions for the year, as the server added them. */
 function CapRow({ title, help, usage, currencyCode }: CapRowProps) {
   const t = useTranslations('taxes.superannuation');
   const { formatCurrency } = useNumberFormat();
@@ -62,23 +62,62 @@ function CapRow({ title, help, usage, currencyCode }: CapRowProps) {
   );
 }
 
-/** The year's room under both caps. */
-export function SuperannuationCapsCard({ summary }: { summary: SuperannuationSummary }) {
+interface PersonCapsProps {
+  person: SuperPersonYear;
+  currencyCode: string;
+  /** False for a household with no owners: one card, no heading, as before. */
+  showHeading: boolean;
+}
+
+function PersonCaps({ person, currencyCode, showHeading }: PersonCapsProps) {
   const t = useTranslations('taxes.superannuation');
+  const heading = person.name ?? t('people.unassigned');
+  const prefix = showHeading ? `${heading}: ` : '';
   return (
-    <div className={`${CARD_CLASS} p-4 grid grid-cols-1 md:grid-cols-2 gap-6`}>
-      <CapRow
-        title={t('caps.concessional')}
-        help={t('caps.concessionalHelp')}
-        usage={summary.concessional}
-        currencyCode={summary.currencyCode}
-      />
-      <CapRow
-        title={t('caps.nonConcessional')}
-        help={t('caps.nonConcessionalHelp')}
-        usage={summary.nonConcessional}
-        currencyCode={summary.currencyCode}
-      />
+    <section className={`${CARD_CLASS} p-4`} aria-label={showHeading ? heading : undefined}>
+      {showHeading && (
+        <div className="mb-3">
+          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">{heading}</h3>
+          {person.householdMemberId === null && (
+            <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">{t('people.unassignedHelp')}</p>
+          )}
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <CapRow
+          title={`${prefix}${t('caps.concessional')}`}
+          help={t('caps.concessionalHelp')}
+          usage={person.concessional}
+          currencyCode={currencyCode}
+        />
+        <CapRow
+          title={`${prefix}${t('caps.nonConcessional')}`}
+          help={t('caps.nonConcessionalHelp')}
+          usage={person.nonConcessional}
+          currencyCode={currencyCode}
+        />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The year's room under both caps, for each person (docs/specs/superannuation.md
+ * section 5a). Caps belong to a person, so two people's contributions are
+ * never shown against one cap.
+ */
+export function SuperannuationCapsCard({ summary }: { summary: SuperannuationSummary }) {
+  const showHeading = summary.people.some((p) => p.householdMemberId !== null);
+  return (
+    <div className="space-y-4">
+      {summary.people.map((person) => (
+        <PersonCaps
+          key={person.householdMemberId ?? 'unassigned'}
+          person={person}
+          currencyCode={summary.currencyCode}
+          showHeading={showHeading}
+        />
+      ))}
     </div>
   );
 }

@@ -131,9 +131,9 @@
     },
     "caps": {
       "concessional": "[XX-Concessional contributions-XX]",
-      "concessionalHelp": "[XX-Before-tax contributions across all your funds: employer contributions, salary sacrifice and personal contributions you claim as a deduction.-XX]",
+      "concessionalHelp": "[XX-Before-tax contributions across this person's funds: employer contributions, salary sacrifice and personal contributions claimed as a deduction.-XX]",
       "nonConcessional": "[XX-Non-concessional contributions-XX]",
-      "nonConcessionalHelp": "[XX-After-tax contributions across all your funds that you do not claim as a deduction.-XX]",
+      "nonConcessionalHelp": "[XX-After-tax contributions across this person's funds that are not claimed as a deduction.-XX]",
       "ofCap": "[XX-of {cap}-XX]",
       "remaining": "[XX-{amount} left under the cap-XX]",
       "over": "[XX-{amount} over the cap-XX]",
@@ -145,7 +145,8 @@
       "preservationUnknown": "[XX-Access date not set-XX]",
       "preservedUntil": "[XX-Preserved until {date}-XX]",
       "accessibleSince": "[XX-Accessible since {date}-XX]",
-      "uncategorisedTransfers": "[XX-{fund}: {count, plural, one {# transfer} other {# transfers}} in totalling {amount} have no category, so they are not counted towards a cap. Give each one a contribution category if it was a contribution.-XX]"
+      "uncategorisedTransfers": "[XX-{fund}: {count, plural, one {# transfer} other {# transfers}} in totalling {amount} have no category, so they are not counted towards a cap. Give each one a contribution category if it was a contribution.-XX]",
+      "owner": "[XX-Owner: {name}-XX]"
     },
     "accounts": {
       "title": "[XX-Super funds-XX]",
@@ -154,7 +155,10 @@
       "preservationDate": "[XX-Access date-XX]",
       "saveDate": "[XX-Save date-XX]",
       "emptyTitle": "[XX-No investment accounts yet-XX]",
-      "emptyBody": "[XX-Create an investment account for each super fund, then turn it on here.-XX]"
+      "emptyBody": "[XX-Create an investment account for each super fund, then turn it on here.-XX]",
+      "owner": "[XX-Owner of {name}-XX]",
+      "ownerHelp": "[XX-Choose who owns each fund. Caps apply to each person, so each person's contributions are counted against their own caps.-XX]",
+      "noPeopleHelp": "[XX-If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps.-XX]"
     },
     "settings": {
       "title": "[XX-Caps and categories-XX]",
@@ -174,6 +178,10 @@
       "settingsSaveFailed": "[XX-Failed to save superannuation settings-XX]",
       "fundSaved": "[XX-Super fund updated-XX]",
       "fundSaveFailed": "[XX-Failed to update the super fund-XX]"
+    },
+    "people": {
+      "unassigned": "[XX-Not assigned-XX]",
+      "unassignedHelp": "[XX-No one is chosen as the owner of these funds, so their contributions are not counted towards anyone's caps. Choose an owner for each fund under Super funds below.-XX]"
     }
   }
 }

@@ -32,6 +32,7 @@ vi.mock('@/lib/superannuation', async (importOriginal) => ({
   },
 }));
 vi.mock('@/lib/accounts', () => ({ accountsApi: { getAll: vi.fn().mockResolvedValue([]) } }));
+vi.mock('@/lib/household-members', () => ({ householdMembersApi: { getAll: vi.fn().mockResolvedValue([]) } }));
 vi.mock('@/lib/categories', () => ({ categoriesApi: { getAll: vi.fn().mockResolvedValue([]) } }));
 vi.mock('@/lib/exchange-rates', () => ({ exchangeRatesApi: { getCurrencies: vi.fn().mockResolvedValue([]) } }));
 
@@ -42,8 +43,15 @@ const summary = (financialYear: number) => ({
   currencyCode: 'AUD',
   unconfiguredRoles: ['employer', 'fees'],
   funds: [],
-  concessional: { cap: 32500, total: 0, knownSubtotal: 0, remaining: 32500, excludedAccountIds: [] },
-  nonConcessional: { cap: 130000, total: 0, knownSubtotal: 0, remaining: 130000, excludedAccountIds: [] },
+  people: [
+    {
+      householdMemberId: null,
+      name: null,
+      fundIds: [],
+      concessional: { cap: 32500, total: 0, knownSubtotal: 0, remaining: 32500, excludedAccountIds: [] },
+      nonConcessional: { cap: 130000, total: 0, knownSubtotal: 0, remaining: 130000, excludedAccountIds: [] },
+    },
+  ],
 });
 
 describe('SuperannuationPage', () => {

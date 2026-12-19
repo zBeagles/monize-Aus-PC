@@ -47,7 +47,24 @@ For one year, per fund, over both halves of the fund, excluding VOID rows:
 - concessional = employer + salary sacrifice + personal concessional; non-concessional = the non-concessional role; deductions = fees + insurance + tax.
 - **Uncategorised transfers in**: money transferred in from an account outside every fund, with no category. It may be a contribution whose kind the reader has not said, so it is reported with its count and never counted towards a cap. A transfer between the halves of a fund, or between two funds (a rollover), is not a contribution.
 
-Across funds, each cap's `total` sums the funds in the caps' currency. A fund in another currency that holds a non-zero amount makes `total` and `remaining` `null`, with `knownSubtotal` holding what could be added and `excludedAccountIds` naming the funds left out (convert before summing; a subtotal is not a total). `remaining = cap - total` is negative once over.
+Across funds, each cap's `total` sums one person's funds (section 5a) in the caps' currency. A fund in another currency that holds a non-zero amount makes `total` and `remaining` `null`, with `knownSubtotal` holding what could be added and `excludedAccountIds` naming the funds left out (convert before summing; a subtotal is not a total). `remaining = cap - total` is negative once over.
+
+### 5a. Per person
+
+Caps apply to each individual, so the summary never adds two people's contributions against one cap (issue #119). A fund belongs to the household member who owns its account (`accounts.household_member_id`, `docs/specs/household-members.md`). `summary.people` holds one entry per member who owns at least one fund, in the members' display order, then one entry with `householdMemberId: null` for the funds no member owns (a fund naming a member that no longer exists counts as unassigned). Each entry carries its own `concessional` and `nonConcessional` cap usage over its own funds, computed as above; a foreign-currency fund withholds only its owner's total. With no owned fund there is a single unassigned entry, which is the whole household as before; with no fund at all that entry is empty (zero, not unknown). The same cap figures apply to every person: per-person caps (carry-forward) are not modelled.
+
+The page shows a caps card per entry, headed by the person's name, and the unassigned entry as "Not assigned" with a prompt to choose an owner. Each fund can be given an owner on the page; that writes the account's owner, so both halves of a pair follow.
+
+A transfer between two funds stays a rollover (not a contribution) even when the funds belong to different people; a contribution split to a spouse is recorded with a contribution category.
+
+| Funds and owners | `people` |
+|---|---|
+| no members, or no fund owned | `[unassigned: every fund]` |
+| A owns f1, B owns f2 | `[A: f1, B: f2]` |
+| A owns f1, f2 unowned | `[A: f1, unassigned: f2]` |
+| member C owns nothing | C is not listed |
+
+Example: caps 32,500. Alex: employer 20,000 + salary sacrifice 14,000 over two funds = 34,000, 1,500 over. Sam: employer 18,000, 14,500 left. Added together the household would read 52,000 against 65,000, hiding Alex's excess, which is why the figures are never combined.
 
 ### Worked example (2026-27, caps 32,500 / 130,000, AUD)
 
@@ -76,4 +93,4 @@ Concessional 24,000, remaining 8,500. Non-concessional 0, remaining 130,000. Ded
 
 ## 8. Tests
 
-`superannuation-year.spec.ts` (year boundaries), `superannuation-summary.spec.ts` (the worked example, signs, VOID handled in SQL, foreign-currency fund, zero in a foreign fund, unconfigured roles), `superannuation.service.spec.ts` (refusals before any write, pair normalisation, defaults).
+`superannuation-year.spec.ts` (year boundaries), `superannuation-summary.spec.ts` (the worked example, signs, VOID handled in SQL, foreign-currency fund, zero in a foreign fund, unconfigured roles, per-person grouping and section 5a's table), `superannuation.service.spec.ts` (refusals before any write, pair normalisation, defaults).

@@ -17,7 +17,7 @@ interface AccountOwnerSelectProps extends SelectHTMLAttributes<HTMLSelectElement
  * who keeps one person's money never sees it.
  */
 export const AccountOwnerSelect = forwardRef<HTMLSelectElement, AccountOwnerSelectProps>(
-  ({ members, error, ...props }, ref) => {
+  ({ members, error, id = 'select-account-owner', ...props }, ref) => {
     const t = useTranslations('accounts');
     if (members.length === 0) return null;
     const options = [
@@ -28,14 +28,14 @@ export const AccountOwnerSelect = forwardRef<HTMLSelectElement, AccountOwnerSele
       <div>
         <div className="flex items-center gap-1 mb-1">
           <label
-            htmlFor="select-account-owner"
+            htmlFor={id}
             className="block text-sm font-medium text-gray-700 dark:text-gray-300"
           >
             {t('form.owner')}
           </label>
           <InfoTooltip text={t('form.ownerHelp')} placement="top" usePortal />
         </div>
-        <Select id="select-account-owner" ref={ref} options={options} error={error} {...props} />
+        <Select id={id} ref={ref} options={options} error={error} {...props} />
       </div>
     );
   },
