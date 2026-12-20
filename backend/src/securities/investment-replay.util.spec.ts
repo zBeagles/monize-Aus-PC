@@ -3,6 +3,7 @@ import {
   acquisitionCost,
   applyActionToQuantity,
   applyReturnOfCapital,
+  applyCostBaseAdjustment,
   baseInvestmentAction,
   CASH_INCOME_ACTIONS,
   FUNDING_ACCOUNT_ACTIONS,
@@ -640,5 +641,33 @@ describe("return of capital", () => {
     expect(
       returnOfCapitalAmount({ totalAmount: "abc", exchangeRate: 1 }),
     ).toBeNull();
+  });
+});
+
+describe("applyCostBaseAdjustment (docs/specs/amit-cost-base-adjustment.md)", () => {
+  it.each([
+    // [basis, units, amount, basis after, realized, applied]
+    [10000, 100, -37.5, 9962.5, 0, true],
+    [10000, 100, 12, 10012, 0, true],
+    [10000, 100, 12 - 37.5, 9974.5, 0, true],
+    [20, 10, -30, 0, 10, true],
+    [0, 0, 12, 0, 0, false],
+    [10000, 100, 0, 10000, 0, true],
+  ])(
+    "basis %p, %p units, adjustment %p -> basis %p, gain %p",
+    (basis, units, amount, after, gain, applied) => {
+      const effect = applyCostBaseAdjustment(basis, units, amount);
+      expect(effect.costBasis).toBeCloseTo(after, 8);
+      expect(effect.realizedGain).toBeCloseTo(gain, 8);
+      expect(effect.applied).toBe(applied);
+    },
+  );
+
+  it("a decrease with nothing held realizes the whole amount", () => {
+    expect(applyCostBaseAdjustment(0, 0, -5)).toEqual({
+      costBasis: 0,
+      realizedGain: 5,
+      applied: true,
+    });
   });
 });

@@ -510,6 +510,50 @@ export function basisAfterReturnOfCapital(
     : applyReturnOfCapital(costBasis, amount).costBasis;
 }
 
+/** A position's basis after an AMIT cost base adjustment. */
+export interface CostBaseAdjustmentEffect {
+  /** The basis left, never below zero. */
+  costBasis: number;
+  /** What a decrease paid beyond the basis: a gain realized on its date. */
+  realizedGain: number;
+  /** False when an increase found no units to carry it. */
+  applied: boolean;
+}
+
+/**
+ * Apply an AMIT cost base adjustment (`docs/specs/amit-cost-base-adjustment.md`)
+ * to a position's total cost basis. `amount` is signed: a positive amount (the
+ * statement's shortfall) raises the basis of the units held, a negative one
+ * (its excess) lowers it exactly as a return of capital does, never below zero,
+ * with what the basis cannot absorb realized as a gain (CGT event E10). An
+ * increase when no units are held has nothing to attach to and is not applied.
+ */
+export function applyCostBaseAdjustment(
+  costBasis: number,
+  quantityHeld: number,
+  amount: number,
+): CostBaseAdjustmentEffect {
+  if (!Number.isFinite(amount) || amount === 0) {
+    return { costBasis, realizedGain: 0, applied: true };
+  }
+  if (amount < 0) {
+    const effect = applyReturnOfCapital(costBasis, -amount);
+    return {
+      costBasis: effect.costBasis,
+      realizedGain: effect.realizedGain,
+      applied: true,
+    };
+  }
+  if (quantityHeld <= HOLDING_QUANTITY_EPSILON) {
+    return { costBasis, realizedGain: 0, applied: false };
+  }
+  return {
+    costBasis: Math.max(costBasis, 0) + amount,
+    realizedGain: 0,
+    applied: true,
+  };
+}
+
 /**
  * Whether an action adds shares to a position without supplying a cost for
  * them. Basis-carrying replays must record that the basis they computed is
