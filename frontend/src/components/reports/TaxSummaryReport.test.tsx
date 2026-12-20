@@ -94,7 +94,7 @@ describe('TaxSummaryReport', () => {
         expect(mockGetTaxSummary).toHaveBeenLastCalledWith(expect.any(Number), 'm-sam'),
       );
       expect(
-        await screen.findByText(/Showing Sam's own accounts, plus an equal share \(1 of 2\)/),
+        await screen.findByText(/Showing Sam's figures\..*split equally \(1 of 2\)/),
       ).toBeInTheDocument();
     });
   });

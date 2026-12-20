@@ -6,6 +6,7 @@ import {
   IsUUID,
   MaxLength,
   Matches,
+  ValidateIf,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { CATEGORY_TYPES, CategoryType } from "../category-type.util";
@@ -79,6 +80,15 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsBoolean()
   taxExcluded?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "The household member whose income or expense this category is in the Tax Summary (outside investment accounts); null for not assigned. A subcategory with none takes its parent's.",
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  householdMemberId?: string | null;
 
   @ApiPropertyOptional({
     description: "Parent category ID for creating subcategories",

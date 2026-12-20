@@ -7,6 +7,7 @@ import {
 import { DataSource } from "typeorm";
 import { CategoriesService } from "./categories.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
+import { HouseholdMember } from "../household-members/entities/household-member.entity";
 import { Category } from "./entities/category.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
@@ -193,6 +194,87 @@ describe("CategoriesService", () => {
     }).compile();
 
     service = module.get<CategoriesService>(CategoriesService);
+  });
+
+  describe("household member (Tax Summary person)", () => {
+    const MEMBER = "11111111-1111-4111-8111-111111111111";
+    let membersRepository: Record<string, jest.Mock>;
+
+    beforeEach(() => {
+      membersRepository = { count: jest.fn().mockResolvedValue(1) };
+      const getRepository = txManager.getRepository.getMockImplementation();
+      txManager.getRepository.mockImplementation((target: unknown) =>
+        target === HouseholdMember
+          ? membersRepository
+          : getRepository?.(target),
+      );
+    });
+
+    it("creates a category for the caller's own member", async () => {
+      await service.create("user-1", {
+        name: "Salary - Alex",
+        householdMemberId: MEMBER,
+      });
+
+      expect(membersRepository.count).toHaveBeenCalledWith({
+        where: { id: MEMBER, userId: "user-1" },
+      });
+      expect(categoriesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ householdMemberId: MEMBER }),
+      );
+    });
+
+    it("refuses another user's member before writing", async () => {
+      membersRepository.count.mockResolvedValue(0);
+
+      await expect(
+        service.create("user-1", { name: "Salary", householdMemberId: MEMBER }),
+      ).rejects.toThrow("not found");
+      expect(categoriesRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("stores an empty choice as not assigned", async () => {
+      await service.create("user-1", {
+        name: "Groceries",
+        householdMemberId: "",
+      });
+
+      expect(categoriesRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ householdMemberId: null }),
+      );
+      expect(membersRepository.count).not.toHaveBeenCalled();
+    });
+
+    it("checks the member on update only when it changes", async () => {
+      categoriesRepository.findOne.mockResolvedValue({
+        ...mockCategory,
+        householdMemberId: MEMBER,
+      });
+      categoriesRepository.save.mockImplementation((data) => data);
+      categoriesRepository.find.mockResolvedValue([]);
+
+      const unchanged = await service.update("user-1", "cat-1", {
+        householdMemberId: MEMBER,
+      });
+      expect(membersRepository.count).not.toHaveBeenCalled();
+      expect(unchanged.householdMemberId).toBe(MEMBER);
+
+      const cleared = await service.update("user-1", "cat-1", {
+        householdMemberId: null,
+      });
+      expect(cleared.householdMemberId).toBeNull();
+    });
+
+    it("refuses an update to another user's member", async () => {
+      categoriesRepository.findOne.mockResolvedValue({ ...mockCategory });
+      categoriesRepository.find.mockResolvedValue([]);
+      membersRepository.count.mockResolvedValue(0);
+
+      await expect(
+        service.update("user-1", "cat-1", { householdMemberId: MEMBER }),
+      ).rejects.toThrow("not found");
+      expect(categoriesRepository.save).not.toHaveBeenCalled();
+    });
   });
 
   describe("create", () => {

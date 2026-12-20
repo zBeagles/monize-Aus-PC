@@ -312,6 +312,10 @@ CREATE TABLE categories (
     is_system BOOLEAN DEFAULT false, -- system categories can't be deleted
     tax_deductible BOOLEAN NOT NULL DEFAULT false, -- Tax Summary deductions; a child inherits its parent's flag
     tax_excluded BOOLEAN NOT NULL DEFAULT false, -- left out of the Tax Summary entirely; a child inherits its parent's flag
+    -- The household member whose income or expense this is in the Tax Summary
+    -- outside investment accounts (docs/specs/household-members.md); NULL is
+    -- not assigned, and a child inherits its parent's. FK added after household_members.
+    household_member_id UUID,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(user_id, name, parent_id),
     CONSTRAINT chk_categories_category_type
@@ -321,6 +325,8 @@ CREATE TABLE categories (
 CREATE INDEX idx_categories_user ON categories(user_id);
 CREATE INDEX idx_categories_parent ON categories(parent_id);
 CREATE INDEX idx_categories_name_trgm ON categories USING gin (name gin_trgm_ops);
+CREATE INDEX idx_categories_household_member_id ON categories(household_member_id)
+    WHERE household_member_id IS NOT NULL;
 
 -- Payees
 CREATE TABLE payees (
@@ -3895,6 +3901,8 @@ CREATE TABLE household_members (
 CREATE INDEX idx_household_members_user ON household_members(user_id);
 
 ALTER TABLE accounts ADD CONSTRAINT fk_accounts_household_member
+    FOREIGN KEY (household_member_id) REFERENCES household_members(id) ON DELETE SET NULL;
+ALTER TABLE categories ADD CONSTRAINT fk_categories_household_member
     FOREIGN KEY (household_member_id) REFERENCES household_members(id) ON DELETE SET NULL;
 
 -- Australian superannuation (migration 20261206225249_superannuation.sql,

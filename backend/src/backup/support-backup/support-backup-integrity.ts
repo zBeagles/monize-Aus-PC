@@ -40,6 +40,11 @@ const accountLink = (column: string): RefRule => ({
 const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   categories: [
     { column: "parent_id", refTable: "categories", onMissing: "null" },
+    {
+      column: "household_member_id",
+      refTable: "household_members",
+      onMissing: "null",
+    },
   ],
   payees: [
     {

@@ -16,6 +16,7 @@ import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
 import { Category } from '@/types/category';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { CATEGORY_TYPES, type CategoryType, categoryTypeOf } from '@/lib/category-type';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 
@@ -30,6 +31,8 @@ const buildCategorySchema = (t: (key: string) => string) => z.object({
   autoSign: z.boolean().nullable(),
   taxDeductible: z.boolean(),
   taxExcluded: z.boolean(),
+  // '' = not assigned (the Tax Summary person, docs/specs/household-members.md).
+  householdMemberId: z.string().optional(),
 });
 
 type CategoryFormData = z.infer<ReturnType<typeof buildCategorySchema>>;
@@ -76,6 +79,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           autoSign: category.autoSign ?? null,
           taxDeductible: category.taxDeductible ?? false,
           taxExcluded: category.taxExcluded ?? false,
+          householdMemberId: category.householdMemberId ?? '',
         }
       : {
           parentId: '',
@@ -83,6 +87,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           autoSign: null,
           taxDeductible: false,
           taxExcluded: false,
+          householdMemberId: '',
         },
   });
 
@@ -130,6 +135,26 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   };
   const deductibleFromParent = flaggedAncestor('taxDeductible');
   const excludedFromParent = flaggedAncestor('taxExcluded');
+
+  // The Tax Summary person. Only a category the summary counts can have one,
+  // and the field appears once the household has people. A subcategory with
+  // none takes its nearest ancestor's.
+  const { members } = useHouseholdMembers();
+  const isExcluded = !!excludedFromParent || !!watchedTaxExcluded;
+  const memberFromParent = (() => {
+    const seen = new Set<string>();
+    let current = parentCategory ?? null;
+    while (current && !seen.has(current.id)) {
+      if (current.householdMemberId) {
+        const member = members.find(m => m.id === current!.householdMemberId);
+        return member ? { member, from: current } : null;
+      }
+      seen.add(current.id);
+      current = current.parentId ? categories.find(c => c.id === current!.parentId) ?? null : null;
+    }
+    return null;
+  })();
+  const watchedMemberId = useWatch({ control, name: 'householdMemberId' });
 
   // Filter out the current category and its children from parent options
   const getAvailableParents = () => {
@@ -379,6 +404,29 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           {excludedFromParent && (
             <p className="mt-1 text-xs text-gray-500">
               {t('form.taxExcludedInheritedFrom', { name: excludedFromParent.name })}
+            </p>
+          )}
+        </div>
+      )}
+
+      {watchedType !== 'transfer' && !isExcluded && members.length > 0 && (
+        <div>
+          <Select
+            id="category-household-member"
+            label={t('form.personLabel')}
+            options={[
+              { value: '', label: t('form.personNone') },
+              ...members.map(m => ({ value: m.id, label: m.name })),
+            ]}
+            {...register('householdMemberId')}
+          />
+          <p className="mt-1 text-xs text-gray-500">{t('form.personHelp')}</p>
+          {!watchedMemberId && memberFromParent && (
+            <p className="mt-1 text-xs text-gray-500">
+              {t('form.personInheritedFrom', {
+                person: memberFromParent.member.name,
+                name: memberFromParent.from.name,
+              })}
             </p>
           )}
         </div>

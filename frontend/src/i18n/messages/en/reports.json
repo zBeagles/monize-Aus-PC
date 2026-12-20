@@ -1723,7 +1723,7 @@
     "pdfTotalsLabel": "Total Income / Expenses / Deductions",
     "person": "Person:",
     "everyone": "Everyone",
-    "personScope": "Showing {name}'s own accounts, plus an equal share (1 of {count}) of each joint or unassigned account. Set an account's owner on the account's edit form.",
+    "personScope": "Showing {name}'s figures. Outside investment and super accounts, each transaction goes to the person set on its category, then to its account's owner. Investment and super accounts go to their owner. Anything with no person is split equally (1 of {count}).",
     "pdfTitleForPerson": "Tax Summary - {year} - {name}"
   },
   "payrollDeductions": {

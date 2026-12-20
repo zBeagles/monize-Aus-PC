@@ -1,4 +1,64 @@
-import { applyTaxMemberShare, taxMemberShare } from "./tax-member-share";
+import {
+  applyTaxMemberShare,
+  taxMemberShare,
+  taxRowMember,
+} from "./tax-member-share";
+
+describe("taxRowMember", () => {
+  it("gives a non-investment row to its category's person, even on another's account", () => {
+    expect(
+      taxRowMember({
+        followsAccount: false,
+        accountMemberId: null,
+        categoryMemberId: "sam",
+      }),
+    ).toBe("sam");
+    expect(
+      taxRowMember({
+        followsAccount: false,
+        accountMemberId: "alex",
+        categoryMemberId: "sam",
+      }),
+    ).toBe("sam");
+  });
+
+  it("falls back to the account's owner when the category names no one", () => {
+    expect(
+      taxRowMember({
+        followsAccount: false,
+        accountMemberId: "alex",
+        categoryMemberId: null,
+      }),
+    ).toBe("alex");
+  });
+
+  it("is joint when neither names anyone", () => {
+    expect(
+      taxRowMember({
+        followsAccount: false,
+        accountMemberId: null,
+        categoryMemberId: undefined,
+      }),
+    ).toBeNull();
+  });
+
+  it("gives an investment or super row to the account's owner whatever the category", () => {
+    expect(
+      taxRowMember({
+        followsAccount: true,
+        accountMemberId: "alex",
+        categoryMemberId: "sam",
+      }),
+    ).toBe("alex");
+    expect(
+      taxRowMember({
+        followsAccount: true,
+        accountMemberId: null,
+        categoryMemberId: "sam",
+      }),
+    ).toBeNull();
+  });
+});
 
 describe("taxMemberShare", () => {
   const scope = { memberId: "alex", memberCount: 3 };

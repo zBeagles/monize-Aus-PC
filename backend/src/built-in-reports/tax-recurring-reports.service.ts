@@ -23,6 +23,7 @@ import {
   TaxMemberScope,
   applyTaxMemberShare,
   taxMemberShare,
+  taxRowMember,
 } from "./tax-member-share";
 import {
   TaxSummaryResponse,
@@ -207,7 +208,10 @@ export class TaxRecurringReportsService {
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
         COALESCE(ts.amount, t.amount) as amount,
-        a.household_member_id
+        a.household_member_id,
+        -- An investment or super account's rows are its owner's; any other
+        -- account's follow the category's person (tax-member-share.ts).
+        (a.account_type = 'INVESTMENT') AS follows_account
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -230,7 +234,8 @@ export class TaxRecurringReportsService {
         ${rateBasisColumnsSql("$4", "p")},
         p.amount,
         -- Income a holding earned is its owner's, wherever the cash landed.
-        pa.household_member_id
+        pa.household_member_id,
+        true AS follows_account
       FROM ${investmentCategoryPostingsSql()} p
       LEFT JOIN accounts pa ON pa.id = p.investment_account_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
@@ -240,6 +245,7 @@ export class TaxRecurringReportsService {
       category_id: string | null;
       amount: string;
       household_member_id: string | null;
+      follows_account?: boolean | null;
     }
 
     // One person's view (docs/specs/household-members.md section 3): the
@@ -265,12 +271,40 @@ export class TaxRecurringReportsService {
         return { rows, scope: memberScope };
       },
     );
+    const categories = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Category).find({
+        where: { userId },
+      }),
+    );
+    const categoryMap = new Map(categories.map((c) => [c.id, c]));
+
+    // The person a category names, its own or its nearest ancestor's.
+    const categoryMember = (categoryId: string | null): string | null => {
+      const seen = new Set<string>();
+      let current = categoryId ? categoryMap.get(categoryId) : undefined;
+      while (current && !seen.has(current.id)) {
+        if (current.householdMemberId) return current.householdMemberId;
+        seen.add(current.id);
+        current = current.parentId
+          ? categoryMap.get(current.parentId)
+          : undefined;
+      }
+      return null;
+    };
+
     // Each row carries the selected person's part of it. A row owned by
     // someone else is dropped before conversion, so a missing rate on it
     // withholds nothing from this person's figures.
     const rawResults = allRows
       .map((row) => {
-        const share = taxMemberShare(row.household_member_id, scope);
+        const share = taxMemberShare(
+          taxRowMember({
+            followsAccount: row.follows_account === true,
+            accountMemberId: row.household_member_id,
+            categoryMemberId: categoryMember(row.category_id),
+          }),
+          scope,
+        );
         return {
           ...row,
           amount: String(
@@ -289,13 +323,6 @@ export class TaxRecurringReportsService {
       (row) => `${row.category_id ?? ""}|${row.currency_code}`,
       (row) => [toMoneyNumber(row.amount, MONEY_SCALE)],
     );
-
-    const categories = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(Category).find({
-        where: { userId },
-      }),
-    );
-    const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
     // Deductible and excluded are the user's call, per category: its own
     // flag or any ancestor's. Never guessed from the category's name.

@@ -76,6 +76,14 @@ export class Category {
   @Column({ name: "tax_excluded", type: "boolean", default: false })
   taxExcluded: boolean;
 
+  /**
+   * The household member whose income or expense this is in the Tax Summary,
+   * outside investment accounts (docs/specs/household-members.md section 3).
+   * Null is not assigned; a subcategory with none takes its parent's.
+   */
+  @Column({ name: "household_member_id", type: "uuid", nullable: true })
+  householdMemberId?: string | null;
+
   @Column({ name: "is_system", default: false })
   isSystem: boolean;
 

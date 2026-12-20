@@ -11,6 +11,79 @@ vi.mock('@hookform/resolvers/zod', () => ({
   zodResolver: () => async (values: any) => ({ values, errors: {} }),
 }));
 
+const mockMembers = vi.fn(() => [] as { id: string; name: string; sortOrder: number; accountCount: number }[]);
+vi.mock('@/hooks/useHouseholdMembers', () => ({
+  useHouseholdMembers: () => ({
+    members: mockMembers(),
+    loaded: true,
+    isLoading: false,
+    error: null,
+    reload: vi.fn(),
+  }),
+}));
+
+describe('CategoryForm Tax Summary person', () => {
+  const members = [
+    { id: 'm-alex', name: 'Alex', sortOrder: 0, accountCount: 0 },
+    { id: 'm-sam', name: 'Sam', sortOrder: 1, accountCount: 0 },
+  ];
+  const categories = [
+    { id: 'c2', name: 'Salary', parentId: null, categoryType: 'income' as const, householdMemberId: 'm-sam' },
+    { id: 'c3', name: 'Gifts', parentId: null, categoryType: 'income' as const, taxExcluded: true },
+  ] as any[];
+
+  it('hides the field while the household has no people', () => {
+    mockMembers.mockReturnValue([]);
+    render(<CategoryForm categories={categories} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.queryByLabelText('Person')).not.toBeInTheDocument();
+  });
+
+  it('offers the people and sends the one picked', async () => {
+    mockMembers.mockReturnValue(members);
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <CategoryForm
+        category={{ id: 'c9', name: 'Wages', parentId: null, categoryType: 'income' } as any}
+        categories={categories}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+    const select = screen.getByLabelText('Person');
+    expect(screen.getByRole('option', { name: 'Not assigned' })).toBeInTheDocument();
+    fireEvent.change(select, { target: { value: 'm-alex' } });
+    fireEvent.click(screen.getByRole('button', { name: /update/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ householdMemberId: 'm-alex' });
+  });
+
+  it("names the person a subcategory takes from its parent", () => {
+    mockMembers.mockReturnValue(members);
+    render(
+      <CategoryForm
+        category={{ id: 'c9', name: 'Bonus', parentId: 'c2', categoryType: 'income' } as any}
+        categories={categories}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Takes on parent setting: Sam, from Salary.')).toBeInTheDocument();
+  });
+
+  it('hides the field on a tax excluded category', () => {
+    mockMembers.mockReturnValue(members);
+    render(
+      <CategoryForm
+        category={{ id: 'c9', name: 'Birthday', parentId: 'c3', categoryType: 'income' } as any}
+        categories={categories}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.queryByLabelText('Person')).not.toBeInTheDocument();
+  });
+});
+
 describe('CategoryForm', () => {
   const categories = [
     { id: 'c1', name: 'Food', parentId: null, categoryType: 'expense' as const },

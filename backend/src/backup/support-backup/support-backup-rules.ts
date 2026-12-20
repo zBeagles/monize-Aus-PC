@@ -133,6 +133,7 @@ export const RULES: Record<string, TableRules> = {
     auto_sign: keep,
     tax_deductible: keep,
     tax_excluded: keep,
+    household_member_id: keep,
     is_system: keep,
     created_at: keep,
   },

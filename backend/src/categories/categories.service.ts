@@ -59,6 +59,7 @@ import {
   isIncomeCategory,
   isTransferCategory,
 } from "./category-type.util";
+import { assertHouseholdMemberOwned } from "../household-members/household-member-owned";
 
 @Injectable()
 export class CategoriesService {
@@ -89,7 +90,16 @@ export class CategoriesService {
     userId: string,
     createCategoryDto: CreateCategoryDto,
   ): Promise<Category> {
-    const { type: requestedType, ...rest } = createCategoryDto;
+    const {
+      type: requestedType,
+      householdMemberId: requestedMember,
+      ...rest
+    } = createCategoryDto;
+    // An empty choice is "not assigned"; an absent one leaves the default.
+    const memberFields =
+      requestedMember === undefined
+        ? {}
+        : { householdMemberId: requestedMember || null };
     let type: CategoryType = requestedType ?? "expense";
 
     if (createCategoryDto.parentId) {
@@ -99,10 +109,17 @@ export class CategoriesService {
       type = parentType;
     }
 
-    const saved = await withScopedDb(this.dataSource, (m) => {
+    const saved = await withScopedDb(this.dataSource, async (m) => {
+      // The member must be the caller's own, checked before the write.
+      await assertHouseholdMemberOwned(
+        m,
+        userId,
+        memberFields.householdMemberId,
+      );
       const repo = m.getRepository(Category);
       const category = repo.create({
         ...rest,
+        ...memberFields,
         categoryType: type,
         userId,
       });
@@ -123,6 +140,7 @@ export class CategoriesService {
         autoSign: saved.autoSign,
         taxDeductible: saved.taxDeductible,
         taxExcluded: saved.taxExcluded,
+        householdMemberId: saved.householdMemberId ?? null,
         parentId: saved.parentId,
         isSystem: saved.isSystem,
       },
@@ -532,6 +550,7 @@ export class CategoriesService {
         autoSign: saved.autoSign,
         taxDeductible: saved.taxDeductible,
         taxExcluded: saved.taxExcluded,
+        householdMemberId: saved.householdMemberId ?? null,
         parentId: saved.parentId,
       },
       description: `Updated category "${saved.name}"`,
@@ -558,6 +577,7 @@ export class CategoriesService {
       autoSign: category.autoSign,
       taxDeductible: category.taxDeductible,
       taxExcluded: category.taxExcluded,
+      householdMemberId: category.householdMemberId ?? null,
       parentId: category.parentId,
     };
 
@@ -621,6 +641,15 @@ export class CategoriesService {
       category.taxDeductible = updateCategoryDto.taxDeductible;
     if (updateCategoryDto.taxExcluded !== undefined)
       category.taxExcluded = updateCategoryDto.taxExcluded;
+    // The Tax Summary person, checked as the caller's own only when it
+    // differs from the stored row (the form resends every field).
+    if (updateCategoryDto.householdMemberId !== undefined) {
+      const memberId = updateCategoryDto.householdMemberId || null;
+      if (memberId !== (category.householdMemberId ?? null)) {
+        await assertHouseholdMemberOwned(m, userId, memberId);
+        category.householdMemberId = memberId;
+      }
+    }
     const moved =
       updateCategoryDto.parentId !== undefined &&
       updateCategoryDto.parentId !== category.parentId;
