@@ -889,6 +889,7 @@ export class CategoriesService {
       icon: category.icon,
       color: category.color,
       categoryType: categoryTypeOf(category),
+      householdMemberId: category.householdMemberId ?? null,
       parentId: category.parentId,
       isSystem: category.isSystem,
     };

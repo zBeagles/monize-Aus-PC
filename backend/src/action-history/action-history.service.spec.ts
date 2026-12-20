@@ -1,4 +1,5 @@
 import { InvestmentTransactionCharge } from "../securities/entities/investment-transaction-charge.entity";
+import { HouseholdMember } from "../household-members/entities/household-member.entity";
 import { Category } from "../categories/entities/category.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -4667,6 +4668,55 @@ describe("ActionHistoryService", () => {
         categoryType: "transfer",
       });
       expect(fields).not.toHaveProperty("isIncome");
+    });
+
+    describe("a category's Tax Summary person", () => {
+      const MEMBER = "11111111-1111-4111-8111-111111111111";
+      const updateAction = {
+        ...mockAction,
+        entityType: "category",
+        action: "update",
+        entityId: "cat-1",
+        beforeData: { name: "Salary", householdMemberId: MEMBER },
+        afterData: { name: "Salary", householdMemberId: null },
+      };
+      let memberCount: jest.Mock;
+
+      beforeEach(() => {
+        memberCount = jest.fn().mockResolvedValue(1);
+        const original =
+          mockQueryRunner.manager.getRepository.getMockImplementation();
+        mockQueryRunner.manager.getRepository.mockImplementation(
+          (target: unknown) =>
+            target === HouseholdMember
+              ? { count: memberCount }
+              : original?.(target),
+        );
+        mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+      });
+
+      it("puts the person back on undo", async () => {
+        mockRepository.findOne.mockResolvedValue(updateAction);
+
+        await service.undo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "cat-1",
+        );
+        expect(fields).toMatchObject({ householdMemberId: MEMBER });
+      });
+
+      it("restores a person deleted since as not assigned", async () => {
+        mockRepository.findOne.mockResolvedValue(updateAction);
+        memberCount.mockResolvedValue(0);
+
+        await service.undo(userId);
+
+        const [, , fields] = mockQueryRunner.manager.update.mock.calls.find(
+          ([, id]: [unknown, string]) => id === "cat-1",
+        );
+        expect(fields).toMatchObject({ householdMemberId: null });
+      });
     });
 
     it("undoes an account edit without writing derived or lifecycle columns back (A26-H06)", async () => {
