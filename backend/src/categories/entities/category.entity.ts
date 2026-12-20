@@ -8,6 +8,7 @@ import {
   JoinColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
+import { HouseholdMember } from "../../household-members/entities/household-member.entity";
 import { CategoryType } from "../category-type.util";
 
 @Entity("categories")
@@ -83,6 +84,10 @@ export class Category {
    */
   @Column({ name: "household_member_id", type: "uuid", nullable: true })
   householdMemberId?: string | null;
+
+  @ManyToOne(() => HouseholdMember, { nullable: true, onDelete: "SET NULL" })
+  @JoinColumn({ name: "household_member_id" })
+  householdMember?: HouseholdMember | null;
 
   @Column({ name: "is_system", default: false })
   isSystem: boolean;
