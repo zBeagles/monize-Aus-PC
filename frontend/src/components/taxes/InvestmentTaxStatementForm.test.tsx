@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@/test/render';
-import { InvestmentTaxStatementForm, statementAccounts } from './InvestmentTaxStatementForm';
+import { InvestmentTaxStatementForm, holdsSecurities } from './InvestmentTaxStatementForm';
 import type { Account } from '@/types/account';
 import type { Security } from '@/types/investment';
 import type { InvestmentTaxStatement } from '@/types/investment-tax-statement';
@@ -26,7 +26,7 @@ const securities = [
 
 describe('InvestmentTaxStatementForm', () => {
   it('offers only the accounts that hold securities', () => {
-    expect(statementAccounts(accounts).map((a) => a.id)).toEqual(['acc-1']);
+    expect(accounts.filter(holdsSecurities).map((a) => a.id)).toEqual(['acc-1']);
   });
 
   it('sends the holding, the year and every figure, an empty one as zero', async () => {
@@ -41,8 +41,10 @@ describe('InvestmentTaxStatementForm', () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.queryByRole('option', { name: 'CommSec cash' })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Investment account (HIN)'), { target: { value: 'acc-1' } });
+    fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
+    expect(screen.queryByRole('option', { name: /CommSec cash/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Everyday/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /CommSec HIN 1/ }));
     fireEvent.change(screen.getByLabelText('Security'), { target: { value: 'sec-1' } });
     const credits = screen.getByLabelText('13Q Franking credits');
     fireEvent.change(credits, { target: { value: '51.43' } });

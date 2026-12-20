@@ -2,9 +2,12 @@
 
 import { FormEvent, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { FormActions } from '@/components/ui/FormActions';
 import { Select } from '@/components/ui/Select';
+import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
+import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { getDecimalPlacesForCurrency } from '@/lib/format';
 import type { Account } from '@/types/account';
 import type { Security } from '@/types/investment';
@@ -32,11 +35,9 @@ const SECTIONS: ReadonlyArray<{ key: string; fields: readonly StatementAmountFie
 
 type Draft = Record<StatementAmountField, number | undefined>;
 
-/** The accounts a statement can name: those that hold securities, never a pair's cash half. */
-export function statementAccounts(accounts: readonly Account[]): Account[] {
-  return accounts.filter(
-    (a) => a.accountType === 'INVESTMENT' && a.accountSubType !== 'INVESTMENT_CASH',
-  );
+/** Whether a statement can name the account: it holds securities, and is never a pair's cash half. */
+export function holdsSecurities(account: Account): boolean {
+  return account.accountType === 'INVESTMENT' && account.accountSubType !== 'INVESTMENT_CASH';
 }
 
 interface InvestmentTaxStatementFormProps {
@@ -66,7 +67,7 @@ export function InvestmentTaxStatementForm({
   onDirtyChange,
 }: InvestmentTaxStatementFormProps) {
   const t = useTranslations('taxes.statements');
-  const holdingAccounts = useMemo(() => statementAccounts(accounts), [accounts]);
+  const accountOptionLabel = useAccountOptionLabel();
   const [accountId, setAccountId] = useState(statement?.accountId ?? '');
   const [securityId, setSecurityId] = useState(statement?.securityId ?? '');
   const initial = useMemo(
@@ -80,15 +81,19 @@ export function InvestmentTaxStatementForm({
   const [submitting, setSubmitting] = useState(false);
 
   const currencyCode =
-    statement?.currencyCode ?? holdingAccounts.find((a) => a.id === accountId)?.currencyCode ?? null;
+    statement?.currencyCode ?? accounts.find((a) => a.id === accountId)?.currencyCode ?? null;
   const decimalPlaces = currencyCode ? getDecimalPlacesForCurrency(currencyCode) : undefined;
 
-  const accountOptions = useMemo(
+  const holdingOptions = useMemo(
     () => [
       { value: '', label: t('form.chooseAccount') },
-      ...holdingAccounts.map((a) => ({ value: a.id, label: a.name })),
+      ...buildAccountDropdownOptions(
+        accounts,
+        (a) => holdsSecurities(a) && (!a.isClosed || a.id === accountId),
+        accountOptionLabel,
+      ),
     ],
-    [holdingAccounts, t],
+    [accounts, accountId, accountOptionLabel, t],
   );
   const securityOptions = useMemo(
     () => [
@@ -122,9 +127,9 @@ export function InvestmentTaxStatementForm({
     <form onSubmit={handleSubmit} className="space-y-5">
       <p className="text-sm text-gray-600 dark:text-gray-400">{t('form.help', { year: financialYear })}</p>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Select
+        <AccountSelect
           label={t('form.account')}
-          options={accountOptions}
+          options={holdingOptions}
           value={accountId}
           disabled={statement !== null}
           onChange={(e) => {

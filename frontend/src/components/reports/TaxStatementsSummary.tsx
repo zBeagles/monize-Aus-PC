@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { TaxStatementTotals } from '@/types/built-in-reports';
 import {
@@ -69,7 +70,7 @@ export function TaxStatementsSummary({ statements, currency }: TaxStatementsSumm
           {t('taxSummary.statementsIncomplete', { currency })}
         </p>
       )}
-      <div className="divide-y divide-gray-200 dark:divide-gray-700 mt-2">{RETURN_FIELDS.map(row)}</div>
+      <div className={`${TABLE_BODY_CLASS} mt-2`}>{RETURN_FIELDS.map(row)}</div>
       <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between font-semibold">
         <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.statementsAssessable')}</span>
         <span className="text-green-600 dark:text-green-400">
@@ -79,7 +80,7 @@ export function TaxStatementsSummary({ statements, currency }: TaxStatementsSumm
       <h4 className="px-6 pt-4 text-sm font-medium text-gray-700 dark:text-gray-300">
         {t('taxSummary.statementsOffsets')}
       </h4>
-      <div className="divide-y divide-gray-200 dark:divide-gray-700 pb-2">{OFFSET_FIELDS.map(row)}</div>
+      <div className={`${TABLE_BODY_CLASS} pb-2`}>{OFFSET_FIELDS.map(row)}</div>
     </div>
   );
 }
