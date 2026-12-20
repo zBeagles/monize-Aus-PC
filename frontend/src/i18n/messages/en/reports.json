@@ -1733,7 +1733,16 @@
     "person": "Person:",
     "everyone": "Everyone",
     "personScope": "Showing {name}'s own accounts, plus an equal share (1 of {count}) of each joint or unassigned account. Set an account's owner on the account's edit form.",
-    "pdfTitleForPerson": "Tax Summary - {year} - {name}"
+    "pdfTitleForPerson": "Tax Summary - {year} - {name}",
+    "statementsIncomeRow": "Investment tax statements ({count, plural, one {# holding} other {# holdings}})",
+    "statementsTitle": "From Investment Tax Statements",
+    "statementsHelp": "Each holding with a tax statement for this year is counted by its statement, not by the distributions you recorded for it. Copy these totals to the matching labels on your tax return.",
+    "statementsLabel": "{code} {label}",
+    "statementsAssessable": "Added to income",
+    "statementsOffsets": "Tax offsets and credits",
+    "statementsManage": "Edit tax statements",
+    "statementsIncomplete": "Some statements could not be converted into {currency}; the figures shown leave them out.",
+    "csvSectionStatements": "Tax statements"
   },
   "payrollDeductions": {
     "year": "Year",

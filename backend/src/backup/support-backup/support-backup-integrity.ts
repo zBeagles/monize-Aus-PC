@@ -367,6 +367,10 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   superannuation_funds: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
   ],
+  investment_tax_statements: [
+    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+    { column: "security_id", refTable: "securities", onMissing: "dropRow" },
+  ],
   // A role category is nullable, ON DELETE SET NULL: settings outlive it.
   superannuation_settings: [
     "employer_category_id",
