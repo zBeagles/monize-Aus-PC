@@ -1,0 +1,103 @@
+import { describe, it, expect, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@/test/render';
+import { InvestmentTaxStatementForm, holdsSecurities } from './InvestmentTaxStatementForm';
+import type { Account } from '@/types/account';
+import type { Security } from '@/types/investment';
+import type { InvestmentTaxStatement } from '@/types/investment-tax-statement';
+
+const account = (over: Partial<Account>): Account =>
+  ({
+    id: 'acc-1',
+    name: 'CommSec HIN 1',
+    accountType: 'INVESTMENT',
+    accountSubType: 'INVESTMENT_BROKERAGE',
+    currencyCode: 'AUD',
+    ...over,
+  }) as Account;
+
+const accounts = [
+  account({}),
+  account({ id: 'acc-cash', name: 'CommSec cash', accountSubType: 'INVESTMENT_CASH' }),
+  account({ id: 'acc-bank', name: 'Everyday', accountType: 'CHEQUING', accountSubType: null as never }),
+];
+const securities = [
+  { id: 'sec-1', symbol: 'VAS', name: 'Vanguard Australian Shares' } as Security,
+];
+
+describe('InvestmentTaxStatementForm', () => {
+  it('offers only the accounts that hold securities', () => {
+    expect(accounts.filter(holdsSecurities).map((a) => a.id)).toEqual(['acc-1']);
+  });
+
+  it('sends the holding, the year and every figure, an empty one as zero', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <InvestmentTaxStatementForm
+        statement={null}
+        financialYear={2026}
+        accounts={accounts}
+        securities={securities}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
+    expect(screen.queryByRole('option', { name: /CommSec cash/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Everyday/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /CommSec HIN 1/ }));
+    fireEvent.change(screen.getByLabelText('Security'), { target: { value: 'sec-1' } });
+    const credits = screen.getByLabelText('13Q Franking credits');
+    fireEvent.change(credits, { target: { value: '51.43' } });
+    fireEvent.blur(credits);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountId: 'acc-1',
+        securityId: 'sec-1',
+        financialYear: 2026,
+        frankingCredits: 51.43,
+        frankedDistributions: 0,
+        amitCostBaseDecrease: 0,
+      }),
+    );
+  });
+
+  it('loads a statement for editing and keeps its holding fixed', () => {
+    const statement = {
+      id: 's-1',
+      accountId: 'acc-1',
+      accountName: 'CommSec HIN 1',
+      currencyCode: 'AUD',
+      securityId: 'sec-1',
+      securitySymbol: 'VAS',
+      securityName: 'Vanguard Australian Shares',
+      financialYear: 2026,
+      nonPrimaryProductionIncome: 40,
+      frankedDistributions: 150,
+      frankingCredits: 51.43,
+      tfnAmountsWithheld: 0,
+      netCapitalGain: 20,
+      totalCapitalGains: 40,
+      assessableForeignIncome: 5,
+      otherNetForeignIncome: 5,
+      foreignIncomeTaxOffset: 0.75,
+      amitCostBaseIncrease: 0,
+      amitCostBaseDecrease: 12.5,
+    } as InvestmentTaxStatement;
+    render(
+      <InvestmentTaxStatementForm
+        statement={statement}
+        financialYear={2026}
+        accounts={accounts}
+        securities={securities}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Investment account (HIN)')).toBeDisabled();
+    expect(screen.getByLabelText('Security')).toBeDisabled();
+    expect(screen.getByLabelText('13C Franked distributions')).toHaveValue('150.00');
+  });
+});

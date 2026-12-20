@@ -17,6 +17,12 @@ import {
   rateBasisColumnsSql,
 } from "./report-currency.service";
 import { FxAggregate } from "../common/fx-aggregate";
+import {
+  ASSESSABLE_INCOME_FIELDS,
+  STATEMENT_AMOUNT_COLUMNS,
+  STATEMENT_AMOUNT_FIELDS,
+  StatementAmountField,
+} from "../investment-tax-statements/statement-fields";
 import { HouseholdMember } from "../household-members/entities/household-member.entity";
 import { assertHouseholdMemberOwned } from "../household-members/household-member-owned";
 import {
@@ -26,6 +32,7 @@ import {
   taxRowMember,
 } from "./tax-member-share";
 import {
+  TaxStatementTotals,
   TaxSummaryResponse,
   RecurringExpensesResponse,
   RecurringExpenseItem,
@@ -168,6 +175,81 @@ function monthsBetween(startYmd: string, endYmd: string): number {
   return Math.max(1, Math.round(days / DAYS_PER_MONTH));
 }
 
+/** A statement's figures as one JSON object, keyed by field. */
+const STATEMENT_JSON_SQL = `json_build_object(${STATEMENT_AMOUNT_FIELDS.map(
+  (field) => `'${field}', s.${STATEMENT_AMOUNT_COLUMNS[field]}`,
+).join(", ")})`;
+
+/**
+ * The year's tax statements summed per figure, each the selected person's
+ * share and converted into the reporting currency
+ * (docs/specs/investment-tax-statements.md section 3). A statement that cannot
+ * be converted is left out whole and withholds the statement totals and the
+ * income total (TS-6).
+ */
+function sumTaxStatements(
+  rows: ReadonlyArray<
+    RawRateBasis & {
+      share: number;
+      statement?: Partial<Record<StatementAmountField, string | number>> | null;
+    }
+  >,
+  convert: (amount: number, row: RawRateBasis) => number | null,
+  places: number,
+): {
+  response: TaxStatementTotals;
+  knownAssessableIncome: number;
+  complete: boolean;
+  missingCurrencies: string[];
+  excludedCount: number;
+} {
+  const sums = new Map<StatementAmountField, FxAggregate>(
+    STATEMENT_AMOUNT_FIELDS.map((field) => [field, new FxAggregate()]),
+  );
+  const gaps = new ConversionGaps();
+  let count = 0;
+  for (const row of rows) {
+    const converted = STATEMENT_AMOUNT_FIELDS.map((field) => {
+      const stored = toMoneyNumber(
+        String(row.statement?.[field] ?? 0),
+        MONEY_SCALE,
+      );
+      return convert(applyTaxMemberShare(stored, row.share), row);
+    });
+    if (converted.some((amount) => amount === null)) {
+      gaps.record(row.currency_code);
+      continue;
+    }
+    count += 1;
+    STATEMENT_AMOUNT_FIELDS.forEach((field, i) =>
+      sums.get(field)!.addConverted(converted[i] as number),
+    );
+  }
+  const figures = Object.fromEntries(
+    STATEMENT_AMOUNT_FIELDS.map((field) => [
+      field,
+      sums.get(field)!.knownSubtotalAt(places),
+    ]),
+  ) as Record<StatementAmountField, number>;
+  const knownAssessableIncome = sumMoney(
+    ASSESSABLE_INCOME_FIELDS.map((field) => figures[field]),
+    places,
+  );
+  return {
+    response: {
+      count,
+      figures,
+      assessableIncome: gaps.headline(knownAssessableIncome),
+      knownAssessableIncome,
+      complete: gaps.isComplete,
+    },
+    knownAssessableIncome,
+    complete: gaps.isComplete,
+    missingCurrencies: gaps.missingCurrencies,
+    excludedCount: gaps.excludedCount,
+  };
+}
+
 @Injectable()
 export class TaxRecurringReportsService {
   constructor(
@@ -211,7 +293,8 @@ export class TaxRecurringReportsService {
         a.household_member_id,
         -- An investment or super account's rows are its owner's; any other
         -- account's follow the category's person (tax-member-share.ts).
-        (a.account_type = 'INVESTMENT') AS follows_account
+        (a.account_type = 'INVESTMENT') AS follows_account,
+        NULL::json AS statement
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -235,10 +318,40 @@ export class TaxRecurringReportsService {
         p.amount,
         -- Income a holding earned is its owner's, wherever the cash landed.
         pa.household_member_id,
-        true AS follows_account
+        true AS follows_account,
+        NULL::json AS statement
       FROM ${investmentCategoryPostingsSql()} p
       LEFT JOIN accounts pa ON pa.id = p.investment_account_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+        -- A holding with a tax statement for the year reports the statement,
+        -- not its recorded distributions (docs/specs/investment-tax-statements.md
+        -- TS-1); its charges still count.
+        AND NOT (
+          p.posting_kind = 'INCOME'
+          AND EXISTS (
+            SELECT 1 FROM investment_tax_statements its
+             WHERE its.user_id = p.user_id
+               AND its.account_id = p.investment_account_id
+               AND its.security_id = p.security_id
+               AND its.financial_year = $5
+          )
+        )
+      UNION ALL
+      -- The year's tax statements, each its account owner's (TS-4), in the
+      -- account's currency, converted on the year's last day (TS-6).
+      SELECT
+        NULL::uuid AS category_id,
+        sa.currency_code,
+        CASE WHEN sa.currency_code = $4::text THEN NULL ELSE $3::text END AS tx_date,
+        NULL::numeric AS own_rate,
+        0::numeric AS amount,
+        sa.household_member_id,
+        true AS follows_account,
+        ${STATEMENT_JSON_SQL} AS statement
+      FROM investment_tax_statements s
+      JOIN accounts sa ON sa.id = s.account_id
+      WHERE s.user_id = $1
+        AND s.financial_year = $5
     `;
 
     interface RawTaxRow extends RawRateBasis {
@@ -246,6 +359,8 @@ export class TaxRecurringReportsService {
       amount: string;
       household_member_id: string | null;
       follows_account?: boolean | null;
+      /** A tax statement's figures; absent or null on every other row. */
+      statement?: Partial<Record<StatementAmountField, string | number>> | null;
     }
 
     // One person's view (docs/specs/household-members.md section 3): the
@@ -267,6 +382,7 @@ export class TaxRecurringReportsService {
           startDate,
           endDate,
           defaultCurrency,
+          financialYear,
         ]);
         return { rows, scope: memberScope };
       },
@@ -295,7 +411,7 @@ export class TaxRecurringReportsService {
     // Each row carries the selected person's part of it. A row owned by
     // someone else is dropped before conversion, so a missing rate on it
     // withholds nothing from this person's figures.
-    const rawResults = allRows
+    const ownRows = allRows
       .map((row) => {
         const share = taxMemberShare(
           taxRowMember({
@@ -314,12 +430,14 @@ export class TaxRecurringReportsService {
         };
       })
       .filter((row) => row.share > 0);
+    const rawResults = ownRows.filter((row) => !row.statement);
+    const statementRows = ownRows.filter((row) => !!row.statement);
     // A category nets its rows of both signs, so a category with a row no
     // rate reaches on its date is left out whole: a debit kept beside a
     // dropped refund would overstate it, or count it deductible.
     const convert = wholeGroups(
       rawResults,
-      await this.currencyService.buildConverter(rawResults, defaultCurrency),
+      await this.currencyService.buildConverter(ownRows, defaultCurrency),
       (row) => `${row.category_id ?? ""}|${row.currency_code}`,
       (row) => [toMoneyNumber(row.amount, MONEY_SCALE)],
     );
@@ -442,6 +560,11 @@ export class TaxRecurringReportsService {
       },
     );
 
+    const statements = sumTaxStatements(statementRows, convert, places);
+    // A statement's assessable figures are income (TS-2), franking credits
+    // included: they are the gross-up as well as an offset.
+    totalIncome.addConverted(statements.knownAssessableIncome);
+
     const deductible = new FxAggregate();
     for (const sum of deductibleExpenses.values()) deductible.merge(sum);
     const nonDeductible = new FxAggregate();
@@ -461,7 +584,7 @@ export class TaxRecurringReportsService {
       nonDeductibleExpenses: listOf(nonDeductibleExpenses),
       allExpenses: listOf(allExpensesByCategory),
       totals: {
-        income: gaps.headline(knownIncome),
+        income: statements.complete ? gaps.headline(knownIncome) : null,
         expenses: gaps.headline(knownExpenses),
         deductible: gaps.headline(knownDeductible),
         nonDeductible: gaps.headline(knownNonDeductible),
@@ -470,9 +593,12 @@ export class TaxRecurringReportsService {
         knownDeductible,
         knownNonDeductible,
       },
+      taxStatements: statements.response,
       currency: defaultCurrency,
-      missingCurrencies: gaps.missingCurrencies,
-      excludedCount: gaps.excludedCount,
+      missingCurrencies: Array.from(
+        new Set([...gaps.missingCurrencies, ...statements.missingCurrencies]),
+      ).sort(),
+      excludedCount: gaps.excludedCount + statements.excludedCount,
       financialYear,
       financialYearStartMonth: startMonth,
       startDate,

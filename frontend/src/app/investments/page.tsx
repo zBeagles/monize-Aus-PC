@@ -544,6 +544,7 @@ function InvestmentsContent() {
               displayCurrency={singleAccountCurrency}
               titleSuffix={accountFilterLabel}
               periodResults={periodResults}
+              onRatesChanged={refreshAfterWrite}
             />
             {/* What the INVESTMENTS earned over each trailing period, with
                 deposits, withdrawals and idle cash taken out. */}

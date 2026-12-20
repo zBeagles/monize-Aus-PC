@@ -132,9 +132,14 @@ interface InvestmentValueChartProps {
    * instead of asking the server to value the same window again (#1888).
    */
   periodResults?: UsePortfolioPeriodResultsValue;
+  /**
+   * Called after the reader types in a missing exchange rate beside the
+   * incomplete-data details; the caller reloads (bumping `refreshKey`).
+   */
+  onRatesChanged?: () => void;
 }
 
-export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix, refreshKey = 0, periodResults }: InvestmentValueChartProps) {
+export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix, refreshKey = 0, periodResults, onRatesChanged }: InvestmentValueChartProps) {
   const t = useTranslations('investments');
   const tc = useTranslations('common');
   const tReports = useTranslations('reports');
@@ -883,6 +888,7 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
             causes={incompleteCauses}
             securityLabel={securityLabel}
             accountLabel={() => tReports('portfolioValue.incompleteUnknownAccount')}
+            onRatesChanged={onRatesChanged}
           />
         </div>
       )}

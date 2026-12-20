@@ -1,3 +1,4 @@
+import type { StatementAmountField } from './investment-tax-statement';
 export interface CategorySpendingItem {
   categoryId: string | null;
   categoryName: string;
@@ -552,6 +553,20 @@ export interface CategoryTotal {
   total: number;
 }
 
+/**
+ * The year's investment tax statements summed per figure in the summary's
+ * currency (docs/specs/investment-tax-statements.md section 3). `figures`
+ * holds only the statements that converted; `assessableIncome` is `null`
+ * while `complete` is false.
+ */
+export interface TaxStatementTotals {
+  count: number;
+  figures: Record<StatementAmountField, number>;
+  assessableIncome: number | null;
+  knownAssessableIncome: number;
+  complete: boolean;
+}
+
 export interface TaxSummaryResponse {
   incomeBySource: CategoryTotal[];
   deductibleExpenses: CategoryTotal[];
@@ -570,6 +585,8 @@ export interface TaxSummaryResponse {
     knownDeductible: number;
     knownNonDeductible: number;
   };
+  /** Absent from a server older than investment tax statements. */
+  taxStatements?: TaxStatementTotals;
   /** Reporting currency every figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`. Empty when complete. */

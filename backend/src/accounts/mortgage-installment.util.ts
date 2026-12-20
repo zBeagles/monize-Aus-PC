@@ -316,6 +316,7 @@ export function nonAnnuityInstallment(
   debt: number,
   periodicRate: number,
   offsetBalance: number = 0,
+  interestOverride?: number,
 ): MethodInstallment | null {
   const method = amortizationMethodFor(type);
   if (method === "ANNUITY") return null;
@@ -334,8 +335,12 @@ export function nonAnnuityInstallment(
       remaining,
       count,
     }),
-    interest: roundMoney(
-      interestBearingDebt(Math.max(0, debt), offsetBalance) * periodicRate,
-    ),
+    interest:
+      interestOverride !== undefined
+        ? interestOverride
+        : roundMoney(
+            interestBearingDebt(Math.max(0, debt), offsetBalance) *
+              periodicRate,
+          ),
   };
 }

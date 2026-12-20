@@ -273,6 +273,13 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     scopeToUser: true,
   },
   {
+    // After `accounts` and `securities`, which it references (NOT NULL, ON
+    // DELETE CASCADE).
+    table: "investment_tax_statements",
+    countKey: "investmentTaxStatements",
+    scopeToUser: true,
+  },
+  {
     // After `categories` and `currencies`, which it references.
     table: "superannuation_settings",
     countKey: "superannuationSettings",

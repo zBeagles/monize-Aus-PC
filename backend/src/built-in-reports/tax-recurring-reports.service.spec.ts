@@ -400,6 +400,142 @@ describe("TaxRecurringReportsService", () => {
       });
     });
 
+    describe("investment tax statements", () => {
+      const ALEX = "member-alex";
+      const salaryRow = {
+        category_id: "cat-salary",
+        currency_code: "USD",
+        amount: "50000.00",
+        household_member_id: ALEX,
+      };
+      // The spec's worked example (docs/specs/investment-tax-statements.md).
+      const statement = {
+        nonPrimaryProductionIncome: "40.00000000",
+        frankedDistributions: "150.00000000",
+        frankingCredits: "51.43000000",
+        tfnAmountsWithheld: "0",
+        netCapitalGain: "20.00000000",
+        totalCapitalGains: "40.00000000",
+        assessableForeignIncome: "5.00000000",
+        otherNetForeignIncome: "5.00000000",
+        foreignIncomeTaxOffset: "0.75000000",
+        amitCostBaseIncrease: "0",
+        amitCostBaseDecrease: "12.50000000",
+      };
+      const statementRow = {
+        category_id: null,
+        currency_code: "USD",
+        amount: "0",
+        household_member_id: ALEX,
+        statement,
+      };
+
+      beforeEach(() => {
+        categoriesRepository.find.mockResolvedValue([mockSalaryCategory]);
+      });
+
+      it("adds the statement's assessable figures to income and sums every label", async () => {
+        scopedManager.query.mockResolvedValue([salaryRow, statementRow]);
+
+        const result = await service.getTaxSummary(mockUserId, 2026);
+
+        // 50,000 + 40 + 150 + 51.43 + 20 + 5.
+        expect(result.totals.income).toBe(50266.43);
+        expect(result.incomeBySource).toEqual([
+          { name: "Salary", total: 50000 },
+        ]);
+        expect(result.taxStatements).toEqual({
+          count: 1,
+          figures: {
+            nonPrimaryProductionIncome: 40,
+            frankedDistributions: 150,
+            frankingCredits: 51.43,
+            tfnAmountsWithheld: 0,
+            netCapitalGain: 20,
+            totalCapitalGains: 40,
+            assessableForeignIncome: 5,
+            otherNetForeignIncome: 5,
+            foreignIncomeTaxOffset: 0.75,
+            amitCostBaseIncrease: 0,
+            amitCostBaseDecrease: 12.5,
+          },
+          assessableIncome: 266.43,
+          knownAssessableIncome: 266.43,
+          complete: true,
+        });
+      });
+
+      it("shares a joint account's statement equally in one person's view", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        scopedManager.query.mockResolvedValue([
+          { ...statementRow, household_member_id: null },
+        ]);
+
+        const result = await service.getTaxSummary(mockUserId, 2026, ALEX);
+
+        expect(result.taxStatements.figures.frankingCredits).toBe(25.72);
+        expect(result.taxStatements.assessableIncome).toBe(133.22);
+        expect(result.totals.income).toBe(133.22);
+      });
+
+      it("leaves a statement out of another person's view", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        scopedManager.query.mockResolvedValue([
+          { ...statementRow, household_member_id: "member-sam" },
+        ]);
+
+        const result = await service.getTaxSummary(mockUserId, 2026, ALEX);
+
+        expect(result.taxStatements.count).toBe(0);
+        expect(result.totals.income).toBe(0);
+      });
+
+      it("withholds the income and statement totals, not the expenses, when a statement has no rate", async () => {
+        scopedManager.query.mockResolvedValue([
+          salaryRow,
+          statementRow,
+          { ...statementRow, currency_code: "NZD", tx_date: "2026-06-30" },
+        ]);
+        currencyService.convertRow.mockImplementation(
+          (amount: number, row: RawRateBasis) =>
+            row.currency_code === "NZD" ? null : amount,
+        );
+
+        const result = await service.getTaxSummary(mockUserId, 2026);
+
+        expect(result.totals.income).toBeNull();
+        expect(result.totals.knownIncome).toBe(50266.43);
+        expect(result.totals.expenses).toBe(0);
+        expect(result.taxStatements.assessableIncome).toBeNull();
+        expect(result.taxStatements.complete).toBe(false);
+        expect(result.taxStatements.count).toBe(1);
+        expect(result.missingCurrencies).toEqual(["NZD"]);
+        expect(result.excludedCount).toBe(1);
+      });
+
+      it("replaces a stated holding's recorded distributions and reads statements for the year", async () => {
+        scopedManager.query.mockResolvedValue([]);
+
+        await service.getTaxSummary(mockUserId, 2026);
+
+        const [sql, params] = scopedManager.query.mock.calls[0] as [
+          string,
+          unknown[],
+        ];
+        expect(sql).toContain("p.posting_kind = 'INCOME'");
+        expect(sql).toContain("its.security_id = p.security_id");
+        expect(sql).toContain("its.account_id = p.investment_account_id");
+        expect(sql).toContain("its.financial_year = $5");
+        expect(sql).toContain("FROM investment_tax_statements s");
+        expect(sql).toContain("'frankingCredits', s.franking_credits");
+        expect(params[4]).toBe(2026);
+      });
+    });
+
     it("returns empty result when no transactions exist", async () => {
       scopedManager.query.mockResolvedValue([]);
       categoriesRepository.find.mockResolvedValue([]);
@@ -889,6 +1025,7 @@ describe("TaxRecurringReportsService", () => {
           "2025-07-01",
           "2026-06-30",
           "USD",
+          2026,
         ]);
         expect(result).toMatchObject({
           financialYear: 2026,
@@ -927,6 +1064,7 @@ describe("TaxRecurringReportsService", () => {
         "2024-01-01",
         "2024-12-31",
         "USD",
+        2024,
       ]);
     });
 

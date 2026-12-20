@@ -58,6 +58,70 @@ describe('TaxSummaryReport', () => {
     mockMembers.mockReturnValue([]);
   });
 
+  describe('investment tax statements', () => {
+    const figures = {
+      nonPrimaryProductionIncome: 40,
+      frankedDistributions: 150,
+      frankingCredits: 51.43,
+      tfnAmountsWithheld: 0,
+      netCapitalGain: 20,
+      totalCapitalGains: 40,
+      assessableForeignIncome: 5,
+      otherNetForeignIncome: 5,
+      foreignIncomeTaxOffset: 0.75,
+      amitCostBaseIncrease: 0,
+      amitCostBaseDecrease: 12.5,
+    };
+
+    it('shows what the statements add to income, each return label and the offsets', async () => {
+      mockGetTaxSummary.mockResolvedValue({
+        incomeBySource: [{ name: 'Salary', total: 50000 }],
+        deductibleExpenses: [],
+        nonDeductibleExpenses: [],
+        allExpenses: [],
+        totals: { income: 50266.43, expenses: 0, deductible: 0, nonDeductible: 0 },
+        taxStatements: {
+          count: 1,
+          figures,
+          assessableIncome: 266.43,
+          knownAssessableIncome: 266.43,
+          complete: true,
+        },
+        currency: 'AUD',
+        missingCurrencies: [],
+        excludedCount: 0,
+      });
+      await act(async () => {
+        render(<TaxSummaryReport />);
+      });
+      expect(await screen.findByText('Investment tax statements (1 holding)')).toBeInTheDocument();
+      expect(screen.getAllByText('$266.43').length).toBeGreaterThan(0);
+      expect(screen.getByText('From Investment Tax Statements')).toBeInTheDocument();
+      expect(screen.getAllByText('13Q Franking credits')).toHaveLength(2);
+      expect(screen.getAllByText('20O Foreign income tax offset')).toHaveLength(2);
+      expect(screen.getByText('18A Net capital gain')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Edit tax statements' })).toHaveAttribute(
+        'href',
+        '/taxes/investment-tax-statements',
+      );
+    });
+
+    it('shows no statements section for a year without any', async () => {
+      mockGetTaxSummary.mockResolvedValue({
+        incomeBySource: [],
+        deductibleExpenses: [],
+        allExpenses: [],
+        totals: { income: 0, expenses: 0, deductible: 0 },
+        taxStatements: { count: 0, figures, assessableIncome: 0, knownAssessableIncome: 0, complete: true },
+      });
+      await act(async () => {
+        render(<TaxSummaryReport />);
+      });
+      await waitFor(() => expect(mockGetTaxSummary).toHaveBeenCalled());
+      expect(screen.queryByText('From Investment Tax Statements')).not.toBeInTheDocument();
+    });
+  });
+
   describe('household members', () => {
     const summary = (memberId: string | null) => ({
       incomeBySource: [],

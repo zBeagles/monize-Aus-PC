@@ -1203,5 +1203,12 @@
   "householdMembers": {
     "notFound": "Household member with ID {{ id }} not found",
     "nameConflict": "A person named \"{{ name }}\" is already in your household"
+  },
+  "investmentTaxStatements": {
+    "notFound": "Tax statement with ID {{ id }} not found",
+    "accountNotFound": "Account with ID {{ id }} not found",
+    "securityNotFound": "Security with ID {{ id }} not found",
+    "notAnInvestmentAccount": "{{ name }} does not hold securities. Choose the investment account the security is held in.",
+    "duplicate": "This holding already has a tax statement for FY{{ year }}. Edit that statement instead."
   }
 }

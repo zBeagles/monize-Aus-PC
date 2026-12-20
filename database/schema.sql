@@ -214,6 +214,7 @@ CREATE TABLE accounts (
     source_account_id UUID REFERENCES accounts(id) ON DELETE SET NULL, -- account payments come from
     principal_category_id UUID, -- category for principal portion (FK added after categories table)
     interest_category_id UUID, -- category for interest portion (FK added after categories table)
+    interest_accrual VARCHAR(8) NOT NULL DEFAULT 'DAILY', -- how interest accrues: DAILY (annual rate / 365 on each day's balance less offsets) | MONTHLY (once per instalment)
     interest_booking_mode VARCHAR(16) NOT NULL DEFAULT 'AUTO', -- how interest is recorded for rate detection: AUTO | SPLIT | SEPARATE
     overpayment_category_id UUID, -- category tagging standalone overpayments/extra principal (FK added after categories table)
     overpayment_memo VARCHAR(255), -- memo text marking a payment as a standalone overpayment (case-insensitive substring match)
@@ -3905,6 +3906,37 @@ ALTER TABLE accounts ADD CONSTRAINT fk_accounts_household_member
 ALTER TABLE categories ADD CONSTRAINT fk_categories_household_member
     FOREIGN KEY (household_member_id) REFERENCES household_members(id) ON DELETE SET NULL;
 
+-- Investment tax statements (migration 20261219203810_investment_tax_statements.sql,
+-- docs/specs/investment-tax-statements.md): a holding's end-of-financial-year
+-- tax statement, per security per investment account (HIN) per year. Amounts
+-- are in the account's currency.
+CREATE TABLE investment_tax_statements (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    security_id UUID NOT NULL REFERENCES securities(id) ON DELETE CASCADE,
+    financial_year INTEGER NOT NULL CHECK (financial_year BETWEEN 1900 AND 9999),
+    non_primary_production_income NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (non_primary_production_income >= 0),
+    franked_distributions NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (franked_distributions >= 0),
+    franking_credits NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (franking_credits >= 0),
+    tfn_amounts_withheld NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (tfn_amounts_withheld >= 0),
+    net_capital_gain NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (net_capital_gain >= 0),
+    total_capital_gains NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (total_capital_gains >= 0),
+    assessable_foreign_income NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (assessable_foreign_income >= 0),
+    other_net_foreign_income NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (other_net_foreign_income >= 0),
+    foreign_income_tax_offset NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (foreign_income_tax_offset >= 0),
+    amit_cost_base_increase NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (amit_cost_base_increase >= 0),
+    amit_cost_base_decrease NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (amit_cost_base_decrease >= 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_investment_tax_statements_holding_year
+        UNIQUE (user_id, account_id, security_id, financial_year)
+);
+
+CREATE INDEX idx_investment_tax_statements_user_year ON investment_tax_statements(user_id, financial_year);
+CREATE INDEX idx_investment_tax_statements_account ON investment_tax_statements(account_id);
+CREATE INDEX idx_investment_tax_statements_security ON investment_tax_statements(security_id);
+
 -- Australian superannuation (migration 20261206225249_superannuation.sql,
 -- docs/specs/superannuation.md): which investment accounts are super funds,
 -- and the owner's caps and the categories that classify fund rows.
@@ -4170,6 +4202,10 @@ CREATE TRIGGER update_loan_fees_updated_at
 
 CREATE TRIGGER update_household_members_updated_at
   BEFORE UPDATE ON household_members
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_investment_tax_statements_updated_at
+  BEFORE UPDATE ON investment_tax_statements
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_superannuation_funds_updated_at
@@ -4796,6 +4832,7 @@ DECLARE
         'import_staged_files',
         'institutions',
         'investment_reports',
+        'investment_tax_statements',
         'investment_transaction_charges',
         'investment_transactions',
         'job_claims',

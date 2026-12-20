@@ -867,6 +867,7 @@
         "sharedPostings": "[XX-Personal shared-expense bookings-XX]",
         "sharedLedgerLinks": "[XX-Linked personal transactions-XX]",
         "superannuationFunds": "[XX-Superannuation funds-XX]",
+        "investmentTaxStatements": "[XX-Investment tax statements-XX]",
         "superannuationSettings": "[XX-Superannuation settings-XX]",
         "householdMembers": "[XX-Household members-XX]",
         "budgetBuckets": "[XX-Budget buckets-XX]",

@@ -135,6 +135,14 @@ Each fee becomes its own line of the scheduled mortgage payment, and the payment
 
 ![The Mortgage fees panel on a mortgage's detail page](images/loan-fees-panel.png)
 
+### Interest Calculation
+
+Each loan and mortgage has an **Interest Calculation** setting, in its details beside **Interest Recording**. **Daily (recommended)** is the default, and every existing loan uses it. Interest is worked out for every day at the annual rate divided by 365, on that day's balance less any [offset](#offset-accounts), and the days are added up and charged at each repayment. The year is always 365 days, even in a leap year. A repayment lowers the balance from the day it is made, so the repayment's own day counts toward the next period. The interest is rounded once per repayment.
+
+**Once per repayment (monthly method)** works the interest out one time per repayment, at the annual rate divided by the number of repayments a year, on the balance on the repayment date.
+
+With the daily method a longer month costs more interest than a shorter one. For example, at 6% a year with $150,000 owing after offsets, a 31-day period charges $764.38 and a 28-day period $690.41. The payoff projection, the overpayment simulator, the amortisation report and the debt payoff timeline use the same setting. Projections assume the balance stays the same between repayments; each real repayment is priced from your actual daily balances, so money moving in and out of an offset account is counted for the days it was there. The first projected repayment, and the previews on the setup and rate-update dialogs, use the monthly figure because they have no earlier repayment date to count from. A Canadian fixed-rate mortgage on the daily method is not compounded twice a year.
+
 ### Offset Accounts
 
 An offset account is a transaction or savings account whose balance reduces the amount of a loan or mortgage that interest is charged on. With $400,000 owing and $50,000 in the offset account, interest is charged on $350,000. Your repayment stays the same, so the interest you no longer pay goes to principal and the loan is paid off sooner.

@@ -1,6 +1,7 @@
 import { LoanFee } from "../loan-fees/entities/loan-fee.entity";
 import { EntityManager } from "typeorm";
 import {
+  accruedInterestFromLedger,
   datedAnnualRate,
   datedAnnuityPayment,
   DatedAnnuityPayment,
@@ -19,6 +20,10 @@ import { ScheduledTransactionSplit } from "../scheduled-transactions/entities/sc
 import { Account, AccountType } from "../accounts/entities/account.entity";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
 import { bookLoanAllocation } from "../accounts/loan-payment-waterfall.util";
+import {
+  ACCOUNT_BALANCES_AS_OF_DATES_SQL,
+  OFFSET_BALANCES_AS_OF_DATES_SQL,
+} from "../common/ledger-balance.sql";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 
 /**
@@ -119,6 +124,8 @@ describe("priceInstallment", () => {
       datedPayment?: DatedAnnuityPayment | null;
       paymentNewlyApplies?: boolean;
       offsetBalance?: number;
+      periodDays?: number;
+      accruedInterest?: number;
     } = {},
   ) => {
     const identified = identifyLoanTemplate(
@@ -132,6 +139,8 @@ describe("priceInstallment", () => {
       debt,
       offsetBalance: dated.offsetBalance ?? 0,
       annualRate,
+      periodDays: dated.periodDays,
+      accruedInterest: dated.accruedInterest,
       loanAccount: account,
       template: identified,
       templateAmount: Math.abs(Number(template.amount)),
@@ -440,6 +449,49 @@ describe("priceInstallment", () => {
           { offsetBalance: 0 },
         ),
       ).toEqual({ principal: 500, interest: 1000, extra: 0, parent: 1500 });
+    });
+
+    it("accrues daily on the debt less the offset: rate / 365 for each day of the period", () => {
+      const account = offsetLoan();
+      account.interestAccrual = "DAILY";
+      // 150,000 bearing, 6%, 31 days: 150000 * 0.06 * 31 / 365 = 764.3836
+      expect(
+        priced(
+          account,
+          makeTemplate(500, 1000, "2024-02-01"),
+          200000,
+          6,
+          "settlement",
+          { offsetBalance: 50000, periodDays: 31 },
+        ),
+      ).toMatchObject({ interest: 764.3836, principal: 735.6164 });
+    });
+
+    it("uses the ledger accrual when given, and the monthly formula for a MONTHLY loan", () => {
+      const daily = offsetLoan();
+      daily.interestAccrual = "DAILY";
+      expect(
+        priced(
+          daily,
+          makeTemplate(500, 1000, "2024-02-01"),
+          200000,
+          6,
+          "settlement",
+          { periodDays: 31, accruedInterest: 800 },
+        ).interest,
+      ).toBe(800);
+      const monthly = offsetLoan();
+      monthly.interestAccrual = "MONTHLY";
+      expect(
+        priced(
+          monthly,
+          makeTemplate(500, 1000, "2024-02-01"),
+          200000,
+          6,
+          "settlement",
+          { periodDays: 31 },
+        ).interest,
+      ).toBe(1000);
     });
 
     it("reduces only the interest of an INTEREST_ONLY mortgage", () => {
@@ -1573,6 +1625,52 @@ describe("priceInstallment", () => {
       expect(identified.principalSplit?.id).toBe("split-principal");
       expect(Number(identified.principalSplit?.amount)).toBe(500);
     });
+  });
+});
+
+describe("accruedInterestFromLedger (docs/specs/loan-daily-interest.md)", () => {
+  const account = {
+    id: "loan-1",
+    userId: "user-1",
+    interestRate: 6,
+  } as unknown as Account;
+
+  it("charges each day of [from, to) on that day's debt less offset, rounded once", async () => {
+    // Three days: debt 100,000 throughout; the offset rises from 0 to 10,000 on day 2.
+    const query = jest.fn(async (sql: string, params: unknown[]) => {
+      const dates = params[2] as string[];
+      if (sql === ACCOUNT_BALANCES_AS_OF_DATES_SQL) {
+        return dates.map((as_of) => ({ as_of, balance: "-100000" }));
+      }
+      if (sql === OFFSET_BALANCES_AS_OF_DATES_SQL) {
+        return dates.map((as_of) => ({
+          as_of,
+          offset_balance: as_of === "2026-01-01" ? "0" : "10000",
+        }));
+      }
+      return [];
+    });
+    const result = await accruedInterestFromLedger(
+      { query } as unknown as EntityManager,
+      account,
+      [],
+      "2026-01-01",
+      "2026-01-04",
+    );
+    // (100000 + 90000 + 90000) * 0.06 / 365 = 46.0274
+    expect(result).toBe(46.0274);
+  });
+
+  it("answers undefined for an empty window so the caller falls back", async () => {
+    await expect(
+      accruedInterestFromLedger(
+        { query: jest.fn() } as unknown as EntityManager,
+        account,
+        [],
+        "2026-01-04",
+        "2026-01-04",
+      ),
+    ).resolves.toBeUndefined();
   });
 });
 

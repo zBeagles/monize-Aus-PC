@@ -139,6 +139,8 @@ describe("Scheduled loan pricing serialization (integration)", () => {
     await dataSource.manager.update(Account, loanId, {
       accountType: AccountType.LOAN,
       interestRate: 6,
+      // These specs pin the monthly figure; daily accrual is covered by the unit specs (INV-LOAN-013).
+      interestAccrual: "MONTHLY",
       paymentFrequency: "MONTHLY",
       paymentAmount: 1500,
       interestCategoryId: interestCategory.id,

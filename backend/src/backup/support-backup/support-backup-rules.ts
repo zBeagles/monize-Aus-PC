@@ -227,6 +227,7 @@ export const RULES: Record<string, TableRules> = {
     source_account_id: keep,
     principal_category_id: keep,
     interest_category_id: keep,
+    interest_accrual: keep,
     interest_booking_mode: keep,
     overpayment_category_id: keep,
     overpayment_memo: drop,

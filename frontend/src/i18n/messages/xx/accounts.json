@@ -348,6 +348,12 @@
     "interestCategoryRequired": "[XX-Interest Category-XX]",
     "paymentFromAccountEditHelp": "[XX-Changing this moves the upcoming scheduled payments and the payment matching rule to the new account. Payments already posted are not changed.-XX]",
     "interestCategory": "[XX-Interest Category (optional)-XX]",
+    "interestAccrual": {
+      "label": "[XX-Interest Calculation-XX]",
+      "help": "[XX-Daily works out interest each day (annual rate divided by 365) on the balance less any offset, and charges it at each repayment. Monthly works it out once per repayment.-XX]",
+      "DAILY": "[XX-Daily (recommended)-XX]",
+      "MONTHLY": "[XX-Once per repayment (monthly method)-XX]"
+    },
     "interestBookingMode": {
       "label": "[XX-Interest Recording-XX]",
       "help": "[XX-Lets rate detection read your interest correctly. Auto works for most setups.-XX]",

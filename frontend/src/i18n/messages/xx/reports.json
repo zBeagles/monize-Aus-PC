@@ -1382,7 +1382,16 @@
     "incompleteDateRange": "[XX-{start} to {end}-XX]",
     "incompleteEntrySeparator": "[XX-: -XX]",
     "incompleteUnknownSecurity": "[XX-Unknown security-XX]",
-    "incompleteUnknownAccount": "[XX-Unknown account-XX]"
+    "incompleteUnknownAccount": "[XX-Unknown account-XX]",
+    "rateGapIntro": "[XX-Internet access off or no provider has the rate? Type it in for each date below. Each rate also covers the 45 days after it.-XX]",
+    "rateGap": {
+      "label": "[XX-1 {from} in {to} on {date}-XX]",
+      "save": "[XX-Save rate-XX]",
+      "saved": "[XX-Rate saved.-XX]",
+      "alreadyStored": "[XX-A rate for this date is already stored, so it was kept.-XX]",
+      "failed": "[XX-The rate could not be saved.-XX]",
+      "moreDates": "[XX-{count, plural, one {# more date} other {# more dates}} will be asked for once these are saved.-XX]"
+    }
   },
   "realizedGains": {
     "totalProceeds": "[XX-Total Proceeds-XX]",
@@ -1724,7 +1733,16 @@
     "person": "[XX-Person:-XX]",
     "everyone": "[XX-Everyone-XX]",
     "personScope": "[XX-Showing {name}'s figures. Outside investment and super accounts, each transaction goes to the person set on its category, then to its account's owner. Investment and super accounts go to their owner. Anything with no person is split equally (1 of {count}).-XX]",
-    "pdfTitleForPerson": "[XX-Tax Summary - {year} - {name}-XX]"
+    "pdfTitleForPerson": "[XX-Tax Summary - {year} - {name}-XX]",
+    "statementsIncomeRow": "[XX-Investment tax statements ({count, plural, one {# holding} other {# holdings}})-XX]",
+    "statementsTitle": "[XX-From Investment Tax Statements-XX]",
+    "statementsHelp": "[XX-Each holding with a tax statement for this year is counted by its statement, not by the distributions you recorded for it. Copy these totals to the matching labels on your tax return.-XX]",
+    "statementsLabel": "[XX-{code} {label}-XX]",
+    "statementsAssessable": "[XX-Added to income-XX]",
+    "statementsOffsets": "[XX-Tax offsets and credits-XX]",
+    "statementsManage": "[XX-Edit tax statements-XX]",
+    "statementsIncomplete": "[XX-Some statements could not be converted into {currency}; the figures shown leave them out.-XX]",
+    "csvSectionStatements": "[XX-Tax statements-XX]"
   },
   "payrollDeductions": {
     "year": "[XX-Year-XX]",

@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "[XX-Payroll Deductions-XX]",
         "description": "[XX-Set yearly maximums on deductions such as pension and employment insurance, and let the paycheque stop collecting them once the maximum is reached.-XX]"
+      },
+      "investmentTaxStatements": {
+        "title": "[XX-Investment Tax Statements-XX]",
+        "description": "[XX-Enter each holding's end-of-year tax statement (franking credits, capital gains, foreign income and AMIT cost base changes) so the Tax Summary uses the statement instead of the cash you received.-XX]"
       }
     }
   },
@@ -183,6 +187,76 @@
     "people": {
       "unassigned": "[XX-Not assigned-XX]",
       "unassignedHelp": "[XX-No one is chosen as the owner of these funds, so their contributions are not counted towards anyone's caps. Choose an owner for each fund under Super funds below.-XX]"
+    }
+  },
+  "statements": {
+    "title": "[XX-Investment Tax Statements-XX]",
+    "subtitle": "[XX-The end-of-financial-year tax statement for each holding, one per security per investment account (HIN)-XX]",
+    "backToTaxes": "[XX-Taxes-XX]",
+    "newButton": "[XX-New Statement-XX]",
+    "loading": "[XX-Loading tax statements...-XX]",
+    "financialYear": "[XX-Financial year-XX]",
+    "yearOption": "[XX-FY{year}-XX]",
+    "emptyState": {
+      "title": "[XX-No tax statements for FY{year}-XX]",
+      "body": "[XX-When a share registry or fund sends the annual tax statement for a holding (an annual dividend statement or an AMIT member annual statement), enter its figures here. Until a holding has one, the Tax Summary counts the distributions you recorded.-XX]"
+    },
+    "list": {
+      "holding": "[XX-Holding-XX]",
+      "holdingName": "[XX-{symbol} in {account}-XX]",
+      "frankedDistributions": "[XX-Franked (13C)-XX]",
+      "frankingCredits": "[XX-Franking credits (13Q)-XX]",
+      "otherIncome": "[XX-Other income (13U)-XX]",
+      "netCapitalGain": "[XX-Net capital gain (18A)-XX]",
+      "foreignIncome": "[XX-Foreign income (20E)-XX]",
+      "costBaseChange": "[XX-Cost base change-XX]",
+      "actions": "[XX-Actions-XX]"
+    },
+    "modal": {
+      "newTitle": "[XX-New Tax Statement for FY{year}-XX]",
+      "editTitle": "[XX-Edit Tax Statement-XX]"
+    },
+    "form": {
+      "help": "[XX-Copy the figures from the holding's tax statement for FY{year}. Leave a line empty when the statement shows nothing for it.-XX]",
+      "account": "[XX-Investment account (HIN)-XX]",
+      "chooseAccount": "[XX-Choose an account-XX]",
+      "security": "[XX-Security-XX]",
+      "chooseSecurity": "[XX-Choose a security-XX]",
+      "securityOption": "[XX-{symbol} - {name}-XX]",
+      "labelWithCode": "[XX-{code} {label}-XX]",
+      "costBaseNote": "[XX-The AMIT cost base change is recorded for your records. It is not yet applied to the holding's cost base or to later capital gains.-XX]"
+    },
+    "sections": {
+      "australianIncome": "[XX-Australian income and credits-XX]",
+      "capitalGains": "[XX-Capital gains-XX]",
+      "foreignIncome": "[XX-Foreign income-XX]",
+      "amitCostBase": "[XX-AMIT cost base adjustment-XX]"
+    },
+    "fields": {
+      "nonPrimaryProductionIncome": "[XX-Share of net income from trusts (non-primary production)-XX]",
+      "frankedDistributions": "[XX-Franked distributions-XX]",
+      "frankingCredits": "[XX-Franking credits-XX]",
+      "tfnAmountsWithheld": "[XX-TFN amounts withheld-XX]",
+      "netCapitalGain": "[XX-Net capital gain-XX]",
+      "totalCapitalGains": "[XX-Total current year capital gains-XX]",
+      "assessableForeignIncome": "[XX-Assessable foreign source income-XX]",
+      "otherNetForeignIncome": "[XX-Other net foreign source income-XX]",
+      "foreignIncomeTaxOffset": "[XX-Foreign income tax offset-XX]",
+      "amitCostBaseIncrease": "[XX-Cost base increase (shortfall)-XX]",
+      "amitCostBaseDecrease": "[XX-Cost base decrease (excess)-XX]"
+    },
+    "delete": {
+      "title": "[XX-Delete Tax Statement-XX]",
+      "message": "[XX-Delete the FY{year} tax statement for {symbol} in {account}? The Tax Summary goes back to counting the distributions you recorded for it.-XX]"
+    },
+    "toasts": {
+      "loadFailed": "[XX-Failed to load tax statements-XX]",
+      "created": "[XX-Tax statement saved-XX]",
+      "createFailed": "[XX-Failed to save the tax statement-XX]",
+      "updated": "[XX-Tax statement updated-XX]",
+      "updateFailed": "[XX-Failed to update the tax statement-XX]",
+      "deleted": "[XX-Tax statement deleted-XX]",
+      "deleteFailed": "[XX-Failed to delete the tax statement-XX]"
     }
   }
 }

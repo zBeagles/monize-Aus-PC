@@ -428,6 +428,8 @@ export interface BackupData {
   /** Absent from an artifact written before superannuation existed. */
   superannuation_funds?: Record<string, unknown>[];
   superannuation_settings?: Record<string, unknown>[];
+  /** Absent from an artifact written before investment tax statements existed. */
+  investment_tax_statements?: Record<string, unknown>[];
   /** Absent from an artifact written before charge lines existed. */
   investment_transaction_charges?: Record<string, unknown>[];
   /** Absent from an artifact written before scheduled trades held charge lines. */

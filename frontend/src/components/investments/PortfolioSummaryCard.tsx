@@ -608,6 +608,7 @@ export function PortfolioSummaryCard({
                 causes={diagnostics.causes}
                 securityLabel={diagnostics.securityLabel}
                 accountLabel={diagnostics.accountLabel}
+                onRatesChanged={onRatesChanged}
               />
               {/* The second repair, and the one a reader with a workplace fund
                   in its own account can make today: the summary is measured

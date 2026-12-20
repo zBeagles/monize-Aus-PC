@@ -1,4 +1,5 @@
 import { Account } from '@/types/account';
+import { accrualOf, type InterestAccrual } from '@/lib/loan-interest';
 import { parseLocalDate } from '@/lib/utils';
 import { LoanHistoryResult, observedInstallment } from '@/lib/loan-history';
 import {
@@ -161,6 +162,7 @@ export function computePastImpact(
   const originalSchedule =
     amortizationMethodFor(mortgageType) === 'ANNUITY'
       ? contractualAnnuitySchedule({
+          interestAccrual: accrualOf(account),
           rateChanges,
           startDate,
           scalarRate,
@@ -259,6 +261,7 @@ export function computePastImpact(
  * when none is usable. Null when no contractual payment can be determined.
  */
 function contractualAnnuitySchedule({
+  interestAccrual,
   rateChanges,
   startDate,
   scalarRate,
@@ -267,6 +270,7 @@ function contractualAnnuitySchedule({
   frequency,
   mortgageType,
 }: {
+  interestAccrual: InterestAccrual;
   rateChanges: RateTimelineRow[];
   startDate: string;
   scalarRate: number | null;
@@ -321,6 +325,7 @@ function contractualAnnuitySchedule({
     paymentAmount: contractualPayment,
     frequency,
     mortgageType,
+    interestAccrual,
     firstPaymentDate: parseLocalDate(startDate),
   };
   // Accelerated payments (monthly / 2 or / 4) are larger than the amortizing
@@ -407,6 +412,7 @@ function contractualMethodSchedule({
     frequency,
     mortgageType,
     methodTerms: method.terms,
+    interestAccrual: accrualOf(account),
     firstPaymentDate: parseLocalDate(startDate),
     rateChanges: timeline.rateChanges,
     maxPayments: ORIGINAL_SCHEDULE_MAX_PAYMENTS,
