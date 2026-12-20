@@ -166,4 +166,5 @@ export const ACTION_COLORS: Record<InvestmentAction, string> = {
   ADD_SHARES: 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300',
   REMOVE_SHARES: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
   RETURN_OF_CAPITAL: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
+  COST_BASE_ADJUSTMENT: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300',
 };

@@ -194,6 +194,17 @@ In the [Tax Summary](reports.md#tax-reports) for that financial year:
 
 Until a holding has a statement for the year, the Tax Summary counts the distributions you recorded for it, so the figures for the current year are provisional. A distribution recorded as an ordinary deposit, rather than as an investment transaction, is not replaced by a statement.
 
+### What the AMIT Cost Base Adjustment Does
+
+When a statement has a cost base increase or decrease, saving it adds a **Cost Base Adjustment** transaction to that holding on the last day of the financial year (30 June with a July start). It moves no cash and no shares. It changes the holding's cost base by the net amount (increase less decrease), so the average cost on the Holdings page and the gain when you later sell both use the adjusted figure.
+
+- A decrease lowers the cost base, but never below zero. Any amount beyond the cost base is a capital gain on 30 June, shown in [Realized Gains](reports.md).
+- An increase raises the cost base of the units you hold on that date. If you held none, it is not applied.
+- The transaction is shown in the holding's register but can't be edited, copied or deleted there. Clicking it opens **Investment Tax Statements**. Changing the statement updates the transaction, setting both figures to zero removes it, and deleting the statement removes it.
+
+> [!WARNING]
+> The AMIT excess already includes any tax-deferred amount. If you also recorded a **Return of Capital** for that holding in the same year, the cost base is reduced twice. The statements list flags this so you can delete one of them.
+
 > [!NOTE]
-> The AMIT cost base increase or decrease is kept with the statement for your records. It is not yet applied to the holding's cost base or to the capital gain when you sell.
+> The figures must be in the same currency as the holding. A statement whose security and account use different currencies can't carry AMIT figures.
 

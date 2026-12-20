@@ -49,9 +49,9 @@ Franking credit arithmetic, when a statement gives only the franked share: credi
 
 No statement for a holding: its recorded cash distributions count as today (provisional until the statement arrives). A statement with every figure zero replaces the cash with nothing, which is what an all-zero statement says. A statement for a security the account never held is accepted (a statement can arrive for units sold in July).
 
-## 5. Cost base (later)
+## 5. Cost base
 
-`amit_cost_base_increase` / `amit_cost_base_decrease` are stored and shown. Applying them to the holding's cost base on the last day of the year (and so to later realised gains) changes `investment-replay.util.ts` and is a separate PR.
+`amit_cost_base_increase` / `amit_cost_base_decrease` are applied to the holding's cost base on the last day of the year through a statement-owned `COST_BASE_ADJUSTMENT` investment transaction: `docs/specs/amit-cost-base-adjustment.md`.
 
 ## 6. Tests
 

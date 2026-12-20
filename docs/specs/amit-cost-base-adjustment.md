@@ -1,6 +1,6 @@
 # AMIT cost base adjustment
 
-Status: draft, follows `docs/specs/investment-tax-statements.md` section 5. Written per `docs/financial-calculation-contract.md` section 9.
+Status: approved 2026-12-20 (the adjustment shows as a transaction in the holding). Follows `docs/specs/investment-tax-statements.md` section 5. Written per `docs/financial-calculation-contract.md` section 9.
 
 ## 1. Purpose
 
@@ -19,7 +19,7 @@ A statement with a non-zero net amount owns one investment transaction:
 | `transaction_date` | the last day of the statement's financial year (`backend/src/common/financial-year.util.ts`) |
 | `quantity`, `price`, `commission` | null, null, 0 |
 | `total_amount` | `roundMoney(increase - decrease)`, signed: positive raises the cost base, negative lowers it; in the security's currency |
-| `exchange_rate` | 1 when the account and security share a currency; otherwise `resolveFxRate` from the security's currency to the account's on that date, and `total_amount` is the net divided by it |
+| `exchange_rate` | 1: the account and security share a currency (section 5) |
 | `status` | `CLEARED` |
 | `description` | "AMIT cost base adjustment FY<year>" |
 
@@ -49,7 +49,7 @@ Selling the first position for 11,000.00 in August realises 1,037.50, not 1,000.
 
 ## 5. Missing data
 
-- Account and security in different currencies with no rate on the year's last day: the statement is refused before anything is written, and the message names the currency pair and the date and says to add the rate in Currencies.
+- Account and security in different currencies: a statement with a non-zero AMIT net is refused before anything is written, and the message names the security and both currencies. AMIT statements come from Australian trusts whose units trade in the same currency as the account that holds them, so no rate is guessed. The statement's other figures are still accepted with the AMIT figures at zero.
 - A statement with no AMIT figures (a company dividend statement) owns no row.
 
 ## 6. Interaction with return of capital

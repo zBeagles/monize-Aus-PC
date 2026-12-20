@@ -47,6 +47,14 @@ export interface InvestmentTaxStatement extends StatementAmounts {
   securitySymbol: string;
   securityName: string;
   financialYear: number;
+  /**
+   * The non-cash "Cost Base Adjustment" row the AMIT figures add to the
+   * holding on the last day of the year; null when they net to zero
+   * (docs/specs/amit-cost-base-adjustment.md).
+   */
+  adjustmentTransactionId: string | null;
+  /** The holding also has a return of capital in the same year (possible double count). */
+  returnOfCapitalInYear: boolean;
 }
 
 export interface CreateInvestmentTaxStatementData extends Partial<StatementAmounts> {

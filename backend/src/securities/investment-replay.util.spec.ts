@@ -378,6 +378,8 @@ describe("INVESTED_FLOW_KIND_BY_BASE_ACTION", () => {
       REINVEST_CAPITAL_GAIN_LONG: "reinvestedIncome",
       // A split is a ratio: no value crosses anything.
       SPLIT: "none",
+      // Nor does an AMIT cost base adjustment: no cash, no shares.
+      COST_BASE_ADJUSTMENT: "none",
     });
   });
 });
@@ -412,6 +414,8 @@ describe("incomeKind", () => {
       SPLIT: null,
       // A return of capital pays back cost; it is not income of any kind.
       RETURN_OF_CAPITAL: null,
+      // An AMIT cost base adjustment moves basis, never income.
+      COST_BASE_ADJUSTMENT: null,
     });
   });
 

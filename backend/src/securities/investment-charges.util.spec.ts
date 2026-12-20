@@ -68,6 +68,11 @@ describe("investment charges (docs/specs/investment-charges.md)", () => {
       InvestmentAction,
       { lines: boolean; income: boolean; distribution: boolean }
     > = {
+      [InvestmentAction.COST_BASE_ADJUSTMENT]: {
+        lines: false,
+        income: false,
+        distribution: false,
+      },
       [InvestmentAction.BUY]: {
         lines: true,
         income: false,

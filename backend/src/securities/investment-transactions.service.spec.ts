@@ -2396,6 +2396,25 @@ describe("InvestmentTransactionsService", () => {
      * Test that fails under it: the first two below -- a purchase is edited
      * into a free one and its gain and tax are reported as known.
      */
+    it("refuses an edit of a statement's cost base adjustment, writing nothing", async () => {
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          ...mockBuyTransaction,
+          action: InvestmentAction.COST_BASE_ADJUSTMENT,
+          transactionId: null,
+          quantity: null,
+          price: null,
+          totalAmount: -12.5,
+        }),
+      );
+
+      await expect(
+        service.update(userId, transactionId, { totalAmount: -1 } as never),
+      ).rejects.toThrow(/Investment Tax Statements page/);
+      expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+    });
+
     it("refuses an edit of a deactivated security's row (#2323)", async () => {
       stageDeactivatedSecurity();
 
@@ -3535,6 +3554,25 @@ describe("InvestmentTransactionsService", () => {
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
     });
 
+    it("refuses a statement's cost base adjustment, writing nothing", async () => {
+      investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
+        createMockQueryBuilder({
+          ...mockBuyTransaction,
+          action: InvestmentAction.COST_BASE_ADJUSTMENT,
+          transactionId: null,
+          quantity: null,
+          price: null,
+          totalAmount: -12.5,
+        }),
+      );
+
+      await expect(service.remove(userId, transactionId)).rejects.toThrow(
+        /Investment Tax Statements page/,
+      );
+      expect(mockQueryRunner.manager.remove).not.toHaveBeenCalled();
+      expect(mockQueryRunner.manager.delete).not.toHaveBeenCalled();
+    });
+
     it("refuses a row embedded in a split, writing nothing", async () => {
       investmentTransactionsRepository.createQueryBuilder.mockReturnValue(
         createMockQueryBuilder({
@@ -4297,6 +4335,27 @@ describe("InvestmentTransactionsService", () => {
         holdingsService.rebuildScopesFromTransactions,
       ).not.toHaveBeenCalled();
       expect(accountsService.updateBalance).not.toHaveBeenCalled();
+    });
+
+    it("refuses to void a statement's cost base adjustment, writing nothing", async () => {
+      stageLocks([
+        invLockRow({
+          action: InvestmentAction.COST_BASE_ADJUSTMENT,
+          transaction_id: null,
+          quantity: null,
+          price: null,
+          commission: "0",
+          total_amount: "-12.5",
+        }),
+      ]);
+
+      await expect(
+        service.updateStatus(userId, transactionId, TransactionStatus.VOID),
+      ).rejects.toThrow(/Investment Tax Statements page/);
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+      expect(
+        holdingsService.rebuildScopesFromTransactions,
+      ).not.toHaveBeenCalled();
     });
 
     it("refuses an embedded row and writes nothing (contract 7.1)", async () => {

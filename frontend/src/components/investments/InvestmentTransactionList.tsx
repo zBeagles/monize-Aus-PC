@@ -3,6 +3,7 @@
 import { CARD_CLASS } from '@/components/ui/Card';
 import { useState, useMemo, useCallback, memo, Fragment } from 'react';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { DateInput } from '@/components/ui/DateInput';
@@ -12,6 +13,8 @@ import { RegisterSearchField } from '@/components/investments/RegisterSearchFiel
 import type { SearchInterpretation } from '@/types/transaction';
 import {
   buildInvestmentTxActions,
+  INVESTMENT_TAX_STATEMENTS_PATH,
+  isStatementOwned,
   InvestmentChargesValue,
   InvestmentPriceValue,
   InvestmentSharesValue,
@@ -543,6 +546,7 @@ export function InvestmentTransactionList({
   // Right-click opens a per-row action sheet.
   const tc = useTranslations('common');
   const [contextTx, setContextTx] = useState<InvestmentTransaction | null>(null);
+  const router = useRouter();
 
   const handleDeleteClick = useCallback((tx: InvestmentTransaction) => {
     setDeleteConfirm({ isOpen: true, transaction: tx });
@@ -550,7 +554,10 @@ export function InvestmentTransactionList({
 
   const { getRowHandlers } = useRowPress<InvestmentTransaction>({
     onOpenActions: setContextTx,
-    onClick: (transaction) => onEdit?.(transaction),
+    onClick: (transaction) =>
+      isStatementOwned(transaction)
+        ? router.push(INVESTMENT_TAX_STATEMENTS_PATH)
+        : onEdit?.(transaction),
     enabled: !!(onDelete || onEdit || onDuplicate),
   });
 

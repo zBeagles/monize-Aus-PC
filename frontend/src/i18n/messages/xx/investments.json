@@ -251,6 +251,7 @@
     "actionCapitalGainLong": "[XX-Long-Term Capital Gain-XX]",
     "actionRedeem": "[XX-Redeem CD/Bond-XX]",
     "actionReturnOfCapital": "[XX-Return of Capital-XX]",
+    "actionCostBaseAdjustment": "[XX-Cost Base Adjustment-XX]",
     "allActions": "[XX-All Actions-XX]",
     "feePill": "[XX-{count, plural, one {Fee} other {# fees}} {amount}-XX]",
     "taxPill": "[XX-{count, plural, one {Tax} other {# taxes}} {amount}-XX]",

@@ -190,6 +190,7 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   investment_tax_statements: {
     account_id: "accounts",
     security_id: "securities",
+    adjustment_transaction_id: "investment_transactions",
   },
   superannuation_settings: {
     employer_category_id: "categories",

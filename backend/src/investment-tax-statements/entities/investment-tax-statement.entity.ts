@@ -11,6 +11,7 @@ import {
 import { User } from "../../users/entities/user.entity";
 import { Account } from "../../accounts/entities/account.entity";
 import { Security } from "../../securities/entities/security.entity";
+import { InvestmentTransaction } from "../../securities/entities/investment-transaction.entity";
 
 const amount = {
   to: (value: number | null): number | null => value,
@@ -67,6 +68,17 @@ export class InvestmentTaxStatement {
   @ManyToOne(() => Security, { onDelete: "CASCADE" })
   @JoinColumn({ name: "security_id" })
   security?: Security;
+
+  /**
+   * The COST_BASE_ADJUSTMENT investment transaction this statement owns, null
+   * when its AMIT figures net to zero (docs/specs/amit-cost-base-adjustment.md).
+   */
+  @Column({ type: "uuid", name: "adjustment_transaction_id", nullable: true })
+  adjustmentTransactionId: string | null;
+
+  @ManyToOne(() => InvestmentTransaction, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "adjustment_transaction_id" })
+  adjustmentTransaction?: InvestmentTransaction | null;
 
   /** Named by the calendar year it ends in (FY2026 ends in 2026). */
   @Column({ type: "int", name: "financial_year" })

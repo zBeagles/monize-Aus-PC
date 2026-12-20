@@ -41,3 +41,91 @@ describe("replayPositionBasis", () => {
     expect(position?.costBasis).toBe(105);
   });
 });
+
+describe("replayPositionBasis: COST_BASE_ADJUSTMENT (docs/specs/amit-cost-base-adjustment.md)", () => {
+  const row = (
+    id: string,
+    action: InvestmentAction,
+    date: string,
+    quantity: number | null,
+    totalAmount: number,
+  ) =>
+    ({
+      id,
+      accountId: "acc1",
+      securityId: "sec1",
+      action,
+      transactionDate: date,
+      quantity,
+      price: quantity ? totalAmount / quantity : null,
+      totalAmount,
+      commission: 0,
+      exchangeRate: 1,
+      security: { currencyCode: "AUD" },
+    }) as unknown as InvestmentTransaction;
+  const options = {
+    settlement: { own: new Map(), brokerage: new Map([["acc1", "AUD"]]) },
+    orphanTransferIn: "own_row" as const,
+  };
+
+  it.each([
+    [-37.5, 9962.5],
+    [12, 10012],
+    [-25.5, 9974.5],
+  ])("an adjustment of %p leaves a basis of %p", (amount, basis) => {
+    const { positions } = replayPositionBasis(
+      [
+        row("b", InvestmentAction.BUY, "2025-08-01", 100, 10000),
+        row(
+          "a",
+          InvestmentAction.COST_BASE_ADJUSTMENT,
+          "2026-06-30",
+          null,
+          amount,
+        ),
+      ],
+      options,
+    );
+    expect(positions.get("acc1:sec1")?.quantity).toBe(100);
+    expect(positions.get("acc1:sec1")?.costBasis).toBeCloseTo(basis, 8);
+  });
+
+  it("a decrease beyond the basis is a gain on its date, and a later sale measures from what is left", () => {
+    const adjustment = row(
+      "a",
+      InvestmentAction.COST_BASE_ADJUSTMENT,
+      "2026-06-30",
+      null,
+      -30,
+    );
+    const { positions, steps } = replayPositionBasis(
+      [row("b", InvestmentAction.BUY, "2025-08-01", 10, 20), adjustment],
+      options,
+    );
+    expect(positions.get("acc1:sec1")?.costBasis).toBe(0);
+    expect(steps.get(adjustment)?.disposal).toMatchObject({
+      basisRelieved: 20,
+      proceeds: 30,
+      realizedGain: 10,
+    });
+  });
+
+  it("a later sale realizes against the adjusted basis", () => {
+    const sale = row("s", InvestmentAction.SELL, "2026-08-01", 100, 11000);
+    const { steps } = replayPositionBasis(
+      [
+        row("b", InvestmentAction.BUY, "2025-08-01", 100, 10000),
+        row(
+          "a",
+          InvestmentAction.COST_BASE_ADJUSTMENT,
+          "2026-06-30",
+          null,
+          -37.5,
+        ),
+        sale,
+      ],
+      options,
+    );
+    expect(steps.get(sale)?.disposal?.realizedGain).toBeCloseTo(1037.5, 8);
+  });
+});

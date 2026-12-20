@@ -928,6 +928,7 @@
     "actionCapitalGainLong": "[XX-Long-Term Capital Gain-XX]",
     "actionRedeem": "[XX-Redeem CD/Bond-XX]",
     "actionReturnOfCapital": "[XX-Return of Capital-XX]",
+    "actionCostBaseAdjustment": "[XX-Cost Base Adjustment-XX]",
     "colCommission": "[XX-Fees/Taxes-XX]",
     "colPriceCurrency": "[XX-Price Currency-XX]",
     "colAmountCurrency": "[XX-Amount Currency-XX]",

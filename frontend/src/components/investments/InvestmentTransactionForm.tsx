@@ -46,6 +46,7 @@ import {
   Security,
   CreateSecurityData,
   Holding,
+  UserEnteredInvestmentAction,
 } from '@/types/investment';
 import {
   getCurrencySymbol,
@@ -352,7 +353,9 @@ function InvestmentTransactionFormFields({
   const duplicateFrom = transaction ? undefined : duplicateFromProp;
   // The row whose security the form opens on, whether edited or copied.
   const initSource = transaction ?? duplicateFrom;
-  const actionLabels: Record<InvestmentAction, string> = {
+  // A statement's cost base adjustment is never entered here (the register
+  // does not open this form for one), so it is not an option.
+  const actionLabels: Record<UserEnteredInvestmentAction, string> = {
     BUY: t('transactionForm.actionBuy'),
     SELL: t('transactionForm.actionSell'),
     DIVIDEND: t('transactionForm.actionDividend'),
@@ -469,7 +472,7 @@ function InvestmentTransactionFormFields({
     defaultValues: transaction
       ? {
           accountId: transaction.accountId,
-          action: transaction.action,
+          action: transaction.action as UserEnteredInvestmentAction,
           transactionDate: transaction.transactionDate,
           securityId: transaction.securityId || transaction.security?.id || '',
           bondInstrumentId: transaction.bondInstrumentId ?? '',

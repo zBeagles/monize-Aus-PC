@@ -28,7 +28,14 @@ export type InvestmentAction =
   // Return of capital (issue #1800): a base action of its own. Its cash arrives
   // like a dividend's and no shares move, but it is not income -- it pays back
   // part of the cost, so the server takes it off the position's cost basis.
-  | 'RETURN_OF_CAPITAL';
+  | 'RETURN_OF_CAPITAL'
+  // AMIT cost base adjustment (docs/specs/amit-cost-base-adjustment.md): no
+  // cash, no shares; written only by an investment tax statement, so the
+  // register shows it but never edits it.
+  | 'COST_BASE_ADJUSTMENT';
+
+/** The actions a person enters; COST_BASE_ADJUSTMENT comes only from a tax statement. */
+export type UserEnteredInvestmentAction = Exclude<InvestmentAction, 'COST_BASE_ADJUSTMENT'>;
 
 export type QuoteProviderName = 'yahoo' | 'msn' | 'lse' | 'deutsche_boerse' | 'html_table';
 
