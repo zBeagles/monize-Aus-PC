@@ -17,6 +17,8 @@ import {
   investedFlowKind,
   CASH_INCOME_ACTIONS,
   applyReturnOfCapital,
+  applyCostBaseAdjustment,
+  costBaseAdjustmentAmount,
   returnOfCapitalAmount,
   INVESTMENT_REPLAY_ORDER,
   investmentIncomeAmount,
@@ -806,6 +808,28 @@ export class InvestmentReportDataService {
         const amount = returnOfCapitalAmount({ totalAmount: tx.totalAmount });
         if (amount !== null) {
           const effect = applyReturnOfCapital(state.costBasis, amount);
+          state.costBasis = effect.costBasis;
+          state.realizedGains += effect.realizedGain;
+          if (!state.basisKnown && effect.realizedGain > 0) {
+            state.realizedKnown = false;
+          }
+        } else {
+          state.basisKnown = false;
+        }
+        break;
+      }
+      case InvestmentAction.COST_BASE_ADJUSTMENT: {
+        // docs/specs/amit-cost-base-adjustment.md: not income and no cash; a
+        // decrease's excess over the basis is a realized gain.
+        const amount = costBaseAdjustmentAmount({
+          totalAmount: tx.totalAmount,
+        });
+        if (amount !== null) {
+          const effect = applyCostBaseAdjustment(
+            state.costBasis,
+            state.quantity,
+            amount,
+          );
           state.costBasis = effect.costBasis;
           state.realizedGains += effect.realizedGain;
           if (!state.basisKnown && effect.realizedGain > 0) {

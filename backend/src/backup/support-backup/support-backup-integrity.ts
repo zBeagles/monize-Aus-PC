@@ -375,6 +375,12 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   investment_tax_statements: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
     { column: "security_id", refTable: "securities", onMissing: "dropRow" },
+    // Its AMIT cost base adjustment row is nullable, ON DELETE SET NULL.
+    {
+      column: "adjustment_transaction_id",
+      refTable: "investment_transactions",
+      onMissing: "null",
+    },
   ],
   // A role category is nullable, ON DELETE SET NULL: settings outlive it.
   superannuation_settings: [

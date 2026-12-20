@@ -130,6 +130,7 @@ export function InvestmentTransactionHistoryReport() {
     CAPITAL_GAIN_LONG: t('investmentTransactions.actionCapitalGainLong'),
     REDEEM: t('investmentTransactions.actionRedeem'),
     RETURN_OF_CAPITAL: t('investmentTransactions.actionReturnOfCapital'),
+    COST_BASE_ADJUSTMENT: t('investmentTransactions.actionCostBaseAdjustment'),
   }), [t]);
 
   const actionOptions = useMemo(

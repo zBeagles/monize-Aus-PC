@@ -33,6 +33,8 @@ const statement = {
   foreignIncomeTaxOffset: 0.75,
   amitCostBaseIncrease: 2.5,
   amitCostBaseDecrease: 12.5,
+  adjustmentTransactionId: 'it-1',
+  returnOfCapitalInYear: false,
 } as InvestmentTaxStatement;
 
 describe('InvestmentTaxStatementList', () => {
@@ -48,5 +50,20 @@ describe('InvestmentTaxStatementList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete VAS in CommSec HIN 1' }));
     expect(onEdit).toHaveBeenCalledWith(statement);
     expect(onDelete).toHaveBeenCalledWith(statement);
+  });
+
+  it('warns of a double count when the holding also has a return of capital that year', () => {
+    const { rerender } = render(
+      <InvestmentTaxStatementList statements={[statement]} onEdit={vi.fn()} onDelete={vi.fn()} />,
+    );
+    expect(screen.queryByText(/may be reduced twice/)).not.toBeInTheDocument();
+    rerender(
+      <InvestmentTaxStatementList
+        statements={[{ ...statement, returnOfCapitalInYear: true }]}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/may be reduced twice/)).toBeInTheDocument();
   });
 });

@@ -3,17 +3,21 @@ import { Transform, Type } from "class-transformer";
 import {
   ArrayMaxSize,
   IsArray,
-  ValidateNested,
-  IsString,
-  IsEnum,
-  IsOptional,
-  IsUUID,
-  ValidateIf,
   IsDateString,
-  Min,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
   MaxLength,
+  Min,
+  ValidateIf,
+  ValidateNested,
 } from "class-validator";
-import { InvestmentAction } from "../entities/investment-transaction.entity";
+import {
+  InvestmentAction,
+  USER_ENTERED_INVESTMENT_ACTIONS,
+} from "../entities/investment-transaction.entity";
 import { TransactionStatus } from "../../transactions/entities/transaction.entity";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
@@ -29,7 +33,7 @@ export class CreateInvestmentTransactionDto {
   accountId: string;
 
   @ApiProperty({ enum: InvestmentAction })
-  @IsEnum(InvestmentAction)
+  @IsIn(USER_ENTERED_INVESTMENT_ACTIONS)
   action: InvestmentAction;
 
   @ApiProperty()

@@ -6,6 +6,8 @@ import {
   acquisitionCost,
   applyActionToQuantity,
   applyReturnOfCapital,
+  applyCostBaseAdjustment,
+  costBaseAdjustmentAmount,
   baseInvestmentAction,
   HOLDING_QUANTITY_EPSILON,
   orderTransferOutBeforeIn,
@@ -440,6 +442,66 @@ export function replayPositionBasis(
           gap: position.basisGap,
           realizedGain: position.basisGap === null ? effect.realizedGain : null,
         };
+        break;
+      }
+      case InvestmentAction.COST_BASE_ADJUSTMENT: {
+        // docs/specs/amit-cost-base-adjustment.md: a decrease comes off the
+        // basis as a return of capital does (the excess is a gain realized on
+        // the row's date); an increase joins the basis of the units held. No
+        // shares and no cash move. Same currency test as a return of capital.
+        const raw = costBaseAdjustmentAmount(tx);
+        const from = settledIn(tx, position);
+        const native = costBaseAdjustmentAmount({
+          totalAmount: tx.totalAmount,
+        });
+        const magnitude =
+          raw === null
+            ? null
+            : convert(
+                tx,
+                position,
+                from,
+                Math.abs(raw),
+                native === null ? null : Math.abs(native),
+              );
+        if (
+          raw === null ||
+          magnitude === null ||
+          from === undefined ||
+          (position.target === null &&
+            position.currencyCode !== null &&
+            position.currencyCode !== from)
+        ) {
+          position.basisGap ??= "mixed_basis_currency";
+          if (raw !== null && raw < 0) {
+            step.disposal = {
+              basisRelieved: 0,
+              proceeds: null,
+              settledProceeds: Math.abs(raw),
+              gap: "mixed_basis_currency",
+              realizedGain: null,
+            };
+          }
+          break;
+        }
+        const signed = raw < 0 ? -magnitude : magnitude;
+        const before = position.costBasis;
+        const effect = applyCostBaseAdjustment(
+          position.costBasis,
+          position.quantity,
+          signed,
+        );
+        position.costBasis = effect.costBasis;
+        if (signed < 0) {
+          step.disposal = {
+            basisRelieved: Math.max(before, 0) - effect.costBasis,
+            proceeds: magnitude,
+            settledProceeds: Math.abs(raw),
+            gap: position.basisGap,
+            realizedGain:
+              position.basisGap === null ? effect.realizedGain : null,
+          };
+        }
         break;
       }
       default:

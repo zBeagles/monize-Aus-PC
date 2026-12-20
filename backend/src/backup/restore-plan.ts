@@ -274,7 +274,8 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
   },
   {
     // After `accounts` and `securities`, which it references (NOT NULL, ON
-    // DELETE CASCADE).
+    // DELETE CASCADE), and `investment_transactions`, its AMIT cost base
+    // adjustment row (nullable, ON DELETE SET NULL).
     table: "investment_tax_statements",
     countKey: "investmentTaxStatements",
     scopeToUser: true,

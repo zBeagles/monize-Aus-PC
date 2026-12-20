@@ -218,6 +218,7 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 | **Reinvest Short-Term Cap Gain** / **Reinvest Long-Term Cap Gain** | A capital gain distribution reinvested as additional shares | No cash change |
 | **Stock Split** | Changes the number of shares (for example 2 new shares for every 1 old) | No cash change |
 | **Add Shares** / **Remove Shares** | Add or remove shares without a purchase or sale (for example a gift or a correction) | No cash change |
+| **Cost Base Adjustment** | Added by an [investment tax statement](taxes.md#investment-tax-statements)'s AMIT figures on the last day of the financial year; it raises or lowers your cost basis. Change it on the statement, not in the register | No cash change |
 | **Redeem CD/Bond** | A bond or certificate of deposit paying back its principal, with any accrued interest | Cash increases |
 | **Transfer** | Move shares to another investment account, keeping their cost basis. The register shows the two sides as **Transfer Out** and **Transfer In** | No cash change |
 
@@ -485,6 +486,7 @@ Monize tracks your cost basis using the **average cost method**.
 3. When you **sell** shares, the cost basis for the sold shares is calculated using the average cost
 4. **Reinvested dividends** add to both quantity and cost basis
 5. A **return of capital** lowers the cost basis
+6. A **cost base adjustment** from an AMIT statement raises or lowers the cost basis by its net amount
 
 ### Example
 

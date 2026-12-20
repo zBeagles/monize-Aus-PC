@@ -1672,7 +1672,11 @@ CREATE TYPE investment_action AS ENUM (
     'REDEEM',
     -- Return of capital (issue #1800): cash in like a dividend, no shares, and
     -- the amount reduces the position's cost basis instead of counting as income.
-    'RETURN_OF_CAPITAL'
+    'RETURN_OF_CAPITAL',
+    -- AMIT cost base adjustment (docs/specs/amit-cost-base-adjustment.md): no
+    -- cash, no shares; a signed amount that moves the position's cost basis,
+    -- written only by its investment tax statement.
+    'COST_BASE_ADJUSTMENT'
 );
 
 CREATE TABLE investment_transactions (
@@ -3927,6 +3931,8 @@ CREATE TABLE investment_tax_statements (
     foreign_income_tax_offset NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (foreign_income_tax_offset >= 0),
     amit_cost_base_increase NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (amit_cost_base_increase >= 0),
     amit_cost_base_decrease NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (amit_cost_base_decrease >= 0),
+    -- The COST_BASE_ADJUSTMENT row this statement owns (docs/specs/amit-cost-base-adjustment.md).
+    adjustment_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_investment_tax_statements_holding_year
@@ -3936,6 +3942,7 @@ CREATE TABLE investment_tax_statements (
 CREATE INDEX idx_investment_tax_statements_user_year ON investment_tax_statements(user_id, financial_year);
 CREATE INDEX idx_investment_tax_statements_account ON investment_tax_statements(account_id);
 CREATE INDEX idx_investment_tax_statements_security ON investment_tax_statements(security_id);
+CREATE INDEX idx_investment_tax_statements_adjustment ON investment_tax_statements(adjustment_transaction_id);
 
 -- Australian superannuation (migration 20261206225249_superannuation.sql,
 -- docs/specs/superannuation.md): which investment accounts are super funds,

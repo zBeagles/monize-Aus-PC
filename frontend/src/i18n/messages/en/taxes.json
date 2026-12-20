@@ -210,6 +210,7 @@
       "netCapitalGain": "Net capital gain (18A)",
       "foreignIncome": "Foreign income (20E)",
       "costBaseChange": "Cost base change",
+      "returnOfCapitalWarning": "A return of capital is also recorded this year. The AMIT excess already includes it, so the cost base may be reduced twice.",
       "actions": "Actions"
     },
     "modal": {
@@ -224,7 +225,7 @@
       "chooseSecurity": "Choose a security",
       "securityOption": "{symbol} - {name}",
       "labelWithCode": "{code} {label}",
-      "costBaseNote": "The AMIT cost base change is recorded for your records. It is not yet applied to the holding's cost base or to later capital gains."
+      "costBaseNote": "The net of these two is added to the holding as a Cost Base Adjustment on the last day of the financial year. It changes the holding's cost base and later capital gains. Change or delete it here, not in the register."
     },
     "sections": {
       "australianIncome": "Australian income and credits",
@@ -247,7 +248,7 @@
     },
     "delete": {
       "title": "Delete Tax Statement",
-      "message": "Delete the FY{year} tax statement for {symbol} in {account}? The Tax Summary goes back to counting the distributions you recorded for it."
+      "message": "Delete the FY{year} tax statement for {symbol} in {account}? The Tax Summary goes back to counting the distributions you recorded for it, and its cost base adjustment is removed from the holding."
     },
     "toasts": {
       "loadFailed": "Failed to load tax statements",

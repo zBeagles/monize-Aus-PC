@@ -66,6 +66,7 @@ const INVESTMENT_ACTION_LABELS: Record<string, string> = {
   ADD_SHARES: 'Add Shares',
   REMOVE_SHARES: 'Remove Shares',
   RETURN_OF_CAPITAL: 'Return of Capital',
+  COST_BASE_ADJUSTMENT: 'Cost Base Adjustment',
 };
 
 function describeInvestmentSplit(split: TransactionSplit, uncategorizedLabel: string): string {

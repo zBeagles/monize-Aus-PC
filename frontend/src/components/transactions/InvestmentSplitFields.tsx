@@ -104,6 +104,7 @@ const ACTION_LABELS: Record<InvestmentAction, string> = {
   CAPITAL_GAIN_LONG: 'Long-Term Capital Gain',
   REDEEM: 'Redeem CD/Bond',
   RETURN_OF_CAPITAL: 'Return of Capital',
+  COST_BASE_ADJUSTMENT: 'Cost Base Adjustment',
 };
 
 const ACTIONS_NEEDING_SECURITY: ReadonlySet<InvestmentAction> = new Set([
