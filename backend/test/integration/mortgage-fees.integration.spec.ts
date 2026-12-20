@@ -188,6 +188,8 @@ describe("Mortgage fees (integration)", () => {
       accountType: AccountType.MORTGAGE,
       mortgageType: "ANNUITY",
       interestRate: 6,
+      // These specs pin the monthly figure; daily accrual is covered by the unit specs (INV-LOAN-013).
+      interestAccrual: "MONTHLY",
       paymentFrequency: "MONTHLY",
       paymentAmount: 1000,
       paymentStartDate: FIRST,
