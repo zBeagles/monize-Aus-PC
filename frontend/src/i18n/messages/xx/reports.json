@@ -1732,7 +1732,7 @@
     "pdfTotalsLabel": "[XX-Total Income / Expenses / Deductions-XX]",
     "person": "[XX-Person:-XX]",
     "everyone": "[XX-Everyone-XX]",
-    "personScope": "[XX-Showing {name}'s own accounts, plus an equal share (1 of {count}) of each joint or unassigned account. Set an account's owner on the account's edit form.-XX]",
+    "personScope": "[XX-Showing {name}'s figures. Outside investment and super accounts, each transaction goes to the person set on its category, then to its account's owner. Investment and super accounts go to their owner. Anything with no person is split equally (1 of {count}).-XX]",
     "pdfTitleForPerson": "[XX-Tax Summary - {year} - {name}-XX]",
     "statementsIncomeRow": "[XX-Investment tax statements ({count, plural, one {# holding} other {# holdings}})-XX]",
     "statementsTitle": "[XX-From Investment Tax Statements-XX]",

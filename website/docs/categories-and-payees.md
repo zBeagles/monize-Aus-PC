@@ -132,6 +132,10 @@ Turn on **Tax excluded** for a category that has nothing to do with your tax, su
 
 When you import the default categories, **Tax deductible** starts on for Business, Charitable Donations, Franking Credits, Investment Property Expenses and Other Tax Deductions. **Tax excluded** starts on for every other expense category except Taxes, and for Retirement Income. Every other income category, including Investment Property Income, starts counted. Change any of them on its category form. Categories you already have are not changed.
 
+### Person on Categories
+
+Once you have added people under **Household** in [Settings](settings-and-security.md), a category the Tax Summary counts (not **Tax excluded**) has a **Person** field. It says whose income or expense the category is on the [Tax Summary](reports.md#tax-reports) when you pick one person there. Use it to split a joint account: for example, make **Salary - Alex** and **Salary - Sam** subcategories, set each one's person, and categorise each pay into its own. A subcategory left on **Not assigned** takes its parent's person. The person on a category does not apply to investment and super accounts: their transactions always belong to the account's owner.
+
 ### Categories on Transfers
 
 Transfers move money between your own accounts, so they are never counted as income or expense. You can still optionally assign a category to a transfer, and it may be either a **Transfer category** or, as before, an Income or Expense category.

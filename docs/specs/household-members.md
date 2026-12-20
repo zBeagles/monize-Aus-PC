@@ -13,14 +13,14 @@ One login often keeps a whole household's money, typically a couple. Some figure
 - Deleting a member sets their accounts to `NULL` (`ON DELETE SET NULL`). No ledger row changes.
 - A household with no members behaves exactly as before: every page shows one combined view.
 
-The member is a property of the account, not of the transaction. A transaction belongs to the person who owns its account.
+The member is a property of the account, and (for the Tax Summary only) of a category: `categories.household_member_id` (migration `20261220001531_category_household_member.sql`), nullable, `ON DELETE SET NULL`, checked as the caller's own on create and on an update that changes it. A subcategory with none takes its nearest ancestor's. The Category form offers it once the household has members, and only on a category the Tax Summary counts (not Tax excluded, own or inherited). A joint account cannot say whose salary it received, which is why the category carries a person too (requested by the owner 2026-12-20).
 
 `shared_people` is a different thing: the people a login splits shared expenses with. It is not reused.
 
 ## 3. How pages use it
 
 - **Superannuation** (`docs/specs/superannuation.md` section 5a): a fund belongs to its account's member; caps and contributions are summed per member and each member's caps are shown separately. Funds with no member are shown as "Not assigned" and never added to anyone's cap.
-- **Tax summary** (`backend/src/built-in-reports/tax-member-share.ts`, `GET /built-in-reports/tax-summary?member=<id>`): a person picker (Everyone, or one person), shown once the household has members. One person's view takes each row of their own accounts whole, each row of a joint or unassigned (`NULL`) account at 1/N where N is the number of members, and nothing from another member's accounts; the share is applied in the row's own currency at `MONEY_SCALE`, before conversion, and another member's rows are dropped before conversion so their rate gaps withhold nothing. The member is checked as the caller's own (`assertHouseholdMemberOwned`) in the read's transaction. The response names the member (`householdMemberId`) and N (`jointSplitBetween`), and the page states the split. Investment charges and distributions belong to the owner of the investment account that holds the security (`investment_account_id` on the postings fragment), not the account the cash settled in, so a dividend paid into a joint bank account is still its holder's.
+- **Tax summary** (`backend/src/built-in-reports/tax-member-share.ts`, `GET /built-in-reports/tax-summary?member=<id>`): a person picker (Everyone, or one person), shown once the household has members. Whose a row is (`taxRowMember`): a row of an `INVESTMENT` account (super funds included) and every investment posting is the account owner's; any other row is the person its category names (own or nearest ancestor), else its account owner's. One person's view takes their rows whole, each row with no person at 1/N where N is the number of members, and nothing of another member's; the share is applied in the row's own currency at `MONEY_SCALE`, before conversion, and another member's rows are dropped before conversion so their rate gaps withhold nothing. The member is checked as the caller's own (`assertHouseholdMemberOwned`) in the read's transaction. The response names the member (`householdMemberId`) and N (`jointSplitBetween`), and the page states the rule. Investment charges and distributions belong to the owner of the investment account that holds the security (`investment_account_id` on the postings fragment), not the account the cash settled in, so a dividend paid into a joint bank account is still its holder's.
 
 ## 4. API
 
@@ -28,7 +28,7 @@ The member is a property of the account, not of the transaction. A transaction b
 
 ## 5. Backups
 
-`household_members` is exported before `accounts` and restored before it (`RESTORE_PLAN`). A backup written before this table existed restores with every account unassigned. The support backup masks `name`.
+`household_members` is exported and restored before `categories` and `accounts`, which both reference it (`RESTORE_PLAN`). A backup written before this table existed restores with every account unassigned. The support backup masks `name`.
 
 ## 6. Tests
 

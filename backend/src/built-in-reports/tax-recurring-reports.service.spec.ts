@@ -263,6 +263,101 @@ describe("TaxRecurringReportsService", () => {
         expect(result.jointSplitBetween).toBe(2);
       });
 
+      it("splits a joint account's income by the category's person", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        scopedManager.query.mockResolvedValue([
+          // One joint account receives both salaries.
+          {
+            category_id: "cat-salary-sam",
+            currency_code: "USD",
+            amount: "4000.00",
+            household_member_id: null,
+            follows_account: false,
+          },
+          {
+            category_id: "cat-salary-alex",
+            currency_code: "USD",
+            amount: "7000.00",
+            household_member_id: null,
+            follows_account: false,
+          },
+          // A dividend in an investment account Alex owns, categorised to a
+          // category naming Sam: the account owner wins.
+          {
+            category_id: "cat-salary-sam",
+            currency_code: "USD",
+            amount: "500.00",
+            household_member_id: ALEX,
+            follows_account: true,
+          },
+        ]);
+        categoriesRepository.find.mockResolvedValue([
+          mockSalaryCategory,
+          {
+            ...mockSalaryCategory,
+            id: "cat-salary-alex",
+            parentId: "cat-salary",
+            name: "Alex",
+            householdMemberId: ALEX,
+          },
+          {
+            ...mockSalaryCategory,
+            id: "cat-salary-sam",
+            parentId: "cat-salary",
+            name: "Sam",
+            householdMemberId: SAM,
+          },
+        ]);
+
+        const alex = await service.getTaxSummary(mockUserId, 2025, ALEX);
+        expect(alex.totals.income).toBe(7500);
+
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        const sam = await service.getTaxSummary(mockUserId, 2025, SAM);
+        expect(sam.totals.income).toBe(4000);
+      });
+
+      it("takes a person from the nearest ancestor category", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        scopedManager.query.mockResolvedValue([
+          {
+            category_id: "cat-bonus",
+            currency_code: "USD",
+            amount: "1000.00",
+            household_member_id: null,
+            follows_account: false,
+          },
+        ]);
+        categoriesRepository.find.mockResolvedValue([
+          { ...mockSalaryCategory, householdMemberId: SAM },
+          {
+            ...mockSalaryCategory,
+            id: "cat-bonus",
+            parentId: "cat-salary",
+            name: "Bonus",
+          },
+        ]);
+
+        const sam = await service.getTaxSummary(mockUserId, 2025, SAM);
+        expect(sam.totals.income).toBe(1000);
+      });
+
+      it("selects whether a row follows its account in SQL", async () => {
+        await service.getTaxSummary(mockUserId, 2025);
+
+        const sql = scopedManager.query.mock.calls[0][0] as string;
+        expect(sql).toContain(
+          "(a.account_type = 'INVESTMENT') AS follows_account",
+        );
+        expect(sql).toContain("true AS follows_account");
+      });
+
       it("leaves out a rate gap on another member's row", async () => {
         householdMembersRepository.count
           .mockResolvedValueOnce(1)
