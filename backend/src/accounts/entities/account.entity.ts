@@ -41,6 +41,10 @@ export enum AccountSubType {
 export const INTEREST_BOOKING_MODES = ["AUTO", "SPLIT", "SEPARATE"] as const;
 export type InterestBookingMode = (typeof INTEREST_BOOKING_MODES)[number];
 
+/** How a loan/mortgage accrues interest (docs/specs/loan-daily-interest.md). */
+export const INTEREST_ACCRUALS = ["DAILY", "MONTHLY"] as const;
+export type InterestAccrual = (typeof INTEREST_ACCRUALS)[number];
+
 const numericTransformer = {
   to: (value: number | null): number | null => value,
   from: (value: string | null): number | null =>
@@ -268,6 +272,17 @@ export class Account {
   //   'SEPARATE' -- interest is a standalone expense in the interest category,
   //                 with principal booked as a transfer to the loan.
   // Optional, per-loan; defaults to AUTO (universal).
+  // How interest accrues: DAILY (the default) is annual rate / 365 on each
+  // day's balance less offsets, charged once per instalment; MONTHLY prices
+  // each instalment once at annual rate / periods per year.
+  @Column({
+    type: "varchar",
+    length: 8,
+    name: "interest_accrual",
+    default: "DAILY",
+  })
+  interestAccrual: InterestAccrual;
+
   @Column({
     type: "varchar",
     length: 16,

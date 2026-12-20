@@ -28,7 +28,7 @@
  */
 
 import { roundMoney, roundToCents, roundToDecimals } from "@/lib/format";
-import { interestBearingBalance } from "@/lib/loan-offset";
+import { periodInterest } from "@/lib/loan-interest";
 import {
   isDebtOutstanding,
   advanceDate,
@@ -145,6 +145,7 @@ export function generateMethodSchedule(
   let totalExtraPrincipal = 0;
   let lastInstallment = 0;
   let currentDate = new Date(firstPaymentDate);
+  let lastRowDate: string | null = null;
   let paymentNumber = 0;
 
   while (isDebtOutstanding(balance) && paymentNumber < maxPayments) {
@@ -178,8 +179,17 @@ export function generateMethodSchedule(
     }
 
     const interest = roundMoney(
-      interestBearingBalance(balance, input.offsetBalance) * periodicRate,
+      periodInterest({
+        balance,
+        offsetBalance: input.offsetBalance,
+        periodicRate,
+        annualRate: currentAnnualRate,
+        accrual: input.interestAccrual,
+        previousDate: lastRowDate,
+        rowDate,
+      }),
     );
+    lastRowDate = rowDate;
     const principal = methodPrincipal({
       method,
       mode: rule,

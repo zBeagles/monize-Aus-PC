@@ -37,6 +37,9 @@ that is a fact of the ledger, not a missing figure.
 
 ## 4. Pricing (truth table)
 
+This is the MONTHLY method. A DAILY loan (the default) charges per day instead:
+`docs/specs/loan-daily-interest.md`.
+
 `interest = roundMoney(max(0, debt(d) - offset(d)) * periodicRate)`.
 Payment, principal bound, fees and "paid off" read `debt(d)` unchanged.
 
