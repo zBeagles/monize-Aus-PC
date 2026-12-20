@@ -102,6 +102,13 @@ export interface LoanScheduleInput {
    * goes to principal and the loan finishes sooner. Absent or 0 means none.
    */
   offsetBalance?: number;
+  /**
+   * How interest accrues (docs/specs/loan-daily-interest.md). DAILY charges
+   * annual rate / 365 on the balance for the days since the previous row;
+   * absent or MONTHLY charges the periodic rate once per row. Callers pass the
+   * account's own setting (`accrualOf`).
+   */
+  interestAccrual?: 'DAILY' | 'MONTHLY';
   overpayments?: OverpaymentPlan;
   /** Known rate steps; each applies from the first payment on/after its date */
   rateChanges?: RateChange[];

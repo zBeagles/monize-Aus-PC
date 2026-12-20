@@ -133,6 +133,7 @@ describe("NetWorthService", () => {
     principalCategory: null,
     interestCategoryId: null,
     interestCategory: null,
+    interestAccrual: "DAILY",
     interestBookingMode: "AUTO",
     overpaymentCategoryId: null,
     overpaymentCategory: null,

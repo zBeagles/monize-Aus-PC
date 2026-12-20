@@ -1552,6 +1552,8 @@ export class AccountsService {
           );
           account.interestCategoryId = nextInterestCategoryId;
         }
+        if (updateAccountDto.interestAccrual !== undefined)
+          account.interestAccrual = updateAccountDto.interestAccrual;
         if (updateAccountDto.interestBookingMode !== undefined)
           account.interestBookingMode = updateAccountDto.interestBookingMode;
         if (updateAccountDto.overpaymentCategoryId !== undefined)

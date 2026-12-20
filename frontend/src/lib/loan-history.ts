@@ -5,6 +5,7 @@ import { parseLocalDate } from '@/lib/utils';
 import { financialTodayYmd } from '@/lib/financial-today';
 import { isDebtOutstanding } from '@/lib/loan-frequency';
 import { roundMoney, roundToCents } from '@/lib/format';
+import { accrualOf } from '@/lib/loan-interest';
 import { transactionsApi } from '@/lib/transactions';
 import {
   LoanScheduleInput,
@@ -970,6 +971,7 @@ function evaluateLoanProjection(
       methodTerms: method.terms,
       firstPaymentDate,
       rateChanges: futureTimeline.rateChanges,
+      interestAccrual: accrualOf(account),
       ...offsetField,
     };
     // `paymentAmount` is the first projected installment for these methods
@@ -995,6 +997,7 @@ function evaluateLoanProjection(
       mortgageType,
       firstPaymentDate: seed.firstPaymentDate,
       rateChanges: futureTimeline.rateChanges,
+      interestAccrual: accrualOf(account),
       ...offsetField,
     },
     reason: null,

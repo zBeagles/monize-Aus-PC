@@ -19,7 +19,9 @@ import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   AccountType,
+  INTEREST_ACCRUALS,
   INTEREST_BOOKING_MODES,
+  InterestAccrual,
   InterestBookingMode,
 } from "../entities/account.entity";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
@@ -263,6 +265,15 @@ export class CreateAccountDto {
   @IsOptional()
   @IsIn(INTEREST_BOOKING_MODES)
   interestBookingMode?: InterestBookingMode;
+
+  @ApiPropertyOptional({
+    description:
+      "How interest accrues: DAILY (annual rate / 365 on each day's balance) or MONTHLY.",
+    enum: INTEREST_ACCRUALS,
+  })
+  @IsOptional()
+  @IsIn(INTEREST_ACCRUALS)
+  interestAccrual?: InterestAccrual;
 
   @ApiPropertyOptional({
     description:

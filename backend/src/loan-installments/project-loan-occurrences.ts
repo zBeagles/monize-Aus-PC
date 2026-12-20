@@ -12,6 +12,7 @@ import {
   OccurrenceScheduleInput,
 } from "../common/scheduled-occurrences";
 import { ensureYMD } from "../common/recurrence";
+import { daysBetween, previousInstalmentDate } from "./interest-accrual.util";
 import { currencyMinorUnitDecimals } from "../common/currency-minor-unit.util";
 import {
   FIAT_MONEY_DECIMALS,
@@ -396,6 +397,16 @@ export function projectLoanOccurrences(
   const cadenceKnown = periodsPerYearForStoredFrequency(frequency) !== null;
   let firstUnknownSlot: string | null = null;
   let precedingSlot: string | null = null;
+  // Days the interest of the instalment at `date` accrues over: since the
+  // previous slot, or one cadence back for the first (spec: daily interest).
+  // The projection holds the balance over the period.
+  const periodDaysTo = (
+    previousSlot: string | null,
+    date: string,
+  ): number | undefined => {
+    const from = previousSlot ?? previousInstalmentDate(frequency, date);
+    return from === null ? undefined : daysBetween(from, date);
+  };
 
   for (const occurrence of bySlot) {
     const { originalDate, dueDate } = occurrence;
@@ -450,6 +461,7 @@ export function projectLoanOccurrences(
           debt: debtSlot,
           offsetBalance: offsetAt(originalDate),
           annualRate: rateAtSlot,
+          periodDays: periodDaysTo(previous, originalDate),
           loanAccount,
           template: templateOf(chainExtra, chainFees),
           templateAmount: chainAmount,
@@ -595,6 +607,7 @@ export function projectLoanOccurrences(
       debt: debtDue,
       offsetBalance: offsetAt(dueDate),
       annualRate: rateAtDue,
+      periodDays: periodDaysTo(previous, originalDate),
       loanAccount,
       template: templateOf(chainExtra, chainFees),
       templateAmount: statedAmount ?? chainAmount,

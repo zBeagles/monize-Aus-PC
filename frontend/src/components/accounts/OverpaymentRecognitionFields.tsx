@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { LoanBookingHelp } from './LoanBookingHelp';
 import { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
-import { InterestBookingMode, INTEREST_BOOKING_MODES } from '@/types/account';
+import { InterestBookingMode, INTEREST_ACCRUALS, INTEREST_BOOKING_MODES } from '@/types/account';
 import { buildCategoryPickerOptions, buildCategoryTree } from '@/lib/categoryUtils';
 import { payeesApi } from '@/lib/payees';
 import { createLogger } from '@/lib/logger';
@@ -157,6 +157,21 @@ export function OverpaymentRecognitionFields({
         />
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
           {t('mortgageFields.interestBookingMode.help')}
+        </p>
+      </div>
+
+      <div className="mt-3">
+        <Select
+          label={t('mortgageFields.interestAccrual.label')}
+          options={INTEREST_ACCRUALS.map((accrual) => ({
+            value: accrual,
+            label: t(`mortgageFields.interestAccrual.${accrual}` as string),
+          }))}
+          defaultValue="DAILY"
+          {...register('interestAccrual')}
+        />
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          {t('mortgageFields.interestAccrual.help')}
         </p>
       </div>
 
