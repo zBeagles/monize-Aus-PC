@@ -1430,6 +1430,7 @@ export function PortfolioValueReport() {
           causes={incompleteCauses}
           securityLabel={securityLabel}
           accountLabel={accountLabel}
+          onRatesChanged={() => setReloadKey((k) => k + 1)}
         />
       )}
 

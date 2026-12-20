@@ -1382,7 +1382,16 @@
     "incompleteDateRange": "{start} to {end}",
     "incompleteEntrySeparator": ": ",
     "incompleteUnknownSecurity": "Unknown security",
-    "incompleteUnknownAccount": "Unknown account"
+    "incompleteUnknownAccount": "Unknown account",
+    "rateGapIntro": "Internet access off or no provider has the rate? Type it in for each date below. Each rate also covers the 45 days after it.",
+    "rateGap": {
+      "label": "1 {from} in {to} on {date}",
+      "save": "Save rate",
+      "saved": "Rate saved.",
+      "alreadyStored": "A rate for this date is already stored, so it was kept.",
+      "failed": "The rate could not be saved.",
+      "moreDates": "{count, plural, one {# more date} other {# more dates}} will be asked for once these are saved."
+    }
   },
   "realizedGains": {
     "totalProceeds": "Total Proceeds",

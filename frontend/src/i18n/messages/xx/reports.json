@@ -1382,7 +1382,16 @@
     "incompleteDateRange": "[XX-{start} to {end}-XX]",
     "incompleteEntrySeparator": "[XX-: -XX]",
     "incompleteUnknownSecurity": "[XX-Unknown security-XX]",
-    "incompleteUnknownAccount": "[XX-Unknown account-XX]"
+    "incompleteUnknownAccount": "[XX-Unknown account-XX]",
+    "rateGapIntro": "[XX-Internet access off or no provider has the rate? Type it in for each date below. Each rate also covers the 45 days after it.-XX]",
+    "rateGap": {
+      "label": "[XX-1 {from} in {to} on {date}-XX]",
+      "save": "[XX-Save rate-XX]",
+      "saved": "[XX-Rate saved.-XX]",
+      "alreadyStored": "[XX-A rate for this date is already stored, so it was kept.-XX]",
+      "failed": "[XX-The rate could not be saved.-XX]",
+      "moreDates": "[XX-{count, plural, one {# more date} other {# more dates}} will be asked for once these are saved.-XX]"
+    }
   },
   "realizedGains": {
     "totalProceeds": "[XX-Total Proceeds-XX]",
