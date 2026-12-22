@@ -10,6 +10,10 @@
       "investmentTaxStatements": {
         "title": "[XX-Investment Tax Statements-XX]",
         "description": "[XX-Enter each holding's end-of-year tax statement (franking credits, capital gains, foreign income and AMIT cost base changes) so the Tax Summary uses the statement instead of the cash you received.-XX]"
+      },
+      "taxEstimate": {
+        "title": "[XX-Tax Estimate-XX]",
+        "description": "[XX-See the tax you are likely to owe or get back this financial year, after what has already been paid.-XX]"
       }
     }
   },
@@ -258,6 +262,91 @@
       "updateFailed": "[XX-Failed to update the tax statement-XX]",
       "deleted": "[XX-Tax statement deleted-XX]",
       "deleteFailed": "[XX-Failed to delete the tax statement-XX]"
+    }
+  },
+  "estimate": {
+    "title": "[XX-Tax Estimate-XX]",
+    "subtitle": "[XX-The likely bill or refund for one person and financial year. An estimate, not tax advice.-XX]",
+    "backToTaxes": "[XX-Back to Taxes-XX]",
+    "financialYear": "[XX-Financial year-XX]",
+    "yearOption": "[XX-FY{year, number, ::group-off}-XX]",
+    "person": "[XX-Person-XX]",
+    "loading": "[XX-Working out the estimate...-XX]",
+    "toasts": {
+      "saved": "[XX-Estimate updated-XX]",
+      "saveFailed": "[XX-Failed to save your answers-XX]"
+    },
+    "unavailable": {
+      "title": "[XX-No estimate yet-XX]",
+      "unsupportedYear": "[XX-Tax rates for FY{year, number, ::group-off} are not included in this version.-XX]",
+      "financialYearNotJuly": "[XX-Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.-XX]",
+      "currencyNotAud": "[XX-The estimate needs Australian dollars. Set your default currency to AUD under Settings, Preferences.-XX]",
+      "choosePerson": "[XX-Choose a person. Tax is worked out for each person separately.-XX]",
+      "missingRates": "[XX-Some amounts have no exchange rate into AUD ({currencies}). Add the rates under Tools, Currencies.-XX]",
+      "notStarted": "[XX-This financial year has not started yet.-XX]"
+    },
+    "result": {
+      "bill": "[XX-Estimated amount to pay-XX]",
+      "refund": "[XX-Estimated refund-XX]",
+      "square": "[XX-Nothing to pay or refund-XX]",
+      "projected": "[XX-A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.-XX]",
+      "recorded": "[XX-Based on the amounts recorded, with no projection.-XX]",
+      "notModelled": "[XX-Not included: the seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets, part-year residency, and capital gains from share sales unless you enter them.-XX]",
+      "sections": {
+        "income": "[XX-Taxable income-XX]",
+        "tax": "[XX-Tax-XX]",
+        "paid": "[XX-Already paid-XX]"
+      },
+      "lines": {
+        "categoryIncome": "[XX-Income recorded-XX]",
+        "statementIncome": "[XX-Investment tax statements-XX]",
+        "otherIncome": "[XX-Other income you entered-XX]",
+        "netCapitalGain": "[XX-Net capital gain you entered-XX]",
+        "income": "[XX-Total income-XX]",
+        "recordedDeductions": "[XX-Deductions recorded-XX]",
+        "otherDeductions": "[XX-Other deductions you entered-XX]",
+        "standardDeductionTopUp": "[XX-Standard work deduction-XX]",
+        "taxableIncome": "[XX-Taxable income-XX]",
+        "incomeTax": "[XX-Income tax-XX]",
+        "lowIncomeOffset": "[XX-Low income tax offset-XX]",
+        "medicareLevy": "[XX-Medicare levy-XX]",
+        "medicareSurcharge": "[XX-Medicare levy surcharge-XX]",
+        "foreignTaxOffset": "[XX-Foreign income tax offset-XX]",
+        "studyLoanRepayment": "[XX-Study loan repayment-XX]",
+        "totalTax": "[XX-Total tax-XX]",
+        "taxWithheld": "[XX-Tax withheld-XX]",
+        "tfnWithheld": "[XX-TFN amounts withheld-XX]",
+        "paygInstalments": "[XX-PAYG instalments-XX]",
+        "frankingCredits": "[XX-Franking credits-XX]",
+        "totalPaid": "[XX-Total paid-XX]"
+      }
+    },
+    "form": {
+      "paidHeading": "[XX-Tax already paid-XX]",
+      "incomeHeading": "[XX-Income and deductions-XX]",
+      "circumstancesHeading": "[XX-Your circumstances-XX]",
+      "withheldCategories": "[XX-Categories holding tax withheld from pay-XX]",
+      "withheldPlaceholder": "[XX-Choose categories-XX]",
+      "withheldHelp": "[XX-Record each pay as a split: the gross salary as income and the tax as an expense in one of these categories. If you only record take-home pay, enter the tax as other tax withheld and add the same amount as other income.-XX]",
+      "extraTaxWithheld": "[XX-Other tax withheld (full year)-XX]",
+      "paygInstalments": "[XX-PAYG instalments-XX]",
+      "fullYearHelp": "[XX-Enter full-year amounts that are not recorded in your accounts.-XX]",
+      "extraIncome": "[XX-Other income-XX]",
+      "netCapitalGain": "[XX-Net capital gain (after discount and losses)-XX]",
+      "extraDeductions": "[XX-Other deductions-XX]",
+      "earnsWages": "[XX-Earns salary or wages-XX]",
+      "workRelatedDeductions": "[XX-Work-related part of recorded deductions (blank means all)-XX]",
+      "projectToFullYear": "[XX-Project the current year to a full year-XX]",
+      "privateHospitalCover": "[XX-Has private hospital cover-XX]",
+      "hasSpouse": "[XX-Has a partner-XX]",
+      "spouseIncome": "[XX-Partner's income for surcharge purposes-XX]",
+      "dependentChildren": "[XX-Dependent children-XX]",
+      "studyLoan": "[XX-Has a study or training loan-XX]",
+      "studyLoanBalance": "[XX-Loan balance (optional)-XX]",
+      "reportableSuper": "[XX-Salary sacrifice and other reportable super-XX]",
+      "reportableFringeBenefits": "[XX-Reportable fringe benefits-XX]",
+      "netInvestmentLoss": "[XX-Net investment loss (negative gearing)-XX]",
+      "submit": "[XX-Save and recalculate-XX]"
     }
   }
 }

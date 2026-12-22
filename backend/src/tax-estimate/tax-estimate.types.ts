@@ -1,0 +1,120 @@
+/**
+ * The answers and figures of the tax bill estimate
+ * (docs/specs/tax-estimate.md). Amounts are in AUD.
+ */
+export const TAX_ESTIMATE_AMOUNT_FIELDS = [
+  "extraTaxWithheld",
+  "paygInstalments",
+  "extraIncome",
+  "netCapitalGain",
+  "extraDeductions",
+  "reportableSuper",
+  "reportableFringeBenefits",
+  "netInvestmentLoss",
+] as const;
+
+export type TaxEstimateAmountField =
+  (typeof TAX_ESTIMATE_AMOUNT_FIELDS)[number];
+
+export interface TaxEstimateInputs extends Record<
+  TaxEstimateAmountField,
+  number
+> {
+  withheldCategoryIds: string[];
+  privateHospitalCover: boolean;
+  hasSpouse: boolean;
+  spouseIncome: number;
+  dependentChildren: number;
+  studyLoan: boolean;
+  /** `null` when the balance is not given: the repayment is not capped. */
+  studyLoanBalance: number | null;
+  earnsWages: boolean;
+  /** `null` means every recorded deduction is work-related. */
+  workRelatedDeductions: number | null;
+  projectToFullYear: boolean;
+}
+
+export function defaultTaxEstimateInputs(): TaxEstimateInputs {
+  return {
+    withheldCategoryIds: [],
+    extraTaxWithheld: 0,
+    paygInstalments: 0,
+    extraIncome: 0,
+    netCapitalGain: 0,
+    extraDeductions: 0,
+    reportableSuper: 0,
+    reportableFringeBenefits: 0,
+    netInvestmentLoss: 0,
+    privateHospitalCover: true,
+    hasSpouse: false,
+    spouseIncome: 0,
+    dependentChildren: 0,
+    studyLoan: false,
+    studyLoanBalance: null,
+    earnsWages: true,
+    workRelatedDeductions: null,
+    projectToFullYear: true,
+  };
+}
+
+/** What the ledger and the year's tax statements hold, before projection. */
+export interface LedgerTaxFigures {
+  categoryIncome: number;
+  statementIncome: number;
+  recordedDeductions: number;
+  recordedWithheld: number;
+  frankingCredits: number;
+  tfnWithheld: number;
+  foreignTaxOffset: number;
+}
+
+export interface TaxEstimateLines {
+  categoryIncome: number;
+  statementIncome: number;
+  otherIncome: number;
+  netCapitalGain: number;
+  income: number;
+  recordedDeductions: number;
+  otherDeductions: number;
+  standardDeductionTopUp: number;
+  taxableIncome: number;
+  incomeTax: number;
+  lowIncomeOffset: number;
+  medicareLevy: number;
+  medicareSurcharge: number;
+  foreignTaxOffset: number;
+  studyLoanRepayment: number;
+  totalTax: number;
+  taxWithheld: number;
+  tfnWithheld: number;
+  paygInstalments: number;
+  frankingCredits: number;
+  totalPaid: number;
+  /** Positive is a bill, negative a refund. */
+  balance: number;
+}
+
+export type TaxEstimateUnavailableStatus =
+  | "unsupportedYear"
+  | "financialYearNotJuly"
+  | "currencyNotAud"
+  | "choosePerson"
+  | "missingRates"
+  | "notStarted";
+
+export interface TaxEstimateResponse {
+  financialYear: number;
+  startDate: string;
+  endDate: string;
+  householdMemberId: string | null;
+  inputs: TaxEstimateInputs;
+  /** False while the answers are defaults or copied from the year before. */
+  saved: boolean;
+  estimate: TaxEstimateLines | null;
+  unavailable: {
+    status: TaxEstimateUnavailableStatus;
+    currencies: string[];
+  } | null;
+  /** Present only when recorded figures were scaled to a full year. */
+  projection: { daysElapsed: number; daysInYear: number } | null;
+}

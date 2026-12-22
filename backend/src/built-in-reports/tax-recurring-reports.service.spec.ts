@@ -263,6 +263,25 @@ describe("TaxRecurringReportsService", () => {
         expect(result.jointSplitBetween).toBe(2);
       });
 
+      it("sums the named withholding categories apart from every total", async () => {
+        categoriesRepository.find.mockResolvedValue([
+          mockSalaryCategory,
+          { ...mockDonationCategory, taxExcluded: true },
+        ]);
+
+        const result = await service.getTaxSummary(
+          mockUserId,
+          2025,
+          undefined,
+          { withheldCategoryIds: ["cat-donation"] },
+        );
+
+        expect(result.taxWithheld).toBe(300);
+        expect(result.totals.expenses).toBe(0);
+        expect(result.totals.deductible).toBe(0);
+        expect(result.totals.income).toBe(10000);
+      });
+
       it("splits a joint account's income by the category's person", async () => {
         householdMembersRepository.count
           .mockResolvedValueOnce(1)

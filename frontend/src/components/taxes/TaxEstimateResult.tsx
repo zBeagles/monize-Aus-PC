@@ -1,0 +1,126 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { CARD_CLASS } from '@/components/ui/Card';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
+import type { TaxEstimate, TaxEstimateLines } from '@/types/tax-estimate';
+
+type LineKey = keyof TaxEstimateLines;
+
+/** Each block ends with its total, shown even when zero; other zero lines are left out. */
+const SECTIONS: { key: 'income' | 'tax' | 'paid'; lines: LineKey[]; total: LineKey }[] = [
+  {
+    key: 'income',
+    lines: [
+      'categoryIncome',
+      'statementIncome',
+      'otherIncome',
+      'netCapitalGain',
+      'income',
+      'recordedDeductions',
+      'otherDeductions',
+      'standardDeductionTopUp',
+    ],
+    total: 'taxableIncome',
+  },
+  {
+    key: 'tax',
+    lines: [
+      'incomeTax',
+      'lowIncomeOffset',
+      'medicareLevy',
+      'medicareSurcharge',
+      'foreignTaxOffset',
+      'studyLoanRepayment',
+    ],
+    total: 'totalTax',
+  },
+  {
+    key: 'paid',
+    lines: ['taxWithheld', 'tfnWithheld', 'paygInstalments', 'frankingCredits'],
+    total: 'totalPaid',
+  },
+];
+
+/** Lines that come off the figure above them, shown with a minus sign. */
+const SUBTRACTED: ReadonlySet<LineKey> = new Set([
+  'recordedDeductions',
+  'otherDeductions',
+  'standardDeductionTopUp',
+  'lowIncomeOffset',
+  'foreignTaxOffset',
+]);
+
+export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
+  const t = useTranslations('taxes.estimate');
+  const { formatCurrency } = useNumberFormat();
+  const { estimate, projection, unavailable } = result;
+  const money = (value: number) => formatCurrency(value, 'AUD');
+
+  if (!estimate) {
+    return (
+      <div className={`${CARD_CLASS} p-6`} role="status">
+        <p className="font-medium text-gray-900 dark:text-gray-100">{t('unavailable.title')}</p>
+        {unavailable && (
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            {t(`unavailable.${unavailable.status}`, {
+              currencies: unavailable.currencies.join(', '),
+              year: result.financialYear,
+            })}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  const owes = estimate.balance > 0;
+  return (
+    <div className="space-y-4">
+      <div className={`${CARD_CLASS} p-6`} role="status">
+        <div className="text-sm text-gray-500 dark:text-gray-400">
+          {owes ? t('result.bill') : estimate.balance < 0 ? t('result.refund') : t('result.square')}
+        </div>
+        <div
+          className={`text-3xl font-bold ${
+            owes ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'
+          }`}
+        >
+          {money(Math.abs(estimate.balance))}
+        </div>
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+          {projection
+            ? t('result.projected', {
+                elapsed: projection.daysElapsed,
+                total: projection.daysInYear,
+              })
+            : t('result.recorded')}
+        </p>
+      </div>
+
+      {SECTIONS.map((section) => (
+        <div key={section.key} className={`${CARD_CLASS} overflow-hidden`}>
+          <h2 className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            {t(`result.sections.${section.key}`)}
+          </h2>
+          <dl className="divide-y divide-gray-200 dark:divide-gray-700">
+            {[...section.lines.filter((line) => estimate[line] !== 0), section.total].map((line) => (
+              <div
+                key={line}
+                className={`px-6 py-2 flex items-center justify-between gap-4 ${
+                  line === section.total ? 'font-semibold bg-gray-50 dark:bg-gray-900/50' : ''
+                }`}
+              >
+                <dt className="text-gray-900 dark:text-gray-100">{t(`result.lines.${line}`)}</dt>
+                <dd className="text-gray-900 dark:text-gray-100 tabular-nums">
+                  {money(SUBTRACTED.has(line) ? -estimate[line] : estimate[line])}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+
+      <p className="text-sm text-gray-500 dark:text-gray-400">{t('result.notModelled')}</p>
+    </div>
+  );
+}

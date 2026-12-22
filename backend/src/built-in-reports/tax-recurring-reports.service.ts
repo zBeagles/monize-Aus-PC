@@ -269,6 +269,14 @@ export class TaxRecurringReportsService {
     userId: string,
     year?: number,
     householdMemberId?: string,
+    options: {
+      /**
+       * Categories (and their children) holding tax already withheld from pay
+       * (docs/specs/tax-estimate.md section 3). Their rows are summed into
+       * `taxWithheld` and are in no list or total, excluded or not.
+       */
+      withheldCategoryIds?: string[];
+    } = {},
   ): Promise<TaxSummaryResponse> {
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
@@ -460,6 +468,21 @@ export class TaxRecurringReportsService {
       return false;
     };
 
+    const withheldIds = new Set(options.withheldCategoryIds ?? []);
+    const isWithheld = (categoryId: string | null): boolean => {
+      const seen = new Set<string>();
+      let current = categoryId ? categoryMap.get(categoryId) : undefined;
+      while (current && !seen.has(current.id)) {
+        if (withheldIds.has(current.id)) return true;
+        seen.add(current.id);
+        current = current.parentId
+          ? categoryMap.get(current.parentId)
+          : undefined;
+      }
+      return false;
+    };
+    const withheld = new FxAggregate();
+
     const incomeBySource = new Map<string, FxAggregate>();
     const deductibleExpenses = new Map<string, FxAggregate>();
     // Expenses the summary counts (not Tax excluded) that are not deductible.
@@ -489,7 +512,9 @@ export class TaxRecurringReportsService {
       // A tax-excluded category is in no list and no total: not taxable
       // income, not an expense, not a deduction. Checked before conversion, so
       // a missing rate on a row the report leaves out withholds nothing.
+      const paidTax = isWithheld(row.category_id);
       if (
+        !paidTax &&
         row.category_id &&
         inheritsFlag(categoryMap.get(row.category_id), "taxExcluded")
       )
@@ -507,6 +532,11 @@ export class TaxRecurringReportsService {
           row.currency_code,
           `${row.category_id ?? ""}|${row.currency_code}`,
         );
+        return;
+      }
+      if (paidTax) {
+        // Withholding leaves the account, so it is stored negative.
+        withheld.addConverted(-amount);
         return;
       }
       const category = row.category_id
@@ -594,6 +624,9 @@ export class TaxRecurringReportsService {
         knownNonDeductible,
       },
       taxStatements: statements.response,
+      ...(withheldIds.size > 0
+        ? { taxWithheld: withheld.knownSubtotalAt(places) }
+        : {}),
       currency: defaultCurrency,
       missingCurrencies: Array.from(
         new Set([...gaps.missingCurrencies, ...statements.missingCurrencies]),

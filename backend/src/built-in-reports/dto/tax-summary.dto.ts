@@ -52,6 +52,11 @@ export class TaxSummaryResponse {
   allExpenses: CategoryTotal[];
   totals: TaxTotals;
   taxStatements: TaxStatementTotals;
+  /**
+   * Tax withheld from pay, present only when the caller named the categories
+   * holding it; the rows that converted (`missingCurrencies` names the rest).
+   */
+  taxWithheld?: number;
 
   /**
    * Reporting currency every figure above is expressed in. The category lists

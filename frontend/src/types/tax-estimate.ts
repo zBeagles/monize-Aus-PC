@@ -1,0 +1,69 @@
+/** The tax bill estimate's answers and figures (docs/specs/tax-estimate.md). */
+export type TaxEstimateAmountField =
+  | 'extraTaxWithheld'
+  | 'paygInstalments'
+  | 'extraIncome'
+  | 'netCapitalGain'
+  | 'extraDeductions'
+  | 'reportableSuper'
+  | 'reportableFringeBenefits'
+  | 'netInvestmentLoss';
+
+export interface TaxEstimateInputs extends Record<TaxEstimateAmountField, number> {
+  withheldCategoryIds: string[];
+  privateHospitalCover: boolean;
+  hasSpouse: boolean;
+  spouseIncome: number;
+  dependentChildren: number;
+  studyLoan: boolean;
+  studyLoanBalance: number | null;
+  earnsWages: boolean;
+  workRelatedDeductions: number | null;
+  projectToFullYear: boolean;
+}
+
+export interface TaxEstimateLines {
+  categoryIncome: number;
+  statementIncome: number;
+  otherIncome: number;
+  netCapitalGain: number;
+  income: number;
+  recordedDeductions: number;
+  otherDeductions: number;
+  standardDeductionTopUp: number;
+  taxableIncome: number;
+  incomeTax: number;
+  lowIncomeOffset: number;
+  medicareLevy: number;
+  medicareSurcharge: number;
+  foreignTaxOffset: number;
+  studyLoanRepayment: number;
+  totalTax: number;
+  taxWithheld: number;
+  tfnWithheld: number;
+  paygInstalments: number;
+  frankingCredits: number;
+  totalPaid: number;
+  /** Positive is a bill, negative a refund. */
+  balance: number;
+}
+
+export type TaxEstimateUnavailableStatus =
+  | 'unsupportedYear'
+  | 'financialYearNotJuly'
+  | 'currencyNotAud'
+  | 'choosePerson'
+  | 'missingRates'
+  | 'notStarted';
+
+export interface TaxEstimate {
+  financialYear: number;
+  startDate: string;
+  endDate: string;
+  householdMemberId: string | null;
+  inputs: TaxEstimateInputs;
+  saved: boolean;
+  estimate: TaxEstimateLines | null;
+  unavailable: { status: TaxEstimateUnavailableStatus; currencies: string[] } | null;
+  projection: { daysElapsed: number; daysInYear: number } | null;
+}
