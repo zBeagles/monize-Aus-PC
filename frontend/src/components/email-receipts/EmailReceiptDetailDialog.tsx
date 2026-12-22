@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { afterModalHistoryPop } from '@/lib/after-modal-history-pop';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
@@ -67,6 +69,7 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
   const tState = useTranslations('emailReceipts.state');
   const tParsed = useTranslations('emailReceipts.parsed');
   const tc = useTranslations('common');
+  const router = useRouter();
   const { formatDate, formatDateTime } = useDateFormat();
   const { formatCurrency, formatShareQuantity } = useNumberFormat();
   const bookedTradeSummary = useBookedTradeSummary();
@@ -272,6 +275,13 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
                   })}{' '}
                   <Link
                     href={`/transactions?targetTransactionId=${detail.transaction.id}`}
+                    onClick={(event) => {
+                      // The dialog's history entry must be popped before the
+                      // page changes, or that pop undoes the navigation.
+                      event.preventDefault();
+                      onClose();
+                      afterModalHistoryPop(() => router.push(`/transactions?targetTransactionId=${detail.transaction?.id}`));
+                    }}
                     className="text-blue-600 hover:underline dark:text-blue-400"
                   >
                     {t('viewTransaction')}
