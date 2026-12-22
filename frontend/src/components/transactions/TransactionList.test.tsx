@@ -2817,6 +2817,21 @@ describe('TransactionList', () => {
       expect(mockOnExport).toHaveBeenCalledTimes(1);
     });
 
+    it('offers the jump to the oldest unreconciled row when the page does', () => {
+      const onJump = vi.fn();
+      render(
+        <TransactionList
+          transactions={[createTransaction()]}
+          onEdit={mockOnEdit}
+          onRefresh={mockOnRefresh}
+          onJumpToUnreconciled={onJump}
+        />
+      );
+
+      fireEvent.click(screen.getByTitle('Jump to the oldest unreconciled transaction'));
+      expect(onJump).toHaveBeenCalledTimes(1);
+    });
+
     it('shows Exporting... text when isExporting is true', async () => {
       const mockOnExport = vi.fn();
       render(

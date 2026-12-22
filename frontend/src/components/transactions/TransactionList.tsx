@@ -58,7 +58,7 @@ import {
   sumMoney,
 } from '@/lib/format';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
-import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { ArrowDownCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import {
   balanceRulePercents,
@@ -171,6 +171,8 @@ interface TransactionListProps {
    */
   viewToggle?: React.ReactNode;
   showToolbar?: boolean;
+  /** Jump to the oldest unreconciled row; omitted where the page offers none. */
+  onJumpToUnreconciled?: () => void;
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
   /**
@@ -341,6 +343,7 @@ export function TransactionList({
   viewToggle,
   showToolbar = true,
   highlightTransactionId,
+  onJumpToUnreconciled,
   showFxColumns = false,
   jointPermissionsByAccount,
 }: TransactionListProps) {
@@ -893,6 +896,18 @@ export function TransactionList({
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   {t('list.sort.balanceHiddenHint')}
                 </span>
+              )}
+              {onJumpToUnreconciled && (
+                <button
+                  type="button"
+                  onClick={onJumpToUnreconciled}
+                  className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
+                  title={t('list.jumpToUnreconciled.title')}
+                  aria-label={t('list.jumpToUnreconciled.title')}
+                >
+                  <ArrowDownCircleIcon className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('list.jumpToUnreconciled.button')}</span>
+                </button>
               )}
               {onExport && (
                 <button

@@ -388,6 +388,9 @@ vi.mock('@/components/transactions/TransactionList', () => ({
           page: a mock that dropped it would hide the only control this suite
           uses to change the view. */}
       {props.viewToggle}
+      {props.onJumpToUnreconciled && (
+        <button data-testid="jump-unreconciled" onClick={props.onJumpToUnreconciled}>Jump</button>
+      )}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
       {props.transactions?.map((t: any) => (
         <div key={t.id} data-testid={`tx-${t.id}`} onClick={() => props.onEdit(t)}>
@@ -803,6 +806,32 @@ describe('TransactionsPage', () => {
       await waitFor(() => {
         expect(screen.getByText('+ New Transaction')).toBeInTheDocument();
       });
+    });
+  });
+
+  describe('Jump to unreconciled', () => {
+    it('finds the oldest outstanding row and asks for its page', async () => {
+      mockGetAll.mockImplementation(async (params: Record<string, unknown> = {}) => ({
+        data: params.limit === 1 ? [{ ...mockTransactions[0], id: 'tx-old' }] : mockTransactions,
+        pagination: { page: 1, totalPages: 1, total: 2 },
+      }));
+      await act(async () => {
+        render(<TransactionsPage />);
+      });
+      await waitFor(() => expect(screen.getByTestId('transaction-list')).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('jump-unreconciled'));
+      });
+
+      await waitFor(() =>
+        expect(mockGetAll).toHaveBeenCalledWith(
+          expect.objectContaining({ targetTransactionId: 'tx-old' }),
+        ),
+      );
+      expect(mockGetAll).toHaveBeenCalledWith(
+        expect.objectContaining({ statuses: ['UNRECONCILED', 'CLEARED'], sortDirection: 'asc', limit: 1 }),
+      );
     });
   });
 

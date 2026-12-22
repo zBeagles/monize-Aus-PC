@@ -145,6 +145,10 @@
     "attachmentsCount": "[XX-{count, plural, one {# attachment} other {# attachments}}-XX]",
     "warrantiesCount": "[XX-{count, plural, one {# warranty} other {# warranties}}-XX]",
     "today": "[XX-Today-XX]",
+    "jumpToUnreconciled": {
+      "button": "[XX-Unreconciled-XX]",
+      "title": "[XX-Jump to the oldest unreconciled transaction-XX]"
+    },
     "export": {
       "button": "[XX-Export-XX]",
       "exporting": "[XX-Exporting...-XX]",
@@ -695,6 +699,7 @@
     }
   },
   "toasts": {
+    "noUnreconciled": "[XX-No unreconciled transactions in this view-XX]",
     "payeeUpdated": "[XX-Payee updated successfully-XX]",
     "deleted": "[XX-{count, plural, one {# transaction deleted} other {# transactions deleted}}-XX]",
     "noneToExport": "[XX-No transactions to export-XX]",
