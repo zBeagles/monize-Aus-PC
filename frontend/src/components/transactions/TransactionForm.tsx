@@ -70,6 +70,7 @@ import { ContactLookupDialog } from '@/components/payees/ContactLookupDialog';
 import { useContactLookupAvailable } from '@/hooks/useContactLookupAvailable';
 import { usePayeeContactLookup } from '@/hooks/usePayeeContactLookup';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { AutoSignToggle } from './AutoSignToggle';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -964,6 +965,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     setValue('payeeId', source.payeeId || undefined, { shouldDirty: true });
     setValue('payeeName', source.payeeName || '', { shouldDirty: true });
     setValue('categoryId', source.categoryId || '', { shouldDirty: true });
+    typedSignRef.current = null;
     setValue('amount', amount, { shouldDirty: true, shouldValidate: true });
     setValue('description', source.description || '', { shouldDirty: true });
     setValue('referenceNumber', '', { shouldDirty: true });
@@ -1127,6 +1129,40 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     }
   };
 
+  // The reader's choice for this entry only; null follows the category's own
+  // "Automatic sign" setting. Nothing here is saved to the category.
+  const [autoSignChoice, setAutoSignChoice] = useState<boolean | null>(null);
+  // The sign the reader gave the amount before it was signed for them, so
+  // switching the automatic sign off can give it back.
+  const typedSignRef = useRef<number | null>(null);
+  const signsAutomatically = (category: Category | undefined): boolean =>
+    autoSignChoice ?? category?.effectiveAutoSign !== false;
+
+  // Sign an amount the reader entered, remembering what they entered.
+  const signTypedAmount = (
+    value: number,
+    previous: number | undefined,
+    category: Category | undefined,
+  ): number => {
+    const signed = signAmountByCategory(
+      value,
+      previous,
+      category && { ...category, effectiveAutoSign: signsAutomatically(category) },
+    );
+    const flippedByHand = previous === -value;
+    if (signed !== value || flippedByHand) typedSignRef.current = Math.sign(value);
+    return signed;
+  };
+
+  // The split editor signs its lines from the categories it is handed.
+  const splitEditorCategories = useMemo(
+    () =>
+      autoSignChoice === null
+        ? effectiveCategories
+        : effectiveCategories.map((c) => ({ ...c, effectiveAutoSign: autoSignChoice })),
+    [effectiveCategories, autoSignChoice],
+  );
+
   // The category whose income/expense flag drives the amount sign: the selected
   // category in normal mode, the first split's category in split mode (none
   // when that line is a transfer line, `splitTotalSigningCategoryId`).
@@ -1144,11 +1180,12 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // Only auto-adjust when the absolute value changes, not when user explicitly changes sign
   const handleAmountChange = (value: number | undefined) => {
     if (value === undefined || value === 0) {
+      typedSignRef.current = null;
       setValue('amount', value ?? 0, { shouldValidate: true });
       return;
     }
     const category = mode === 'normal' ? activeSigningCategory() : undefined;
-    setValue('amount', signAmountByCategory(value, watchedAmount, category), {
+    setValue('amount', signTypedAmount(value, watchedAmount, category), {
       shouldValidate: true,
     });
   };
@@ -1157,12 +1194,13 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // Auto-adjust sign based on first split's category, but respect explicit sign changes
   const handleSplitTotalChange = (value: number | undefined) => {
     if (value === undefined || value === 0) {
+      typedSignRef.current = null;
       setValue('amount', value ?? 0, { shouldValidate: true });
       return;
     }
     const signingId = splitTotalSigningCategoryId(splits);
     const category = signingId ? categories.find((c) => c.id === signingId) : undefined;
-    setValue('amount', signAmountByCategory(value, watchedAmount, category), {
+    setValue('amount', signTypedAmount(value, watchedAmount, category), {
       shouldValidate: true,
     });
   };
@@ -1228,12 +1266,13 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // the converted account-currency amount is derived from it.
   const handleForeignAmountChange = (value: number | undefined) => {
     if (value === undefined || value === 0) {
+      typedSignRef.current = null;
       setForeignAmount(value);
       recomputeFx(value, fxRate);
       return;
     }
     const category = mode === 'transfer' ? undefined : activeSigningCategory();
-    const signed = signAmountByCategory(value, foreignAmount, category);
+    const signed = signTypedAmount(value, foreignAmount, category);
     setForeignAmount(signed);
     recomputeFx(signed, fxRate);
   };
@@ -1243,12 +1282,13 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // foreign amount when entering a foreign currency (and re-derives the
   // converted amount), otherwise on the account-currency amount. Mirrors the
   // sign adjustment the account-currency flow applies on category change.
-  const resignActiveAmount = (category: Category) => {
-    if (category.effectiveAutoSign === false) return;
+  const resignActiveAmount = (category: Category, automatic = signsAutomatically(category)) => {
+    if (!automatic) return;
     if (isForeign) {
       if (foreignAmount === undefined || foreignAmount === 0) return;
       const signed = signByCategoryType(category, foreignAmount);
       if (signed !== foreignAmount) {
+        typedSignRef.current ??= Math.sign(foreignAmount);
         setForeignAmount(signed);
         recomputeFx(signed, fxRate);
       }
@@ -1257,9 +1297,36 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     if (watchedAmount === undefined || watchedAmount === 0) return;
     const signed = signByCategoryType(category, watchedAmount);
     if (signed !== watchedAmount) {
+      typedSignRef.current ??= Math.sign(watchedAmount);
       setValue('amount', signed, { shouldDirty: true, shouldValidate: true });
     }
   };
+
+  const handleAutoSignChange = (next: boolean) => {
+    setAutoSignChoice(next);
+    if (next) {
+      const category = activeSigningCategory();
+      if (mode === 'normal' && category) resignActiveAmount(category, true);
+      return;
+    }
+    // Split lines are left as they are: flipping the total alone would leave
+    // it out of step with them.
+    const current = isForeign ? foreignAmount : watchedAmount;
+    if (mode !== 'normal' || !current || typedSignRef.current === null) return;
+    if (Math.sign(current) === typedSignRef.current) return;
+    if (isForeign) {
+      setForeignAmount(-current);
+      recomputeFx(-current, fxRate);
+    } else {
+      setValue('amount', -current, { shouldDirty: true, shouldValidate: true });
+    }
+  };
+  const autoSignToggle = (
+    <AutoSignToggle
+      checked={signsAutomatically(activeSigningCategory())}
+      onChange={handleAutoSignChange}
+    />
+  );
 
   // A payee without a default category fills an empty Category field with the
   // category it was last used with (#2615), on a new ordinary entry in the
@@ -2081,6 +2148,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
 
       {mode === 'normal' && (
         <NormalTransactionFields
+          autoSignSlot={autoSignToggle}
           register={register}
           setValue={setValue}
           errors={errors}
@@ -2116,6 +2184,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
 
       {mode === 'split' && (
         <SplitTransactionFields
+          autoSignSlot={autoSignToggle}
           register={register}
           setValue={setValue}
           errors={errors}
@@ -2194,7 +2263,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           <SplitEditor
             splits={splits}
             onChange={setSplits}
-            categories={effectiveCategories}
+            categories={splitEditorCategories}
             tags={tags}
             tagUsage={tagUsage}
             accounts={accounts}

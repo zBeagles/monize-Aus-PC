@@ -403,6 +403,7 @@
     "modeTransfer": "[XX-Transfer-XX]",
     "transferBadge": "[XX-Transfer-XX]",
     "isLinkedTransfer": "[XX-This is a linked transfer transaction-XX]",
+    "autoSignToggle": "[XX-Automatic sign-XX]",
     "fields": {
       "account": "[XX-Account-XX]",
       "date": "[XX-Date-XX]",
