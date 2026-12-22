@@ -3955,9 +3955,15 @@ CREATE TABLE superannuation_funds (
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     -- When the member meets a condition of release; NULL when not said.
     preservation_date DATE,
+    -- The fund this investment belongs to (same name, same owner: one fund);
+    -- NULL means the account is a fund of its own.
+    fund_name VARCHAR(100),
+    -- 'units': securities with prices. 'balance': the fund states an amount.
+    tracking_method VARCHAR(10) NOT NULL DEFAULT 'units',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_superannuation_funds_account UNIQUE (account_id)
+    CONSTRAINT uq_superannuation_funds_account UNIQUE (account_id),
+    CONSTRAINT chk_superannuation_funds_method CHECK (tracking_method IN ('units', 'balance'))
 );
 
 CREATE INDEX idx_superannuation_funds_user ON superannuation_funds(user_id);

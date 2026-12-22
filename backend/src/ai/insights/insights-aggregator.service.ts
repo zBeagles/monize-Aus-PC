@@ -272,7 +272,7 @@ export class InsightsAggregatorService {
                   CASE WHEN ${foreign} THEN p.exchange_rate END AS fx_exchange_rate
              FROM ${investmentCategoryPostingsSql()} p
              JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-            WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+            WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3", excludeSuperFunds: true })}
               AND p.amount <> 0
             GROUP BY TO_CHAR(p.transaction_date, 'YYYY-MM'), c.id, c.name,
                      c.category_type, p.currency_code, fx_day,

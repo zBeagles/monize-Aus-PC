@@ -78,16 +78,57 @@ Example: caps 32,500. Alex: employer 20,000 + salary sacrifice 14,000 over two f
 
 Concessional 24,000, remaining 8,500. Non-concessional 0, remaining 130,000. Deductions 600. Uncategorised transfers in: 1 row, 5,000 (the reader is prompted to categorise it).
 
+## 5b. Funds with several investments
+
+A fund can hold several investments (for example two pooled options and a direct share account). Each investment is one marked account. Rows that carry the same `fund_name` and whose accounts have the same owner are one fund; a row with no `fund_name` is a fund of its own. No separate fund table exists: the name is the grouping.
+
+Each investment says how it is tracked (`tracking_method`):
+
+- **units** (the default, and every row that existed before): the account holds securities with units and prices, and the existing portfolio performance is its return. The fund summary reports no earnings or balances for it.
+- **balance**: the fund states only an amount. UniSuper and AustralianSuper apply returns as crediting rates to pooled options, so there is no unit to record. The investment is an investment account that has no investment transactions (a standalone account, or a pair whose securities half is empty). Its balance is its ledger. It is refused while either half has investment transactions.
+
+A switch between two investments is a transfer between their accounts and is not a contribution.
+
+### 5c. Statement balance
+
+`POST /superannuation/funds/:accountId/balance` takes a `date` (not in the future) and the `balance` the fund states at the end of that day, for a balance-tracked investment. In one transaction, holding the account's balance lock, the server computes the ledger balance at the end of that date and writes one row for the difference (negative when the investment lost money) in the account's earnings category. No row is written when the difference is zero, so entering the same balance twice changes nothing. It is refused when a later earnings row exists, because an earlier entry would move the later stated balance. It is also refused when the ledger balance on that date is zero, so an account with no opening balance does not book its whole balance as earnings. The row is written without the owner's transaction rules. A statement that matches the ledger writes no row and leaves no record, so an older statement entered after it is not refused.
+
+The earnings category is the account's `asset_category_id`. The first statement sets it to the category another of the reader's funds already uses, else to an income category named "Super investment earnings", created if absent.
+
+A contribution recorded late, dated before a statement already entered, raises the balance above the statement; entering that date's balance again writes the correcting row.
+
+### 5d. Balance-tracked figures for a year
+
+| Figure | Meaning |
+|---|---|
+| `opening` | ledger balance at the end of 30 June before the year |
+| `earnings` | signed sum of the year's rows in the earnings category; `null` when there is none. A split transaction is not read line by line: it counts as a flow |
+| `closing` | ledger balance at the end of the year, or today for the current year |
+| `lastStatementDate` | date of the newest earnings row in the year |
+| `returnPercent` | estimate (modified Dietz): `earnings / (opening + sum(flow x weight))`, flows being every other row from 1 July to `lastStatementDate`, `weight = (lastStatementDate - flow date) / days in that period`. `null` with no earnings row or a base of zero or less |
+
+Example: opening 100,000; contribution 10,000 on 1 January; statement on 30 June 2027 of 118,500. Earnings 8,500. Days 365, weight 180/365. Base 104,931.51. Return 8.10%.
+
+A fund's `opening`, `earnings` and `closing` are totals only when every investment in it is balance-tracked and in one currency; otherwise they are `null`. `earnings` is also `null` while any investment in it has none.
+
+### 5e. What happens inside super is not household income or spending
+
+A row on a marked account (either half) is left out of the income and spending reports and the Tax Summary, including investment income and charges and entered tax statements. Super is taxed inside the fund: none of it is the member's assessable income or deduction. It still counts in the account's balance, net worth, the caps and the FIRE planner. The mechanism is the shared exclusion `assetValueChangeExclusionSql` plus the same condition on investment postings (`excludeSuperFunds`) and tax statements.
+
+Not covered: budgets, custom reports, the category page and the capital gains reports still include super rows.
+
 ## 6. API
 
-`GET|PUT /superannuation/settings`, `GET /superannuation/funds`, `PUT|DELETE /superannuation/funds/:accountId`, `GET /superannuation/summary?financialYear=YYYY`. Owner-only (delegates are refused by the global guard's default). Every write's checks (account ownership and type, category ownership, currency) run inside the writing transaction; the unique indexes on `superannuation_settings.user_id` and `superannuation_funds.account_id` make each upsert one row.
+`GET|PUT /superannuation/settings`, `GET /superannuation/funds`, `PUT|DELETE /superannuation/funds/:accountId`, `POST /superannuation/funds/:accountId/balance` (section 5c), `GET /superannuation/summary?financialYear=YYYY`. `PUT` also takes `fundName` and `trackingMethod`; either left out keeps its value. Owner-only (delegates are refused by the global guard's default). Every write's checks (account ownership and type, category ownership, currency) run inside the writing transaction; the unique indexes on `superannuation_settings.user_id` and `superannuation_funds.account_id` make each upsert one row.
 
 ## 7. Not in this cut
 
 - Per-year cap history (a cap row per year, as payroll deduction periods do). Today one pair of caps applies to whichever year is viewed.
 - Carry-forward of unused concessional cap and the non-concessional bring-forward rule; both depend on total super balance.
 - Division 293 tax, the transfer balance cap, pension phase, and an SG-rate check against salary (needs a salary source the app does not model).
-- Earnings as their own figure: the fund's investment result is already the existing portfolio performance on the account.
+- Capital gains reports do not yet leave out super accounts (section 5e).
+- A fund total across balance-tracked and unit-tracked investments.
+- Defined benefit interests (UniSuper Defined Benefit Division): a stated benefit can be entered as a balance, but its changes are not investment returns.
 - Fees recorded as investment charge lines (`investment_transaction_charges`) rather than cash rows.
 - Assistant and MCP tools for super.
 
