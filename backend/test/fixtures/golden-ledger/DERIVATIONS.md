@@ -261,3 +261,8 @@ Cost base 5,000.00 over 500 units (10.00 a unit). The statement gives an AMIT co
 ## Not derived
 
 How the credit appears on the Tax Summary page (a separate offset line is assumed), per-person ownership of credits, an AMIT shortfall, the FIRE planner (its own franking assumption, `frankingCreditRate`, is untouched), and a statement that arrives in a later financial year than the dividends.
+
+## Slice 6 review notes (found by checking the sheet against the app)
+
+- The `netWorthWithMissingRate.knownSubtotalAud` of 4,850.00 is the USD account at 1.54 (3,850.00) plus the AUD cash (1,000.00). It leaves out the travel card's -157.59, which the same ledger holds; with it the known subtotal is 4,692.41. Net worth is also valued as of today, and a stored rate older than 45 days reads unknown, so on any date after 29 August 2026 the USD account itself is unknown. The line is not asserted until the sheet states its valuation date and includes the card.
+- The loader works the card entry's account-currency amount out with `applyFxConversion` (-100.00 x 1.53 = -153.00, fee 3% = -4.59, amount -157.59), because the server stores the amount it is sent and does not derive it from the typed foreign amount.
