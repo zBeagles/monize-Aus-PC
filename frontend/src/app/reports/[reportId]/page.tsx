@@ -26,6 +26,7 @@ const reportComponents: Record<string, React.LazyExoticComponent<React.Component
   'year-over-year': lazy(() => import('@/components/reports/YearOverYearReport').then(m => ({ default: m.YearOverYearReport }))),
   // Debt & Loans
   'debt-payoff-timeline': lazy(() => import('@/components/reports/DebtPayoffTimelineReport').then(m => ({ default: m.DebtPayoffTimelineReport }))),
+  'debt-payoff-planner': lazy(() => import('@/components/reports/DebtPayoffPlannerReport').then(m => ({ default: m.DebtPayoffPlannerReport }))),
   'loan-amortization': lazy(() => import('@/components/reports/LoanAmortizationReport').then(m => ({ default: m.LoanAmortizationReport }))),
   'credit-utilization': lazy(() => import('@/components/reports/CreditUtilizationReport').then(m => ({ default: m.CreditUtilizationReport }))),
   'loan-overpayment-simulator': lazy(() => import('@/components/reports/LoanOverpaymentSimulatorReport').then(m => ({ default: m.LoanOverpaymentSimulatorReport }))),
