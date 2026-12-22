@@ -288,6 +288,7 @@ export function InlineTransactionRow({
             onChange={handlePayee}
             onCreateNew={handlePayeeCreate}
             allowCustomValue
+            submitOnIdleEnter
             valueIsId
             usePortal
           />
@@ -311,6 +312,7 @@ export function InlineTransactionRow({
             value={draft.categoryId}
             initialDisplayValue={transaction.category?.name || ''}
             onChange={(id) => update(categoryPatch(id))}
+            submitOnIdleEnter
             valueIsId
             usePortal
           />

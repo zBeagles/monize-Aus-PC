@@ -75,6 +75,20 @@ describe('editing a register row in place', () => {
     expect(screen.queryByRole('textbox', { name: 'Description' })).not.toBeInTheDocument();
   });
 
+  it.each(['Category', 'Payee'])('saves on Enter from the open %s box', async (name) => {
+    await renderList();
+    await clickRow();
+    fireEvent.change(description(), { target: { value: 'Milk' } });
+    const box = screen.getByRole('textbox', { name });
+    await act(async () => {
+      fireEvent.focus(box);
+    });
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'Enter' });
+    });
+    expect(transactionsApi.update).toHaveBeenCalledWith(base.id, { description: 'Milk' });
+  });
+
   it('drops the edit on Escape without writing', async () => {
     await renderList();
     await clickRow();
