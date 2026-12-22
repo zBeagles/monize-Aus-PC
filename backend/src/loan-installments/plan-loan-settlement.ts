@@ -26,8 +26,10 @@ import {
   priceInstallment,
   isDebtRetired,
 } from "./price-installment";
+import { daysBetween, previousInstalmentDate } from "./interest-accrual.util";
 import {
   installmentNumberOf,
+  precedingSlotDate,
   scheduleCadenceMatchesLoan,
   selectOccurrenceSlot,
   settlementWindow,
@@ -359,6 +361,7 @@ export function planLoanSettlement(
     // bank charged on it (docs/specs/loan-offset-accounts.md section 4).
     offsetBalance: facts.offsetByDueDate.get(dueDate) ?? 0,
     annualRate,
+    periodDays: settlementPeriodDays(schedule, frequency as string, dueDate),
     loanAccount,
     template,
     templateAmount: Math.abs(Number(schedule.amount)),
@@ -479,4 +482,26 @@ function partsOf(allocation: LoanPaymentAllocation): LoanSettlementParts {
     extra: allocation.extraPrincipal,
     total: allocation.total,
   };
+}
+
+/**
+ * Days the settled instalment's interest accrues over: since the slot before
+ * it on the schedule's calendar, else one cadence back. Held at the slot's
+ * balance, as the projection does (docs/specs/loan-daily-interest.md).
+ */
+function settlementPeriodDays(
+  schedule: {
+    startDate: string;
+    nextDueDate: string;
+    frequency: string;
+    endDate: string | null;
+    occurrencesRemaining: number | null;
+  },
+  frequency: string,
+  dueDate: string,
+): number | undefined {
+  const from =
+    precedingSlotDate(schedule, dueDate) ??
+    previousInstalmentDate(frequency, dueDate);
+  return from === null ? undefined : daysBetween(from, dueDate);
 }

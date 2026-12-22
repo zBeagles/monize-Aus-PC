@@ -226,7 +226,15 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
             <dt className="text-gray-500 dark:text-gray-400">{t('parser')}</dt>
             <dd className="text-gray-900 dark:text-gray-100">
               {detail.parserName ??
-                (readByAi ? t('aiTradeReader') : parsed?.source === 'schema_org' ? t('structuredSource') : t('noParser'))}
+                (readByAi
+                  ? t('aiTradeReader')
+                  : parsed?.source === 'schema_org'
+                    ? t('structuredSource')
+                    : parsed?.source === 'paypal'
+                      ? t('paypalExportSource')
+                      : parsed?.source === 'amazon'
+                        ? t('amazonExportSource')
+                        : t('noParser'))}
             </dd>
           </div>
           {detail.matchKind && (

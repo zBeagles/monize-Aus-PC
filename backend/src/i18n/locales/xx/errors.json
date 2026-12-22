@@ -486,6 +486,7 @@
     "aiOff": "[XX-The AI is turned off for this mailbox. Change the AI mode in the mailbox settings first.-XX]",
     "pollBusy": "[XX-The mailbox is being read right now. Try again in a minute.-XX]",
     "importNoFile": "[XX-Choose at least one .eml, .mbox, .msg or .zip file to import.-XX]",
+    "exportNoFile": "[XX-Choose a PayPal or Amazon export (.csv) to import.-XX]",
     "importFileTooLarge": "[XX-A file is larger than the {{ limit }} MB limit.-XX]",
     "importRequestTooLarge": "[XX-The files together are larger than the {{ limit }} MB limit. Import them in smaller groups.-XX]",
     "importInProgress": "[XX-An import is already running. Wait until it finishes.-XX]",
@@ -787,6 +788,7 @@
     "cannotChangeSplitAccount": "[XX-Cannot change the account of an investment split; remove the split and add it on the new account instead-XX]",
     "splitNoFundingAccount": "[XX-Investment splits do not use a separate funding account-XX]",
     "cannotChangeSplitDate": "[XX-Cannot change the date of an investment split; edit the parent split transaction date instead-XX]",
+    "costBaseAdjustmentLocked": "[XX-This cost base adjustment comes from an investment tax statement. Change or delete the statement on the Investment Tax Statements page instead.-XX]",
     "embeddedDeleteLocked": "[XX-This investment transaction is part of a split transaction. Edit or remove the split line on its parent transaction instead, so both sides change together.-XX]",
     "embeddedDeleteAllLocked": "[XX-Some investment transactions are part of split transactions. Remove those split lines on their parent transactions first, then delete all investment transactions.-XX]",
     "embeddedStatusLocked": "[XX-This investment transaction is part of a split transaction. Change the split transaction's status instead, so both sides change together.-XX]",
@@ -1202,5 +1204,13 @@
   "householdMembers": {
     "notFound": "[XX-Household member with ID {{ id }} not found-XX]",
     "nameConflict": "[XX-A person named \"{{ name }}\" is already in your household-XX]"
+  },
+  "investmentTaxStatements": {
+    "adjustmentCurrencyMismatch": "[XX-The AMIT cost base figures cannot be applied: {symbol} is in {securityCurrency} but the account is in {accountCurrency}. Leave the AMIT figures at zero and adjust the cost base another way.-XX]",
+    "notFound": "[XX-Tax statement with ID {{ id }} not found-XX]",
+    "accountNotFound": "[XX-Account with ID {{ id }} not found-XX]",
+    "securityNotFound": "[XX-Security with ID {{ id }} not found-XX]",
+    "notAnInvestmentAccount": "[XX-{{ name }} does not hold securities. Choose the investment account the security is held in.-XX]",
+    "duplicate": "[XX-This holding already has a tax statement for FY{{ year }}. Edit that statement instead.-XX]"
   }
 }

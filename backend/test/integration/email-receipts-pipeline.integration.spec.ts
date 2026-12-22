@@ -30,6 +30,7 @@ import { EmailReceiptsService } from "@/email-receipts/receipts/email-receipts.s
 import { TransactionRulesModule } from "@/transaction-rules/transaction-rules.module";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
+import { EmailReceiptExportImportService } from "@/email-receipts/exports/email-receipt-export-import.service";
 
 import {
   cleanTables,
@@ -1842,6 +1843,94 @@ describe("email receipts pipeline (integration)", () => {
       expect(
         (await requestRows()).map((r: { status: string }) => r.status),
       ).toEqual(["expired", "expired"]);
+    });
+  });
+
+  describe("a PayPal or Amazon export (spec paypal-amazon-receipts.md)", () => {
+    const PAYPAL = [
+      '"Date","Time","Time zone","Name","Type","Status","Currency","Amount","Transaction ID","Item Title"',
+      '"10/09/2026","10:00:00","AEST","Example Shop","Express Checkout Payment","Completed","USD","-15.00","PAY0000000000001",""',
+      '"10/09/2026","10:00:00","AEST","","General Credit Card Deposit","Completed","USD","15.00","FUND000000000001",""',
+      '"12/09/2026","10:00:00","AEST","Example Shop","Payment Refund","Completed","USD","15.00","REF0000000000001",""',
+    ].join("\n");
+
+    const upload = (source: "paypal" | "amazon", text: string) =>
+      asAlice(() =>
+        module
+          .get(EmailReceiptExportImportService)
+          .importExport(aliceId, source, Buffer.from(text)),
+      );
+
+    it("matches a PayPal payment to its card line and proposes it, writing no split; a re-upload stores nothing twice", async () => {
+      const first = await upload("paypal", PAYPAL);
+      expect(first).toMatchObject({
+        receipts: 2,
+        stored: 2,
+        duplicates: 0,
+        held: 1,
+        error: null,
+      });
+
+      const rows = await db.query(
+        `SELECT status, status_reason, transaction_id, match_kind, parser_id,
+                ai_review_request_id, from_domain, parsed
+           FROM email_receipts ORDER BY received_at`,
+      );
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toMatchObject({
+        status: "review",
+        transaction_id: txId,
+        match_kind: "amount_date",
+        parser_id: null,
+        from_domain: "paypal.com",
+      });
+      expect(rows[0].ai_review_request_id).not.toBeNull();
+      expect(rows[0].parsed).toMatchObject({
+        source: "paypal",
+        currency: "USD",
+        paid: 150_000,
+      });
+      expect(rows[1]).toMatchObject({
+        status: "ignored",
+        status_reason: "export_refund",
+        transaction_id: null,
+      });
+      // A proposal waits for a person; nothing in the ledger changed.
+      expect(await splitCount()).toBe(0);
+
+      const again = await upload("paypal", PAYPAL);
+      expect(again).toMatchObject({ stored: 0, duplicates: 2 });
+      expect(await receiptRows()).toHaveLength(2);
+    });
+
+    it("never matches a transaction in an account of another currency", async () => {
+      const eur = PAYPAL.replace(/"USD"/g, '"EUR"');
+      await db.query(
+        `INSERT INTO currencies (code, name, symbol, decimal_places) VALUES ('EUR', 'Euro', 'E', 2) ON CONFLICT DO NOTHING`,
+      );
+      await upload("paypal", eur);
+      const [row] = await db.query(
+        `SELECT status, transaction_id FROM email_receipts ORDER BY received_at LIMIT 1`,
+      );
+      expect(row).toMatchObject({ status: "unmatched", transaction_id: null });
+    });
+
+    it("splits an Amazon order into its items, folded to the charged amount", async () => {
+      const amazon = [
+        "Order ID,Order Date,Currency,Item Title,Item Quantity,Item Price,Charged Amount",
+        "111-1,2026-09-12,USD,Widget,1,10.00,15.00",
+        "111-1,,,Gadget,2,3.00,",
+      ].join("\n");
+      const result = await upload("amazon", amazon);
+      expect(result).toMatchObject({ receipts: 1, stored: 1, error: null });
+      const [row] = await db.query(
+        `SELECT status, transaction_id, parsed FROM email_receipts`,
+      );
+      expect(row).toMatchObject({ status: "review", transaction_id: txId });
+      // 10.00 + 6.00 = 16.00 charged as 15.00: -0.625 and -0.375 round (roundMoney) to -0.62 and -0.38.
+      expect(
+        (row.parsed.items as Array<{ amount: number }>).map((i) => i.amount),
+      ).toEqual([93_800, 56_200]);
     });
   });
 });

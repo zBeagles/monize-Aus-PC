@@ -24,6 +24,7 @@
     "deleteFailed": "Failed to delete the scenario",
     "export": "Export to file",
     "import": "Import from file",
+    "importAccountsMissing": "These accounts are not in this Monize, so pick them again: {names}",
     "importFile": "FIRE scenario file",
     "imported": "Scenario loaded from file. Save it to keep it.",
     "importErrors": {
@@ -147,7 +148,9 @@
       "expenseChanges": "Changes over time: spending",
       "mortgageRepayment": "Mortgage repayments",
       "superStart": "Start of year",
-      "superContributions": "Contributions after contributions tax",
+      "concessionalContributions": "Concessional contributions (super guarantee and salary sacrifice)",
+      "contributionsTax": "Contributions tax on concessional contributions",
+      "nonConcessionalContributions": "Non-concessional contributions (after income tax)",
       "superWithdrawals": "Withdrawals",
       "superGrowthBeforeTax": "Growth before earnings tax",
       "superEarningsTax": "Super earnings tax",

@@ -1075,8 +1075,33 @@ export interface ParsedReceipt {
   links?: ReceiptLinkReport[];
   complete: boolean;
   reason: ParsedReceiptReason | null;
-  /** Who read the email: a saved parser, the AI, or the email's own schema.org markup. Absent on a receipt stored before the field existed. */
-  source?: 'parser' | 'ai' | 'schema_org';
+  /**
+   * Who read the email: a saved parser, the AI, the email's own schema.org
+   * markup, or (`paypal`, `amazon`) a row of an uploaded export. Absent on a
+   * receipt stored before the field existed.
+   */
+  source?: 'parser' | 'ai' | 'schema_org' | ExportReceiptSource;
+}
+
+/** The two exports a person can upload as receipts (`POST mailbox/import-export`). */
+export type ExportReceiptSource = 'paypal' | 'amazon';
+
+/** What one uploaded PayPal or Amazon export did. */
+export interface ExportImportResult {
+  source: ExportReceiptSource;
+  /** Purchases, refunds and skipped orders read from the file. */
+  receipts: number;
+  stored: number;
+  /** Already stored by an earlier upload of the same purchase. */
+  duplicates: number;
+  /** Of `receipts`: listed only (a refund, nothing charged, no items, no bank amount). */
+  held: number;
+  ignoredRows: number;
+  unreadableRows: number;
+  error: 'not_recognised' | 'empty' | null;
+  processed: number;
+  /** Another import or poll held the mailbox: the rows are stored and processed at the next read. */
+  busy: boolean;
 }
 
 export type ReceiptMatchResult =

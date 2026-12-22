@@ -126,6 +126,8 @@ describe("Dated loan payment: the advancement across a stated change (integratio
       accountType: AccountType.MORTGAGE,
       mortgageType: "ANNUITY",
       interestRate: 5,
+      // These specs pin the monthly figure; daily accrual is covered by the unit specs (INV-LOAN-013).
+      interestAccrual: "MONTHLY",
       paymentFrequency: "MONTHLY",
       paymentAmount: 584.59,
       paymentStartDate: "2023-02-03",

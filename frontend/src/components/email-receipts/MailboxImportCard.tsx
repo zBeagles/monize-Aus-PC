@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { GuideSteps } from "./GuideSteps";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { buildUploadPlan, type PlanNote } from "@/lib/email-import/build-plan";
 import {
@@ -29,16 +30,6 @@ type Outcome = Omit<ImportRunOutcome, "error"> & { notes: PlanNote[] };
  */
 const ACCEPT =
   ".eml,.mbox,.mbx,.zip,.msg,message/rfc822,application/mbox,application/zip,application/vnd.ms-outlook";
-
-function Steps({ items }: { items: string[] }) {
-  return (
-    <ol className="list-decimal space-y-0.5 pl-5">
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ol>
-  );
-}
 
 /**
  * Upload of exported `.eml`, `.mbox`, `.msg` and `.zip` files into the person's mailbox, the
@@ -251,7 +242,7 @@ export function MailboxImportCard() {
                 <h4 className="font-medium text-gray-900 dark:text-gray-100">
                   {t("guide.gmailLabel.title")}
                 </h4>
-                <Steps
+                <GuideSteps
                   items={(["step1", "step2", "step3", "step4"] as const).map(
                     (k) => t(`guide.gmailLabel.${k}`),
                   )}
@@ -261,7 +252,7 @@ export function MailboxImportCard() {
                 <h4 className="font-medium text-gray-900 dark:text-gray-100">
                   {t("guide.gmailOne.title")}
                 </h4>
-                <Steps
+                <GuideSteps
                   items={(["step1", "step2", "step3"] as const).map((k) =>
                     t(`guide.gmailOne.${k}`),
                   )}
@@ -271,7 +262,7 @@ export function MailboxImportCard() {
                 <h4 className="font-medium text-gray-900 dark:text-gray-100">
                   {t("guide.imap.title")}
                 </h4>
-                <Steps
+                <GuideSteps
                   items={(["step1", "step2", "step3", "step4"] as const).map(
                     (k) => t(`guide.imap.${k}`),
                   )}
@@ -287,7 +278,7 @@ export function MailboxImportCard() {
                 <h4 className="font-medium text-gray-900 dark:text-gray-100">
                   {t("guide.apple.title")}
                 </h4>
-                <Steps
+                <GuideSteps
                   items={(["step1", "step2"] as const).map((k) =>
                     t(`guide.apple.${k}`),
                   )}

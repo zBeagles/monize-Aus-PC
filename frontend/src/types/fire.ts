@@ -121,6 +121,9 @@ export interface FirePersonYear {
   superGrowthBeforeTax: number;
   superEarningsTax: number;
   superGrowth: number;
+  concessionalContributions: number;
+  contributionsTax: number;
+  nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
   nonSuperInvested: number;
@@ -156,6 +159,9 @@ export interface FireYearRow {
   superGrowth: number;
   /** Each dated change's amount this year, by input order; null where it does not apply. */
   adjustmentAmounts: (number | null)[];
+  concessionalContributions: number;
+  contributionsTax: number;
+  nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
   /** The year's surplus added to investments outside super; negative when drawn on. */

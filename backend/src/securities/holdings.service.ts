@@ -30,6 +30,7 @@ import {
   orderTransferOutBeforeIn,
   projectedHoldingRow,
   basisAfterReturnOfCapital,
+  basisAfterCostBaseAdjustment,
 } from "./investment-replay.util";
 import { Holding } from "./entities/holding.entity";
 import {
@@ -272,6 +273,10 @@ export class HoldingsService {
         case InvestmentAction.RETURN_OF_CAPITAL:
           // Same basis rule as the full rebuild; no shares move.
           totalCost = basisAfterReturnOfCapital(totalCost, tx);
+          break;
+        case InvestmentAction.COST_BASE_ADJUSTMENT:
+          // docs/specs/amit-cost-base-adjustment.md; no shares move.
+          totalCost = basisAfterCostBaseAdjustment(totalCost, qty, tx);
           break;
         default:
           // ADD_SHARES / REMOVE_SHARES move shares without a cost; SPLIT scales
@@ -670,8 +675,13 @@ export class HoldingsService {
       // A return of capital moves no shares but does move the basis, so it is
       // the one cash action this fold must read.
       const returnsCapital = tx.action === InvestmentAction.RETURN_OF_CAPITAL;
+      // An AMIT cost base adjustment is the other (docs/specs/
+      // amit-cost-base-adjustment.md).
+      const adjustsBasis = tx.action === InvestmentAction.COST_BASE_ADJUSTMENT;
       if (
-        (!SHARE_MOVING_ACTIONS.includes(tx.action) && !returnsCapital) ||
+        (!SHARE_MOVING_ACTIONS.includes(tx.action) &&
+          !returnsCapital &&
+          !adjustsBasis) ||
         !tx.securityId
       ) {
         continue;
@@ -721,6 +731,12 @@ export class HoldingsService {
       if (returnsCapital) {
         // Pays back cost, never below zero, in the security's currency.
         holding.totalCost = basisAfterReturnOfCapital(holding.totalCost, tx);
+      } else if (adjustsBasis) {
+        holding.totalCost = basisAfterCostBaseAdjustment(
+          holding.totalCost,
+          holding.quantity,
+          tx,
+        );
       } else if (tx.action === InvestmentAction.SPLIT) {
         // Total cost basis is preserved across a split; the per-share cost
         // falls out of totalCost / quantity once the ratio is applied.

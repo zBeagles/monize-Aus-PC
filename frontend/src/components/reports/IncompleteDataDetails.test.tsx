@@ -51,4 +51,15 @@ describe('IncompleteDataDetails', () => {
       '/securities/sec-a?tab=prices',
     );
   });
+
+  it('offers no rate boxes unless the caller can reload', () => {
+    render(<IncompleteDataDetails causes={causes} {...labels} />);
+    expect(screen.queryByTestId('rate-gap-entry')).not.toBeInTheDocument();
+  });
+
+  it('offers a box per missing-rate date when the caller can reload', () => {
+    render(<IncompleteDataDetails causes={causes} {...labels} onRatesChanged={vi.fn()} />);
+    expect(screen.getByTestId('rate-gap-entry')).toBeInTheDocument();
+    expect(screen.getByLabelText('1 USD in PLN on 2026-06-18')).toBeInTheDocument();
+  });
 });

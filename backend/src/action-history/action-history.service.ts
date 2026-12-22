@@ -5,6 +5,7 @@ import {
   ConflictException,
   Logger,
 } from "@nestjs/common";
+import { HouseholdMember } from "../household-members/entities/household-member.entity";
 import { tr } from "../i18n/translate";
 import { ModuleRef } from "@nestjs/core";
 import { DataSource, EntityManager, In, QueryFailedError } from "typeorm";
@@ -640,6 +641,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "icon",
     "color",
     "category_type",
+    "household_member_id",
     "is_system",
     "created_at",
   ]),
@@ -2920,9 +2922,10 @@ export class ActionHistoryService {
    * restored category in the same transaction.
    */
   private async undoCategory(
-    action: ActionHistory,
+    recorded: ActionHistory,
     manager: EntityManager,
   ): Promise<void> {
+    const action = await this.withLiveHouseholdMember(recorded, manager);
     const moved =
       action.action === "delete" ? movedRowsOf(action.beforeData) : null;
     if (!moved) {
@@ -2946,6 +2949,27 @@ export class ActionHistoryService {
         true,
       );
     }
+  }
+
+  /**
+   * A category's Tax Summary person (docs/specs/household-members.md) as it
+   * can still be restored: a member deleted since the snapshot was taken is
+   * restored as not assigned rather than failing the foreign key.
+   */
+  private async withLiveHouseholdMember(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<ActionHistory> {
+    const memberId = action.beforeData?.householdMemberId;
+    if (typeof memberId !== "string" || memberId === "") return action;
+    const live = await manager
+      .getRepository(HouseholdMember)
+      .count({ where: { id: memberId, userId: action.userId } });
+    if (live > 0) return action;
+    return {
+      ...action,
+      beforeData: { ...action.beforeData, householdMemberId: null },
+    } as ActionHistory;
   }
 
   private async undoSimpleEntity(

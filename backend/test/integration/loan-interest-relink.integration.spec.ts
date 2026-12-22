@@ -127,6 +127,8 @@ describe("Loan interest category relink (integration)", () => {
     } as Partial<ScheduledTransactionSplit>);
     await db.manager.update(Account, loanId, {
       interestRate: 6,
+      // These specs pin the monthly figure; daily accrual is covered by the unit specs (INV-LOAN-013).
+      interestAccrual: "MONTHLY",
       paymentFrequency: "MONTHLY",
       paymentAmount: 1500,
       scheduledTransactionId: scheduleId,

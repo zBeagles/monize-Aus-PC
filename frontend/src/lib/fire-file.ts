@@ -5,7 +5,8 @@ import {
   MAX_FIRE_PEOPLE,
   MAX_FIRE_TAX_BRACKETS,
 } from "@/types/fire";
-import type { FireInputs } from "@/types/fire";
+import type { FireInputs, FirePersonInputs } from "@/types/fire";
+import type { Account } from "@/types/account";
 
 /** The marker that tells a FIRE scenario file from any other JSON. */
 export const FIRE_FILE_FORMAT = "monize-fire-scenario";
@@ -18,6 +19,13 @@ export interface FireScenarioFile {
   version: number;
   name: string;
   inputs: FireInputs;
+  /** The names of the picked accounts, so another install can match them by name. */
+  accounts?: FireFileAccount[];
+}
+
+export interface FireFileAccount {
+  id: string;
+  name: string;
 }
 
 export type FireFileErrorReason =
@@ -78,17 +86,36 @@ function looksLikeInputs(v: unknown): v is FireInputs {
   ].every((k) => isNum(v[k]));
 }
 
+const pickedIds = (inputs: FireInputs): string[] =>
+  inputs.people.flatMap((p) => [
+    ...(p.nonSuperAccountIds ?? []),
+    ...(p.superAccountIds ?? []),
+  ]);
+
 export function buildFireScenarioFile(
   name: string,
   inputs: FireInputs,
+  accounts: Account[] | null = null,
 ): FireScenarioFile {
-  return { format: FIRE_FILE_FORMAT, version: FIRE_FILE_VERSION, name, inputs };
+  const byId = new Map((accounts ?? []).map((a) => [a.id, a.name]));
+  const named = [...new Set(pickedIds(inputs))].flatMap((id) => {
+    const accountName = byId.get(id);
+    return accountName ? [{ id, name: accountName }] : [];
+  });
+  return {
+    format: FIRE_FILE_FORMAT,
+    version: FIRE_FILE_VERSION,
+    name,
+    inputs,
+    accounts: named,
+  };
 }
 
 /** Parse the text of a scenario file; throws a FireFileError naming why it was refused. */
 export function parseFireScenarioFile(text: string): {
   name: string;
   inputs: FireInputs;
+  accounts: FireFileAccount[];
 } {
   if (text.length > MAX_FIRE_FILE_BYTES) throw new FireFileError("tooLarge");
   let data: unknown;
@@ -108,7 +135,13 @@ export function parseFireScenarioFile(text: string): {
   if (!looksLikeInputs(data.inputs)) throw new FireFileError("invalidInputs");
   const name =
     typeof data.name === "string" ? data.name.trim().slice(0, 100) : "";
-  return { name, inputs: data.inputs };
+  const accounts = Array.isArray(data.accounts)
+    ? data.accounts.filter(
+        (a): a is FireFileAccount =>
+          isRecord(a) && typeof a.id === "string" && typeof a.name === "string",
+      )
+    : [];
+  return { name, inputs: data.inputs, accounts };
 }
 
 function fileNameFor(name: string): string {
@@ -123,10 +156,59 @@ function fileNameFor(name: string): string {
 export function downloadFireScenarioFile(
   name: string,
   inputs: FireInputs,
+  accounts: Account[] | null,
 ): void {
-  const body = JSON.stringify(buildFireScenarioFile(name, inputs), null, 2);
+  const body = JSON.stringify(
+    buildFireScenarioFile(name, inputs, accounts),
+    null,
+    2,
+  );
   downloadBlob(
     new Blob([body], { type: "application/json" }),
     fileNameFor(name),
   );
+}
+
+/**
+ * Point the file's picked accounts at this install's accounts: the same id
+ * first, else the one account with the same name. An account with neither is
+ * dropped and named in `unmatched`, so the person can pick it again; a pick
+ * is never kept as an id that names nothing here.
+ */
+export function matchFileAccounts(
+  inputs: FireInputs,
+  fileAccounts: FireFileAccount[],
+  accounts: Account[],
+): { inputs: FireInputs; unmatched: string[] } {
+  const ids = new Set(accounts.map((a) => a.id));
+  const nameOf = new Map(fileAccounts.map((a) => [a.id, a.name]));
+  const unmatched: string[] = [];
+  const resolve = (id: string): string | null => {
+    if (ids.has(id)) return id;
+    const name = nameOf.get(id);
+    const same =
+      name === undefined
+        ? []
+        : accounts.filter((a) => a.name.toLowerCase() === name.toLowerCase());
+    if (same.length === 1) return same[0].id;
+    const label = name ?? id;
+    if (!unmatched.includes(label)) unmatched.push(label);
+    return null;
+  };
+  const seen = new Set<string>();
+  const resolveAll = (list: string[] | undefined): string[] | undefined =>
+    list?.flatMap((id) => {
+      const found = resolve(id);
+      if (found === null || seen.has(found)) return [];
+      seen.add(found);
+      return [found];
+    });
+  const people = inputs.people.map((p): FirePersonInputs => {
+    const next = { ...p };
+    if (p.nonSuperAccountIds)
+      next.nonSuperAccountIds = resolveAll(p.nonSuperAccountIds);
+    if (p.superAccountIds) next.superAccountIds = resolveAll(p.superAccountIds);
+    return next;
+  });
+  return { inputs: { ...inputs, people }, unmatched };
 }

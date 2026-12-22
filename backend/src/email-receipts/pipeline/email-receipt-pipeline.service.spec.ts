@@ -35,6 +35,7 @@ import type {
   ParsedTrade,
 } from "../parsing/receipt-parser.types";
 import type { TradeOutcome } from "./email-receipt-trade.service";
+import { exportReading } from "../exports/export-receipt";
 import {
   autoApplyAllowed,
   describeFailure,
@@ -3063,5 +3064,152 @@ describe("EmailReceiptPipelineService.process: the email's own schema.org order"
         expect.anything(),
       );
     });
+  });
+});
+
+describe("EmailReceiptPipelineService.process: a PayPal or Amazon export row", () => {
+  const CAT_GAMES = CAT_BOOKS;
+  /** A PayPal payment of 30.57 AUD on 2026-07-25, its card funding the same. */
+  const exportParsed = (over: Partial<ParsedReceipt> = {}): ParsedReceipt =>
+    exportReading({
+      source: "paypal",
+      orderId: "0WS95889BN878581P",
+      payee: "www.steampowered.com",
+      currency: "AUD",
+      chargedUnits: 305_700,
+      items: [
+        {
+          name: "www.steampowered.com",
+          qty: 1,
+          amount: 305_700,
+          categoryId: null,
+        },
+      ],
+      ...over,
+    } as Parameters<typeof exportReading>[0]);
+
+  const exportRow = (parsed: ParsedReceipt = exportParsed()) =>
+    receiptRow({
+      fromAddress: "paypal.com",
+      fromDomain: "paypal.com",
+      subject: "PayPal export: www.steampowered.com",
+      receivedAt: new Date("2026-07-25T12:00:00Z"),
+      bodyText: "PayPal payment to www.steampowered.com",
+      parsed: parsed as unknown as Record<string, unknown>,
+    });
+
+  const paid = (over: Record<string, unknown> = {}) =>
+    candidate({
+      id: TX,
+      transaction_date: "2026-07-27",
+      amount: "-30.5700",
+      description: "PAYPAL *STEAM",
+      account_currency: "AUD",
+      ...over,
+    });
+
+  it("matches by amount within 3 days either side, with no parser, and proposes for review", async () => {
+    const h = setup({
+      receipt: exportRow(),
+      parsers: [parserRow({ fromDomains: ["paypal.com"] })],
+      candidates: [paid()],
+    });
+    const result = await run(h);
+    expect(result).toMatchObject({
+      status: "review",
+      transactionId: TX,
+      matchKind: "amount_date",
+      autoApplied: false,
+    });
+    const [, params] = queriesOf(h, "JOIN accounts a")[0];
+    expect(params).toEqual([USER, "2026-07-22", "2026-07-28", RECEIPT, 200]);
+    expect(h.lastUpdate()?.[1]).toMatchObject({
+      parserId: null,
+      parsed: expect.objectContaining({ source: "paypal", currency: "AUD" }),
+    });
+  });
+
+  it("ignores a transaction in an account of another currency", async () => {
+    const h = setup({
+      receipt: exportRow(),
+      candidates: [paid({ account_currency: "USD" })],
+    });
+    const result = await run(h);
+    expect(result.status).toBe("unmatched");
+  });
+
+  it("proposes against the nearest date and keeps the other candidates", async () => {
+    const h = setup({
+      receipt: exportRow(),
+      candidates: [
+        paid({ id: "tx-far", transaction_date: "2026-07-28" }),
+        paid({ id: "tx-near", transaction_date: "2026-07-26" }),
+      ],
+    });
+    const result = await run(h);
+    expect(result).toMatchObject({
+      status: "review",
+      transactionId: "tx-near",
+    });
+    expect(h.lastUpdate()?.[1]).toMatchObject({
+      transactionId: "tx-near",
+      candidateTransactionIds: ["tx-far"],
+    });
+  });
+
+  it("stays ambiguous when two candidates are equally near", async () => {
+    const h = setup({
+      receipt: exportRow(),
+      candidates: [
+        paid({ id: "tx-a", transaction_date: "2026-07-24" }),
+        paid({ id: "tx-b", transaction_date: "2026-07-26" }),
+      ],
+    });
+    const result = await run(h);
+    expect(result.status).toBe("ambiguous");
+    expect(h.requests.enqueueClaimed).not.toHaveBeenCalled();
+  });
+
+  it("keeps a held row (a refund) listed with its reason and never looks for a transaction", async () => {
+    const h = setup({
+      receipt: exportRow(
+        exportParsed({
+          chargedUnits: 305_700,
+          items: [],
+          hold: { status: "ignored", reason: "export_refund" },
+        } as never),
+      ),
+      candidates: [paid()],
+    });
+    const result = await run(h);
+    expect(result).toMatchObject({
+      status: "ignored",
+      statusReason: "export_refund",
+      transactionId: null,
+    });
+    expect(queriesOf(h, "JOIN accounts a")).toHaveLength(0);
+    expect(h.requests.enqueueClaimed).not.toHaveBeenCalled();
+  });
+
+  it("never applies itself, even with auto-apply on and every item categorised", async () => {
+    const h = setup({
+      receipt: exportRow(
+        exportParsed({
+          items: [
+            {
+              name: "www.steampowered.com",
+              qty: 1,
+              amount: 305_700,
+              categoryId: CAT_GAMES,
+            },
+          ],
+        } as never),
+      ),
+      mailbox: mailboxRow({ autoApply: true }),
+      candidates: [paid()],
+    });
+    const result = await run(h);
+    expect(result).toMatchObject({ status: "review", autoApplied: false });
+    expect(h.actions.confirm).not.toHaveBeenCalled();
   });
 });

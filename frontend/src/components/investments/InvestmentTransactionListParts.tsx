@@ -31,6 +31,18 @@ import { InvestmentChargePills } from '@/components/investments/InvestmentCharge
  */
 
 /**
+ * A COST_BASE_ADJUSTMENT row belongs to its investment tax statement
+ * (docs/specs/amit-cost-base-adjustment.md): the register shows it but offers
+ * no edit, copy or delete, and opening it goes to the statements page.
+ */
+export function isStatementOwned(tx: Pick<InvestmentTransaction, 'action'>): boolean {
+  return tx.action === 'COST_BASE_ADJUSTMENT';
+}
+
+/** Where a statement-owned row is changed. */
+export const INVESTMENT_TAX_STATEMENTS_PATH = '/taxes/investment-tax-statements';
+
+/**
  * Builds the standard row actions for an investment transaction. Shared by the
  * desktop `RowActions` cell and the mobile `RowActionSheet`.
  */
@@ -43,6 +55,7 @@ export function buildInvestmentTxActions(
     onDeleteClick: (tx: InvestmentTransaction) => void;
   },
 ): RowAction[] {
+  const locked = isStatementOwned(tx);
   return [
     {
       key: 'edit',
@@ -50,7 +63,7 @@ export function buildInvestmentTxActions(
       icon: 'edit',
       tone: 'primary',
       onClick: () => handlers.onEdit?.(tx),
-      hidden: !handlers.onEdit,
+      hidden: locked || !handlers.onEdit,
     },
     {
       key: 'duplicate',
@@ -58,7 +71,7 @@ export function buildInvestmentTxActions(
       icon: 'duplicate',
       tone: 'neutral',
       onClick: () => handlers.onDuplicate?.(tx),
-      hidden: !handlers.onDuplicate,
+      hidden: locked || !handlers.onDuplicate,
     },
     {
       key: 'delete',
@@ -67,6 +80,7 @@ export function buildInvestmentTxActions(
       tone: 'delete',
       destructive: true,
       onClick: () => handlers.onDeleteClick(tx),
+      hidden: locked,
     },
   ];
 }
@@ -131,6 +145,7 @@ export const ACTION_COLORS: Record<string, string> = {
   CAPITAL_GAIN_LONG: 'text-purple-600 dark:text-purple-400',
   REDEEM: 'text-red-600 dark:text-red-400',
   RETURN_OF_CAPITAL: 'text-cyan-600 dark:text-cyan-400',
+  COST_BASE_ADJUSTMENT: 'text-gray-600 dark:text-gray-400',
 };
 
 export interface InvestmentActionInfo {
@@ -166,6 +181,7 @@ export function useInvestmentActionInfo(): (action: string) => InvestmentActionI
     CAPITAL_GAIN_LONG: { label: t('transactionList.actionCapitalGainLong'), shortLabel: 'LCap', color: ACTION_COLORS.CAPITAL_GAIN_LONG },
     REDEEM: { label: t('transactionList.actionRedeem'), shortLabel: 'Rdm', color: ACTION_COLORS.REDEEM },
     RETURN_OF_CAPITAL: { label: t('transactionList.actionReturnOfCapital'), shortLabel: 'RoC', color: ACTION_COLORS.RETURN_OF_CAPITAL },
+    COST_BASE_ADJUSTMENT: { label: t('transactionList.actionCostBaseAdjustment'), shortLabel: 'CBA', color: ACTION_COLORS.COST_BASE_ADJUSTMENT },
   };
   return (action: string) =>
     labels[action] || {

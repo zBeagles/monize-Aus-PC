@@ -6,6 +6,10 @@
       "payrollDeductions": {
         "title": "Payroll Deductions",
         "description": "Set yearly maximums on deductions such as pension and employment insurance, and let the paycheque stop collecting them once the maximum is reached."
+      },
+      "investmentTaxStatements": {
+        "title": "Investment Tax Statements",
+        "description": "Enter each holding's end-of-year tax statement (franking credits, capital gains, foreign income and AMIT cost base changes) so the Tax Summary uses the statement instead of the cash you received."
       }
     }
   },
@@ -183,6 +187,77 @@
     "people": {
       "unassigned": "Not assigned",
       "unassignedHelp": "No one is chosen as the owner of these funds, so their contributions are not counted towards anyone's caps. Choose an owner for each fund under Super funds below."
+    }
+  },
+  "statements": {
+    "title": "Investment Tax Statements",
+    "subtitle": "The end-of-financial-year tax statement for each holding, one per security per investment account (HIN)",
+    "backToTaxes": "Taxes",
+    "newButton": "New Statement",
+    "loading": "Loading tax statements...",
+    "financialYear": "Financial year",
+    "yearOption": "FY{year}",
+    "emptyState": {
+      "title": "No tax statements for FY{year}",
+      "body": "When a share registry or fund sends the annual tax statement for a holding (an annual dividend statement or an AMIT member annual statement), enter its figures here. Until a holding has one, the Tax Summary counts the distributions you recorded."
+    },
+    "list": {
+      "holding": "Holding",
+      "holdingName": "{symbol} in {account}",
+      "frankedDistributions": "Franked (13C)",
+      "frankingCredits": "Franking credits (13Q)",
+      "otherIncome": "Other income (13U)",
+      "netCapitalGain": "Net capital gain (18A)",
+      "foreignIncome": "Foreign income (20E)",
+      "costBaseChange": "Cost base change",
+      "returnOfCapitalWarning": "A return of capital is also recorded this year. The AMIT excess already includes it, so the cost base may be reduced twice.",
+      "actions": "Actions"
+    },
+    "modal": {
+      "newTitle": "New Tax Statement for FY{year}",
+      "editTitle": "Edit Tax Statement"
+    },
+    "form": {
+      "help": "Copy the figures from the holding's tax statement for FY{year}. Leave a line empty when the statement shows nothing for it.",
+      "account": "Investment account (HIN)",
+      "chooseAccount": "Choose an account",
+      "security": "Security",
+      "chooseSecurity": "Choose a security",
+      "securityOption": "{symbol} - {name}",
+      "labelWithCode": "{code} {label}",
+      "costBaseNote": "The net of these two is added to the holding as a Cost Base Adjustment on the last day of the financial year. It changes the holding's cost base and later capital gains. Change or delete it here, not in the register."
+    },
+    "sections": {
+      "australianIncome": "Australian income and credits",
+      "capitalGains": "Capital gains",
+      "foreignIncome": "Foreign income",
+      "amitCostBase": "AMIT cost base adjustment"
+    },
+    "fields": {
+      "nonPrimaryProductionIncome": "Share of net income from trusts (non-primary production)",
+      "frankedDistributions": "Franked distributions",
+      "frankingCredits": "Franking credits",
+      "tfnAmountsWithheld": "TFN amounts withheld",
+      "netCapitalGain": "Net capital gain",
+      "totalCapitalGains": "Total current year capital gains",
+      "assessableForeignIncome": "Assessable foreign source income",
+      "otherNetForeignIncome": "Other net foreign source income",
+      "foreignIncomeTaxOffset": "Foreign income tax offset",
+      "amitCostBaseIncrease": "Cost base increase (shortfall)",
+      "amitCostBaseDecrease": "Cost base decrease (excess)"
+    },
+    "delete": {
+      "title": "Delete Tax Statement",
+      "message": "Delete the FY{year} tax statement for {symbol} in {account}? The Tax Summary goes back to counting the distributions you recorded for it, and its cost base adjustment is removed from the holding."
+    },
+    "toasts": {
+      "loadFailed": "Failed to load tax statements",
+      "created": "Tax statement saved",
+      "createFailed": "Failed to save the tax statement",
+      "updated": "Tax statement updated",
+      "updateFailed": "Failed to update the tax statement",
+      "deleted": "Tax statement deleted",
+      "deleteFailed": "Failed to delete the tax statement"
     }
   }
 }

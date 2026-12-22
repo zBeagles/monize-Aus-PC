@@ -10,6 +10,12 @@ export class CategoryTotal {
  * be shown under a "Total" caption while the field above is `null`.
  */
 export class TaxTotals {
+  /**
+   * Assessable income: categorized income, with each holding that has a tax
+   * statement for the year counted by its statement's assessable figures
+   * instead of its recorded distributions
+   * (docs/specs/investment-tax-statements.md).
+   */
   income: number | null;
   expenses: number | null;
   deductible: number | null;
@@ -21,6 +27,23 @@ export class TaxTotals {
   knownNonDeductible: number;
 }
 
+/**
+ * The year's investment tax statements, summed per figure in
+ * {@link TaxSummaryResponse.currency} (docs/specs/investment-tax-statements.md
+ * section 3). `figures` holds only the statements that converted; while
+ * `complete` is false `assessableIncome` is `null`.
+ */
+export class TaxStatementTotals {
+  /** How many statements are counted. */
+  count: number;
+  /** Each figure's sum, keyed by field (13U, 13C, 13Q, 13R, 18A, ...). */
+  figures: Record<string, number>;
+  /** 13U + 13C + 13Q + 18A + 20E: what the statements add to income. */
+  assessableIncome: number | null;
+  knownAssessableIncome: number;
+  complete: boolean;
+}
+
 export class TaxSummaryResponse {
   incomeBySource: CategoryTotal[];
   deductibleExpenses: CategoryTotal[];
@@ -28,6 +51,7 @@ export class TaxSummaryResponse {
   nonDeductibleExpenses: CategoryTotal[];
   allExpenses: CategoryTotal[];
   totals: TaxTotals;
+  taxStatements: TaxStatementTotals;
 
   /**
    * Reporting currency every figure above is expressed in. The category lists

@@ -46,7 +46,7 @@ import {
   ScheduleRow,
 } from "@/lib/loan-schedule-types";
 import { roundMoney, roundToCents, roundToDecimals } from "@/lib/format";
-import { interestBearingBalance } from "@/lib/loan-offset";
+import { periodInterest } from "@/lib/loan-interest";
 import { generateMethodSchedule } from "@/lib/loan-schedule-methods";
 import { amortizationMethodFor } from "@/lib/mortgage-type";
 import type { MortgageType } from "@/types/account";
@@ -199,6 +199,7 @@ export function generateBudgetSchedule(
 
   const rows: ScheduleRow[] = [];
   let currentDate = new Date(firstPaymentDate);
+  let lastRowDate: string | null = null;
   let paymentNumber = 0;
 
   while (isDebtOutstanding(balance) && paymentNumber < cap) {
@@ -220,9 +221,16 @@ export function generateBudgetSchedule(
       rateChangeIndex++;
     }
 
-    const interest =
-      interestBearingBalance(balance, input.offsetBalance) *
-      currentPeriodicRate;
+    const interest = periodInterest({
+      balance,
+      offsetBalance: input.offsetBalance,
+      periodicRate: currentPeriodicRate,
+      annualRate: currentAnnualRate,
+      accrual: input.interestAccrual,
+      previousDate: lastRowDate,
+      rowDate,
+    });
+    lastRowDate = rowDate;
 
     // The installment for the split: re-amortized over the remaining
     // contractual term (LOWER_INSTALLMENT) or the fixed contractual installment
@@ -413,6 +421,7 @@ export function generateLoanSchedule(
   let coveredInterest = true;
 
   let currentDate = new Date(firstPaymentDate);
+  let lastRowDate: string | null = null;
   let lumpSumIndex = 0;
   let paymentNumber = 0;
 
@@ -438,9 +447,16 @@ export function generateLoanSchedule(
       rateChangeIndex++;
     }
 
-    const interest =
-      interestBearingBalance(balance, input.offsetBalance) *
-      currentPeriodicRate;
+    const interest = periodInterest({
+      balance,
+      offsetBalance: input.offsetBalance,
+      periodicRate: currentPeriodicRate,
+      annualRate: currentAnnualRate,
+      accrual: input.interestAccrual,
+      previousDate: lastRowDate,
+      rowDate,
+    });
+    lastRowDate = rowDate;
     let principal = currentPayment - interest;
 
     if (principal <= 0 && rescueEnd !== null) {

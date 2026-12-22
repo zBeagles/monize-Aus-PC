@@ -13,15 +13,19 @@ import { getErrorMessage } from "@/lib/errors";
 import {
   FireFileError,
   MAX_FIRE_FILE_BYTES,
+  matchFileAccounts,
   downloadFireScenarioFile,
   parseFireScenarioFile,
 } from "@/lib/fire-file";
+import type { Account } from "@/types/account";
 import type { FireInputs, FireScenario } from "@/types/fire";
 
 interface FireScenarioBarProps {
   scenarios: FireScenario[];
   selectedId: string | null;
   inputs: FireInputs;
+  /** This install's accounts, once loaded: names go into an export and picks are matched on import. */
+  accounts: Account[] | null;
   onSelect: (id: string | null) => void;
   onSaved: (scenario: FireScenario) => void;
   onDeleted: (id: string) => void;
@@ -36,6 +40,7 @@ export function FireScenarioBar({
   scenarios,
   selectedId,
   inputs,
+  accounts,
   onSelect,
   onSaved,
   onDeleted,
@@ -98,7 +103,7 @@ export function FireScenarioBar({
   };
 
   const exportFile = () =>
-    downloadFireScenarioFile(trimmed || selected?.name || "", inputs);
+    downloadFireScenarioFile(trimmed || selected?.name || "", inputs, accounts);
 
   const importFile = async (file: File) => {
     try {
@@ -107,8 +112,16 @@ export function FireScenarioBar({
       // Set the name before the parent clears the selection so the follow-the-selection reset keeps it.
       setNameFor(null);
       setName(parsed.name);
-      onImported(parsed.inputs);
+      const matched = accounts
+        ? matchFileAccounts(parsed.inputs, parsed.accounts, accounts)
+        : { inputs: parsed.inputs, unmatched: [] as string[] };
+      onImported(matched.inputs);
       toast.success(t("imported"));
+      if (matched.unmatched.length > 0) {
+        toast.error(
+          t("importAccountsMissing", { names: matched.unmatched.join(", ") }),
+        );
+      }
     } catch (error) {
       toast.error(
         error instanceof FireFileError

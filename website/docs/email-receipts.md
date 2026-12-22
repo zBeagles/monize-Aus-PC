@@ -156,6 +156,20 @@ The **Mailbox** tab's **Import archived emails** reads exported emails: `.eml`, 
 
 ![The Import archived emails card with its guide to exporting emails from Gmail, Outlook, Apple Mail and other providers](images/email-receipts-import.png)
 
+### Importing PayPal and Amazon Exports
+
+A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. The **Mailbox** tab's **Import PayPal and Amazon exports** card reads what was bought from a PayPal activity download or an Amazon order history, both as `.csv` files. Choose **PayPal** or **Amazon**, choose the file, then choose **Import**. **How to download the export** explains where to get each file.
+
+Each purchase becomes a receipt in the **Emails** list and goes through the same review as an email:
+
+- It is matched to a transaction of exactly the same amount, dated up to 3 days before or after the purchase. Where several fit, the nearest date is proposed and the others are shown; where two are equally near, you choose.
+- A PayPal payment is matched on the amount that reached your bank or card. A payment in another currency is matched on the converted amount the file gives; if the file gives none, the receipt is listed with that reason, and you can link it to its transaction yourself.
+- An Amazon order is split into one line per item. Tax, shipping and discounts are shared across the items in proportion to their prices, so the lines add up to exactly what the card was charged. Choose a category for each line before you approve it.
+- A PayPal refund, an Amazon order with nothing charged (a gift card paid it) and an order with no item rows are listed with the reason and never change a transaction.
+- Nothing is applied until you approve it, even with automatic approval on. A purchase with no matching transaction is listed as unmatched; no transaction is created.
+
+Importing the same file again adds nothing: each purchase is stored once, keyed on its PayPal transaction ID or Amazon order ID. Names and addresses in the files are not read or stored. Like the email import, this needs a mailbox to be set up.
+
 ---
 
 ## Gmail: Choosing How to Connect

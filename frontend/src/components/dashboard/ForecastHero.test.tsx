@@ -5,7 +5,10 @@ import { ForecastHero } from './ForecastHero';
 import { DASHBOARD_HERO_DEFAULT, type DashboardHeroConfig } from './widget-config';
 import type { Account } from '@/types/account';
 
-vi.mock('recharts', async () => (await import('@/test/recharts-mock')).rechartsMock());
+vi.mock('recharts', async () => ({
+  ...(await import('@/test/recharts-mock')).rechartsMock(),
+  YAxis: ({ domain }: { domain?: unknown }) => <div data-testid="y-axis" data-domain={JSON.stringify(domain)} />,
+}));
 
 vi.mock('@/hooks/useNumberFormat', async () => {
   const { numberFormatMockDefaults } = await import('@/test/number-format-mock');
@@ -80,6 +83,22 @@ describe('ForecastHero', () => {
       { ...DASHBOARD_HERO_DEFAULT, forecastPeriod: '90days', forecastAccountTypes: ['CHEQUING', 'SAVINGS'] },
     );
     expect(screen.getByText('Projected balance over 90D, Transaction, Savings')).toBeInTheDocument();
+  });
+
+  it('draws the total alone over an axis padded a tenth of the range either side', async () => {
+    await renderHero(
+      {
+        accounts: [
+          account({ id: 'acc-a', name: 'Everyday', currentBalance: 1000 }),
+          account({ id: 'acc-b', name: 'Bills', currentBalance: 500 }),
+        ],
+      },
+    );
+    // Two accounts of the type would be two lines and a legend on the Bills page.
+    expect(screen.queryByRole('list', { name: 'Forecast lines' })).not.toBeInTheDocument();
+    const domain = JSON.parse(screen.getByTestId('y-axis').getAttribute('data-domain') ?? 'null') as unknown;
+    // No scheduled rows: a flat 1500, so the margin is a tenth of the balance.
+    expect(domain).toEqual([1350, 1650]);
   });
 
   it('holds a skeleton while the dashboard is loading', async () => {

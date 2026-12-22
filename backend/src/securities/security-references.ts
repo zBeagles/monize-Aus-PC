@@ -67,6 +67,8 @@ export const SECURITY_REFERENCES = {
   },
   "security_prices.security_id": { policy: "part" },
   "security_tags.security_id": { policy: "part" },
+  // A holding's yearly tax statements go with it (ON DELETE CASCADE).
+  "investment_tax_statements.security_id": { policy: "part" },
 } as const satisfies Record<
   string,
   | { policy: "refuse"; kind: SecurityReferenceKind; sql: string }

@@ -101,7 +101,13 @@ export function readParsedReceipt(value: unknown): ParsedReceipt | null {
       : {}),
     complete: value.complete === true,
     reason: reason ?? null,
-    ...(value.source === 'ai' || value.source === 'parser' || value.source === 'schema_org' ? { source: value.source } : {}),
+    ...(value.source === 'ai' ||
+    value.source === 'parser' ||
+    value.source === 'schema_org' ||
+    value.source === 'paypal' ||
+    value.source === 'amazon'
+      ? { source: value.source }
+      : {}),
   };
 }
 

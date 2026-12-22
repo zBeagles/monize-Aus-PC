@@ -43,6 +43,8 @@ export interface ReceiptMatchCandidate {
   payeeName: string | null;
   description: string | null;
   referenceNumber: string | null;
+  /** The currency of the transaction's account; absent where the caller did not load it. */
+  accountCurrency?: string;
   /**
    * The receipt whose applied request enriched this transaction (a settlement
    * receipt's candidates only, linked receipts spec 6); `matchReceipt` ignores it.
@@ -267,4 +269,44 @@ export function matchReceipt(
     }
   }
   return { kind: "unmatched", ...detail() };
+}
+
+/** A match, with the other candidates an export's nearest-date choice passed over. */
+export type NearestMatchResult =
+  | (Extract<ReceiptMatchResult, { kind: "matched" }> & {
+      otherCandidateIds?: string[];
+    })
+  | Exclude<ReceiptMatchResult, { kind: "matched" }>;
+
+/**
+ * An export receipt (spec paypal-amazon-receipts.md section 4): where several
+ * transactions fit, it is proposed against the one nearest its date and the
+ * others are kept to be shown. Only an ambiguous result whose nearest
+ * candidate is strictly nearer than the next changes; a tie stays ambiguous,
+ * since no date tells them apart. The kind it matched by is unchanged.
+ */
+export function preferNearestCandidate(
+  result: ReceiptMatchResult,
+  candidates: readonly ReceiptMatchCandidate[],
+  purchaseDate: string,
+): NearestMatchResult {
+  if (result.kind !== "ambiguous" || result.candidateIds.length < 2) {
+    return result;
+  }
+  const dateOf = new Map(
+    candidates.map((candidate) => [candidate.id, candidate.transactionDate]),
+  );
+  const distance = (id: string): number =>
+    daysApart(dateOf.get(id) ?? purchaseDate, purchaseDate);
+  const [nearest, next, ...rest] = result.candidateIds;
+  if (distance(nearest) === distance(next)) return result;
+  return {
+    kind: "matched",
+    transactionId: nearest,
+    matchKind: MATCH_KIND_OF[result.strategy],
+    strategy: result.strategy,
+    attempts: result.attempts,
+    considered: result.considered,
+    otherCandidateIds: [next, ...rest],
+  };
 }

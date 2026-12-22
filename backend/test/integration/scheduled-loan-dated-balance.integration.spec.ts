@@ -112,6 +112,8 @@ describe("Scheduled loan dated ledger balance (integration)", () => {
     await dataSource.manager.update(Account, loanId, {
       accountType: AccountType.LOAN,
       interestRate: 6,
+      // These specs pin the monthly figure; daily accrual is covered by the unit specs (INV-LOAN-013).
+      interestAccrual: "MONTHLY",
       paymentFrequency: "MONTHLY",
       paymentAmount: 1500,
       interestCategoryId: interestCategory.id,
@@ -351,6 +353,8 @@ describe("Scheduled LINEAR mortgage against the dated ledger (integration)", () 
       mortgageType: "LINEAR",
       prepaymentMode: "LOWER_INSTALLMENT",
       interestRate: 2,
+      // These specs pin the monthly figure; daily accrual is covered by the unit specs (INV-LOAN-013).
+      interestAccrual: "MONTHLY",
       paymentAmount: null,
       paymentFrequency: "MONTHLY",
       paymentStartDate: "2024-01-01",

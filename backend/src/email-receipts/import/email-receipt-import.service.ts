@@ -1,4 +1,3 @@
-import { createHash } from "crypto";
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
@@ -24,6 +23,13 @@ import {
   type ArchiveFormatError,
 } from "./mbox";
 import { readMsgAsRfc822 } from "./msg-message";
+import { deriveImportedUid, deriveRawUid } from "./imported-uid";
+
+export {
+  deriveExportUid,
+  deriveImportedUid,
+  deriveRawUid,
+} from "./imported-uid";
 import {
   newZipBudget,
   readZip,
@@ -41,7 +47,6 @@ export const IMPORTED_UID_VALIDITY = "0";
 /** Messages read per request, across all files. */
 export const MAX_IMPORT_MESSAGES = 5_000;
 const MAX_NAME_CHARS = 255;
-const UID_MASK = (1n << 63n) - 1n;
 
 export interface EmailReceiptImportFileResult {
   name: string;
@@ -90,31 +95,6 @@ interface FileCandidates {
   candidates: CandidateMessage[];
   ignoredEntries: number;
   error: ImportFileError | null;
-}
-
-/**
- * The stored `uid` of an imported message: the first 63 bits of SHA-256 of
- * `mid:<Message-ID, lower-case>` when it has a Message-ID, else of
- * `raw:<SHA-256 of its bytes>`. Positive and below 2^63, so it fits `bigint`.
- */
-export function deriveImportedUid(
-  messageId: string | null,
-  source: Buffer,
-): string {
-  const id = messageId?.trim().toLowerCase();
-  return id
-    ? uidOfKey(`mid:${id}`)
-    : deriveRawUid(createHash("sha256").update(source).digest("hex"));
-}
-
-/** The uid of a message identified by the SHA-256 (hex) of its bytes. */
-export function deriveRawUid(sha256Hex: string): string {
-  return uidOfKey(`raw:${sha256Hex}`);
-}
-
-function uidOfKey(key: string): string {
-  const digest = createHash("sha256").update(key).digest();
-  return (digest.readBigUInt64BE(0) & UID_MASK).toString();
 }
 
 function safeName(name: string): string {
