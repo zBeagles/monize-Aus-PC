@@ -10,12 +10,15 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { AccountOwnerSelect } from '@/components/accounts/AccountOwnerSelect';
+import { SuperannuationStatementForm } from '@/components/superannuation/SuperannuationStatementForm';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { accountsApi } from '@/lib/accounts';
 import { getErrorMessage } from '@/lib/errors';
 import { superannuationApi } from '@/lib/superannuation';
 import type { Account } from '@/types/account';
 import type { HouseholdMember } from '@/types/household-member';
-import type { SuperannuationFund } from '@/types/superannuation';
+import type { SuperannuationFund, SuperTrackingMethod } from '@/types/superannuation';
 
 /**
  * The investment accounts a fund can be: the brokerage half of a pair or a
@@ -38,6 +41,13 @@ interface FundRowProps {
 function FundRow({ account, fund, members, onChanged }: FundRowProps) {
   const t = useTranslations('taxes.superannuation');
   const [date, setDate] = useState(fund?.preservationDate ?? '');
+  const [fundName, setFundName] = useState(fund?.fundName ?? '');
+  const [method, setMethod] = useState<SuperTrackingMethod>(fund?.trackingMethod ?? 'units');
+  const unchanged =
+    fund !== undefined &&
+    (date || null) === fund.preservationDate &&
+    (fundName.trim() || null) === (fund.fundName ?? null) &&
+    method === (fund.trackingMethod ?? 'units');
   const [busy, setBusy] = useState(false);
 
   const run = async (action: () => Promise<unknown>) => {
@@ -54,7 +64,7 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
   };
 
   return (
-    <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-end sm:justify-between">
+    <li className="py-3 space-y-3">
       <div className="flex items-center gap-3">
         <ToggleSwitch
           checked={fund !== undefined}
@@ -72,6 +82,29 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
       </div>
       {fund && (
         <div className="flex flex-wrap items-end gap-2">
+          <div className="w-full sm:w-56">
+            <Input
+              id={`fund-name-${account.id}`}
+              label={t('accounts.fundName')}
+              aria-label={t('accounts.fundNameOf', { name: account.name })}
+              maxLength={100}
+              value={fundName}
+              onChange={(e) => setFundName(e.target.value)}
+            />
+          </div>
+          <div className="w-full sm:w-56">
+            <Select
+              id={`fund-method-${account.id}`}
+              label={t('accounts.method')}
+              aria-label={t('accounts.methodOf', { name: account.name })}
+              value={method}
+              onChange={(e) => setMethod(e.target.value as SuperTrackingMethod)}
+              options={[
+                { value: 'units', label: t('accounts.methodUnits') },
+                { value: 'balance', label: t('accounts.methodBalance') },
+              ]}
+            />
+          </div>
           <AccountOwnerSelect
             id={`fund-owner-${account.id}`}
             members={members}
@@ -90,12 +123,22 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
           />
           <Button
             variant="outline"
-            disabled={busy || (date || null) === fund.preservationDate}
-            onClick={() => run(() => superannuationApi.upsertFund(account.id, date || null))}
+            disabled={busy || unchanged}
+            onClick={() =>
+              run(() =>
+                superannuationApi.upsertFund(account.id, date || null, {
+                  fundName: fundName.trim() || null,
+                  trackingMethod: method,
+                }),
+              )
+            }
           >
             {t('accounts.saveDate')}
           </Button>
         </div>
+      )}
+      {fund?.trackingMethod === 'balance' && (
+        <SuperannuationStatementForm account={account} onRecorded={onChanged} />
       )}
     </li>
   );
@@ -126,13 +169,19 @@ export function SuperannuationFundAccounts({
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
         {members.length > 0 ? t('accounts.ownerHelp') : t('accounts.noPeopleHelp')}
       </p>
+      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('accounts.investmentsHelp')}</p>
       {candidates.length === 0 ? (
         <EmptyState title={t('accounts.emptyTitle')} description={t('accounts.emptyBody')} />
       ) : (
         <ul className={`mt-2 ${TABLE_BODY_CLASS}`}>
           {candidates.map((account) => (
             <FundRow
-              key={`${account.id}:${byAccount.get(account.id)?.preservationDate ?? ''}`}
+              key={[
+                account.id,
+                byAccount.get(account.id)?.preservationDate,
+                byAccount.get(account.id)?.fundName,
+                byAccount.get(account.id)?.trackingMethod,
+              ].join(':')}
               account={account}
               fund={byAccount.get(account.id)}
               members={members}

@@ -1,10 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
+  IsIn,
   IsInt,
   IsOptional,
+  IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
   ValidateIf,
 } from "class-validator";
@@ -12,10 +15,18 @@ import { IsCalendarDate } from "../../common/validators/is-calendar-date.validat
 import { IsCurrencyCode } from "../../common/validators/is-currency-code.validator";
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
 import { FIAT_MONEY_DECIMALS } from "../../common/round.util";
+import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
+import {
+  SUPER_TRACKING_METHODS,
+  SuperTrackingMethod,
+} from "../entities/superannuation-fund.entity";
 
 /** An empty box sent as `""` means "none", as `null` does. */
 const emptyAsNull = ({ value }: { value: unknown }) =>
   value === "" ? null : value;
+
+/** The largest statement balance accepted. */
+export const SUPER_BALANCE_MAX = 1_000_000_000_000;
 
 /** The largest cap stored; far above any cap the law has set. */
 export const SUPER_CAP_MAX = 100_000_000;
@@ -103,6 +114,40 @@ export class UpsertSuperannuationFundDto {
   @ValidateIf((_o, v) => v !== null && v !== "")
   @IsCalendarDate()
   preservationDate: string | null = null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: "The fund this investment belongs to; omit to keep",
+  })
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() || null : value,
+  )
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  @SanitizeHtml()
+  fundName?: string | null;
+
+  @ApiPropertyOptional({
+    enum: SUPER_TRACKING_METHODS,
+    description: "Units or a stated balance; omit to keep",
+  })
+  @IsOptional()
+  @IsIn(SUPER_TRACKING_METHODS)
+  trackingMethod?: SuperTrackingMethod;
+}
+
+/** `POST /superannuation/funds/:accountId/balance` (superannuation.md 5c). */
+export class RecordSuperBalanceDto {
+  @ApiProperty({ description: "Statement date (YYYY-MM-DD)" })
+  @IsCalendarDate()
+  date: string;
+
+  @ApiProperty({ description: "The balance the fund states on that date" })
+  @IsMoneyAmount(FIAT_MONEY_DECIMALS)
+  @Min(0)
+  @Max(SUPER_BALANCE_MAX)
+  balance: number;
 }
 
 /** `GET /superannuation/summary`. */
