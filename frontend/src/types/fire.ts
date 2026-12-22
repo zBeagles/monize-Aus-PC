@@ -78,6 +78,35 @@ export const FIRE_RETURN_MIX_KEYS: ReadonlyArray<keyof FireReturnMix> = [
   'unrealisedGains',
 ];
 
+/** How gains outside super are taxed: the 50% discount, or indexation from 1 July 2027. */
+export interface FireCapitalGainsInputs {
+  indexationFrom2027: boolean;
+  minimumTaxRate: number;
+}
+
+export interface FireAgePensionLimits {
+  maximumRate: number;
+  assetsFreeHomeowner: number;
+  assetsFreeNonHomeowner: number;
+  incomeFree: number;
+  deemingThreshold: number;
+}
+
+/** Age Pension rates and thresholds, a year; `couple` figures are combined. */
+export interface FireAgePensionInputs {
+  applies: boolean;
+  homeowner: boolean;
+  otherAssets: number;
+  qualifyingAge: number;
+  single: FireAgePensionLimits;
+  couple: FireAgePensionLimits;
+  assetsTaper: number;
+  incomeTaper: number;
+  deemingLowerRate: number;
+  deemingUpperRate: number;
+  workBonus: number;
+}
+
 export interface FireInputs {
   people: FirePersonInputs[];
   annualExpenses: number;
@@ -96,7 +125,13 @@ export interface FireInputs {
   division293?: FireDivision293Inputs;
   concessionalCap: number;
   contributionsTaxRate: number;
+  /** Tax on super earnings in retirement (pension phase). */
   superEarningsTaxRate: number;
+  /** These four are absent in scenarios saved before they existed: the defaults apply. */
+  superAccumulationTaxRate?: number;
+  transferBalanceCap?: number;
+  capitalGains?: FireCapitalGainsInputs;
+  agePension?: FireAgePensionInputs;
   frankingCreditRate: number;
   withdrawalGainShare: number;
   returnMix: FireReturnMix;
@@ -109,6 +144,7 @@ export type FirePhase = 'WORKING' | 'BRIDGING' | 'SUPER_ACCESSIBLE';
 export interface FirePersonYear {
   salary: number;
   otherIncome: number;
+  agePension: number;
   salaryChanges: number;
   otherIncomeChanges: number;
   salarySacrifice: number;
@@ -141,6 +177,7 @@ export interface FireYearRow {
   mortgageRepayment: number;
   salary: number;
   otherIncome: number;
+  agePension: number;
   /** How far the dated changes moved salary, other income and spending this year. */
   salaryChanges: number;
   otherIncomeChanges: number;
@@ -189,6 +226,10 @@ export interface FireSummary {
   ageAtFire: number | null;
   preservationAge: number;
   preservationYear: number;
+  /** Each person's own year of reaching their super, in input order. */
+  superAccessYears: number[];
+  /** First year any Age Pension is paid; null if never. */
+  agePensionFromYear: number | null;
   superMustLastYear: number;
   nonSuperAtPreservation: number | null;
   fundsRunOutYear: number | null;

@@ -49,7 +49,7 @@
     "runsOutValue": "[XX-{year}, at age {age}-XX]",
     "additionalSuperYes": "[XX-Yes-XX]",
     "additionalSuperNo": "[XX-No-XX]",
-    "nonSuperAtPreservationHelp": "[XX-Investments outside super at the start of the year the oldest person reaches preservation age. They top up super if super alone falls short.-XX]",
+    "nonSuperAtPreservationHelp": "[XX-Investments outside super at the start of the year super can first be reached. They top up super if super alone falls short.-XX]",
     "fundsRunOutHelp": "[XX-The first year after FIRE that spending could not be paid from any balance.-XX]",
     "additionalSuperHelp": "[XX-Yes means your outside investments cover the years until preservation age but super alone would not last, so contributing more to super would bring FIRE forward.-XX]",
     "labels": {
@@ -59,8 +59,12 @@
       "preservation": "[XX-Preservation age-XX]",
       "nonSuperAtPreservation": "[XX-Outside super at preservation-XX]",
       "fundsRunOut": "[XX-Money runs out-XX]",
-      "additionalSuper": "[XX-Would more super help?-XX]"
-    }
+      "additionalSuper": "[XX-Would more super help?-XX]",
+      "agePension": "[XX-Age Pension-XX]"
+    },
+    "agePensionNever": "[XX-Not paid-XX]",
+    "agePensionFrom": "[XX-From {year}-XX]",
+    "agePensionHelp": "[XX-The first year anyone in the household would be paid any Age Pension, after the assets and income tests.-XX]"
   },
   "chart": {
     "title": "[XX-Projected balances-XX]",
@@ -94,7 +98,8 @@
       "super": "[XX-Super-XX]",
       "bridgeRequired": "[XX-Needed to bridge-XX]",
       "superRequired": "[XX-Super needed-XX]",
-      "shortfall": "[XX-Shortfall-XX]"
+      "shortfall": "[XX-Shortfall-XX]",
+      "agePension": "[XX-Age Pension-XX]"
     },
     "phases": {
       "WORKING": "[XX-Working-XX]",
@@ -156,8 +161,8 @@
       "superEarningsTax": "[XX-Super earnings tax-XX]",
       "superGrowth": "[XX-Growth after earnings tax-XX]",
       "superEnd": "[XX-End of year-XX]",
-      "bridgeRequired": "[XX-Needed outside super to bridge to preservation-XX]",
-      "bridgeOk": "[XX-Outside super covers the bridge-XX]",
+      "bridgeRequired": "[XX-Needed outside super until super can be reached-XX]",
+      "bridgeOk": "[XX-Outside super covers the wait-XX]",
       "superAtPreservation": "[XX-Super grown to preservation-XX]",
       "superRequired": "[XX-Super needed at preservation-XX]",
       "superOk": "[XX-Super alone is enough-XX]",
@@ -166,7 +171,8 @@
       "nonSuperStart": "[XX-Outside super at start of year-XX]",
       "nonSuperInvested": "[XX-Added from savings (drawn if negative)-XX]",
       "nonSuperTaxesPaid": "[XX-Taxes paid from investments outside super-XX]",
-      "nonSuperEnd": "[XX-Outside super at end of year-XX]"
+      "nonSuperEnd": "[XX-Outside super at end of year-XX]",
+      "agePension": "[XX-Age Pension (not taxed)-XX]"
     }
   },
   "compare": {
@@ -191,7 +197,7 @@
   },
   "people": {
     "title": "[XX-People-XX]",
-    "help": "[XX-Up to two people. Pick the Monize accounts that hold each person's investments and super; their current value is used. Add anything held outside Monize in the other fields. The oldest person's preservation age decides when super can be reached.-XX]",
+    "help": "[XX-Up to two people. Pick the Monize accounts that hold each person's investments and super; their current value is used. Add anything held outside Monize in the other fields. Each person's super can be reached at their own preservation age.-XX]",
     "personLegend": "[XX-Person {number}-XX]",
     "name": "[XX-Name-XX]",
     "birthDate": "[XX-Date of birth-XX]",
@@ -254,15 +260,47 @@
     "untitled": "[XX-untitled change-XX]",
     "toYearHelp": "[XX-Leave the last year blank for a change that continues. Salary changes stop at FIRE.-XX]"
   },
+  "agePension": {
+    "title": "[XX-Age Pension-XX]",
+    "help": "[XX-Paid from the qualifying age, reduced by whichever of the assets test and income test cuts it more. If you entered the Age Pension as a change over time or other income, remove it there so it is not counted twice.-XX]",
+    "applies": "[XX-Include the Age Pension-XX]",
+    "homeowner": "[XX-We own our home-XX]",
+    "otherAssets": "[XX-Other assets (car, contents), not your home-XX]",
+    "showThresholds": "[XX-Show rates and thresholds-XX]",
+    "hideThresholds": "[XX-Hide rates and thresholds-XX]",
+    "thresholdsHelpSingle": "[XX-A year, for a single person. They start at the 20 September 2026 figures; nothing is looked up online.-XX]",
+    "thresholdsHelpCouple": "[XX-A year, for a couple combined. They start at the 20 September 2026 figures; nothing is looked up online.-XX]",
+    "qualifyingAge": "[XX-Qualifying age-XX]",
+    "limits": {
+      "maximumRate": "[XX-Full pension with supplements-XX]",
+      "assetsFreeHomeowner": "[XX-Assets allowed for the full pension, homeowner-XX]",
+      "assetsFreeNonHomeowner": "[XX-Assets allowed for the full pension, not a homeowner-XX]",
+      "incomeFree": "[XX-Income allowed for the full pension-XX]",
+      "deemingThreshold": "[XX-Investments deemed at the lower rate, up to-XX]"
+    },
+    "workBonus": "[XX-Work Bonus (salary ignored, each person)-XX]",
+    "assetsTaper": "[XX-Pension lost a year on assets above that-XX]",
+    "incomeTaper": "[XX-Pension lost on income above that-XX]",
+    "deemingLowerRate": "[XX-Lower deeming rate-XX]",
+    "deemingUpperRate": "[XX-Upper deeming rate-XX]",
+    "reset": "[XX-Reset to the starting figures-XX]"
+  },
   "tax": {
     "title": "[XX-Tax and super-XX]",
     "help": "[XX-Starts at the 2026-27 Australian resident rates. Keep them current; nothing is looked up online.-XX]",
     "medicareLevyRate": "[XX-Medicare levy-XX]",
     "concessionalCap": "[XX-Concessional contributions cap-XX]",
     "contributionsTaxRate": "[XX-Tax on concessional contributions-XX]",
-    "superEarningsTaxRate": "[XX-Tax on super earnings-XX]",
+    "superAccumulationTaxRate": "[XX-Tax on super earnings before retirement-XX]",
+    "superEarningsTaxRate": "[XX-Tax on super earnings in retirement-XX]",
+    "transferBalanceCap": "[XX-Transfer balance cap (each person)-XX]",
+    "superEarningsHelp": "[XX-Super earnings are taxed at the first rate until you have retired and reached your preservation age (or turned 65), then at the second. Super above the transfer balance cap at that point keeps paying the first rate. If your growth rates are already after this tax, set the first rate to 0.-XX]",
     "frankingCreditRate": "[XX-Company tax rate on franked dividends-XX]",
-    "withdrawalGainShare": "[XX-Share of a withdrawal that is a capital gain-XX]",
+    "gainsTitle": "[XX-Capital gains outside super-XX]",
+    "gainsHelp": "[XX-Switched on, gains built up before 1 July 2027 are taxed on half when sold. Gains after that date are taxed in full on what they made above inflation, at no less than the minimum rate. The minimum does not apply in a year you are paid the Age Pension. Switched off, half of every gain is taxed.-XX]",
+    "gainsIndexation": "[XX-Use inflation indexation from 1 July 2027-XX]",
+    "gainsMinimumTaxRate": "[XX-Minimum tax on gains from 1 July 2027-XX]",
+    "withdrawalGainShare": "[XX-Share of your investments that is unsold gain today-XX]",
     "bracketsTitle": "[XX-Income tax brackets-XX]",
     "bracketsHelp": "[XX-Each rate applies to income above its threshold, up to the next one.-XX]",
     "bracketThreshold": "[XX-Bracket {number} starts at-XX]",

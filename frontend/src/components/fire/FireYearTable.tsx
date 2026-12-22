@@ -118,7 +118,9 @@ export function FireYearTable({
   const isUnfunded = (r: FireYearRow) => fundsRunOutYear !== null && r.year >= fundsRunOutYear;
   // The changes column only appears once there is a change to total.
   const hasChanges = adjustments.length > 0;
-  const columnCount = BASE_COLUMN_COUNT + (hasChanges ? 1 : 0);
+  // So does the Age Pension's, once a year pays any.
+  const hasPension = projection.summary.agePensionFromYear !== null;
+  const columnCount = BASE_COLUMN_COUNT + (hasChanges ? 1 : 0) + (hasPension ? 1 : 0);
   // The year's changes over time as one net figure: extra salary or income
   // adds, extra spending subtracts. Blank when no change applies that year.
   const changesTotal = (r: FireYearRow): string => {
@@ -169,6 +171,7 @@ export function FireYearTable({
                 <Th>{t('columns.phase')}</Th>
                 <Th align="right">{t('columns.salary')}</Th>
                 <Th align="right">{t('columns.otherIncome')}</Th>
+                {hasPension && <Th align="right">{t('columns.agePension')}</Th>}
                 <Th align="right">{t('columns.incomeTax')}</Th>
                 <Th align="right">{t('columns.investmentGrowth')}</Th>
                 <Th align="right">{t('columns.investmentTax')}</Th>
@@ -220,6 +223,7 @@ export function FireYearTable({
                       </Td>
                       <Td align="right">{money(r.salary)}</Td>
                       <Td align="right">{money(r.otherIncome)}</Td>
+                      {hasPension && <Td align="right">{money(r.agePension)}</Td>}
                       <Td align="right">{money(r.incomeTax)}</Td>
                       <Td align="right">{money(r.investmentGrowth)}</Td>
                       <Td align="right">{money(r.investmentTax)}</Td>
