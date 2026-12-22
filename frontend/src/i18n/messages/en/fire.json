@@ -172,7 +172,8 @@
       "nonSuperInvested": "Added from savings (drawn if negative)",
       "nonSuperTaxesPaid": "Taxes paid from investments outside super",
       "nonSuperEnd": "Outside super at end of year",
-      "agePension": "Age Pension (not taxed)"
+      "agePension": "Age Pension (not taxed)",
+      "oneOffAmount": "One-off amounts received"
     }
   },
   "compare": {
@@ -368,5 +369,100 @@
     "missingRates": "Spending in {currencies} is left out because there is no exchange rate to {currency}. Add one on the Currencies page.",
     "nothingSpent": "No spending was recorded in these months.",
     "use": "Use {amount} a year"
+  },
+  "tabs": {
+    "label": "FIRE planner views",
+    "planner": "Planner",
+    "analysis": "Advanced analysis"
+  },
+  "lifeStages": {
+    "title": "Life stages",
+    "help": "These are part of the scenario, so the Planner tab counts them too. Save the scenario to keep them.",
+    "partTime": "Part-time work after full-time work stops",
+    "partTimeYears": "Years of part-time work",
+    "partTimeSalary": "Part-time pay a year, before tax",
+    "partTimeSalaryFor": "Part-time pay a year, before tax: {name}",
+    "personFallback": "Person {number}",
+    "partTimeHelp": "With part-time work, the FIRE year is the year you stop full-time work. The employer pays super on this pay; salary sacrifice and after-tax contributions stop.",
+    "oneOffs": "One-off amounts",
+    "label": "Description",
+    "year": "Year",
+    "amount": "Amount",
+    "remove": "Remove",
+    "removeOne": "Remove {label}",
+    "untitled": "untitled amount",
+    "add": "Add a one-off amount",
+    "oneOffsHelp": "Money you receive once, such as an inheritance or what is left after downsizing, in today's dollars after any tax. It goes into savings outside super. For a one-off cost, add a spending change on the Planner tab."
+  },
+  "analysis": {
+    "title": "Test your plan",
+    "help": "Tests the assumptions on the Planner tab, with the same tax, super and Age Pension rules. Every amount is in today's dollars.",
+    "retireYear": "Year you stop full-time work",
+    "crashFall": "Fall in a market crash",
+    "shareOfShares": "Part held in shares (past markets)",
+    "volatility": "Yearly ups and downs (random returns)",
+    "optionsHelp": "Leave the year blank to use your FIRE year. A mostly shares portfolio moves about 15% to 18% a year, a balanced one 8% to 12%.",
+    "run": "Run analysis",
+    "mixIncomplete": "The parts of the investment return on the Planner tab must add up to 100% first.",
+    "stale": "Something has changed since these results. Run the analysis again to update them.",
+    "failed": "The analysis could not be run. Try again.",
+    "noFireYear": "This plan does not reach FIRE, so there is no year to test. Enter the year you want to stop full-time work and run it again."
+  },
+  "targets": {
+    "title": "What would it take to stop in {year}?",
+    "lasts": "Stopping full-time work in {year} at {age}, the money lasts at your expected returns.",
+    "runsOut": "Stopping full-time work in {year} at {age}, the money runs out in {outYear} at {outAge} at your expected returns.",
+    "noAmount": "No amount up to 10 million is enough",
+    "nothingMore": "Nothing more",
+    "noWorkingYears": "No working years left",
+    "coastNever": "Not before you stop",
+    "coastValue": "{year}, with {balance}",
+    "labels": {
+      "extraSavings": "Extra savings needed a year",
+      "extraToday": "Or extra invested today",
+      "mostSpending": "Most you could spend a year",
+      "fireNumber": "FIRE number for {year}",
+      "progress": "Progress to your FIRE number",
+      "expectedThen": "Expected by {year}",
+      "coast": "Coast FIRE"
+    },
+    "tips": {
+      "extraSavings": "After-tax savings to add outside super every year until {year}, on top of what the plan already saves.",
+      "extraToday": "The amount that, invested outside super now, would do the same job.",
+      "mostSpending": "Living costs a year from {year} that the money can just support, before any changes over time and the home loan. The plan spends {spending}.",
+      "fireNumber": "The total you need at the start of {year}, inside and outside super in the proportions the plan expects.",
+      "progress": "What you hold today as a share of the FIRE number, before any growth.",
+      "expectedThen": "What the plan expects you to hold, inside and outside super, at the start of {year}.",
+      "coast": "The first year you could stop saving and spend all your pay, while the employer still pays super, and still stop work in {year}. Enter a later year to see how much sooner you could coast."
+    },
+    "noSpending": "Not even with no spending"
+  },
+  "stress": {
+    "lasts": "Lasts",
+    "runsOut": "Runs out in {year}, at {age}",
+    "columns": {
+      "result": "Result",
+      "left": "Left at the start of {year}",
+      "crash": "Crash",
+      "worst": "Five worst starts"
+    },
+    "crashTitle": "If markets crash",
+    "crashHelp": "Everything invested, super included, falls by the amount you set in one year. Other years earn your expected returns, with no quick recovery.",
+    "noCrash": "No crash",
+    "crashFirst": "The year you stop ({year})",
+    "crashLater": "{count} years after ({year})",
+    "historyTitle": "If past Australian markets repeat",
+    "historyResult": "The money lasted in {lasted} of {total} past periods.",
+    "historyHelp": "Replays every run of years from {from} to {to} long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. Money not in shares only keeps up with inflation. Figures before 1980 are less certain.",
+    "historyTooLong": "Your plan needs {count} years and the records run from {from} to {to}, so no past period is long enough.",
+    "startingIn": "Starting in {year}",
+    "randomTitle": "If returns are random",
+    "randomResult": "The money lasted in {share} of {runs} random runs.",
+    "randomRanOut": "Half of the runs that failed had run out by age {age}.",
+    "randomHelp": "Each year after you stop gets a random return around the growth rate you entered. Years do not affect each other, so long slumps are rarer than in real markets.",
+    "chartLabel": "Chart of total savings each year in the random runs",
+    "high": "Good (1 in 10 do better)",
+    "middle": "Middle",
+    "low": "Poor (1 in 10 do worse)"
   }
 }

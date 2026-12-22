@@ -1,0 +1,228 @@
+import { sumMoney } from "../common/round.util";
+import { withRuleDefaults } from "./fire-defaults";
+import { FireAdjustment, FireInputs } from "./fire-types";
+import {
+  annualRepayment,
+  birthYear,
+  incomeTax,
+  nominalInTodaysDollars,
+  oldestIndex,
+  preservationAgeOf,
+  realRate,
+} from "./fire-tax";
+import { FireState, yearFlows, YearFlows } from "./fire-year-flows";
+
+/** The projection runs until the oldest person turns this age. */
+export const FIRE_HORIZON_AGE = 100;
+
+/** A shortfall below this (a hundredth of a cent) is rounding, not a gap. */
+export const SHORTFALL_EPSILON = 0.0001;
+
+/** What a what-if run changes in a year (docs/specs/fire-projection.md, section 10). */
+export interface YearOverrides {
+  /** The year's real return, in place of the phase's own. */
+  growth?: number;
+  /** After-tax savings added on top of the year's surplus. */
+  extraSavings?: number;
+  /** Household spending before dated changes, in place of `annualExpenses`. */
+  annualExpenses?: number;
+  /** Spend any surplus and make no voluntary super contribution. */
+  stopSaving?: boolean;
+}
+
+export type FireModel = ReturnType<typeof createFireModel>;
+
+/**
+ * One scenario's calendar and yearly figures, in today's dollars, and the
+ * step that runs a year of it. The projection and every what-if run share it,
+ * so they cannot disagree about what a year costs or earns.
+ * `retireYear` is the year full-time work stops; null while it has not.
+ */
+export function createFireModel(given: FireInputs, startYear: number) {
+  const inputs = withRuleDefaults(given);
+  const people = inputs.people;
+  const oldest = people[oldestIndex(people)];
+  const oldestBirthYear = birthYear(oldest);
+  const accessYears = people.map((p) => birthYear(p) + preservationAgeOf(p));
+  const preservationYear = Math.min(...accessYears);
+  const firstToReach = accessYears.indexOf(preservationYear);
+  const preservationAge = preservationAgeOf(people[firstToReach]);
+  const allSuperYear = Math.max(...accessYears);
+  const superEndYear = oldestBirthYear + inputs.superMustLastToAge;
+  const horizonEndYear = Math.max(
+    startYear,
+    oldestBirthYear + FIRE_HORIZON_AGE,
+  );
+
+  const rAcc = realRate(inputs.growthRateAccumulation, inputs.inflationRate);
+  const rBridge = realRate(inputs.growthRateBridge, inputs.inflationRate);
+  const rRet = realRate(inputs.growthRateRetirement, inputs.inflationRate);
+
+  const mortgage = mortgageRepayments(
+    inputs,
+    startYear,
+    Math.max(horizonEndYear, superEndYear),
+  );
+  const mortgageFor = (year: number): number => mortgage.get(year) ?? 0;
+
+  const adjustmentApplies = (a: FireAdjustment, year: number): boolean =>
+    year >= a.fromYear && (a.toYear === null || year <= a.toYear);
+
+  const adjustmentFor = (
+    kind: string,
+    year: number,
+    person: number | null,
+  ): number =>
+    inputs.adjustments
+      .filter(
+        (a) =>
+          a.kind === kind &&
+          (person === null || a.person === person) &&
+          adjustmentApplies(a, year),
+      )
+      .reduce((sum, a) => sum + a.amount, 0);
+
+  const expensesFor = (
+    year: number,
+    base: number = inputs.annualExpenses,
+  ): number => Math.max(0, base + adjustmentFor("EXPENSE", year, null));
+  const oneOffFor = (year: number): number =>
+    sum(
+      (inputs.oneOffAmounts ?? [])
+        .filter((o) => o.year === year)
+        .map((o) => o.amount),
+    );
+  const fullSalaryFor = (person: number, year: number): number =>
+    Math.max(0, people[person].salary + adjustmentFor("SALARY", year, person));
+  /** Part-time pay for the first years after `retireYear`; null: still working. */
+  const salaryFor = (
+    person: number,
+    year: number,
+    retireYear: number | null,
+  ): number => {
+    if (retireYear === null || year < retireYear) {
+      return fullSalaryFor(person, year);
+    }
+    return year < retireYear + (inputs.partTimeYears ?? 0)
+      ? Math.max(0, people[person].partTimeSalary ?? 0)
+      : 0;
+  };
+  const otherIncomeFor = (person: number, year: number): number =>
+    people[person].otherIncome + adjustmentFor("OTHER_INCOME", year, person);
+
+  /**
+   * What a year costs once retired at `retireYear`, after the income that
+   * continues or is earned part time, net of its tax, and any one-off amount.
+   */
+  const needFor = (year: number, retireYear: number): number =>
+    expensesFor(year) +
+    mortgageFor(year) -
+    oneOffFor(year) -
+    people.reduce((total, _p, i) => {
+      const income = otherIncomeFor(i, year) + salaryFor(i, year, retireYear);
+      return (
+        total +
+        income -
+        incomeTax(income, inputs.taxBrackets, inputs.medicareLevyRate)
+      );
+    }, 0);
+
+  const growthFor = (year: number, hasRetired: boolean): number =>
+    !hasRetired ? rAcc : year < preservationYear ? rBridge : rRet;
+
+  /** Runs one year on `state`, in place. */
+  const step = (
+    state: FireState,
+    year: number,
+    retireYear: number | null,
+    overrides: YearOverrides = {},
+  ): YearFlows => {
+    const hasRetired = retireYear !== null && year >= retireYear;
+    return yearFlows({
+      inputs,
+      year,
+      isFirstYear: year === startYear,
+      retired: hasRetired,
+      superAccessible: accessYears.map((y) => year >= y),
+      growth: overrides.growth ?? growthFor(year, hasRetired),
+      balances: state,
+      salaryFor: (person, y) => salaryFor(person, y, retireYear),
+      otherIncomeFor,
+      expenses: expensesFor(year, overrides.annualExpenses),
+      mortgage: mortgageFor(year),
+      oneOff: oneOffFor(year) + (overrides.extraSavings ?? 0),
+      stopSaving: overrides.stopSaving ?? false,
+    });
+  };
+
+  /**
+   * What a dollar of a person's super at the start of `year` is worth when
+   * super is first reached. It grows at the household's rate less the tax on
+   * its earnings; years after the first person's access are brought back at
+   * the rate the needs of those years are discounted at.
+   */
+  const superGrowthToAccess = (person: number, year: number): number => {
+    let value = 1;
+    for (let y = year; y < accessYears[person]; y++) {
+      const growth = growthFor(y, true);
+      const tax =
+        inputs.superAccumulationTaxRate *
+        nominalInTodaysDollars(growth, inputs.inflationRate);
+      value *= 1 + growth - tax;
+      if (y >= preservationYear) value /= 1 + growth;
+    }
+    return value;
+  };
+
+  return {
+    inputs,
+    startYear,
+    oldestBirthYear,
+    accessYears,
+    preservationYear,
+    preservationAge,
+    allSuperYear,
+    superEndYear,
+    horizonEndYear,
+    rates: { accumulation: rAcc, bridge: rBridge, retirement: rRet },
+    adjustmentApplies,
+    expensesFor,
+    mortgageFor,
+    oneOffFor,
+    needFor,
+    step,
+    superGrowthToAccess,
+  };
+}
+
+/**
+ * The real (today's dollars) mortgage repayment for each year: a fixed nominal
+ * repayment amortising the balance over the years remaining plus any extra,
+ * deflated by inflation, ending the year the balance is cleared.
+ */
+function mortgageRepayments(
+  inputs: FireInputs,
+  startYear: number,
+  endYear: number,
+): Map<number, number> {
+  const out = new Map<number, number>();
+  const m = inputs.mortgage;
+  if (!m || m.balance <= 0) return out;
+  const payment =
+    annualRepayment(m.balance, m.interestRate, m.yearsRemaining) +
+    m.extraAnnualRepayment;
+  let balance = m.balance;
+  for (let year = startYear; year <= endYear && balance > 0; year++) {
+    const owing = balance * (1 + m.interestRate);
+    const paid = Math.min(payment, owing);
+    balance = owing - paid;
+    const deflator = Math.pow(1 + inputs.inflationRate, year - startYear);
+    out.set(year, paid / deflator);
+    if (balance < SHORTFALL_EPSILON) balance = 0;
+  }
+  return out;
+}
+
+function sum(values: number[]): number {
+  return sumMoney(values);
+}

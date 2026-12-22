@@ -40,6 +40,15 @@ export interface FirePersonInputs {
   salarySacrificeRate: number;
   /** After-tax (non-concessional) contributions, as a fraction of salary. */
   nonConcessionalRate: number;
+  /** Gross part-time pay a year for the household's `partTimeYears` after FIRE. */
+  partTimeSalary?: number;
+}
+
+/** Untaxed money received once: an inheritance, what downsizing frees up. */
+export interface FireOneOffAmount {
+  label: string;
+  year: number;
+  amount: number;
 }
 
 export interface FireMedicareSurchargeInputs {
@@ -148,6 +157,9 @@ export interface FireInputs {
   superMustLastToAge: number;
   mortgage: FireMortgageInputs | null;
   adjustments: FireAdjustment[];
+  /** Years of part-time work from the FIRE year, at each `partTimeSalary`. */
+  partTimeYears?: number;
+  oneOffAmounts?: FireOneOffAmount[];
   taxBrackets: FireTaxBracket[];
   medicareLevyRate: number;
   /**
@@ -247,6 +259,8 @@ export interface FireYearRow {
    * planner does not model, covers a pension with little other income.
    */
   agePension: number;
+  /** One-off amounts received this year, added to savings. */
+  oneOffAmount: number;
   /**
    * How far this year's dated changes moved `salary`, `otherIncome` and
    * `expenses`: each figure less what it would be with no change applied.
@@ -423,4 +437,76 @@ export interface FireProgressReport {
   }[];
   /** Scenarios with nothing recorded this time; `reason` null for a fault. */
   notRecorded: { scenarioId: string; name: string; reason: string | null }[];
+}
+
+/** What the stress test assumes; every rate is a fraction. */
+export interface FireAnalysisOptions {
+  /** How far everything invested falls in the crash year, before inflation. */
+  crashFall: number;
+  /** The part held in shares when past markets are replayed. */
+  shareOfShares: number;
+  /** Spread of a random year's return around the expected one. */
+  volatility: number;
+}
+
+/** How one run of the years after stopping work ended. */
+export interface FireOutcome {
+  /** First year spending could not be paid; null when the money lasted. */
+  ranOutYear: number | null;
+  ranOutAge: number | null;
+  /** Everything still held when the run ends. */
+  endBalance: number;
+}
+
+export interface FireRandomResult {
+  runs: number;
+  lasted: number;
+  /** The oldest person's age when half the runs that ran out had done so. */
+  medianRanOutAge: number | null;
+  /** Total held at the start of each year: the 10th, 50th and 90th in 100. */
+  bands: { year: number; low: number; middle: number; high: number }[];
+}
+
+/** Amounts are whole dollars; null where no amount up to the limit works. */
+export interface FireTargets {
+  /** Extra after-tax savings each working year. null too when none are left. */
+  extraSavingsAYear: number | null;
+  /** Or this much more invested outside super today. */
+  extraToday: number | null;
+  plannedSpending: number;
+  /** Most yearly spending from the retirement year, before dated changes. */
+  mostSpending: number | null;
+  /**
+   * Total needed at the retirement year, inside and outside super in the
+   * proportions the plan expects to hold them.
+   */
+  fireNumber: number | null;
+  /** Total the plan expects to hold by then. */
+  expectedThen: number;
+  heldNow: number;
+  /** When saving could stop, and what is held by then. */
+  coast: { year: number; balance: number } | null;
+}
+
+export interface FireAnalysis {
+  retireYear: number;
+  retireAge: number;
+  /** The first year no longer tested. */
+  endYear: number;
+  expected: FireOutcome;
+  crashes: (FireOutcome & { crashYear: number })[];
+  history: {
+    firstYear: number;
+    lastYear: number;
+    /** One per starting year with enough years after it; may be empty. */
+    sequences: (FireOutcome & { marketYear: number })[];
+  };
+  random: FireRandomResult;
+  targets: FireTargets;
+}
+
+/** `analysis` null when no year was chosen and FIRE is never reached. */
+export interface FireAnalysisResult {
+  analysis: FireAnalysis | null;
+  currency: string;
 }

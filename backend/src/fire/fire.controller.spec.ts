@@ -15,6 +15,7 @@ describe("FireController", () => {
     mockService = {
       defaults: jest.fn().mockReturnValue(inputs),
       project: jest.fn().mockResolvedValue({ summary: {}, years: [] }),
+      analyse: jest.fn(),
       findAll: jest.fn(),
       findOne: jest.fn(),
       create: jest.fn(),
@@ -54,6 +55,18 @@ describe("FireController", () => {
     });
     await controller.remove(req, "s-1");
     expect(mockService.remove).toHaveBeenCalledWith("user-1", "s-1");
+    const options = { crashFall: 0.3, shareOfShares: 0.7, volatility: 0.12 };
+    await controller.analyse(req, {
+      inputs,
+      retireYear: 2040,
+      ...options,
+    } as never);
+    expect(mockService.analyse).toHaveBeenCalledWith(
+      "user-1",
+      inputs,
+      2040,
+      options,
+    );
     await controller.actualSpending(req);
     expect(tracking.actualSpending).toHaveBeenCalledWith("user-1");
     await controller.recordProgress(req);

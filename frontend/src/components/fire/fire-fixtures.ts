@@ -84,6 +84,7 @@ function row(year: number, phase: FireYearRow['phase']): FireYearRow {
     salary: phase === 'WORKING' ? 120000 : 0,
     otherIncome: 0,
     agePension: 0,
+    oneOffAmount: 0,
     salaryChanges: 0,
     otherIncomeChanges: 0,
     expenseChanges: 0,

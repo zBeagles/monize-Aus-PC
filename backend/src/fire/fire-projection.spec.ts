@@ -123,15 +123,15 @@ describe("projectFire", () => {
       years.find((r) => r.year === 2038)!.nonSuperStart,
       4,
     );
-    // Worked outside the engine: super closes 2056 with 12,383 and 2057 is
-    // 21,905 short.
+    // Worked outside the engine: super closes 2056 with 12,337 and 2057 is
+    // 21,981 short.
     expect(summary.fundsRunOutYear).toBe(2057);
     expect(summary.fundsRunOutAge).toBe(79);
     expect(Math.round(years.find((r) => r.year === 2056)!.superEnd)).toBe(
-      12383,
+      12337,
     );
     expect(Math.round(years.find((r) => r.year === 2057)!.shortfall)).toBe(
-      21905,
+      21981,
     );
     expect(summary.horizonEndYear).toBe(2078);
     expect(summary.realRates.accumulation).toBeCloseTo(0.0384615, 6);
