@@ -527,6 +527,25 @@ export interface EmailReceiptsOverview {
   domainsWithoutProfile: Array<{ domain: string; count: number }>;
 }
 
+/** What an open proposal would set on its matched transaction; only the fields it sets are non-null. */
+export interface EmailReceiptProposedChange {
+  payeeName: string | null;
+  categoryName: string | null;
+  description: string | null;
+  referenceNumber: string | null;
+  /** The split lines, when the proposal splits the transaction; else null. */
+  splits: { categoryName: string; amount: number; memo: string | null }[] | null;
+  tagNames: string[];
+}
+
+/** The matched transaction as it is now, in the fields a proposal can change. */
+export interface EmailReceiptCurrentTransaction extends EmailReceiptTransactionSummary {
+  payeeName: string | null;
+  categoryName: string | null;
+  description: string | null;
+  referenceNumber: string | null;
+}
+
 export interface EmailReceiptDetail extends EmailReceiptListItem {
   bodyText: string;
   /**
@@ -549,6 +568,10 @@ export interface EmailReceiptDetail extends EmailReceiptListItem {
   tradeProposal?: EmailReceiptTradeProposal | null;
   /** Who answers the email's `email_trade` request: its trade profile, or the AI ("Recognize as a trade"); null when it has none. Absent from a server that predates it. */
   tradeRequestSource?: 'profile' | 'ai' | null;
+  /** What the email's open proposal would set on its matched transaction; null when none waits. Absent from a server that predates it. */
+  proposedChange?: EmailReceiptProposedChange | null;
+  /** The matched transaction as it is now, in the fields a proposal can change; null when none is matched. Absent from a server that predates it. */
+  currentTransaction?: EmailReceiptCurrentTransaction | null;
   candidates: EmailReceiptCandidateSummary[];
   /** A settlement: the components its parts joined, by part; empty for every other email. */
   linkedComponents: EmailReceiptLinkedComponent[];

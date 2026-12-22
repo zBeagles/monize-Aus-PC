@@ -14,6 +14,7 @@ import { ReceiptStateBadge } from '@/components/email-receipts/ReceiptStateBadge
 import { StructuredOrderView } from '@/components/email-receipts/StructuredOrderView';
 import { useBookedTradeSummary } from '@/components/email-receipts/useBookedTradeSummary';
 import { Button } from '@/components/ui/Button';
+import { ProposedChangeView } from './ProposedChangeView';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -282,6 +283,15 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
             </dd>
           </div>
         </dl>
+
+        {detail.proposedChange && detail.currentTransaction && (
+          <section aria-labelledby="receipt-change-heading" className="space-y-2">
+            <h3 id="receipt-change-heading" className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+              {t('proposedChange.heading')}
+            </h3>
+            <ProposedChangeView current={detail.currentTransaction} change={detail.proposedChange} />
+          </section>
+        )}
 
         {(detail.statusReason || detail.requestNote) && (
           <div className="space-y-1 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700">
