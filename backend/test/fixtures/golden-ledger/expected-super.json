@@ -1,0 +1,91 @@
+{
+  "asOf": "2026-12-31",
+  "status": "DRAFT: derived by hand from docs/specs/superannuation.md, not yet compared with the app or reviewed by Beagle",
+  "fundBalances": {
+    "alexFund1": 126900,
+    "alexFund2": 65000,
+    "samFund1": 88340,
+    "savings": 48000.0
+  },
+  "summary": {
+    "superYear": "2026-27 (financialYear 2027)",
+    "people": {
+      "alex": {
+        "concessional": {
+          "total": 37000.0,
+          "cap": 32500.0,
+          "remaining": -4500.0
+        },
+        "nonConcessional": {
+          "total": 5000.0,
+          "cap": 130000.0,
+          "remaining": 125000.0
+        },
+        "deductions": 2100.0,
+        "uncategorisedTransfersIn": {
+          "count": 1,
+          "total": 2000.0
+        }
+      },
+      "sam": {
+        "concessional": {
+          "total": 7200.0,
+          "cap": 32500.0,
+          "remaining": 25300.0
+        },
+        "nonConcessional": {
+          "total": 0.0,
+          "cap": 130000.0,
+          "remaining": 130000.0
+        },
+        "deductions": 60.0,
+        "uncategorisedTransfersIn": {
+          "count": 0,
+          "total": 0.0
+        }
+      }
+    }
+  },
+  "summaryPriorYear": {
+    "superYear": "2025-26 (financialYear 2026)",
+    "people": {
+      "sam": {
+        "concessional": {
+          "total": 1200.0,
+          "remaining": 31300.0
+        }
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "name": "Enter a 5,000.00 salary sacrifice into Alex Super 1 dated 2026-12-15",
+      "expect": {
+        "alex": {
+          "concessional": {
+            "total": 42000.0,
+            "remaining": -9500.0
+          }
+        },
+        "fundBalances": {
+          "alexFund1": 131900.0
+        }
+      }
+    },
+    {
+      "name": "Give the 2,000.00 uncategorised transfer the After-tax category",
+      "expect": {
+        "alex": {
+          "nonConcessional": {
+            "total": 7000.0,
+            "remaining": 123000.0
+          },
+          "uncategorisedTransfersIn": {
+            "count": 0,
+            "total": 0.0
+          }
+        }
+      }
+    }
+  ]
+}

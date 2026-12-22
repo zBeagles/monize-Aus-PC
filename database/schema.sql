@@ -252,6 +252,9 @@ CREATE TABLE accounts (
     payment_matching_rule_id UUID,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- What the cash balance is invested in, for the target asset allocation
+    -- (docs/specs/target-allocation.md); NULL means it is cash.
+    asset_weightings JSONB,
     CONSTRAINT chk_statement_due_day
       CHECK (statement_due_day IS NULL OR (statement_due_day >= 1 AND statement_due_day <= 31)),
     CONSTRAINT chk_statement_settlement_day
@@ -335,6 +338,8 @@ CREATE TABLE payees (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     default_category_id UUID REFERENCES categories(id),
+    -- The account a new entry for this payee transfers to by default.
+    default_transfer_account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
     notes TEXT,
     website VARCHAR(2048), -- the payee's site; stored absolute (https unless an explicit http:// was given)
     -- Brand icon: the website's favicon, fetched server-side and cached here so
@@ -372,6 +377,8 @@ CREATE TABLE payees (
              OR contact_lookup_source IN ('ai-web-search','ai-knowledge','ai-relay','google-places'))
 );
 
+CREATE INDEX idx_payees_default_transfer_account
+    ON payees(default_transfer_account_id);
 CREATE INDEX idx_payees_user ON payees(user_id);
 CREATE INDEX idx_payees_user_active ON payees(user_id, is_active);
 CREATE INDEX idx_payees_name_trgm ON payees USING gin (name gin_trgm_ops);
@@ -1785,6 +1792,7 @@ CREATE TABLE user_preferences (
     last_seen_version VARCHAR(50), -- version whose "What's New" notes the user acknowledged (Don't show this again)
     show_whats_new BOOLEAN DEFAULT true, -- settings kill-switch for the What's New auto-popup
     tour_progress JSONB NOT NULL DEFAULT '{}', -- guided-tour completion, keyed by opaque tour id: { status, version?, updatedAt }
+    tax_estimate_inputs JSONB NOT NULL DEFAULT '{}', -- tax estimate answers, keyed "<year>:<member id or self>"
     default_quote_provider VARCHAR(20) NOT NULL DEFAULT 'yahoo',
     recent_transactions_limit SMALLINT NOT NULL DEFAULT 5,
     ai_bubble_enabled BOOLEAN DEFAULT false, -- opt-in app-wide floating AI chat bubble
@@ -3471,6 +3479,19 @@ CREATE TRIGGER update_fire_scenarios_updated_at
   BEFORE UPDATE ON fire_scenarios
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+-- The owner's target asset mix (docs/specs/target-allocation.md): one row per
+-- owner; what to buy or sell is recomputed on every read.
+CREATE TABLE asset_allocation_targets (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    targets JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TRIGGER update_asset_allocation_targets_updated_at
+  BEFORE UPDATE ON asset_allocation_targets
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 -- Per-scenario cash-flow events (one-time or recurring) layered on top of
 -- the base contribution/withdrawal phases.
 CREATE TABLE monte_carlo_cash_flows (
@@ -4840,6 +4861,7 @@ DECLARE
         'email_receipt_mailboxes',
         'email_receipt_parsers',
         'email_receipts',
+        'asset_allocation_targets',
         'fire_scenarios',
         'gem_strategies',
         'gem_strategy_accounts',

@@ -9,6 +9,7 @@ import {
 } from "typeorm";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Exclude } from "class-transformer";
+import { Account } from "../../accounts/entities/account.entity";
 import { Category } from "../../categories/entities/category.entity";
 import { User } from "../../users/entities/user.entity";
 import { ContactLookupSource } from "../lookup/payee-contact-lookup.types";
@@ -39,6 +40,18 @@ export class Payee {
   })
   @Column({ type: "uuid", name: "default_category_id", nullable: true })
   defaultCategoryId: string | null;
+
+  @ApiProperty({
+    example: "account-uuid",
+    required: false,
+    description: "Account a new entry for this payee transfers to by default",
+  })
+  @Column({
+    type: "uuid",
+    name: "default_transfer_account_id",
+    nullable: true,
+  })
+  defaultTransferAccountId: string | null;
 
   @ApiProperty({ example: "Local coffee shop on Main Street", required: false })
   @Column({ type: "text", nullable: true })
@@ -136,6 +149,11 @@ export class Payee {
   @ManyToOne(() => Category, { nullable: true })
   @JoinColumn({ name: "default_category_id" })
   defaultCategory: Category;
+
+  // Declared so the column carries its foreign key; never loaded or serialized.
+  @ManyToOne(() => Account, { nullable: true, onDelete: "SET NULL" })
+  @JoinColumn({ name: "default_transfer_account_id" })
+  defaultTransferAccount?: Account;
 
   @ApiProperty()
   @CreateDateColumn({ name: "created_at" })

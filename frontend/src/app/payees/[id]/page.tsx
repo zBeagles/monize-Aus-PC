@@ -485,6 +485,7 @@ function PayeeDetailContent() {
               ? null
               : formData.defaultCategoryId,
           notes: formData.notes || null,
+          defaultTransferAccountId: formData.defaultTransferAccountId || null,
         } as UpdatePayeeData;
         const updated = await payeesApi.update(payeeId, cleaned);
         toast.success(tp('page.toasts.updated'));

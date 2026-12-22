@@ -53,6 +53,7 @@ export const SECTION_TABLES: Record<SupportBackupSection, string[]> = {
     "monte_carlo_scenarios",
     "monte_carlo_cash_flows",
     "fire_scenarios",
+    "asset_allocation_targets",
     "gem_strategies",
     "gem_strategy_accounts",
     "gem_strategy_assets",

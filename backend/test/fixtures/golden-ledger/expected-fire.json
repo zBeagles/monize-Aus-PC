@@ -1,0 +1,61 @@
+{
+  "status": "DRAFT. Each figure names its source: SPREADSHEET (Beagle's own spreadsheet), HAND (worked from docs/specs/fire-projection.md) or SPEC (stated in the spec as engine output, not independent). Not yet compared with the app or reviewed by Beagle.",
+  "scenario": "spreadsheet-option-1",
+  "realRates": {
+    "accumulation": {
+      "value": 0.0384615,
+      "source": "HAND"
+    },
+    "bridge": {
+      "value": 0.0096154,
+      "source": "HAND"
+    },
+    "retirement": {
+      "value": -0.0048077,
+      "source": "HAND"
+    }
+  },
+  "preservation": {
+    "age": 60,
+    "year": 2038,
+    "source": "HAND (born 1 July 1978, after 30 June 1964)"
+  },
+  "superAtPreservationIfFireIn2034": {
+    "value": 427994,
+    "source": "SPREADSHEET"
+  },
+  "fire": {
+    "spreadsheetYear": 2033,
+    "engineYear": 2034,
+    "yearsToFire": 10,
+    "ageAtFire": 56,
+    "bridgeOk": true,
+    "superOk": false,
+    "combinedOk": true,
+    "additionalSuperHelps": true,
+    "source": "SPEC; the one-year difference from the spreadsheet is deliberate (spec section 6)"
+  },
+  "fundsRun": {
+    "outYear": 2056,
+    "ageAtRunOut": 78,
+    "source": "SPEC"
+  },
+  "year2024": {
+    "salary": 180000.0,
+    "employerContribution": 21600.0,
+    "salarySacrifice": 8400.0,
+    "taxableSalary": 171600.0,
+    "superReceives": 25500.0,
+    "incomeTaxBeforeLevy": 44830.0,
+    "medicareLevy": 3432.0,
+    "incomeTax": 48262.0,
+    "source": "HAND"
+  },
+  "pending": [
+    "couple scenario",
+    "Medicare levy surcharge case",
+    "unfunded case (fundsRunOutYear before the horizon)",
+    "each year's investment tax and super earnings",
+    "enter-a-value scenarios: raise spending, remove the Pension change, change retirement age (each needs the engine rerun by hand to the FIRE year, so none is written yet)"
+  ]
+}

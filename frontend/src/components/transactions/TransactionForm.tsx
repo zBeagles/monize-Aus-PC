@@ -236,7 +236,12 @@ interface TransactionFormProps {
    * A new transaction starts with this payee selected and its default category
    * filled in (the command palette's action). Ignored when editing or duplicating.
    */
-  defaultPayee?: { id: string; name: string; defaultCategoryId?: string | null };
+  defaultPayee?: {
+    id: string;
+    name: string;
+    defaultCategoryId?: string | null;
+    defaultTransferAccountId?: string | null;
+  };
   /**
    * A new entry started somewhere else (Quick Add's Full Form): its mode,
    * accounts, signed amount, date, payee, category and description. Read only
@@ -369,6 +374,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   const draftPayeeName = newEntryDraft?.mode === 'normal' ? newEntryDraft.payeeName || '' : '';
   const newEntryPayee = initSource || newEntryDraft ? undefined : defaultPayee;
   const payeeCategoryId = newEntryPayee?.defaultCategoryId || undefined;
+  const presetPayeeRef = useRef({ payee: newEntryPayee, accountId: defaultAccountId });
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
     initSource?.tags?.map(t => t.id) || []
   );
@@ -926,6 +932,18 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         setTransferCandidates(candidatesData);
         setCategories(categoriesData);
         setTags(tagsData);
+        // A payee the form opened with can name a destination account, which
+        // can only be checked now: that entry opens on the Transfer tab.
+        const { payee: preset, accountId: presetAccountId } = presetPayeeRef.current;
+        const destination = accountsData.find(
+          a => a.id === preset?.defaultTransferAccountId && !a.isClosed,
+        );
+        if (preset && destination && destination.id !== presetAccountId) {
+          setTransferPayeeId(preset.id);
+          setTransferPayeeName(preset.name);
+          setTransferToAccountId(destination.id);
+          setMode('transfer');
+        }
 
         // Build payeeId -> alias strings lookup
         const aliasMap: Record<string, string[]> = {};
@@ -1008,6 +1026,38 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     }
   };
 
+  // A payee's default destination account, when it can still receive a
+  // transfer from the account the entry is on.
+  const destinationOf = (payee?: { defaultTransferAccountId?: string | null }) =>
+    accounts.find(
+      a =>
+        a.id === payee?.defaultTransferAccountId &&
+        !a.isClosed &&
+        a.id !== watchedAccountId,
+    )?.id;
+
+  // A new ordinary entry for such a payee moves to the Transfer tab; a stored
+  // row, a split or a category the reader already chose is left as it is.
+  const openDefaultTransfer = (
+    payee: { id: string; defaultTransferAccountId?: string | null },
+    payeeName: string,
+  ) => {
+    const destinationId = destinationOf(payee);
+    if (!destinationId || mode !== 'normal' || transaction || selectedIsJoint || selectedCategoryId) {
+      return;
+    }
+    setTransferPayeeId(payee.id);
+    setTransferPayeeName(payeeName);
+    handleModeChange('transfer');
+    setTransferToAccountId(destinationId);
+  };
+
+  const handleTransferPayeeIdChange = (payeeId: string) => {
+    setTransferPayeeId(payeeId);
+    const destinationId = destinationOf(effectivePayees.find(p => p.id === payeeId));
+    if (destinationId && !transferToAccountId) setTransferToAccountId(destinationId);
+  };
+
   // Handle payee selection
   const handlePayeeChange = (payeeId: string, payeeName: string) => {
     setSelectedPayeeId(payeeId);
@@ -1018,7 +1068,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
 
       // Auto-fill category from payee's default category
       const payee = payees.find(p => p.id === payeeId);
-      if (payee?.defaultCategoryId && !selectedCategoryId) {
+      if (payee?.defaultTransferAccountId) {
+        openDefaultTransfer(payee, payeeName);
+      } else if (payee?.defaultCategoryId && !selectedCategoryId) {
         setSelectedCategoryId(payee.defaultCategoryId);
         setValue('categoryId', payee.defaultCategoryId, { shouldDirty: true });
         categoryWasAutoSetRef.current = false;
@@ -1088,7 +1140,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       setValue('payeeName', reactivated.name, { shouldDirty: true, shouldValidate: true });
 
       // Auto-fill category from reactivated payee's default category
-      if (reactivated.defaultCategoryId && !selectedCategoryId) {
+      if (reactivated.defaultTransferAccountId) {
+        openDefaultTransfer(reactivated, reactivated.name);
+      } else if (reactivated.defaultCategoryId && !selectedCategoryId) {
         setSelectedCategoryId(reactivated.defaultCategoryId);
         setValue('categoryId', reactivated.defaultCategoryId, { shouldDirty: true });
         categoryWasAutoSetRef.current = false;
@@ -1368,7 +1422,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // A payee the form opened with (a register filtered by payee) asks once the
   // categories it would be looked up in have loaded.
   const presetPayeeId =
-    newEntryPayee && !payeeCategoryId && !defaultCategoryId ? newEntryPayee.id : null;
+    newEntryPayee && !newEntryPayee.defaultTransferAccountId && !payeeCategoryId && !defaultCategoryId
+      ? newEntryPayee.id
+      : null;
   const categoriesLoaded = categories.length > 0;
   useEffect(() => {
     if (presetPayeeId && categoriesLoaded) fillLastUsedCategory(presetPayeeId);
@@ -2333,7 +2389,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           onTransferTargetAmountChange={transferFx.handleTargetAmountChange}
           transferPayeeId={transferPayeeId}
           transferPayeeName={transferPayeeName}
-          setTransferPayeeId={setTransferPayeeId}
+          setTransferPayeeId={handleTransferPayeeIdChange}
           setTransferPayeeName={setTransferPayeeName}
           crossCurrencyInfo={crossCurrencyInfo}
           payees={effectivePayees}

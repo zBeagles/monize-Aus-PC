@@ -19,6 +19,17 @@ export function realRate(nominal: number, inflation: number): number {
   return (1 + nominal) / (1 + inflation) - 1;
 }
 
+/**
+ * A year's earnings before inflation is taken off, per dollar held, in
+ * today's dollars. Tax falls on these, not on what is left after inflation.
+ */
+export function nominalInTodaysDollars(
+  real: number,
+  inflation: number,
+): number {
+  return ((1 + real) * (1 + inflation) - 1) / (1 + inflation);
+}
+
 /** The brackets in ascending threshold order, without mutating the input. */
 function sortedBrackets(brackets: FireTaxBracket[]): FireTaxBracket[] {
   return [...brackets].sort((a, b) => a.threshold - b.threshold);

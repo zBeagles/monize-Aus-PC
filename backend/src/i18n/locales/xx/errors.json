@@ -636,6 +636,7 @@
   },
   "payees": {
     "nameConflict": "[XX-Payee with name \"{{ name }}\" already exists-XX]",
+    "transferAccountInvalid": "[XX-The default transfer account must be one of your accounts that can receive a transfer-XX]",
     "nameRequired": "[XX-Payee name is required-XX]",
     "invalidEmail": "[XX-\"{{ email }}\" is not a valid email address-XX]",
     "invalidPhone": "[XX-\"{{ phone }}\" is not a valid phone number-XX]",
@@ -849,7 +850,11 @@
     "toolCategoryAmbiguous": "[XX-\"{{ name }}\" matches several of your categories: {{ list }}. Use the full name, as \"Parent: Child\".-XX]",
     "toolCategoryUnknown": "[XX-You have no category named \"{{ name }}\". Call list_categories for the names.-XX]",
     "incomeCategoryNotIncome": "[XX-{{ name }} is not an Income category; a distribution's income takes only an Income category-XX]",
-    "investmentCategoryTypeGeneric": "[XX-A fee or a tax takes only an Expense category, and a distribution's income only an Income category-XX]"
+    "investmentCategoryTypeGeneric": "[XX-A fee or a tax takes only an Expense category, and a distribution's income only an Income category-XX]",
+    "targetAllocationDuplicate": "[XX-Each asset class can only be listed once-XX]",
+    "targetAllocationTotal": "[XX-Target percentages must add to 100-XX]",
+    "balanceMixOver": "[XX-The asset classes add to more than 100-XX]",
+    "accountNotFound": "[XX-Account not found-XX]"
   },
   "tags": {
     "notFound": "[XX-Tag with ID {{ id }} not found-XX]",

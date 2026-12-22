@@ -1,0 +1,277 @@
+{
+  "name": "Golden ledger, slice 8 (Tax Summary FY2026, per person)",
+  "financialYear": 2026,
+  "financialYearStartMonth": 7,
+  "range": [
+    "2025-07-01",
+    "2026-06-30"
+  ],
+  "baseCurrency": "AUD",
+  "people": [
+    "alex",
+    "sam"
+  ],
+  "accounts": [
+    {
+      "key": "alex",
+      "name": "Alex account",
+      "owner": "alex"
+    },
+    {
+      "key": "sam",
+      "name": "Sam account",
+      "owner": "sam"
+    },
+    {
+      "key": "joint",
+      "name": "Joint account",
+      "owner": null
+    },
+    {
+      "key": "alexBrokerage",
+      "name": "Alex brokerage",
+      "owner": "alex"
+    }
+  ],
+  "categories": [
+    {
+      "name": "Salary",
+      "type": "income",
+      "taxDeductible": false,
+      "taxExcluded": false
+    },
+    {
+      "name": "Interest",
+      "type": "income",
+      "taxDeductible": false,
+      "taxExcluded": false
+    },
+    {
+      "name": "Dividends",
+      "type": "income",
+      "taxDeductible": false,
+      "taxExcluded": false
+    },
+    {
+      "name": "Gifts received",
+      "type": "income",
+      "taxDeductible": false,
+      "taxExcluded": true
+    },
+    {
+      "name": "Work expenses",
+      "type": "expense",
+      "taxDeductible": true,
+      "taxExcluded": false
+    },
+    {
+      "name": "Donations",
+      "type": "expense",
+      "taxDeductible": true,
+      "taxExcluded": false
+    },
+    {
+      "name": "Groceries",
+      "type": "expense",
+      "taxDeductible": false,
+      "taxExcluded": false
+    },
+    {
+      "name": "Foreign tax withheld",
+      "type": "expense",
+      "taxDeductible": false,
+      "taxExcluded": false
+    }
+  ],
+  "transactions": [
+    {
+      "key": "a1",
+      "date": "2025-07-15",
+      "account": "alex",
+      "amount": 6000.0,
+      "category": "Salary",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a2",
+      "date": "2025-12-01",
+      "account": "alex",
+      "amount": 50.0,
+      "category": "Interest",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a3",
+      "date": "2026-01-10",
+      "account": "alex",
+      "amount": -300.0,
+      "category": "Work expenses",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a4",
+      "date": "2026-02-10",
+      "account": "alex",
+      "amount": 100.0,
+      "category": "Work expenses",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a5",
+      "date": "2026-03-05",
+      "account": "alex",
+      "amount": -200.0,
+      "category": "Donations",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a6",
+      "date": "2026-04-01",
+      "account": "alex",
+      "amount": -1000.0,
+      "category": "Groceries",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a7",
+      "date": "2026-05-01",
+      "account": "alex",
+      "amount": 500.0,
+      "category": "Gifts received",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a8",
+      "date": "2026-06-30",
+      "account": "alex",
+      "amount": -80.0,
+      "category": "Work expenses",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a9",
+      "date": "2026-07-01",
+      "account": "alex",
+      "amount": -999.0,
+      "category": "Work expenses",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a10",
+      "date": "2025-06-30",
+      "account": "alex",
+      "amount": -888.0,
+      "category": "Work expenses",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "a11",
+      "date": "2026-02-01",
+      "account": "alex",
+      "amount": -400.0,
+      "category": "Work expenses",
+      "status": "VOID",
+      "isTransfer": false
+    },
+    {
+      "key": "a12",
+      "date": "2026-03-01",
+      "account": "alex",
+      "amount": -500.0,
+      "category": null,
+      "status": "CLEARED",
+      "isTransfer": true
+    },
+    {
+      "key": "s1",
+      "date": "2025-08-15",
+      "account": "sam",
+      "amount": 4000.0,
+      "category": "Salary",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "s2",
+      "date": "2026-02-20",
+      "account": "sam",
+      "amount": -150.0,
+      "category": "Donations",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "s3",
+      "date": "2026-03-10",
+      "account": "sam",
+      "amount": -600.0,
+      "category": "Groceries",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "j1",
+      "date": "2025-09-01",
+      "account": "joint",
+      "amount": 40.0,
+      "category": "Interest",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "j2",
+      "date": "2026-01-15",
+      "account": "joint",
+      "amount": -400.0,
+      "category": "Groceries",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "j3",
+      "date": "2026-04-15",
+      "account": "joint",
+      "amount": -100.0,
+      "category": "Work expenses",
+      "status": "CLEARED",
+      "isTransfer": false
+    },
+    {
+      "key": "j4",
+      "date": "2026-03-01",
+      "account": "joint",
+      "amount": 500.0,
+      "category": null,
+      "status": "CLEARED",
+      "isTransfer": true
+    }
+  ],
+  "investmentPostings": [
+    {
+      "key": "d1",
+      "date": "2026-04-20",
+      "account": "alexBrokerage",
+      "category": "Dividends",
+      "amount": 120.0,
+      "note": "gross 120.00 = net deposited 108.00 + foreign tax withheld 12.00"
+    },
+    {
+      "key": "d1tax",
+      "date": "2026-04-20",
+      "account": "alexBrokerage",
+      "category": "Foreign tax withheld",
+      "amount": -12.0,
+      "note": "the withheld tax, a categorised charge line"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "status": "DRAFT: hand-derived, not yet compared with the app or reviewed by Beagle",
+  "usdBalance": {
+    "2026-06-25": 2650.0,
+    "2026-07-15": 2500.0
+  },
+  "rateUsed": {
+    "2026-06-25": 1.5,
+    "2026-07-15": 1.54,
+    "2026-08-20": 1.54,
+    "2026-09-01": null
+  },
+  "usdInAud": {
+    "2026-06-25": 3975.0,
+    "2026-07-15": 3850.0,
+    "2026-08-20": 3850.0,
+    "2026-09-01": null
+  },
+  "foreignEntry": {
+    "originalAmount": -100.0,
+    "rate": 1.53,
+    "base": -153.0,
+    "fee": -4.59,
+    "amount": -157.59
+  },
+  "netWorthWithMissingRate": {
+    "total": null,
+    "knownSubtotalAud": 4850.0,
+    "unknownCurrencies": [
+      "NZD"
+    ],
+    "note": "a missing rate is unknown, not 1 and not the unconverted 500 (INV-FX-001)"
+  }
+}

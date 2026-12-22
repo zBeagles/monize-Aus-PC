@@ -1,0 +1,38 @@
+{
+  "name": "Golden ledger, slice 1 (banking)",
+  "asOf": "2026-07-15",
+  "baseCurrency": "AUD",
+  "accounts": [
+    { "key": "everyday", "name": "Everyday", "type": "CHEQUING", "currency": "AUD", "opening": 5000.0, "openingDate": "2026-06-01" },
+    { "key": "savings", "name": "Savings", "type": "SAVINGS", "currency": "AUD", "opening": 20000.0, "openingDate": "2026-06-01" },
+    { "key": "card", "name": "Credit Card", "type": "CREDIT_CARD", "currency": "AUD", "opening": 0.0, "openingDate": "2026-06-01" }
+  ],
+  "categories": [
+    { "key": "salary", "name": "Salary", "type": "income" },
+    { "key": "groceries", "name": "Groceries", "type": "expense" },
+    { "key": "household", "name": "Household", "type": "expense" },
+    { "key": "pets", "name": "Pets", "type": "expense" },
+    { "key": "dining", "name": "Dining", "type": "expense" },
+    { "key": "fuel", "name": "Fuel", "type": "expense" }
+  ],
+  "transactions": [
+    { "key": "t1", "date": "2026-06-02", "account": "everyday", "amount": 4000.0, "category": "salary", "status": "CLEARED" },
+    { "key": "t2", "date": "2026-06-05", "account": "everyday", "amount": -150.0, "category": "groceries", "status": "CLEARED" },
+    { "key": "t3", "date": "2026-06-10", "account": "everyday", "amount": -1200.0, "transferTo": "savings", "status": "CLEARED" },
+    { "key": "t4", "date": "2026-06-12", "account": "card", "amount": -80.0, "category": "dining", "status": "CLEARED" },
+    { "key": "t5", "date": "2026-06-15", "account": "card", "amount": -45.5, "category": "dining", "status": "VOID" },
+    {
+      "key": "t6",
+      "date": "2026-06-30",
+      "account": "everyday",
+      "amount": -300.0,
+      "status": "CLEARED",
+      "splits": [
+        { "category": "groceries", "amount": -200.0 },
+        { "category": "household", "amount": -60.0 },
+        { "category": "pets", "amount": -40.0 }
+      ]
+    },
+    { "key": "t7", "date": "2026-07-01", "account": "everyday", "amount": -100.0, "category": "fuel", "status": "CLEARED" }
+  ]
+}

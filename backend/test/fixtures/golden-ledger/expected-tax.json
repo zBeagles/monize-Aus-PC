@@ -1,0 +1,61 @@
+{
+  "status": "DRAFT: hand-derived from the Tax Summary rules, not yet compared with the app or reviewed by Beagle",
+  "everyone": {
+    "incomeBySource": {
+      "Salary": 10000.0,
+      "Interest": 90.0,
+      "Dividends": 120.0
+    },
+    "totalIncome": 10210.0,
+    "deductible": {
+      "Work expenses": 380.0,
+      "Donations": 350.0
+    },
+    "nonDeductible": {
+      "Groceries": 2000.0,
+      "Foreign tax withheld": 12.0
+    },
+    "totalDeductible": 730.0,
+    "totalNonDeductible": 2012.0,
+    "totalExpenses": 2742.0,
+    "net": 7468.0
+  },
+  "alex": {
+    "incomeBySource": {
+      "Salary": 6000.0,
+      "Interest": 70.0,
+      "Dividends": 120.0
+    },
+    "totalIncome": 6190.0,
+    "deductible": {
+      "Work expenses": 330.0,
+      "Donations": 200.0
+    },
+    "nonDeductible": {
+      "Groceries": 1200.0,
+      "Foreign tax withheld": 12.0
+    },
+    "totalDeductible": 530.0,
+    "totalNonDeductible": 1212.0,
+    "totalExpenses": 1742.0,
+    "net": 4448.0
+  },
+  "sam": {
+    "incomeBySource": {
+      "Salary": 4000.0,
+      "Interest": 20.0
+    },
+    "totalIncome": 4020.0,
+    "deductible": {
+      "Work expenses": 50.0,
+      "Donations": 150.0
+    },
+    "nonDeductible": {
+      "Groceries": 800.0
+    },
+    "totalDeductible": 200.0,
+    "totalNonDeductible": 800.0,
+    "totalExpenses": 1000.0,
+    "net": 3020.0
+  }
+}
