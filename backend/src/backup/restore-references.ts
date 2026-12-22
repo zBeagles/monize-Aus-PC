@@ -83,7 +83,10 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     parent_id: "categories",
     household_member_id: "household_members",
   },
-  payees: { default_category_id: "categories" },
+  payees: {
+    default_category_id: "categories",
+    default_transfer_account_id: "accounts",
+  },
   payee_aliases: { payee_id: "payees" },
   email_receipt_parsers: { payee_id: "payees" },
   accounts: {

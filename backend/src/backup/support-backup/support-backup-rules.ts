@@ -143,6 +143,7 @@ export const RULES: Record<string, TableRules> = {
     user_id: keep,
     name: mask,
     default_category_id: keep,
+    default_transfer_account_id: keep,
     notes: drop,
     website: drop, // a public URL names the payee the masked name hides
     // A brand favicon names the payee just as its website does, so the bytes
