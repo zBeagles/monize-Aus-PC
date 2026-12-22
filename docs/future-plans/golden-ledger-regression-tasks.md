@@ -21,6 +21,7 @@
 | G6 | Guard: the sheet cannot change without a derivation changing; docs and the invariant entry | G3, G5 | [ ] |
 | G8 | FIRE scenarios and their answer sheet (worked example plus couple, surcharge and unfunded cases), checked against the `backend/src/fire` engine in the backend check | G1 | [ ] |
 | G9 | FIRE screen check on `/fire`: headline figures, one workings year, and changed-input scenarios | G4, G8 | [ ] |
+| G10 | A file to load into a live Monize: the golden household as a restorable backup, with a README listing the figures to expect | G2, G3, and every slice it covers | [ ] |
 | G7 | Optional: build the same ledger as `au-regression.mny` and check it against the same sheet (extends PR 102's harness) | G1 | [ ] |
 
 ## Task notes
@@ -29,7 +30,7 @@
 
 **G1** Files: `backend/test/fixtures/golden-ledger/ledger.json`, `expected.json`, `DERIVATIONS.md` (new). Fixed dates only. The first compare against the app is done here by hand; each disagreement is raised with Beagle before the sheet is frozen.
 
-**Help documentation.** Beagle asked (2026-12-19) that the daily-accrual assumptions be put into the help documentation. The help must describe what the app does, so it is updated in the same change that makes the app accrue daily, not before: `website/docs/accounts.md` (Offset Accounts and Loan and Mortgage Setup) and any in-app help copy for loans state 365-day actual accrual, that a payment lowers the balance from its due date, and that interest is rounded once per installment. Until then the help correctly describes per-installment pricing. That change needs its own spec and is not a task here.
+**Help documentation.** Beagle asked (2026-12-19) that the daily-accrual assumptions be put into the help documentation. Done on `main` with the daily-accrual change: `website/docs/accounts.md`, section Interest Calculation, states 365-day accrual, that a payment lowers the balance from the day it is made and that interest is rounded once per repayment. Nothing left to do here.
 
 **G2 and G3** The loader goes through `withScopedDb` services, never a repository injection or a bare query. The spec reads the whole sheet, so a figure with no check fails, and "no figures found" is a failure.
 
@@ -42,6 +43,8 @@
 **G9** Same conventions as G5. The page projects from the current calendar year, so this needs a scenario with relative years or a frozen clock (see slice 4 in `DERIVATIONS.md`). Reads the workings table by year and column; a renamed column is a failing test, so grep `e2e/` for accessible names when the FIRE page changes.
 
 **G7** Needs a `.mny` file built in Microsoft Money by Beagle; the checker and README from PR 102 already exist.
+
+**G10** Requested by Beagle (2026-12-22): a file that can be loaded into a real Monize to test the same household by hand. The format is Monize's own backup, which restores accounts, offsets, loans, schedules and holdings together; QIF or CSV would lose the offsets and the household members. It is produced by running the loader (G2) and then the app's own backup export, so it is never hand-written, and a restore test proves it loads. Its README lists the figures from the answer sheet, in screen order, so a person can tick them off. FIRE scenarios and franking statements are included only if the backup carries them; otherwise the README says how to enter them. Restoring replaces the data of the account it is loaded into, so the README says to use a fresh user.
 
 ## Order of value
 
