@@ -1,0 +1,484 @@
+{
+  "name": "Golden ledger, slice 3 (superannuation, two people, 2026-27)",
+  "asOf": "2026-12-31",
+  "baseCurrency": "AUD",
+  "people": [
+    {
+      "key": "alex",
+      "name": "Alex"
+    },
+    {
+      "key": "sam",
+      "name": "Sam"
+    }
+  ],
+  "superSettings": {
+    "concessionalCap": 32500.0,
+    "nonConcessionalCap": 130000.0,
+    "currency": "AUD"
+  },
+  "accounts": [
+    {
+      "key": "alexFund1",
+      "name": "Alex Super 1",
+      "type": "INVESTMENT",
+      "currency": "AUD",
+      "opening": 100000.0,
+      "openingDate": "2026-06-01",
+      "owner": "alex",
+      "superFund": true
+    },
+    {
+      "key": "alexFund2",
+      "name": "Alex Super 2",
+      "type": "INVESTMENT",
+      "currency": "AUD",
+      "opening": 50000.0,
+      "openingDate": "2026-06-01",
+      "owner": "alex",
+      "superFund": true
+    },
+    {
+      "key": "samFund1",
+      "name": "Sam Super",
+      "type": "INVESTMENT",
+      "currency": "AUD",
+      "opening": 80000.0,
+      "openingDate": "2026-06-01",
+      "owner": "sam",
+      "superFund": true
+    },
+    {
+      "key": "savings",
+      "name": "Savings (outside every fund)",
+      "type": "SAVINGS",
+      "currency": "AUD",
+      "opening": 50000.0,
+      "openingDate": "2026-06-01"
+    }
+  ],
+  "categories": [
+    {
+      "key": "employer",
+      "name": "Super: Employer",
+      "type": "income",
+      "superRole": "employer"
+    },
+    {
+      "key": "salarySacrifice",
+      "name": "Super: Salary sacrifice",
+      "type": "income",
+      "superRole": "salarySacrifice"
+    },
+    {
+      "key": "nonConcessional",
+      "name": "Super: After-tax",
+      "type": "income",
+      "superRole": "nonConcessional"
+    },
+    {
+      "key": "fees",
+      "name": "Super: Fees",
+      "type": "expense",
+      "superRole": "fees"
+    },
+    {
+      "key": "insurance",
+      "name": "Super: Insurance",
+      "type": "expense",
+      "superRole": "insurance"
+    },
+    {
+      "key": "contributionsTax",
+      "name": "Super: Contributions tax",
+      "type": "expense",
+      "superRole": "tax"
+    }
+  ],
+  "transactions": [
+    {
+      "key": "a1-er1",
+      "date": "2026-07-15",
+      "account": "alexFund1",
+      "amount": 1500.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "a1-ss1",
+      "date": "2026-07-15",
+      "account": "alexFund1",
+      "amount": 500.0,
+      "status": "CLEARED",
+      "category": "salarySacrifice"
+    },
+    {
+      "key": "a1-fee1",
+      "date": "2026-07-15",
+      "account": "alexFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-ins1",
+      "date": "2026-07-15",
+      "account": "alexFund1",
+      "amount": -40.0,
+      "status": "CLEARED",
+      "category": "insurance"
+    },
+    {
+      "key": "a1-tax1",
+      "date": "2026-07-15",
+      "account": "alexFund1",
+      "amount": -300.0,
+      "status": "CLEARED",
+      "category": "contributionsTax"
+    },
+    {
+      "key": "s1-er1",
+      "date": "2026-07-15",
+      "account": "samFund1",
+      "amount": 1200.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "s1-fee1",
+      "date": "2026-07-15",
+      "account": "samFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-er2",
+      "date": "2026-08-15",
+      "account": "alexFund1",
+      "amount": 1500.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "a1-ss2",
+      "date": "2026-08-15",
+      "account": "alexFund1",
+      "amount": 500.0,
+      "status": "CLEARED",
+      "category": "salarySacrifice"
+    },
+    {
+      "key": "a1-fee2",
+      "date": "2026-08-15",
+      "account": "alexFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-ins2",
+      "date": "2026-08-15",
+      "account": "alexFund1",
+      "amount": -40.0,
+      "status": "CLEARED",
+      "category": "insurance"
+    },
+    {
+      "key": "a1-tax2",
+      "date": "2026-08-15",
+      "account": "alexFund1",
+      "amount": -300.0,
+      "status": "CLEARED",
+      "category": "contributionsTax"
+    },
+    {
+      "key": "s1-er2",
+      "date": "2026-08-15",
+      "account": "samFund1",
+      "amount": 1200.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "s1-fee2",
+      "date": "2026-08-15",
+      "account": "samFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-er3",
+      "date": "2026-09-15",
+      "account": "alexFund1",
+      "amount": 1500.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "a1-ss3",
+      "date": "2026-09-15",
+      "account": "alexFund1",
+      "amount": 500.0,
+      "status": "CLEARED",
+      "category": "salarySacrifice"
+    },
+    {
+      "key": "a1-fee3",
+      "date": "2026-09-15",
+      "account": "alexFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-ins3",
+      "date": "2026-09-15",
+      "account": "alexFund1",
+      "amount": -40.0,
+      "status": "CLEARED",
+      "category": "insurance"
+    },
+    {
+      "key": "a1-tax3",
+      "date": "2026-09-15",
+      "account": "alexFund1",
+      "amount": -300.0,
+      "status": "CLEARED",
+      "category": "contributionsTax"
+    },
+    {
+      "key": "s1-er3",
+      "date": "2026-09-15",
+      "account": "samFund1",
+      "amount": 1200.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "s1-fee3",
+      "date": "2026-09-15",
+      "account": "samFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-er4",
+      "date": "2026-10-15",
+      "account": "alexFund1",
+      "amount": 1500.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "a1-ss4",
+      "date": "2026-10-15",
+      "account": "alexFund1",
+      "amount": 500.0,
+      "status": "CLEARED",
+      "category": "salarySacrifice"
+    },
+    {
+      "key": "a1-fee4",
+      "date": "2026-10-15",
+      "account": "alexFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-ins4",
+      "date": "2026-10-15",
+      "account": "alexFund1",
+      "amount": -40.0,
+      "status": "CLEARED",
+      "category": "insurance"
+    },
+    {
+      "key": "a1-tax4",
+      "date": "2026-10-15",
+      "account": "alexFund1",
+      "amount": -300.0,
+      "status": "CLEARED",
+      "category": "contributionsTax"
+    },
+    {
+      "key": "s1-er4",
+      "date": "2026-10-15",
+      "account": "samFund1",
+      "amount": 1200.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "s1-fee4",
+      "date": "2026-10-15",
+      "account": "samFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-er5",
+      "date": "2026-11-15",
+      "account": "alexFund1",
+      "amount": 1500.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "a1-ss5",
+      "date": "2026-11-15",
+      "account": "alexFund1",
+      "amount": 500.0,
+      "status": "CLEARED",
+      "category": "salarySacrifice"
+    },
+    {
+      "key": "a1-fee5",
+      "date": "2026-11-15",
+      "account": "alexFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-ins5",
+      "date": "2026-11-15",
+      "account": "alexFund1",
+      "amount": -40.0,
+      "status": "CLEARED",
+      "category": "insurance"
+    },
+    {
+      "key": "a1-tax5",
+      "date": "2026-11-15",
+      "account": "alexFund1",
+      "amount": -300.0,
+      "status": "CLEARED",
+      "category": "contributionsTax"
+    },
+    {
+      "key": "s1-er5",
+      "date": "2026-11-15",
+      "account": "samFund1",
+      "amount": 1200.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "s1-fee5",
+      "date": "2026-11-15",
+      "account": "samFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-er6",
+      "date": "2026-12-15",
+      "account": "alexFund1",
+      "amount": 1500.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "a1-ss6",
+      "date": "2026-12-15",
+      "account": "alexFund1",
+      "amount": 500.0,
+      "status": "CLEARED",
+      "category": "salarySacrifice"
+    },
+    {
+      "key": "a1-fee6",
+      "date": "2026-12-15",
+      "account": "alexFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-ins6",
+      "date": "2026-12-15",
+      "account": "alexFund1",
+      "amount": -40.0,
+      "status": "CLEARED",
+      "category": "insurance"
+    },
+    {
+      "key": "a1-tax6",
+      "date": "2026-12-15",
+      "account": "alexFund1",
+      "amount": -300.0,
+      "status": "CLEARED",
+      "category": "contributionsTax"
+    },
+    {
+      "key": "s1-er6",
+      "date": "2026-12-15",
+      "account": "samFund1",
+      "amount": 1200.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "s1-fee6",
+      "date": "2026-12-15",
+      "account": "samFund1",
+      "amount": -10.0,
+      "status": "CLEARED",
+      "category": "fees"
+    },
+    {
+      "key": "a1-nc",
+      "date": "2026-09-01",
+      "account": "alexFund1",
+      "amount": 5000.0,
+      "status": "CLEARED",
+      "category": "nonConcessional"
+    },
+    {
+      "key": "a1-unc",
+      "date": "2026-10-01",
+      "account": "savings",
+      "amount": -2000.0,
+      "status": "CLEARED",
+      "transferTo": "alexFund1"
+    },
+    {
+      "key": "a1-void",
+      "date": "2026-12-20",
+      "account": "alexFund1",
+      "amount": 1500.0,
+      "status": "VOID",
+      "category": "employer"
+    },
+    {
+      "key": "a2-er",
+      "date": "2026-11-01",
+      "account": "alexFund2",
+      "amount": 25000.0,
+      "status": "CLEARED",
+      "category": "employer"
+    },
+    {
+      "key": "roll",
+      "date": "2026-12-01",
+      "account": "alexFund2",
+      "amount": -10000.0,
+      "status": "CLEARED",
+      "transferTo": "alexFund1"
+    },
+    {
+      "key": "s1-er-prev",
+      "date": "2026-06-30",
+      "account": "samFund1",
+      "amount": 1200.0,
+      "status": "CLEARED",
+      "category": "employer"
+    }
+  ]
+}

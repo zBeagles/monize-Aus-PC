@@ -1,0 +1,70 @@
+{
+  "name": "Golden ledger, slice 5 (ASX trades)",
+  "asOf": "2026-07-15",
+  "baseCurrency": "AUD",
+  "note": "Made-up security 'Example Mining Ltd' (EXM). The app has no franking-credit field: the dividend is the cash received; see DERIVATIONS.md.",
+  "security": {
+    "key": "exm",
+    "name": "Example Mining Ltd",
+    "symbol": "EXM",
+    "currency": "AUD",
+    "priceOnAsOf": 26.0
+  },
+  "accounts": [
+    {
+      "key": "brokerageCash",
+      "name": "Brokerage cash",
+      "type": "CASH half of an investment pair",
+      "currency": "AUD",
+      "opening": 10000.0,
+      "openingDate": "2026-02-01"
+    }
+  ],
+  "trades": [
+    {
+      "key": "b1",
+      "date": "2026-02-10",
+      "action": "BUY",
+      "quantity": 100,
+      "price": 40.0,
+      "commission": 10.0
+    },
+    {
+      "key": "b2",
+      "date": "2026-03-15",
+      "action": "BUY",
+      "quantity": 50,
+      "price": 44.0,
+      "commission": 10.0
+    },
+    {
+      "key": "d1",
+      "date": "2026-04-20",
+      "action": "DIVIDEND",
+      "netDeposited": 120.0,
+      "commission": 0.0
+    },
+    {
+      "key": "r1",
+      "date": "2026-05-20",
+      "action": "REINVEST",
+      "quantity": 5,
+      "price": 46.0,
+      "commission": 0.0
+    },
+    {
+      "key": "sp",
+      "date": "2026-06-10",
+      "action": "SPLIT",
+      "quantity": 2
+    },
+    {
+      "key": "s1",
+      "date": "2026-07-01",
+      "action": "SELL",
+      "quantity": 100,
+      "price": 25.0,
+      "commission": 10.0
+    }
+  ]
+}

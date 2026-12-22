@@ -1,0 +1,24 @@
+{
+  "name": "Golden ledger, slice 7 (scheduled bill with an override)",
+  "asOf": "2026-07-15",
+  "baseCurrency": "AUD",
+  "bill": {
+    "key": "rent",
+    "name": "Rent",
+    "account": "everyday",
+    "amount": 1500.0,
+    "frequency": "MONTHLY",
+    "startDate": "2026-01-31",
+    "nextDueDate": "2026-06-30"
+  },
+  "override": {
+    "originalDate": "2026-08-31",
+    "overrideDate": "2026-09-02",
+    "amount": 1650.0
+  },
+  "window": {
+    "from": "2026-07-15",
+    "to": "2026-10-15"
+  },
+  "overdueCarryDays": 31
+}

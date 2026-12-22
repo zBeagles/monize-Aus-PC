@@ -1,0 +1,21 @@
+{
+  "asOf": "2026-07-15",
+  "status": "DRAFT: daily-accrual TARGET derived by hand. The app does not accrue daily yet (known gap), so a check against this file is expected to fail until it does. Not reviewed by Beagle.",
+  "knownGap": "App prices interest once per installment: annual rate / 12 on the debt less offsets at the installment date. Target is daily: annual rate / 365 on each day's debt less offsets.",
+  "installments": [
+    { "date": "2026-06-15", "days": 14, "debtBefore": 400000.0, "offset": 40000.0, "interest": 828.49, "principal": 1671.51, "debtAfter": 398328.49, "offsetBAfterPayment": 7500.0 },
+    { "date": "2026-07-15", "days": 30, "debtBefore": 398328.49, "offset": 37500.0, "interest": 1779.43, "principal": 720.57, "debtAfter": 397607.92, "offsetBAfterPayment": 5000.0 }
+  ],
+  "withoutOffsets": [
+    { "date": "2026-06-15", "interest": 920.55, "debtAfter": 398420.55 },
+    { "date": "2026-07-15", "interest": 1964.81, "debtAfter": 397885.36 }
+  ],
+  "interestSavedByOffsets": { "first": 92.06, "second": 185.38, "firstTwo": 277.44 },
+  "cap": { "debt": 200000.0, "offsetOver": 250000.0, "interestForAnyDay": 0.0 },
+  "scenarios": [
+    {
+      "name": "Enter a deposit of 20,000.00 into Offset A dated 2026-06-20",
+      "expect": { "installments": [ { "date": "2026-07-15", "interest": 1697.24, "principal": 802.76, "debtAfter": 397525.73 } ] }
+    }
+  ]
+}
