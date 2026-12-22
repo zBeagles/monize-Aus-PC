@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { DataSource } from "typeorm";
 import { Account } from "@/accounts/entities/account.entity";
+import { Category } from "@/categories/entities/category.entity";
 import { Currency } from "@/currencies/entities/currency.entity";
 import { UserPreference } from "@/users/entities/user-preference.entity";
 import { TransactionsService } from "@/transactions/transactions.service";
@@ -49,6 +50,8 @@ export interface LedgerCategory {
   type: "income" | "expense";
   /** The super role this category plays, where it plays one. */
   superRole?: string;
+  taxDeductible?: boolean;
+  taxExcluded?: boolean;
 }
 
 export interface LedgerSplit {
@@ -190,7 +193,13 @@ export async function loadLedger(
     const category = await createTestCategory(db, userId, {
       name: c.name,
       categoryType: c.type,
-    });
+      taxDeductible: c.taxDeductible,
+    } as never);
+    if (c.taxExcluded) {
+      await db
+        .getRepository(Category)
+        .update(category.id, { taxExcluded: true });
+    }
     loaded.categoryIds.set(c.key, category.id);
   }
   await hooks.beforeTransactions?.(loaded);
