@@ -35,6 +35,34 @@ describe("capital gains outside super", () => {
     expect(sold.taxable).toBeCloseTo(7000, 6);
   });
 
+  it("finds no gain since the changeover within 2027 when markets fall", () => {
+    const at2027 = startGainYear(
+      openingGainState(100000, 0.4),
+      2027,
+      true,
+      100000,
+      -0.3,
+      0,
+    );
+    // The mid-year value is 85,000, so 25,000 was gained by then.
+    expect(at2027).toEqual({ costBase: 85000, earlierGain: 25000 });
+    expect(realisedByWithdrawal(at2027, 2027, 100000, 10000)).toEqual({
+      taxable: 1250,
+      indexed: 0,
+    });
+  });
+
+  it("takes a loss since the changeover off the earlier gain", () => {
+    // Worth 70,000 against a base of 100,000: 30,000 of the 40,000 is gone.
+    const sold = realisedByWithdrawal(
+      { costBase: 100000, earlierGain: 40000 },
+      2030,
+      70000,
+      7000,
+    );
+    expect(sold).toEqual({ taxable: 500, indexed: 0 });
+  });
+
   it("lets inflation shrink the earlier gain but not the indexed base", () => {
     const at2027 = { costBase: 100000, earlierGain: 40000 };
     const next = startGainYear(at2027, 2028, false, 100000, 0, 0.25);

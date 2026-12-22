@@ -81,12 +81,21 @@ export function realisedByWithdrawal(
 ): RealisedGain {
   if (withdrawn <= 0 || value <= 0) return { taxable: 0, indexed: 0 };
   const fraction = Math.min(1, withdrawn / value);
-  const current = Math.max(0, value - state.costBase) * fraction;
+  // In 2027 the base is the mid-year value: nothing has accrued since, and a
+  // base above or below the opening value is the year's own movement.
+  const current =
+    year === CGT_REFORM_YEAR
+      ? 0
+      : Math.max(0, value - state.costBase) * fraction;
   if (year < CGT_REFORM_YEAR) {
     return { taxable: current * CGT_DISCOUNT_TAXABLE, indexed: 0 };
   }
+  // Holdings worth less than their cost since the changeover carry a capital
+  // loss, which comes off the earlier gain before its discount.
+  const loss = year > CGT_REFORM_YEAR ? Math.max(0, state.costBase - value) : 0;
+  const earlier = Math.max(0, state.earlierGain - loss) * fraction;
   return {
-    taxable: state.earlierGain * fraction * CGT_DISCOUNT_TAXABLE + current,
+    taxable: earlier * CGT_DISCOUNT_TAXABLE + current,
     indexed: current,
   };
 }

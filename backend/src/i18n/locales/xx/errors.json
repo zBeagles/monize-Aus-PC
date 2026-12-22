@@ -611,6 +611,7 @@
     "scenarioNotFound": "[XX-FIRE scenario {{ id }} not found-XX]",
     "nameConflict": "[XX-A FIRE scenario named \"{{ name }}\" already exists-XX]",
     "returnMixTotal": "[XX-The parts of the investment return must add up to 100%-XX]",
+    "retireYearRange": "[XX-Choose a year to stop work between {{ from }} and {{ to }}-XX]",
     "adjustmentPerson": "[XX-A change to income names a person who is not in this scenario-XX]",
     "adjustmentYears": "[XX-A change's last year cannot be before its first year-XX]",
     "accountPickedTwice": "[XX-An account can count only once: pick it for one person and one balance-XX]",

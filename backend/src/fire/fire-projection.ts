@@ -1,34 +1,13 @@
 import { roundMoney, sumMoney } from "../common/round.util";
-import { withRuleDefaults } from "./fire-defaults";
 import {
-  FireAdjustment,
   FireInputs,
   FirePhase,
   FireProjection,
   FireYearRow,
 } from "./fire-types";
-import {
-  annualRepayment,
-  birthYear,
-  incomeTax,
-  nominalInTodaysDollars,
-  oldestIndex,
-  preservationAgeOf,
-  realRate,
-} from "./fire-tax";
-import {
-  copyState,
-  FireState,
-  openingState,
-  yearFlows,
-  YearFlows,
-} from "./fire-year-flows";
-
-/** The projection runs until the oldest person turns this age. */
-export const FIRE_HORIZON_AGE = 100;
-
-/** A shortfall below this (a hundredth of a cent) is rounding, not a gap. */
-export const SHORTFALL_EPSILON = 0.0001;
+import { birthYear } from "./fire-tax";
+import { createFireModel, SHORTFALL_EPSILON } from "./fire-model";
+import { copyState, FireState, openingState } from "./fire-year-flows";
 
 /**
  * Year-by-year FIRE projection (docs/specs/fire-projection.md). Everything is
@@ -49,113 +28,37 @@ export function projectFire(
   given: FireInputs,
   startYear: number,
 ): FireProjection {
-  const inputs = withRuleDefaults(given);
+  const model = createFireModel(given, startYear);
+  const { inputs, accessYears, preservationYear, allSuperYear } = model;
+  const { superEndYear, horizonEndYear, oldestBirthYear } = model;
+  const { needFor, step, superGrowthToAccess, expensesFor } = model;
   const people = inputs.people;
-  const oldest = people[oldestIndex(people)];
-  const oldestBirthYear = birthYear(oldest);
-  const accessYears = people.map((p) => birthYear(p) + preservationAgeOf(p));
-  const preservationYear = Math.min(...accessYears);
-  const firstToReach = accessYears.indexOf(preservationYear);
-  const preservationAge = preservationAgeOf(people[firstToReach]);
-  const allSuperYear = Math.max(...accessYears);
-  const superEndYear = oldestBirthYear + inputs.superMustLastToAge;
-  const horizonEndYear = Math.max(
-    startYear,
-    oldestBirthYear + FIRE_HORIZON_AGE,
-  );
-
-  const rAcc = realRate(inputs.growthRateAccumulation, inputs.inflationRate);
-  const rBridge = realRate(inputs.growthRateBridge, inputs.inflationRate);
-  const rRet = realRate(inputs.growthRateRetirement, inputs.inflationRate);
-
-  const mortgage = mortgageRepayments(
-    inputs,
-    startYear,
-    Math.max(horizonEndYear, superEndYear),
-  );
-  const mortgageFor = (year: number): number => mortgage.get(year) ?? 0;
-
-  const adjustmentApplies = (a: FireAdjustment, year: number): boolean =>
-    year >= a.fromYear && (a.toYear === null || year <= a.toYear);
-
-  const adjustmentFor = (
-    kind: string,
-    year: number,
-    person: number | null,
-  ): number =>
-    inputs.adjustments
-      .filter(
-        (a) =>
-          a.kind === kind &&
-          (person === null || a.person === person) &&
-          adjustmentApplies(a, year),
-      )
-      .reduce((sum, a) => sum + a.amount, 0);
-
-  const expensesFor = (year: number): number =>
-    Math.max(0, inputs.annualExpenses + adjustmentFor("EXPENSE", year, null));
-  const salaryFor = (person: number, year: number): number =>
-    Math.max(0, people[person].salary + adjustmentFor("SALARY", year, person));
-  const otherIncomeFor = (person: number, year: number): number =>
-    people[person].otherIncome + adjustmentFor("OTHER_INCOME", year, person);
-
-  /** What a year costs after the income, net of its tax, that continues past FIRE. */
-  const needFor = (year: number): number =>
-    expensesFor(year) +
-    mortgageFor(year) -
-    people.reduce((total, _p, i) => {
-      const other = otherIncomeFor(i, year);
-      return (
-        total +
-        other -
-        incomeTax(other, inputs.taxBrackets, inputs.medicareLevyRate)
-      );
-    }, 0);
+  const { bridge: rBridge, retirement: rRet } = model.rates;
 
   /**
-   * What must be held at `from` to pay for years `from` to `to - 1`, less the
-   * Age Pension each would be paid. It is the highest running present value,
-   * not the last: a later year's surplus cannot pay for an earlier one.
+   * What must be held at `from` to pay for years `from` to `to - 1` of a
+   * household retired at `retireYear`, less the Age Pension each would be
+   * paid. `peak`, the highest running present value, is what must be held: a
+   * later year's surplus cannot pay for an earlier one. `total` nets that
+   * surplus off, so what is left at `to` can be read from it.
    */
   const presentValueOfNeeds = (
     from: number,
     to: number,
     rate: number,
+    retireYear: number,
     pensions: ReadonlyMap<number, number>,
-  ): number => {
+  ): { peak: number; total: number } => {
     let total = 0;
     let peak = 0;
     for (let year = from; year < to; year++) {
       total +=
-        (needFor(year) - (pensions.get(year) ?? 0)) /
+        (needFor(year, retireYear) - (pensions.get(year) ?? 0)) /
         Math.pow(1 + rate, year - from + 1);
       peak = Math.max(peak, total);
     }
-    return peak;
+    return { peak, total };
   };
-
-  const growthFor = (year: number, hasRetired: boolean): number =>
-    !hasRetired ? rAcc : year < preservationYear ? rBridge : rRet;
-
-  /** Runs one year on `state`, in place. */
-  const step = (
-    state: FireState,
-    year: number,
-    hasRetired: boolean,
-  ): YearFlows =>
-    yearFlows({
-      inputs,
-      year,
-      isFirstYear: year === startYear,
-      retired: hasRetired,
-      superAccessible: accessYears.map((y) => year >= y),
-      growth: growthFor(year, hasRetired),
-      balances: state,
-      salaryFor,
-      otherIncomeFor,
-      expenses: expensesFor(year),
-      mortgage: mortgageFor(year),
-    });
 
   /**
    * The Age Pension each year would be paid if the household retired at the
@@ -174,35 +77,15 @@ export function projectFire(
       year < Math.max(superEndYear, horizonEndYear + 1);
       year++
     ) {
-      paid.set(year, step(trial, year, true).agePension);
+      paid.set(year, step(trial, year, from).agePension);
     }
     return paid;
-  };
-
-  /**
-   * What a dollar of a person's super at the start of `year` is worth when
-   * super is first reached. It grows at the household's rate less the tax on
-   * its earnings; years after the first person's access are brought back at
-   * the rate the needs of those years are discounted at.
-   */
-  const superGrowthToAccess = (person: number, year: number): number => {
-    let value = 1;
-    for (let y = year; y < accessYears[person]; y++) {
-      const growth = growthFor(y, true);
-      const tax =
-        inputs.superAccumulationTaxRate *
-        nominalInTodaysDollars(growth, inputs.inflationRate);
-      value *= 1 + growth - tax;
-      if (y >= preservationYear) value /= 1 + growth;
-    }
-    return value;
   };
 
   const balances = openingState(inputs);
   let retiredPensions: ReadonlyMap<number, number> | null = null;
 
   const rows: FireYearRow[] = [];
-  let retired = false;
   let fireYear: number | null = null;
   let additionalSuperHelps: boolean | null = null;
   let fundsRunOutYear: number | null = null;
@@ -214,6 +97,9 @@ export function projectFire(
     const superStart = sum(superStarts);
 
     // The retirement test, on the balances at the start of the year.
+    // Once retired, its rows keep the year it happened: part-time work does
+    // not start again.
+    const since = fireYear ?? year;
     const pensions = retiredPensions ?? pensionsIfRetired(balances, year);
     const beforePreservation = year < preservationYear;
     const accessFrom = Math.max(year, preservationYear);
@@ -221,16 +107,17 @@ export function projectFire(
       ? Math.pow(1 + rBridge, preservationYear - year)
       : 1;
     const untilFirstSuper = beforePreservation
-      ? presentValueOfNeeds(year, preservationYear, rBridge, pensions)
-      : 0;
+      ? presentValueOfNeeds(year, preservationYear, rBridge, since, pensions)
+      : { peak: 0, total: 0 };
     // Past the age super must last to, the money must fund every year left
     // in the projection instead: a zero requirement would "retire" anyone.
     const superRequired = presentValueOfNeeds(
       accessFrom,
       year < superEndYear ? superEndYear : horizonEndYear + 1,
       rRet,
+      since,
       pensions,
-    );
+    ).peak;
     // Each person's super, worth at the year super is first reached.
     const superByPerson = superStarts.map(
       (b, i) => b * superGrowthToAccess(i, year),
@@ -245,31 +132,34 @@ export function projectFire(
       accessFrom,
       allSuperYear,
       rRet,
+      since,
       pensions,
+    ).peak;
+    const bridgeRequired = Math.max(
+      untilFirstSuper.peak,
+      untilFirstSuper.total +
+        Math.max(0, untilAllSuper - firstSuper) / growthToPreservation,
     );
-    const bridgeRequired =
-      untilFirstSuper +
-      Math.max(0, untilAllSuper - firstSuper) / growthToPreservation;
     const leftoverAtPreservation =
-      (nonSuperStart - untilFirstSuper) * growthToPreservation;
+      (nonSuperStart - untilFirstSuper.total) * growthToPreservation;
     const bridgeOk = nonSuperStart >= bridgeRequired;
     const superOk = superAtPreservation >= superRequired;
     const combinedOk =
       leftoverAtPreservation + superAtPreservation >= superRequired;
 
-    if (!retired && bridgeOk && combinedOk) {
-      retired = true;
+    if (fireYear === null && bridgeOk && combinedOk) {
       fireYear = year;
       additionalSuperHelps = !superOk;
       retiredPensions = pensions;
     }
 
+    const retired = fireYear !== null;
     const phase: FirePhase = !retired
       ? "WORKING"
       : beforePreservation
         ? "BRIDGING"
         : "SUPER_ACCESSIBLE";
-    const flows = step(balances, year, retired);
+    const flows = step(balances, year, fireYear);
 
     if (
       retired &&
@@ -284,10 +174,11 @@ export function projectFire(
       ages: people.map((p) => year - birthYear(p)),
       phase,
       expenses: roundMoney(expensesFor(year)),
-      mortgageRepayment: roundMoney(mortgageFor(year)),
+      mortgageRepayment: roundMoney(model.mortgageFor(year)),
       salary: roundMoney(flows.salary),
       otherIncome: roundMoney(flows.otherIncome),
       agePension: roundMoney(flows.agePension),
+      oneOffAmount: roundMoney(model.oneOffFor(year)),
       salaryChanges: roundMoney(flows.salaryChanges),
       otherIncomeChanges: roundMoney(flows.otherIncomeChanges),
       expenseChanges: roundMoney(
@@ -304,7 +195,7 @@ export function projectFire(
       superEarningsTax: roundMoney(flows.superEarningsTax),
       superGrowth: roundMoney(flows.superGrowth),
       adjustmentAmounts: inputs.adjustments.map((a) =>
-        adjustmentApplies(a, year) ? roundMoney(a.amount) : null,
+        model.adjustmentApplies(a, year) ? roundMoney(a.amount) : null,
       ),
       concessionalContributions: roundMoney(flows.concessionalContributions),
       contributionsTax: roundMoney(flows.contributionsTax),
@@ -365,7 +256,7 @@ export function projectFire(
       fireYear,
       yearsToFire: fireYear === null ? null : fireYear - startYear,
       ageAtFire: fireYear === null ? null : fireYear - oldestBirthYear,
-      preservationAge,
+      preservationAge: model.preservationAge,
       preservationYear,
       superAccessYears: accessYears,
       agePensionFromYear: rows.find((r) => r.agePension > 0)?.year ?? null,
@@ -377,38 +268,10 @@ export function projectFire(
       fundsRunOutAge:
         fundsRunOutYear === null ? null : fundsRunOutYear - oldestBirthYear,
       additionalSuperHelps,
-      realRates: { accumulation: rAcc, bridge: rBridge, retirement: rRet },
+      realRates: model.rates,
     },
     years: rows,
   };
-}
-
-/**
- * The real (today's dollars) mortgage repayment for each year: a fixed nominal
- * repayment amortising the balance over the years remaining plus any extra,
- * deflated by inflation, ending the year the balance is cleared.
- */
-function mortgageRepayments(
-  inputs: FireInputs,
-  startYear: number,
-  endYear: number,
-): Map<number, number> {
-  const out = new Map<number, number>();
-  const m = inputs.mortgage;
-  if (!m || m.balance <= 0) return out;
-  const payment =
-    annualRepayment(m.balance, m.interestRate, m.yearsRemaining) +
-    m.extraAnnualRepayment;
-  let balance = m.balance;
-  for (let year = startYear; year <= endYear && balance > 0; year++) {
-    const owing = balance * (1 + m.interestRate);
-    const paid = Math.min(payment, owing);
-    balance = owing - paid;
-    const deflator = Math.pow(1 + inputs.inflationRate, year - startYear);
-    out.set(year, paid / deflator);
-    if (balance < SHORTFALL_EPSILON) balance = 0;
-  }
-  return out;
 }
 
 function sum(values: number[]): number {
