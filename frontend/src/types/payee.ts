@@ -12,6 +12,8 @@ export interface Payee {
   userId: string;
   name: string;
   defaultCategoryId: string | null;
+  /** Account a new entry for this payee transfers to by default. */
+  defaultTransferAccountId?: string | null;
   defaultCategory: Category | null;
   notes: string | null;
   /**
@@ -209,6 +211,7 @@ export interface PayeeContactLookupResult {
 export interface CreatePayeeData {
   name: string;
   defaultCategoryId?: string;
+  defaultTransferAccountId?: string | null;
   notes?: string;
   /** Accepts a bare domain; the backend stores it absolute. */
   website?: string | null;

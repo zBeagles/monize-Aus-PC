@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { afterModalHistoryPop } from '@/lib/after-modal-history-pop';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
@@ -14,6 +16,7 @@ import { ReceiptStateBadge } from '@/components/email-receipts/ReceiptStateBadge
 import { StructuredOrderView } from '@/components/email-receipts/StructuredOrderView';
 import { useBookedTradeSummary } from '@/components/email-receipts/useBookedTradeSummary';
 import { Button } from '@/components/ui/Button';
+import { ProposedChangeView } from './ProposedChangeView';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -66,6 +69,7 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
   const tState = useTranslations('emailReceipts.state');
   const tParsed = useTranslations('emailReceipts.parsed');
   const tc = useTranslations('common');
+  const router = useRouter();
   const { formatDate, formatDateTime } = useDateFormat();
   const { formatCurrency, formatShareQuantity } = useNumberFormat();
   const bookedTradeSummary = useBookedTradeSummary();
@@ -271,6 +275,13 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
                   })}{' '}
                   <Link
                     href={`/transactions?targetTransactionId=${detail.transaction.id}`}
+                    onClick={(event) => {
+                      // The dialog's history entry must be popped before the
+                      // page changes, or that pop undoes the navigation.
+                      event.preventDefault();
+                      onClose();
+                      afterModalHistoryPop(() => router.push(`/transactions?targetTransactionId=${detail.transaction?.id}`));
+                    }}
                     className="text-blue-600 hover:underline dark:text-blue-400"
                   >
                     {t('viewTransaction')}
@@ -282,6 +293,15 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
             </dd>
           </div>
         </dl>
+
+        {detail.proposedChange && detail.currentTransaction && (
+          <section aria-labelledby="receipt-change-heading" className="space-y-2">
+            <h3 id="receipt-change-heading" className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+              {t('proposedChange.heading')}
+            </h3>
+            <ProposedChangeView current={detail.currentTransaction} change={detail.proposedChange} />
+          </section>
+        )}
 
         {(detail.statusReason || detail.requestNote) && (
           <div className="space-y-1 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700">

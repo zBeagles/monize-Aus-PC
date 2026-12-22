@@ -458,6 +458,8 @@ describe('AutoBackupSection', () => {
   it('opens folder browser and displays directories', async () => {
     (backupApi.browseFolders as ReturnType<typeof vi.fn>).mockResolvedValue({
       current: '/',
+      parent: null,
+      separator: '/',
       directories: ['backups', 'data', 'tmp'],
     });
 
@@ -468,7 +470,7 @@ describe('AutoBackupSection', () => {
     });
 
     await waitFor(() => {
-      expect(backupApi.browseFolders).toHaveBeenCalledWith('/');
+      expect(backupApi.browseFolders).toHaveBeenCalledWith('');
       expect(screen.getByText('backups')).toBeInTheDocument();
       expect(screen.getByText('data')).toBeInTheDocument();
       expect(screen.getByText('tmp')).toBeInTheDocument();
@@ -479,10 +481,14 @@ describe('AutoBackupSection', () => {
     (backupApi.browseFolders as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         current: '/',
+        parent: null,
+        separator: '/',
         directories: ['backups'],
       })
       .mockResolvedValueOnce({
         current: '/backups',
+        parent: '/',
+        separator: '/',
         directories: [],
       });
 
@@ -510,10 +516,14 @@ describe('AutoBackupSection', () => {
     (backupApi.browseFolders as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         current: '/',
+        parent: null,
+        separator: '/',
         directories: ['backups', 'data'],
       })
       .mockResolvedValueOnce({
         current: '/backups',
+        parent: '/',
+        separator: '/',
         directories: ['daily', 'weekly'],
       });
 
@@ -535,6 +545,37 @@ describe('AutoBackupSection', () => {
       expect(backupApi.browseFolders).toHaveBeenCalledWith('/backups');
       expect(screen.getByText('daily')).toBeInTheDocument();
     });
+  });
+
+  it('lists the drives above a drive root and opens one', async () => {
+    (backupApi.browseFolders as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce({ current: 'C:\\', parent: '', separator: '\\', directories: [] })
+      .mockResolvedValueOnce({ current: '', parent: null, separator: '\\', directories: ['C:\\', 'Z:\\'] })
+      .mockResolvedValueOnce({ current: 'Z:\\', parent: '', separator: '\\', directories: ['money'] })
+      .mockResolvedValueOnce({ current: 'Z:\\money', parent: 'Z:\\', separator: '\\', directories: [] });
+
+    await renderAutoBackupSection();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Browse...'));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('..'));
+    });
+
+    expect(backupApi.browseFolders).toHaveBeenLastCalledWith('');
+    expect(screen.getByText('Drives on this computer')).toBeInTheDocument();
+    expect(screen.getByText('Select This Folder').closest('button')).toBeDisabled();
+    expect(screen.queryByText('..')).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Z:\\'));
+    });
+    expect(backupApi.browseFolders).toHaveBeenLastCalledWith('Z:\\');
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('money'));
+    });
+    expect(backupApi.browseFolders).toHaveBeenLastCalledWith('Z:\\money');
   });
 
   describe('per-user folder', () => {

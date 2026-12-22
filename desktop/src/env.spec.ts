@@ -145,7 +145,7 @@ describe("composeBackendEnv", () => {
       BACKUP_CONTAINER_DIR: "C:\\Users\\a\\AppData\\Local\\Monize\\backups",
       ATTACHMENT_CONTAINER_DIR:
         "C:\\Users\\a\\AppData\\Local\\Monize\\attachments",
-      BACKUP_ALLOWED_ROOTS: "C:\\Users\\a\\AppData\\Local\\Monize\\backups",
+      BACKUP_ALLOWED_ROOTS: "*",
       UPDATE_CHECK_ENABLED: "false",
     });
   });

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
-import { backupApi } from '@/lib/backupApi';
+import { backupApi, FolderListing } from '@/lib/backupApi';
 import { getErrorMessage } from '@/lib/errors';
 import { resolveTimezone, isoToDatetimeLocal, formatDatetimeLocal } from '@/lib/utils';
 import {
@@ -67,8 +67,7 @@ export function AutoBackupSection() {
   const [isDirty, setIsDirty] = useState(false);
   const [isBrowsing, setIsBrowsing] = useState(false);
   const [isBrowseOpen, setIsBrowseOpen] = useState(false);
-  const [browsePath, setBrowsePath] = useState('/');
-  const [browseEntries, setBrowseEntries] = useState<string[]>([]);
+  const [listing, setListing] = useState<FolderListing | null>(null);
   const [capability, setCapability] = useState<AutoBackupCapability | null>(
     null,
   );
@@ -245,8 +244,7 @@ export function AutoBackupSection() {
     setIsBrowseOpen(true);
     try {
       const result = await backupApi.browseFolders(path);
-      setBrowsePath(result.current);
-      setBrowseEntries(result.directories);
+      setListing(result);
     } catch (error) {
       toast.error(getErrorMessage(error, t('toasts.browseFailed')));
     } finally {
@@ -255,14 +253,14 @@ export function AutoBackupSection() {
   };
 
   const handleOpenBrowse = () => {
-    const startPath = folderPath.trim() || '/';
-    handleBrowse(startPath);
+    handleBrowse(folderPath.trim());
   };
 
   const handleSelectBrowsedFolder = () => {
-    setFolderPath(browsePath);
+    if (!listing?.current) return;
+    setFolderPath(listing.current);
     setIsBrowseOpen(false);
-    setBrowseEntries([]);
+    setListing(null);
     setFolderValid(null);
     setFolderError(null);
     markDirty();
@@ -270,7 +268,13 @@ export function AutoBackupSection() {
 
   const handleCloseBrowse = () => {
     setIsBrowseOpen(false);
-    setBrowseEntries([]);
+    setListing(null);
+  };
+
+  const childPath = (name: string) => {
+    if (!listing?.current) return name;
+    const { current, separator } = listing;
+    return current.endsWith(separator) ? `${current}${name}` : `${current}${separator}${name}`;
   };
 
   const handleRetentionChange = (
@@ -432,12 +436,18 @@ export function AutoBackupSection() {
         {isBrowseOpen && (
           <div className="mt-2 border border-gray-200 dark:border-gray-600 rounded-lg p-3 bg-gray-50 dark:bg-gray-700/50">
             <p className="text-sm font-medium text-gray-700 dark:text-gray-300 break-all mb-2">
-              {browsePath}
+              {listing?.current === '' ? t('drivesHeading') : listing?.current}
             </p>
+            {listing?.current === '' && (
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                {t('networkFolderHelp')}
+              </p>
+            )}
             <div className="flex gap-1 mb-2">
               <Button
                 variant="outline"
                 onClick={handleSelectBrowsedFolder}
+                disabled={!listing?.current}
               >
                 {t('selectThisFolder')}
               </Button>
@@ -449,13 +459,10 @@ export function AutoBackupSection() {
               </Button>
             </div>
             <div className="max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800">
-              {browsePath !== '/' && (
+              {listing && listing.parent !== null && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const parent = browsePath.replace(/\/[^/]+\/?$/, '') || '/';
-                    handleBrowse(parent);
-                  }}
+                  onClick={() => handleBrowse(listing.parent ?? '')}
                   disabled={isBrowsing}
                   className="w-full text-left px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2"
                 >
@@ -465,11 +472,11 @@ export function AutoBackupSection() {
                   ..
                 </button>
               )}
-              {browseEntries.map((dir) => (
+              {listing?.directories.map((dir) => (
                 <button
                   key={dir}
                   type="button"
-                  onClick={() => handleBrowse(`${browsePath === '/' ? '' : browsePath}/${dir}`)}
+                  onClick={() => handleBrowse(childPath(dir))}
                   disabled={isBrowsing}
                   className="w-full text-left px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2"
                 >
@@ -479,7 +486,7 @@ export function AutoBackupSection() {
                   {dir}
                 </button>
               ))}
-              {browseEntries.length === 0 && (
+              {listing?.directories.length === 0 && (
                 <p className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400 italic">
                   {t('noSubdirectories')}
                 </p>

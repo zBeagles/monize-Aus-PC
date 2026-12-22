@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@/test/render';
+import TaxEstimatePage from './page';
+import type { TaxEstimate, TaxEstimateLines } from '@/types/tax-estimate';
+
+const { get, save, members } = vi.hoisted(() => ({
+  get: vi.fn(),
+  save: vi.fn(),
+  members: { current: [] as Array<{ id: string; name: string }> },
+}));
+
+vi.mock('@/lib/tax-estimate', () => ({ taxEstimateApi: { get, save } }));
+vi.mock('@/lib/categories', () => ({ categoriesApi: { getAll: vi.fn().mockResolvedValue([]) } }));
+vi.mock('@/hooks/useHouseholdMembers', () => ({
+  useHouseholdMembers: () => ({ members: members.current, loaded: true }),
+}));
+vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-12-31' }));
+vi.mock('@/components/auth/ProtectedRoute', () => ({
+  ProtectedRoute: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('@/components/layout/PageLayout', () => ({
+  PageLayout: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+const lines = (part: Partial<TaxEstimateLines>): TaxEstimateLines => ({
+  categoryIncome: 90000, statementIncome: 0, otherIncome: 0, netCapitalGain: 0, income: 90000,
+  recordedDeductions: 0, otherDeductions: 0, standardDeductionTopUp: 0, taxableIncome: 90000,
+  incomeTax: 17000, lowIncomeOffset: 0, medicareLevy: 1800, medicareSurcharge: 0,
+  foreignTaxOffset: 0, studyLoanRepayment: 0, totalTax: 18800, taxWithheld: 20000,
+  tfnWithheld: 0, paygInstalments: 0, frankingCredits: 0, totalPaid: 20000, balance: -1200,
+  ...part,
+});
+
+const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
+  financialYear: 2027,
+  startDate: '2026-07-01',
+  endDate: '2027-06-30',
+  householdMemberId: null,
+  saved: false,
+  inputs: {
+    withheldCategoryIds: [], extraTaxWithheld: 0, paygInstalments: 0, extraIncome: 0,
+    netCapitalGain: 0, extraDeductions: 0, reportableSuper: 0, reportableFringeBenefits: 0,
+    netInvestmentLoss: 0, privateHospitalCover: true, hasSpouse: false, spouseIncome: 0,
+    dependentChildren: 0, studyLoan: false, studyLoanBalance: null, earnsWages: true,
+    workRelatedDeductions: null, projectToFullYear: true,
+  },
+  estimate: lines({}),
+  unavailable: null,
+  projection: { daysElapsed: 184, daysInYear: 365 },
+  ...part,
+});
+
+describe('TaxEstimatePage', () => {
+  beforeEach(() => {
+    members.current = [];
+    get.mockReset().mockResolvedValue(answer());
+    save.mockReset().mockResolvedValue(answer({ estimate: lines({ balance: 500 }) }));
+  });
+
+  it('shows a refund and says it is a projection', async () => {
+    render(<TaxEstimatePage />);
+    expect(await screen.findByText('Estimated refund')).toBeInTheDocument();
+    expect(screen.getByText(/184 of 365 days/)).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(2027, null);
+  });
+
+  it('saves the answers and shows the new figure', async () => {
+    render(<TaxEstimatePage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save and recalculate' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(2027, null, answer().inputs));
+    expect(await screen.findByText('Estimated amount to pay')).toBeInTheDocument();
+  });
+
+  it('asks for the first person of a household', async () => {
+    members.current = [{ id: 'm1', name: 'Alex' }];
+    get.mockResolvedValue(answer({ householdMemberId: 'm1' }));
+    render(<TaxEstimatePage />);
+    expect(await screen.findByText('Estimated refund')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(2027, 'm1');
+  });
+
+  it('shows the reason instead of a figure when there is none', async () => {
+    get.mockResolvedValue(
+      answer({ estimate: null, unavailable: { status: 'missingRates', currencies: ['USD'] } }),
+    );
+    render(<TaxEstimatePage />);
+    expect(await screen.findByText(/no exchange rate into AUD \(USD\)/)).toBeInTheDocument();
+  });
+});

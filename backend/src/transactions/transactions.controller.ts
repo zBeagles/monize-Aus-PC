@@ -1,5 +1,6 @@
 import { IncomeExpenseSide } from "../common/income-expense-posting";
 import {
+  ParseIntPipe,
   applyDecorators,
   Controller,
   Get,
@@ -32,6 +33,7 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { TransactionsService } from "./transactions.service";
+import { NextUnreconciled } from "./register-next-unreconciled";
 import {
   AllowDelegate,
   DelegatedAccountParam,
@@ -820,6 +822,94 @@ export class TransactionsController {
       listing.jointAccountIds,
       listing.externalId,
       listing.reportSide,
+    );
+  }
+
+  @Get("next-unreconciled")
+  @ApiOperation({
+    summary:
+      "The next unreconciled transaction down the register, and the page that holds it",
+  })
+  @RegisterFilterApiQueries()
+  @ApiQuery({
+    name: "afterTransactionId",
+    required: false,
+    description: "Search below this row; otherwise from the top of `page`",
+  })
+  @ApiQuery({ name: "page", required: false })
+  @ApiQuery({ name: "limit", required: false })
+  @ApiResponse({ status: 200, description: "The row, or nulls when none" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @AllowDelegate()
+  async findNextUnreconciled(
+    @Request() req,
+    @Query("accountId") accountId?: string,
+    @Query("accountIds") accountIds?: string,
+    @Query("startDate") startDate?: string,
+    @Query("endDate") endDate?: string,
+    @Query("categoryId") categoryId?: string,
+    @Query("categoryIds") categoryIds?: string,
+    @Query("payeeId") payeeId?: string,
+    @Query("payeeIds") payeeIds?: string,
+    @Query("includeInvestmentBrokerage", new ParseBoolPipe({ optional: true }))
+    includeInvestmentBrokerage?: boolean,
+    @Query("search") search?: string,
+    @Query("amountFrom") amountFrom?: string,
+    @Query("amountTo") amountTo?: string,
+    @Query("tagIds") tagIdsParam?: string,
+    @Query("statuses") statusesParam?: string,
+    @Query("tagKey") tagKey?: string,
+    @Query("tagKeyOp") tagKeyOp?: string,
+    @Query("tagKeyValue") tagKeyValue?: string,
+    @Query("originalCurrencyCodes") originalCurrencyCodes?: string,
+    @Query("hasAttachments", new ParseBoolPipe({ optional: true }))
+    hasAttachments?: boolean,
+    @Query("sortBy") sortBy?: string,
+    @Query("sortDirection") sortDirection?: string,
+    @Query("externalId") externalId?: string,
+    @Query(
+      "reportSide",
+      new ParseEnumPipe(IncomeExpenseSide, { optional: true }),
+    )
+    reportSide?: IncomeExpenseSide,
+    @Query("afterTransactionId", new ParseUUIDPipe({ optional: true }))
+    afterTransactionId?: string,
+    @Query("page", new ParseIntPipe({ optional: true })) page?: number,
+    @Query("limit", new ParseIntPipe({ optional: true })) limit?: number,
+  ): Promise<NextUnreconciled> {
+    const listing = await this.resolveRegisterListing(req, {
+      accountId,
+      accountIds,
+      startDate,
+      endDate,
+      categoryId,
+      categoryIds,
+      payeeId,
+      payeeIds,
+      includeInvestmentBrokerage,
+      search,
+      amountFrom,
+      amountTo,
+      tagIds: tagIdsParam,
+      statuses: statusesParam,
+      tagKey,
+      tagKeyOp,
+      tagKeyValue,
+      originalCurrencyCodes,
+      hasAttachments,
+      sortBy,
+      sortDirection,
+      externalId,
+      reportSide,
+    });
+    if (listing === null) {
+      return { transactionId: null, page: null, wrapped: false };
+    }
+
+    return this.transactionsService.findNextUnreconciled(
+      listing.userId,
+      listing,
+      { afterTransactionId, page, limit },
     );
   }
 

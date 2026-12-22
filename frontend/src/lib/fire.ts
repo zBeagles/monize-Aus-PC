@@ -1,5 +1,16 @@
+import { isAxiosError } from 'axios';
 import apiClient from './api';
-import type { FireInputs, FireProjection, FireScenario } from '@/types/fire';
+import { getErrorMessage } from './errors';
+import { sumMoney } from './format';
+import type {
+  FireActualSpending,
+  FireAnalysisOptions,
+  FireAnalysisResult,
+  FireInputs,
+  FireProgressReport,
+  FireProjection,
+  FireScenario,
+} from '@/types/fire';
 
 /** The FIRE projection and saved scenarios (docs/specs/fire-projection.md). */
 export const fireApi = {
@@ -10,6 +21,31 @@ export const fireApi = {
 
   project: async (inputs: FireInputs): Promise<FireProjection> => {
     const response = await apiClient.post<FireProjection>('/fire/projection', inputs);
+    return response.data;
+  },
+
+  /** `retireYear` null tests the scenario's own FIRE year. */
+  analyse: async (
+    inputs: FireInputs,
+    retireYear: number | null,
+    options: FireAnalysisOptions,
+  ): Promise<FireAnalysisResult> => {
+    const response = await apiClient.post<FireAnalysisResult>('/fire/analysis', {
+      inputs,
+      retireYear,
+      ...options,
+    });
+    return response.data;
+  },
+
+  getActualSpending: async (): Promise<FireActualSpending> => {
+    const response = await apiClient.get<FireActualSpending>('/fire/spending');
+    return response.data;
+  },
+
+  /** Records where every saved scenario stands this month and lists every month. */
+  recordProgress: async (): Promise<FireProgressReport> => {
+    const response = await apiClient.post<FireProgressReport>('/fire/progress');
     return response.data;
   },
 
@@ -35,6 +71,35 @@ export const fireApi = {
     await apiClient.delete(`/fire/scenarios/${id}`);
   },
 };
+
+/**
+ * The server's own words when it refused the inputs (a 400, such as an
+ * account it cannot value); null for a failure that says nothing about them.
+ */
+export function refusalReason(error: unknown): string | null {
+  if (!isAxiosError(error) || error.response?.status !== 400) return null;
+  return getErrorMessage(error, '') || null;
+}
+
+/**
+ * Fills the tax and pension rules a scenario saved before they existed does
+ * not hold, as the server does when it projects one, so the form shows the
+ * figures the projection uses.
+ */
+export function withRuleDefaults(inputs: FireInputs, defaults: FireInputs): FireInputs {
+  return {
+    ...inputs,
+    superAccumulationTaxRate: inputs.superAccumulationTaxRate ?? defaults.superAccumulationTaxRate,
+    transferBalanceCap: inputs.transferBalanceCap ?? defaults.transferBalanceCap,
+    capitalGains: inputs.capitalGains ?? defaults.capitalGains,
+    agePension: inputs.agePension ?? defaults.agePension,
+  };
+}
+
+/** Spending over `months` averaged to a year, to the whole dollar: it is an estimate. */
+export function annualSpending(totals: number[], months: number): number {
+  return Math.round((sumMoney(totals) * 12) / months);
+}
 
 /** Whether the parts of the return add up to 100% (the server refuses otherwise). */
 export function returnMixTotal(inputs: FireInputs): number {

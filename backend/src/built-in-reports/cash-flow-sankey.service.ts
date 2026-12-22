@@ -143,6 +143,7 @@ export function categorizedRowsQuery(scope: SankeyQueryScope): BuiltQuery {
         ${TRADING_CHARGES_SQL}
       FROM ${investmentCategoryPostingsSql()} p
       WHERE ${postingFilterSql("p", {
+        excludeSuperFunds: true,
         user: "$1",
         to: "$3",
         accountIds: "$2",

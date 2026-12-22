@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { returnMixIsComplete, returnMixTotal } from '@/lib/fire';
 import { FireExtraTaxes } from './FireExtraTaxes';
@@ -10,6 +11,7 @@ import { MoneyField, PercentField } from './FireFields';
 import {
   FIRE_RETURN_MIX_KEYS,
   MAX_FIRE_TAX_BRACKETS,
+  type FireCapitalGainsInputs,
   type FireInputs,
   type FireTaxBracket,
 } from '@/types/fire';
@@ -30,6 +32,11 @@ export function FireTaxSection({ inputs, onChange, defaults }: FireTaxSectionPro
   const set = (changes: Partial<FireInputs>) => onChange({ ...inputs, ...changes });
   const setBracket = (index: number, changes: Partial<FireTaxBracket>) =>
     set({ taxBrackets: inputs.taxBrackets.map((b, i) => (i === index ? { ...b, ...changes } : b)) });
+  const accumulationRate = inputs.superAccumulationTaxRate ?? defaults.superAccumulationTaxRate;
+  const cap = inputs.transferBalanceCap ?? defaults.transferBalanceCap;
+  const gains = inputs.capitalGains ?? defaults.capitalGains;
+  const setGains = (changes: Partial<FireCapitalGainsInputs>) =>
+    gains && set({ capitalGains: { ...gains, ...changes } });
   const last = inputs.taxBrackets[inputs.taxBrackets.length - 1];
 
   return (
@@ -53,21 +60,58 @@ export function FireTaxSection({ inputs, onChange, defaults }: FireTaxSectionPro
           value={inputs.contributionsTaxRate}
           onChange={(v) => set({ contributionsTaxRate: v })}
         />
+        {accumulationRate !== undefined && (
+          <PercentField
+            label={t('superAccumulationTaxRate')}
+            value={accumulationRate}
+            onChange={(v) => set({ superAccumulationTaxRate: v })}
+          />
+        )}
         <PercentField
           label={t('superEarningsTaxRate')}
           value={inputs.superEarningsTaxRate}
           onChange={(v) => set({ superEarningsTaxRate: v })}
         />
+        {cap !== undefined && (
+          <MoneyField
+            label={t('transferBalanceCap')}
+            value={cap}
+            onChange={(v) => set({ transferBalanceCap: v })}
+          />
+        )}
         <PercentField
           label={t('frankingCreditRate')}
           value={inputs.frankingCreditRate}
           onChange={(v) => set({ frankingCreditRate: v })}
         />
+      </div>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{t('superEarningsHelp')}</p>
+
+      <h3 className="mt-6 text-sm font-medium text-gray-700 dark:text-gray-300">{t('gainsTitle')}</h3>
+      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('gainsHelp')}</p>
+      {gains && (
+        <div className="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+          <ToggleSwitch
+            label={t('gainsIndexation')}
+            checked={gains.indexationFrom2027}
+            onChange={(indexationFrom2027) => setGains({ indexationFrom2027 })}
+          />
+          <span aria-hidden="true">{t('gainsIndexation')}</span>
+        </div>
+      )}
+      <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <PercentField
           label={t('withdrawalGainShare')}
           value={inputs.withdrawalGainShare}
           onChange={(v) => set({ withdrawalGainShare: v })}
         />
+        {gains?.indexationFrom2027 && (
+          <PercentField
+            label={t('gainsMinimumTaxRate')}
+            value={gains.minimumTaxRate}
+            onChange={(minimumTaxRate) => setGains({ minimumTaxRate })}
+          />
+        )}
       </div>
 
       <h3 className="mt-6 text-sm font-medium text-gray-700 dark:text-gray-300">{t('bracketsTitle')}</h3>

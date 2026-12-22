@@ -6,6 +6,7 @@ import { fundCandidates, SuperannuationFundAccounts } from './SuperannuationFund
 const upsertFund = vi.fn();
 const removeFund = vi.fn();
 const updateAccount = vi.fn();
+const recordBalance = vi.fn();
 vi.mock('@/lib/accounts', () => ({
   accountsApi: { update: (...args: unknown[]) => updateAccount(...args) },
 }));
@@ -13,6 +14,7 @@ vi.mock('@/lib/superannuation', () => ({
   superannuationApi: {
     upsertFund: (...args: unknown[]) => upsertFund(...args),
     removeFund: (...args: unknown[]) => removeFund(...args),
+    recordBalance: (...args: unknown[]) => recordBalance(...args),
   },
 }));
 
@@ -58,7 +60,7 @@ describe('SuperannuationFundAccounts', () => {
     render(
       <SuperannuationFundAccounts
         accounts={[account({})]}
-        funds={[{ id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null }]}
+        funds={[{ id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null, fundName: null, trackingMethod: 'units' as const }]}
         onChanged={onChanged}
       />,
     );
@@ -75,7 +77,7 @@ describe('SuperannuationFundAccounts', () => {
   it('sets a fund owner on its account, and says how to add people when there are none', async () => {
     updateAccount.mockReset().mockResolvedValue({});
     const onChanged = vi.fn();
-    const fund = { id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null };
+    const fund = { id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null, fundName: null, trackingMethod: 'units' as const };
     const { rerender } = render(
       <SuperannuationFundAccounts accounts={[account({})]} funds={[fund]} onChanged={onChanged} />,
     );
@@ -93,5 +95,49 @@ describe('SuperannuationFundAccounts', () => {
     fireEvent.change(screen.getByLabelText('Owner of Industry Super'), { target: { value: 'm-1' } });
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(updateAccount).toHaveBeenCalledWith('acc-b', { householdMemberId: 'm-1' });
+  });
+
+  const investment = {
+    id: 'f',
+    accountId: 'acc-b',
+    accountName: 'Industry Super',
+    currencyCode: 'AUD',
+    isClosed: false,
+    preservationDate: null,
+    householdMemberId: null,
+    fundName: null,
+    trackingMethod: 'units' as const,
+  };
+
+  it('saves the fund name and tracking method of an investment', async () => {
+    const onChanged = vi.fn();
+    render(<SuperannuationFundAccounts accounts={[account({})]} funds={[investment]} onChanged={onChanged} />);
+    fireEvent.change(screen.getByLabelText('Fund name of Industry Super'), { target: { value: ' UniSuper ' } });
+    fireEvent.change(screen.getByLabelText('How Industry Super is tracked'), { target: { value: 'balance' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(upsertFund).toHaveBeenCalledWith('acc-b', null, {
+      fundName: 'UniSuper',
+      trackingMethod: 'balance',
+    });
+  });
+
+  it('records a statement balance for a balance-tracked investment', async () => {
+    recordBalance.mockReset().mockResolvedValue({ earnings: 100, transactionId: 't' });
+    const onChanged = vi.fn();
+    render(
+      <SuperannuationFundAccounts
+        accounts={[account({ currencyCode: 'AUD' })]}
+        funds={[{ ...investment, trackingMethod: 'balance' }]}
+        onChanged={onChanged}
+      />,
+    );
+    const input = screen.getByLabelText('Statement balance of Industry Super');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '1100' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'Record balance' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(recordBalance).toHaveBeenCalledWith('acc-b', expect.any(String), 1100);
   });
 });

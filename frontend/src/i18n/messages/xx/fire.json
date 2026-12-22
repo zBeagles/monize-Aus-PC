@@ -49,7 +49,7 @@
     "runsOutValue": "[XX-{year}, at age {age}-XX]",
     "additionalSuperYes": "[XX-Yes-XX]",
     "additionalSuperNo": "[XX-No-XX]",
-    "nonSuperAtPreservationHelp": "[XX-Investments outside super at the start of the year the oldest person reaches preservation age. They top up super if super alone falls short.-XX]",
+    "nonSuperAtPreservationHelp": "[XX-Investments outside super at the start of the year super can first be reached. They top up super if super alone falls short.-XX]",
     "fundsRunOutHelp": "[XX-The first year after FIRE that spending could not be paid from any balance.-XX]",
     "additionalSuperHelp": "[XX-Yes means your outside investments cover the years until preservation age but super alone would not last, so contributing more to super would bring FIRE forward.-XX]",
     "labels": {
@@ -59,8 +59,12 @@
       "preservation": "[XX-Preservation age-XX]",
       "nonSuperAtPreservation": "[XX-Outside super at preservation-XX]",
       "fundsRunOut": "[XX-Money runs out-XX]",
-      "additionalSuper": "[XX-Would more super help?-XX]"
-    }
+      "additionalSuper": "[XX-Would more super help?-XX]",
+      "agePension": "[XX-Age Pension-XX]"
+    },
+    "agePensionNever": "[XX-Not paid-XX]",
+    "agePensionFrom": "[XX-From {year}-XX]",
+    "agePensionHelp": "[XX-The first year anyone in the household would be paid any Age Pension, after the assets and income tests.-XX]"
   },
   "chart": {
     "title": "[XX-Projected balances-XX]",
@@ -94,7 +98,8 @@
       "super": "[XX-Super-XX]",
       "bridgeRequired": "[XX-Needed to bridge-XX]",
       "superRequired": "[XX-Super needed-XX]",
-      "shortfall": "[XX-Shortfall-XX]"
+      "shortfall": "[XX-Shortfall-XX]",
+      "agePension": "[XX-Age Pension-XX]"
     },
     "phases": {
       "WORKING": "[XX-Working-XX]",
@@ -156,8 +161,8 @@
       "superEarningsTax": "[XX-Super earnings tax-XX]",
       "superGrowth": "[XX-Growth after earnings tax-XX]",
       "superEnd": "[XX-End of year-XX]",
-      "bridgeRequired": "[XX-Needed outside super to bridge to preservation-XX]",
-      "bridgeOk": "[XX-Outside super covers the bridge-XX]",
+      "bridgeRequired": "[XX-Needed outside super until super can be reached-XX]",
+      "bridgeOk": "[XX-Outside super covers the wait-XX]",
       "superAtPreservation": "[XX-Super grown to preservation-XX]",
       "superRequired": "[XX-Super needed at preservation-XX]",
       "superOk": "[XX-Super alone is enough-XX]",
@@ -166,7 +171,9 @@
       "nonSuperStart": "[XX-Outside super at start of year-XX]",
       "nonSuperInvested": "[XX-Added from savings (drawn if negative)-XX]",
       "nonSuperTaxesPaid": "[XX-Taxes paid from investments outside super-XX]",
-      "nonSuperEnd": "[XX-Outside super at end of year-XX]"
+      "nonSuperEnd": "[XX-Outside super at end of year-XX]",
+      "agePension": "[XX-Age Pension (not taxed)-XX]",
+      "oneOffAmount": "[XX-One-off amounts received-XX]"
     }
   },
   "compare": {
@@ -191,7 +198,7 @@
   },
   "people": {
     "title": "[XX-People-XX]",
-    "help": "[XX-Up to two people. Pick the Monize accounts that hold each person's investments and super; their current value is used. Add anything held outside Monize in the other fields. The oldest person's preservation age decides when super can be reached.-XX]",
+    "help": "[XX-Up to two people. Pick the Monize accounts that hold each person's investments and super; their current value is used. Add anything held outside Monize in the other fields. Each person's super can be reached at their own preservation age.-XX]",
     "personLegend": "[XX-Person {number}-XX]",
     "name": "[XX-Name-XX]",
     "birthDate": "[XX-Date of birth-XX]",
@@ -254,15 +261,47 @@
     "untitled": "[XX-untitled change-XX]",
     "toYearHelp": "[XX-Leave the last year blank for a change that continues. Salary changes stop at FIRE.-XX]"
   },
+  "agePension": {
+    "title": "[XX-Age Pension-XX]",
+    "help": "[XX-Paid from the qualifying age, reduced by whichever of the assets test and income test cuts it more. If you entered the Age Pension as a change over time or other income, remove it there so it is not counted twice.-XX]",
+    "applies": "[XX-Include the Age Pension-XX]",
+    "homeowner": "[XX-We own our home-XX]",
+    "otherAssets": "[XX-Other assets (car, contents), not your home-XX]",
+    "showThresholds": "[XX-Show rates and thresholds-XX]",
+    "hideThresholds": "[XX-Hide rates and thresholds-XX]",
+    "thresholdsHelpSingle": "[XX-A year, for a single person. They start at the 20 September 2026 figures; nothing is looked up online.-XX]",
+    "thresholdsHelpCouple": "[XX-A year, for a couple combined. They start at the 20 September 2026 figures; nothing is looked up online.-XX]",
+    "qualifyingAge": "[XX-Qualifying age-XX]",
+    "limits": {
+      "maximumRate": "[XX-Full pension with supplements-XX]",
+      "assetsFreeHomeowner": "[XX-Assets allowed for the full pension, homeowner-XX]",
+      "assetsFreeNonHomeowner": "[XX-Assets allowed for the full pension, not a homeowner-XX]",
+      "incomeFree": "[XX-Income allowed for the full pension-XX]",
+      "deemingThreshold": "[XX-Investments deemed at the lower rate, up to-XX]"
+    },
+    "workBonus": "[XX-Work Bonus (salary ignored, each person)-XX]",
+    "assetsTaper": "[XX-Pension lost a year on assets above that-XX]",
+    "incomeTaper": "[XX-Pension lost on income above that-XX]",
+    "deemingLowerRate": "[XX-Lower deeming rate-XX]",
+    "deemingUpperRate": "[XX-Upper deeming rate-XX]",
+    "reset": "[XX-Reset to the starting figures-XX]"
+  },
   "tax": {
     "title": "[XX-Tax and super-XX]",
     "help": "[XX-Starts at the 2026-27 Australian resident rates. Keep them current; nothing is looked up online.-XX]",
     "medicareLevyRate": "[XX-Medicare levy-XX]",
     "concessionalCap": "[XX-Concessional contributions cap-XX]",
     "contributionsTaxRate": "[XX-Tax on concessional contributions-XX]",
-    "superEarningsTaxRate": "[XX-Tax on super earnings-XX]",
+    "superAccumulationTaxRate": "[XX-Tax on super earnings before retirement-XX]",
+    "superEarningsTaxRate": "[XX-Tax on super earnings in retirement-XX]",
+    "transferBalanceCap": "[XX-Transfer balance cap (each person)-XX]",
+    "superEarningsHelp": "[XX-Super earnings are taxed at the first rate until you have retired and reached your preservation age (or turned 65), then at the second. Super above the transfer balance cap at that point keeps paying the first rate. If your growth rates are already after this tax, set the first rate to 0.-XX]",
     "frankingCreditRate": "[XX-Company tax rate on franked dividends-XX]",
-    "withdrawalGainShare": "[XX-Share of a withdrawal that is a capital gain-XX]",
+    "gainsTitle": "[XX-Capital gains outside super-XX]",
+    "gainsHelp": "[XX-Switched on, gains built up before 1 July 2027 are taxed on half when sold. Gains after that date are taxed in full on what they made above inflation, at no less than the minimum rate. The minimum does not apply in a year you are paid the Age Pension. Switched off, half of every gain is taxed.-XX]",
+    "gainsIndexation": "[XX-Use inflation indexation from 1 July 2027-XX]",
+    "gainsMinimumTaxRate": "[XX-Minimum tax on gains from 1 July 2027-XX]",
+    "withdrawalGainShare": "[XX-Share of your investments that is unsold gain today-XX]",
     "bracketsTitle": "[XX-Income tax brackets-XX]",
     "bracketsHelp": "[XX-Each rate applies to income above its threshold, up to the next one.-XX]",
     "bracketThreshold": "[XX-Bracket {number} starts at-XX]",
@@ -292,5 +331,138 @@
       "unrealisedGains": "[XX-Unrealised growth-XX]"
     },
     "mixIncomplete": "[XX-The parts add up to {total}, not 100%.-XX]"
+  },
+  "progress": {
+    "title": "[XX-Your FIRE year over time-XX]",
+    "loading": "[XX-Recording this month...-XX]",
+    "failed": "[XX-This month could not be recorded. Reload the page to try again.-XX]",
+    "started": "[XX-Recording started this month. Open the planner in later months to see how your FIRE year moves.-XX]",
+    "unchanged": "[XX-Your FIRE year is still {year}, the same as in {since}.-XX]",
+    "sooner": "[XX-Your FIRE year has moved from {from} to {to} since {since}: {count, plural, one {# year} other {# years}} sooner.-XX]",
+    "later": "[XX-Your FIRE year has moved from {from} to {to} since {since}: {count, plural, one {# year} other {# years}} later.-XX]",
+    "stillNotReached": "[XX-FIRE has not been reached since {since}.-XX]",
+    "nowNotReached": "[XX-FIRE is no longer reached. It was {from} in {since}.-XX]",
+    "nowReached": "[XX-FIRE is now reached in {to}. It was not reached in {since}.-XX]",
+    "notRecorded": "[XX-This month was not recorded for this scenario: {reason}-XX]",
+    "notRecordedFault": "[XX-This month was not recorded for this scenario because of a server error. Reload the page to try again.-XX]",
+    "show": "[XX-Show history-XX]",
+    "hide": "[XX-Hide history-XX]",
+    "ariaLabel": "[XX-Chart of your FIRE year by month-XX]",
+    "columns": {
+      "month": "[XX-Month-XX]",
+      "fireYear": "[XX-FIRE year-XX]",
+      "fundsRunOut": "[XX-Money runs out-XX]",
+      "note": "[XX-Note-XX]"
+    },
+    "notReached": "[XX-Not reached-XX]",
+    "lasts": "[XX-Lasts-XX]",
+    "assumptionsChanged": "[XX-Assumptions changed-XX]"
+  },
+  "spendingFill": {
+    "open": "[XX-Work it out from my spending-XX]",
+    "failed": "[XX-Your spending could not be loaded. Try again.-XX]",
+    "noMonths": "[XX-There is no whole month of transactions to work from yet.-XX]",
+    "close": "[XX-Close-XX]",
+    "title": "[XX-Spending from {from} to {to} ({count, plural, one {# month} other {# months}})-XX]",
+    "help": "[XX-From the Spending by Category report. Transfers are not counted, which includes loan repayments recorded as transfers. Untick anything you will not spend each year.-XX]",
+    "helpMortgage": "[XX-From the Spending by Category report. Transfers are not counted, which includes loan repayments recorded as transfers. Untick anything you will not spend each year, and home loan interest, because you have entered the home loan below.-XX]",
+    "missingRates": "[XX-Spending in {currencies} is left out because there is no exchange rate to {currency}. Add one on the Currencies page.-XX]",
+    "nothingSpent": "[XX-No spending was recorded in these months.-XX]",
+    "use": "[XX-Use {amount} a year-XX]"
+  },
+  "tabs": {
+    "label": "[XX-FIRE planner views-XX]",
+    "planner": "[XX-Planner-XX]",
+    "analysis": "[XX-Advanced analysis-XX]"
+  },
+  "lifeStages": {
+    "title": "[XX-Life stages-XX]",
+    "help": "[XX-These are part of the scenario, so the Planner tab counts them too. Save the scenario to keep them.-XX]",
+    "partTime": "[XX-Part-time work after full-time work stops-XX]",
+    "partTimeYears": "[XX-Years of part-time work-XX]",
+    "partTimeSalary": "[XX-Part-time pay a year, before tax-XX]",
+    "partTimeSalaryFor": "[XX-Part-time pay a year, before tax: {name}-XX]",
+    "personFallback": "[XX-Person {number}-XX]",
+    "partTimeHelp": "[XX-With part-time work, the FIRE year is the year you stop full-time work. The employer pays super on this pay; salary sacrifice and after-tax contributions stop.-XX]",
+    "oneOffs": "[XX-One-off amounts-XX]",
+    "label": "[XX-Description-XX]",
+    "year": "[XX-Year-XX]",
+    "amount": "[XX-Amount-XX]",
+    "remove": "[XX-Remove-XX]",
+    "removeOne": "[XX-Remove {label}-XX]",
+    "untitled": "[XX-untitled amount-XX]",
+    "add": "[XX-Add a one-off amount-XX]",
+    "oneOffsHelp": "[XX-Money you receive once, such as an inheritance or what is left after downsizing, in today's dollars after any tax. It goes into savings outside super. For a one-off cost, add a spending change on the Planner tab.-XX]"
+  },
+  "analysis": {
+    "title": "[XX-Test your plan-XX]",
+    "help": "[XX-Tests the assumptions on the Planner tab, with the same tax, super and Age Pension rules. Every amount is in today's dollars.-XX]",
+    "retireYear": "[XX-Year you stop full-time work-XX]",
+    "crashFall": "[XX-Fall in a market crash-XX]",
+    "shareOfShares": "[XX-Part held in shares (past markets)-XX]",
+    "volatility": "[XX-Yearly ups and downs (random returns)-XX]",
+    "optionsHelp": "[XX-Leave the year blank to use your FIRE year. A mostly shares portfolio moves about 15% to 18% a year, a balanced one 8% to 12%.-XX]",
+    "run": "[XX-Run analysis-XX]",
+    "mixIncomplete": "[XX-The parts of the investment return on the Planner tab must add up to 100% first.-XX]",
+    "stale": "[XX-Something has changed since these results. Run the analysis again to update them.-XX]",
+    "failed": "[XX-The analysis could not be run. Try again.-XX]",
+    "noFireYear": "[XX-This plan does not reach FIRE, so there is no year to test. Enter the year you want to stop full-time work and run it again.-XX]"
+  },
+  "targets": {
+    "title": "[XX-What would it take to stop in {year}?-XX]",
+    "lasts": "[XX-Stopping full-time work in {year} at {age}, the money lasts at your expected returns.-XX]",
+    "runsOut": "[XX-Stopping full-time work in {year} at {age}, the money runs out in {outYear} at {outAge} at your expected returns.-XX]",
+    "noAmount": "[XX-No amount up to 10 million is enough-XX]",
+    "nothingMore": "[XX-Nothing more-XX]",
+    "noWorkingYears": "[XX-No working years left-XX]",
+    "coastNever": "[XX-Not before you stop-XX]",
+    "coastValue": "[XX-{year}, with {balance}-XX]",
+    "labels": {
+      "extraSavings": "[XX-Extra savings needed a year-XX]",
+      "extraToday": "[XX-Or extra invested today-XX]",
+      "mostSpending": "[XX-Most you could spend a year-XX]",
+      "fireNumber": "[XX-FIRE number for {year}-XX]",
+      "progress": "[XX-Progress to your FIRE number-XX]",
+      "expectedThen": "[XX-Expected by {year}-XX]",
+      "coast": "[XX-Coast FIRE-XX]"
+    },
+    "tips": {
+      "extraSavings": "[XX-After-tax savings to add outside super every year until {year}, on top of what the plan already saves.-XX]",
+      "extraToday": "[XX-The amount that, invested outside super now, would do the same job.-XX]",
+      "mostSpending": "[XX-Living costs a year from {year} that the money can just support, before any changes over time and the home loan. The plan spends {spending}.-XX]",
+      "fireNumber": "[XX-The total you need at the start of {year}, inside and outside super in the proportions the plan expects.-XX]",
+      "progress": "[XX-What you hold today as a share of the FIRE number, before any growth.-XX]",
+      "expectedThen": "[XX-What the plan expects you to hold, inside and outside super, at the start of {year}.-XX]",
+      "coast": "[XX-The first year you could stop saving and spend all your pay, while the employer still pays super, and still stop work in {year}. Enter a later year to see how much sooner you could coast.-XX]"
+    },
+    "noSpending": "[XX-Not even with no spending-XX]"
+  },
+  "stress": {
+    "lasts": "[XX-Lasts-XX]",
+    "runsOut": "[XX-Runs out in {year}, at {age}-XX]",
+    "columns": {
+      "result": "[XX-Result-XX]",
+      "left": "[XX-Left at the start of {year}-XX]",
+      "crash": "[XX-Crash-XX]",
+      "worst": "[XX-Five worst starts-XX]"
+    },
+    "crashTitle": "[XX-If markets crash-XX]",
+    "crashHelp": "[XX-Everything invested, super included, falls by the amount you set in one year. Other years earn your expected returns, with no quick recovery.-XX]",
+    "noCrash": "[XX-No crash-XX]",
+    "crashFirst": "[XX-The year you stop ({year})-XX]",
+    "crashLater": "[XX-{count} years after ({year})-XX]",
+    "historyTitle": "[XX-If past Australian markets repeat-XX]",
+    "historyResult": "[XX-The money lasted in {lasted} of {total} past periods.-XX]",
+    "historyHelp": "[XX-Replays every run of years from {from} to {to} long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. Money not in shares only keeps up with inflation. Figures before 1980 are less certain.-XX]",
+    "historyTooLong": "[XX-Your plan needs {count} years and the records run from {from} to {to}, so no past period is long enough.-XX]",
+    "startingIn": "[XX-Starting in {year}-XX]",
+    "randomTitle": "[XX-If returns are random-XX]",
+    "randomResult": "[XX-The money lasted in {share} of {runs} random runs.-XX]",
+    "randomRanOut": "[XX-Half of the runs that failed had run out by age {age}.-XX]",
+    "randomHelp": "[XX-Each year after you stop gets a random return around the growth rate you entered. Years do not affect each other, so long slumps are rarer than in real markets.-XX]",
+    "chartLabel": "[XX-Chart of total savings each year in the random runs-XX]",
+    "high": "[XX-Good (1 in 10 do better)-XX]",
+    "middle": "[XX-Middle-XX]",
+    "low": "[XX-Poor (1 in 10 do worse)-XX]"
   }
 }

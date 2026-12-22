@@ -19,7 +19,9 @@ import {
 } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
 import { FireService } from "./fire.service";
+import { FireTrackingService } from "./fire-tracking.service";
 import { FireInputsDto } from "./dto/fire-inputs.dto";
+import { FireAnalysisDto } from "./dto/fire-analysis.dto";
 import {
   CreateFireScenarioDto,
   UpdateFireScenarioDto,
@@ -35,7 +37,10 @@ import {
 @UseGuards(AuthGuard("jwt"))
 @ApiBearerAuth()
 export class FireController {
-  constructor(private readonly fireService: FireService) {}
+  constructor(
+    private readonly fireService: FireService,
+    private readonly tracking: FireTrackingService,
+  ) {}
 
   @Get("defaults")
   @ApiOperation({ summary: "Starting assumptions for a new FIRE scenario" })
@@ -50,6 +55,31 @@ export class FireController {
   @ApiResponse({ status: 400, description: "Inputs are not coherent" })
   project(@Request() req, @Body() inputs: FireInputsDto) {
     return this.fireService.project(req.user.id, inputs);
+  }
+
+  @Post("analysis")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Stress-test the given assumptions and what it would take",
+  })
+  analyse(@Request() req, @Body() dto: FireAnalysisDto) {
+    const { inputs, retireYear, ...options } = dto;
+    return this.fireService.analyse(req.user.id, inputs, retireYear, options);
+  }
+
+  @Get("spending")
+  @ApiOperation({ summary: "Actual spending over the last whole months" })
+  actualSpending(@Request() req) {
+    return this.tracking.actualSpending(req.user.id);
+  }
+
+  @Post("progress")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Record where each saved scenario stands and list every month",
+  })
+  recordProgress(@Request() req) {
+    return this.tracking.recordProgress(req.user.id);
   }
 
   @Get("scenarios")

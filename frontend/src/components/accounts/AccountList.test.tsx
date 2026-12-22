@@ -48,6 +48,11 @@ vi.mock('@/hooks/useExchangeRates', () => ({
   }),
 }));
 
+const household = vi.hoisted(() => ({ members: [] as { id: string; name: string }[] }));
+vi.mock('@/hooks/useHouseholdMembers', () => ({
+  useHouseholdMembers: () => ({ members: household.members }),
+}));
+
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({
     error: vi.fn(),
@@ -103,6 +108,43 @@ function createAccount(overrides: Partial<Account> = {}): Account {
     ...overrides,
   };
 }
+
+describe('AccountList Owner column', () => {
+  afterEach(() => {
+    household.members = [];
+    localStorage.clear();
+  });
+
+  const renderList = (accounts: Account[]) =>
+    render(
+      <AccountList
+        accounts={accounts}
+        defaultCurrency="CAD"
+        convertToDefault={(n) => n}
+        onEdit={vi.fn()}
+        onRefresh={vi.fn()}
+      />,
+    );
+
+  it('is left out until the household has people', () => {
+    renderList([createAccount()]);
+    expect(screen.queryByRole('columnheader', { name: /Owner/ })).not.toBeInTheDocument();
+  });
+
+  it('names the member, the sharer of a shared account, or says nobody', () => {
+    household.members = [{ id: 'm1', name: 'Alex' }];
+    renderList([
+      createAccount({ id: 'a1', name: 'Mine', householdMemberId: 'm1' }),
+      createAccount({ id: 'a2', name: 'Nobody' }),
+      createAccount({ id: 'a3', name: 'Theirs', isJoint: true, ownerLabel: 'Sam', householdMemberId: 'x' }),
+    ]);
+    expect(screen.getByRole('columnheader', { name: /Owner/ })).toBeInTheDocument();
+    const rowOf = (name: string) => screen.getByText(name).closest('tr')!;
+    expect(within(rowOf('Mine')).getByText('Alex')).toBeInTheDocument();
+    expect(within(rowOf('Nobody')).getByText('Not assigned')).toBeInTheDocument();
+    expect(within(rowOf('Theirs')).getByText('Sam')).toBeInTheDocument();
+  });
+});
 
 describe('AccountList', () => {
   const mockOnEdit = vi.fn();

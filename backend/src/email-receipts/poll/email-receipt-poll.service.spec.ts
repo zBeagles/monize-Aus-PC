@@ -162,6 +162,11 @@ function setup() {
     recordPollSuccess: jest.fn(async () => undefined),
     recordPollFailure: jest.fn(async () => "Could not sign in"),
     getView: jest.fn(async () => view() as EmailReceiptMailboxView | null),
+    // As the service does: the view, unless it is a `files` row.
+    getConnectedView: jest.fn(async (userId: string) => {
+      const found = await mailbox.getView(userId);
+      return found && found.authMethod !== "files" ? found : null;
+    }),
   } as unknown as jest.Mocked<EmailReceiptMailboxService>;
   const imap = {
     testConnection: jest.fn(),
