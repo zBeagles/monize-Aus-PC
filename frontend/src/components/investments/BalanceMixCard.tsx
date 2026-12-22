@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { AllocationEditor, type AllocationRow } from '@/components/securities/AllocationEditor';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { showErrorToast } from '@/lib/errors';
 import { investmentsApi } from '@/lib/investments';
@@ -68,7 +69,7 @@ export function BalanceMixCard({ balances, classOptions, nameOf, onSaved }: Bala
       <p className="text-sm text-gray-600 dark:text-gray-400">
         {t('targetAllocation.balancesHelp')}
       </p>
-      <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+      <ul className={TABLE_BODY_CLASS}>
         {balances.map((balance) => (
           <li key={balance.accountId} className="py-3 space-y-2">
             <div className="flex justify-between gap-3 text-sm font-medium text-gray-900 dark:text-gray-100">

@@ -11,6 +11,7 @@ import { AllocationEditor, type AllocationRow } from '@/components/securities/Al
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
 import { useAssetClassLabel } from '@/hooks/useAssetClassLabel';
@@ -267,7 +268,7 @@ export function TargetAllocationView() {
                         )}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                    <tbody className={TABLE_BODY_CLASS}>
                       {data.rows.map((row) => (
                         <tr key={row.assetClass}>
                           <th scope="row" className="px-3 py-2 text-left font-normal">

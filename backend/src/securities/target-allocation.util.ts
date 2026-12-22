@@ -180,7 +180,7 @@ export function splitCash(
       }));
       // A fully described balance leaves no rounding behind as cash.
       const share = b.weightings.reduce(
-        (sum, w) => sum + Math.round(w.weight * 10000),
+        (sum, w) => sum + basisPoints(w.weight * 100),
         0,
       );
       if (share !== 10000) return parts;
