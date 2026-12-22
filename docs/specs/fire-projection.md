@@ -12,7 +12,7 @@ A FIRE (financial independence, retire early) projection answers one question: i
 - The owner's own tax brackets, Medicare levy, concessional cap, contributions tax, super earnings tax before and in retirement, transfer balance cap, capital gains rules (section 4b), Age Pension rates and thresholds (section 4c), franking rate, how the non-super return arrives (franked, unfranked, discounted gains, other gains, unrealised) and what share of a withdrawal is a capital gain.
 - Saved scenarios (the spreadsheet's "Options"), stored as the inputs only. The projection is recomputed on every request, from the current calendar year.
 
-Out of scope: bring-forward and carry-forward contributions, sequence-of-returns risk, bracket indexation, the seniors and pensioners tax offset, minimum pension drawdowns, a partner's death, and reading the mortgage (or its offset accounts) from a Monize loan. Division 293, the Medicare levy surcharge and starting balances from picked accounts were added later (section 4a).
+The outside-super return's income is taxed on its share of growth above inflation, not of nominal growth, which understates that tax. Out of scope: bring-forward and carry-forward contributions, sequence-of-returns risk, bracket indexation, the seniors and pensioners tax offset, minimum pension drawdowns, a partner's death, and reading the mortgage (or its offset accounts) from a Monize loan. Division 293, the Medicare levy surcharge and starting balances from picked accounts were added later (section 4a).
 
 Nothing is fetched. The projection reads only its inputs, so it works offline and under the internet-lookups switch.
 
@@ -26,14 +26,14 @@ Nothing is fetched. The projection reads only its inputs, so it works offline an
 
 ## 3. The retirement test (each year t not yet retired)
 
-Person `i` reaches their super in year `P_i` (birth year plus preservation age). `P` is the earliest of these, `L` the latest, `a = max(t, P)`, `E` the year the oldest person reaches `superMustLastToAge`, `rB` and `rR` the bridge and retirement rates, `k = 1 - superAccumulationTaxRate`, `g = (1 + rB)^(P - t)` (1 once `t >= P`), and `need(y) = expenses(y) + mortgage(y) - sum(otherIncome(y) - tax(otherIncome(y))) - agePension(y)`. `agePension(y)` is what a trial run of the year engine pays if the household retires at `t` with its balances then, because the pension depends on what is left by `y`.
+Person `i` reaches their super in year `P_i` (birth year plus preservation age). `P` is the earliest of these, `L` the latest, `a = max(t, P)`, `E` the year the oldest person reaches `superMustLastToAge`, `rB` and `rR` the bridge and retirement rates, `xB` and `xR` the accumulation tax on a dollar of super in each phase (`superAccumulationTaxRate` times the nominal growth deflated a year), `g = (1 + rB)^(P - t)` (1 once `t >= P`), and `need(y) = expenses(y) + mortgage(y) - sum(otherIncome(y) - tax(otherIncome(y))) - agePension(y)`. `agePension(y)` is what a trial run of the year engine pays if the household retires at `t` with its balances then, because the pension depends on what is left by `y`.
 
 | Quantity | Definition |
 |---|---|
-| untilFirstSuper | `sum over y in [t, P) of need(y) / (1 + rB)^(y - t + 1)`, floored at 0; 0 once `t >= P` |
-| untilAllSuper | `sum over y in [a, L) of need(y) / (1 + rR)^(y - a + 1)`, floored at 0 |
-| superRequired | `sum over y in [a, E) of need(y) / (1 + rR)^(y - a + 1)`, floored at 0; once `t >= E` the window runs to the horizon instead |
-| superByPerson(i) | `super_i(t)` times `(1 + rB k)` for each year from `t` to `P`, times `(1 + rR k) / (1 + rR)` for each year from `a` to `P_i` |
+| untilFirstSuper | `sum over y in [t, P) of need(y) / (1 + rB)^(y - t + 1)`, at its highest running total; 0 once `t >= P` |
+| untilAllSuper | `sum over y in [a, L) of need(y) / (1 + rR)^(y - a + 1)`, at its highest running total |
+| superRequired | `sum over y in [a, E) of need(y) / (1 + rR)^(y - a + 1)`, at its highest running total; once `t >= E` the window runs to the horizon instead |
+| superByPerson(i) | `super_i(t)` times `(1 + rB - xB)` for each year from `t` to `P`, times `(1 + rR - xR) / (1 + rR)` for each year from `a` to `P_i` |
 | superAtPreservation | the sum of `superByPerson` |
 | firstSuper | the sum of `superByPerson` over those with `P_i <= a` |
 | bridgeRequired | `untilFirstSuper + max(0, untilAllSuper - firstSuper) / g` |
@@ -41,7 +41,7 @@ Person `i` reaches their super in year `P_i` (birth year plus preservation age).
 | superOk | `superAtPreservation >= superRequired` |
 | combinedOk | `(nonSuper(t) - untilFirstSuper) * g + superAtPreservation >= superRequired` |
 
-For one person `P = L`, so `bridgeRequired` is `untilFirstSuper` alone. The test does not allow for investment tax or for a non-zero retirement-phase super tax; the yearly rows do, so money can run out before `E` in a plan that passed.
+The highest running total, never below 0, is used because a later surplus, such as a pension above spending, cannot pay for an earlier year. For one person `P = L`, so `bridgeRequired` is `untilFirstSuper` alone. The test does not allow for investment tax, for a non-zero retirement-phase super tax, or for spending being drawn through the year rather than at its end; the yearly rows do, so money can run out before `E` in a plan that passed (`fundsRunOutYear` says when).
 
 Retire when `bridgeOk && combinedOk`. `additionalSuperHelps` is `!superOk` in the FIRE year: the bridge was covered but super alone was short, so extra contributions would bring FIRE forward.
 
@@ -58,7 +58,7 @@ Per person: employer = `min(cap, salary * SG)`; sacrifice = `min(cap - employer,
 
 Household cash = after-tax income plus the Age Pension minus non-concessional contributions, spending and the mortgage. A surplus is invested outside super, split by `firstPersonInvestmentShare`. A deficit is drawn from outside super (largest balance first), then from the super of whoever has reached their own preservation year (largest first); what remains is the year's shortfall.
 
-Each balance earns on its opening value plus half the year's net flow, at the phase's real rate (working, bridging, super accessible; the same rate for both pools). Outside-super earnings are taxed per person through that person's own brackets: the investment tax is `incomeTax(taxable + investmentIncomeTaxable) - incomeTax(taxable)` less the franking credits (`frankingCreditShare`; refundable, so the result can be negative), where `investmentIncomeTaxable` is the return's `taxableShare` (franked grossed up, unfranked and undiscounted gains whole, discounted gains halved, unrealised nil) plus the taxable gain a withdrawal realises; section 4b gives both under indexation. Each dollar is taxed at the rate of the bracket it lands in, not all at the top dollar's marginal rate. Super earnings are taxed at `superAccumulationTaxRate` (15% to start with) until the person is in pension phase: retired and past their preservation age, or 65. In that first year super above `transferBalanceCap` stays in accumulation, tested once; the rest is taxed at `superEarningsTaxRate` (0 to start with) however far it grows. Withdrawals come out of the accumulation part first. A row reports growth before the tax (`superGrowthBeforeTax`), the tax (`superEarningsTax`) and growth after it (`superGrowth`).
+Tax beyond what one person has left outside super is paid from the other's outside super, then reachable super. Each balance earns on its opening value plus half the year's net flow, at the phase's real rate (working, bridging, super accessible; the same rate for both pools). Outside-super earnings are taxed per person through that person's own brackets: the investment tax is `incomeTax(taxable + investmentIncomeTaxable) - incomeTax(taxable)` less the franking credits (`frankingCreditShare`; refundable, so the result can be negative), where `investmentIncomeTaxable` is the return's `taxableShare` (franked grossed up, unfranked and undiscounted gains whole, discounted gains halved, unrealised nil) plus the taxable gain a withdrawal realises; section 4b gives both under indexation. Each dollar is taxed at the rate of the bracket it lands in, not all at the top dollar's marginal rate. Super earnings, before inflation is taken off, are taxed at `superAccumulationTaxRate` (15% to start with) until the person is in pension phase: retired and past their preservation age, or 65. In that first year super above `transferBalanceCap` stays in accumulation, tested once; the rest is taxed at `superEarningsTaxRate` (0 to start with) however far it grows. Withdrawals come out of the accumulation part first. A row reports growth before the tax (`superGrowthBeforeTax`), the tax (`superEarningsTax`) and growth after it (`superGrowth`).
 
 ## 4a. Starting balances
 
@@ -102,7 +102,7 @@ There is no missing data at projection time: every input is required and validat
 
 ## 7. Numerical example
 
-Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 180,000, SG 12%, salary sacrifice 15%, spending 80,000, inflation 4%, growth 8 / 5 / 3.5%, super to last to 80, cap 30,000, other income 35,000 from 2033 and 40,000 from 2045, spending 70,000 from 2048, super earnings untaxed, the 50% discount throughout and no Age Pension. Result: preservation age 60 (2038), FIRE 2034 at 56, bridge covered and super alone short (`additionalSuperHelps`), funds run out 2056 at 78.
+Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 180,000, SG 12%, salary sacrifice 15%, spending 80,000, inflation 4%, growth 8 / 5 / 3.5%, super to last to 80, cap 30,000, other income 35,000 from 2033 and 40,000 from 2045, spending 70,000 from 2048, super earnings untaxed, the 50% discount throughout and no Age Pension. Result: preservation age 60 (2038), FIRE 2034 at 56, bridge covered and super alone short (`additionalSuperHelps`), super closes 2056 with 12,383 and funds run out in 2057 at 79, 21,905 short. (Before each person's investment income went through their own brackets, the flat marginal rate made it 2056 at 78.)
 
 ## 8. Test matrix
 

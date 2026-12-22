@@ -123,6 +123,16 @@ describe("projectFire", () => {
       years.find((r) => r.year === 2038)!.nonSuperStart,
       4,
     );
+    // Worked outside the engine: super closes 2056 with 12,383 and 2057 is
+    // 21,905 short.
+    expect(summary.fundsRunOutYear).toBe(2057);
+    expect(summary.fundsRunOutAge).toBe(79);
+    expect(Math.round(years.find((r) => r.year === 2056)!.superEnd)).toBe(
+      12383,
+    );
+    expect(Math.round(years.find((r) => r.year === 2057)!.shortfall)).toBe(
+      21905,
+    );
     expect(summary.horizonEndYear).toBe(2078);
     expect(summary.realRates.accumulation).toBeCloseTo(0.0384615, 6);
   });
@@ -520,13 +530,17 @@ describe("projectFire", () => {
       superEarningsTaxRate: 0.15,
     };
     const { years } = projectFire(inputs, 2024);
+    // Tax falls on earnings before 4% inflation comes off: 8% while working
+    // and 5% in the bridge, in today's dollars.
+    const taxedEarnings = (row: (typeof years)[number]) => {
+      const nominal = row.phase === "WORKING" ? 0.08 : 0.05;
+      const real = (1 + nominal) / 1.04 - 1;
+      return (row.superGrowthBeforeTax / real) * (nominal / 1.04);
+    };
     for (const row of [years[0], years[12]]) {
       expect(row.superGrowthBeforeTax).toBeGreaterThan(0);
       expect(row.superEarningsTax).toBeGreaterThan(0);
-      expect(row.superEarningsTax).toBeCloseTo(
-        row.superGrowthBeforeTax * 0.15,
-        2,
-      );
+      expect(row.superEarningsTax).toBeCloseTo(taxedEarnings(row) * 0.15, 2);
       expect(row.superGrowth).toBeCloseTo(
         row.superGrowthBeforeTax - row.superEarningsTax,
         2,

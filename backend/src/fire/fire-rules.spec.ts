@@ -101,6 +101,21 @@ describe("tax on super earnings by phase", () => {
     expect(summary.agePensionFromYear).toBe(2047);
   });
 
+  it("taxes earnings before inflation, not only the growth above it", () => {
+    const [row] = projectFire(
+      household([{ birthDate: "1980-01-01", superBalance: 103000 }], {
+        inflationRate: 0.03,
+        growthRateAccumulation: 0.08,
+        growthRateBridge: 0.08,
+      }),
+      2026,
+    ).years;
+    // 8% of 103,000 is 8,240 in year-end dollars, 8,000 in today's; growth
+    // above inflation is 5,000 of that.
+    expect(row.superGrowthBeforeTax).toBeCloseTo(5000, 2);
+    expect(row.superEarningsTax).toBeCloseTo(1200, 2);
+  });
+
   it("allows for the tax when testing whether super will be enough", () => {
     const people = [
       { birthDate: "1968-01-01", superBalance: 100000, nonSuperBalance: 0 },
@@ -326,10 +341,59 @@ describe("the Age Pension in the projection", () => {
     );
   });
 
+  it("does not let the pension's surplus pay for the years before it", () => {
+    // Seven years at 40,000 before 67 need 280,000; the couple's pension then
+    // pays 8,516 more than they spend, which arrives too late to help.
+    const couple = household(
+      [
+        { birthDate: "1966-01-01", superBalance: 90000 },
+        { birthDate: "1966-01-01", superBalance: 90000 },
+      ],
+      {
+        annualExpenses: 40000,
+        growthRateAccumulation: 0,
+        growthRateBridge: 0,
+        growthRateRetirement: 0,
+        agePension: defaultAgePension(),
+      },
+    );
+    const { summary, years } = projectFire(couple, 2026);
+    expect(years[0].superRequired).toBeCloseTo(280000, 2);
+    expect(summary.fireYear).not.toBe(2026);
+  });
+
   it("does not tax the pension", () => {
     const { years } = projectFire(pensioner(true), 2030);
     // 200,000 deemed at 6,164: 288 over the free area, half of it lost.
     expect(years[0].agePension).toBeCloseTo(32180.2 - 144, 2);
     expect(years[0].incomeTax).toBe(0);
+  });
+});
+
+describe("tax one person's savings cannot cover", () => {
+  it("comes out of the other's savings before it is a shortfall", () => {
+    const { years } = projectFire(
+      household(
+        [
+          { birthDate: "1967-01-01", nonSuperBalance: 100000 },
+          { birthDate: "1967-01-01", nonSuperBalance: 95000 },
+        ],
+        {
+          annualExpenses: 100000,
+          growthRateAccumulation: 0,
+          growthRateBridge: 0,
+          growthRateRetirement: 0,
+          withdrawalGainShare: 1,
+          medicareLevyRate: 0,
+          capitalGains: { indexationFrom2027: false, minimumTaxRate: 0 },
+        },
+      ),
+      2026,
+    );
+    // 50,000 taxable: 26,800 x 15% + 5,000 x 30% = 5,520, with the first
+    // person's savings all spent.
+    expect(years[0].investmentTax).toBeCloseTo(5520, 2);
+    expect(years[0].shortfall).toBe(0);
+    expect(years[0].people.map((p) => p.nonSuperEnd)).toEqual([0, 89480]);
   });
 });

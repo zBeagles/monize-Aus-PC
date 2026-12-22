@@ -11,6 +11,7 @@ import {
   annualRepayment,
   birthYear,
   incomeTax,
+  nominalInTodaysDollars,
   oldestIndex,
   preservationAgeOf,
   realRate,
@@ -112,8 +113,9 @@ export function projectFire(
     }, 0);
 
   /**
-   * Present value at `from` of the needs of years `from` to `to - 1`, less
-   * the Age Pension each would be paid.
+   * What must be held at `from` to pay for years `from` to `to - 1`, less the
+   * Age Pension each would be paid. It is the highest running present value,
+   * not the last: a later year's surplus cannot pay for an earlier one.
    */
   const presentValueOfNeeds = (
     from: number,
@@ -122,12 +124,14 @@ export function projectFire(
     pensions: ReadonlyMap<number, number>,
   ): number => {
     let total = 0;
+    let peak = 0;
     for (let year = from; year < to; year++) {
       total +=
         (needFor(year) - (pensions.get(year) ?? 0)) /
         Math.pow(1 + rate, year - from + 1);
+      peak = Math.max(peak, total);
     }
-    return Math.max(0, total);
+    return peak;
   };
 
   const growthFor = (year: number, hasRetired: boolean): number =>
@@ -182,13 +186,16 @@ export function projectFire(
    * the rate the needs of those years are discounted at.
    */
   const superGrowthToAccess = (person: number, year: number): number => {
-    const keep = 1 - inputs.superAccumulationTaxRate;
-    let factor = 1;
+    let value = 1;
     for (let y = year; y < accessYears[person]; y++) {
-      const rate = growthFor(y, true);
-      factor *= (1 + rate * keep) / (y < preservationYear ? 1 : 1 + rate);
+      const growth = growthFor(y, true);
+      const tax =
+        inputs.superAccumulationTaxRate *
+        nominalInTodaysDollars(growth, inputs.inflationRate);
+      value *= 1 + growth - tax;
+      if (y >= preservationYear) value /= 1 + growth;
     }
-    return factor;
+    return value;
   };
 
   const balances = openingState(inputs);

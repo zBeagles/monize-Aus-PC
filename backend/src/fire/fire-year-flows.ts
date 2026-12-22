@@ -20,6 +20,7 @@ import {
   frankingCreditShare,
   incomeTax,
   medicareSurchargeRate,
+  nominalInTodaysDollars,
   taxableShare,
 } from "./fire-tax";
 
@@ -387,8 +388,18 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     balances.nonSuper[i] = roundMoney(Math.max(0, end));
   }
 
-  // Tax on the year's last outside-super draw can leave a deficit: super
-  // covers it once it can be reached, otherwise it is a shortfall.
+  // Tax can leave one person's savings overdrawn. The household pays it: the
+  // other's savings first, then super that can be reached, else a shortfall.
+  if (deficit > 0) {
+    const taken = new Array<number>(count).fill(0);
+    const held = [...balances.nonSuper];
+    deficit = drawLargestFirst(held, taken, deficit, 1);
+    for (let i = 0; i < count; i++) {
+      if (taken[i] === 0) continue;
+      balances.nonSuper[i] = roundMoney(held[i] - taken[i]);
+      balances.gains[i] = afterSelling(balances.gains[i], taken[i] / held[i]);
+    }
+  }
   if (deficit > 0) {
     const available = reachable(balances.super, args.superAccessible).map(
       (b, i) => Math.max(0, b - superOut[i]),
@@ -420,10 +431,13 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     const accumulationGrowth = averageAccumulation * args.growth;
     const pensionGrowth = (averageHeld - averageAccumulation) * args.growth;
     const superBeforeTax = accumulationGrowth + pensionGrowth;
+    // The tax is on what the fund earns, inflation included.
+    const taxed = nominalInTodaysDollars(args.growth, inputs.inflationRate);
     const accumulationTax =
-      accumulationGrowth * inputs.superAccumulationTaxRate;
+      averageAccumulation * taxed * inputs.superAccumulationTaxRate;
     const superTax =
-      accumulationTax + pensionGrowth * inputs.superEarningsTaxRate;
+      accumulationTax +
+      (averageHeld - averageAccumulation) * taxed * inputs.superEarningsTaxRate;
     const superEarnings = superBeforeTax - superTax;
     superGrowthTotal += superEarnings;
     superGrowths.push(superEarnings);
