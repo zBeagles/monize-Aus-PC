@@ -39,8 +39,8 @@ export class FireProgress {
   @Column({ type: "integer", name: "funds_run_out_year", nullable: true })
   fundsRunOutYear: number | null;
 
-  @Column({ type: "varchar", length: 64, name: "inputs_hash" })
-  inputsHash: string;
+  @Column({ type: "varchar", length: 64, name: "inputs_fingerprint" })
+  inputsFingerprint: string;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;

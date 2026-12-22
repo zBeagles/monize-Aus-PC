@@ -78,7 +78,7 @@ export const PLANNING_RULES: Record<string, TableRules> = {
     month: keep,
     fire_year: keep,
     funds_run_out_year: keep,
-    inputs_hash: konst(""),
+    inputs_fingerprint: konst(""),
     created_at: keep,
     updated_at: keep,
   },
