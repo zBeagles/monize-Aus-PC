@@ -112,7 +112,7 @@ describe("golden ledger, slice 1: banking (integration)", () => {
         .getSpendingByCategory(loaded.userId, from, to);
       const byName = new Map(report.data.map((r) => [r.categoryName, r.total]));
       const out: Record<string, number> = {};
-      for (const c of ledger.categories) {
+      for (const c of ledger.categories ?? []) {
         const total = byName.get(c.name);
         if (total !== undefined) out[c.key] = Number(total);
       }
