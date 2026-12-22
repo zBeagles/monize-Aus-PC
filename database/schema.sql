@@ -2647,6 +2647,11 @@ CREATE INDEX idx_budget_categories_transfer_account ON budget_categories(transfe
     WHERE transfer_account_id IS NOT NULL;
 CREATE INDEX idx_budget_categories_flex ON budget_categories(budget_id, flex_group)
     WHERE flex_group IS NOT NULL;
+-- One line per category in a budget: a second line would count the
+-- category's spending twice.
+CREATE UNIQUE INDEX uq_budget_categories_budget_category
+    ON budget_categories (budget_id, category_id)
+    WHERE category_id IS NOT NULL;
 
 -- Budget Periods - snapshot of each completed period
 CREATE TABLE budget_periods (

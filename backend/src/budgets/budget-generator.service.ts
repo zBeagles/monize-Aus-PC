@@ -148,35 +148,21 @@ export class BudgetGeneratorService {
       true,
     );
 
-    const expenseAnalysis = spending.map((cat) => ({
+    // One analysis per category, its two directions netted month by month by
+    // the category's type: a refund in an Expense category lowers its spending
+    // and is never income, and a reversal in an Income category lowers its
+    // income.
+    const analysed: CategoryAnalysis[] = this.netCategoryHistories(
+      spending,
+      income,
+      analysisMonths,
+    ).map((cat) => ({
       ...cat,
       suggested: this.getSuggestedAmount(cat, profile),
     }));
-
-    const incomeAnalysis = income.map((cat) => ({
-      ...cat,
-      suggested: this.getSuggestedAmount(cat, profile),
-    }));
-
-    // Deduplicate: a category may appear in both income & expense results
-    // (e.g. refunds in an expense category). For expense categories the
-    // expense query is authoritative; for income categories the income
-    // query is authoritative.
-    const categoryMap = new Map<string, CategoryAnalysis>();
-
-    for (const cat of incomeAnalysis) {
-      categoryMap.set(cat.categoryId, cat);
-    }
-
-    for (const cat of expenseAnalysis) {
-      const existing = categoryMap.get(cat.categoryId);
-      if (!existing || !isIncomeCategory(cat)) {
-        // New category, or an expense category — the expense query is
-        // the authoritative source for expense categories.
-        categoryMap.set(cat.categoryId, cat);
-      }
-    }
-    const allCategories = Array.from(categoryMap.values());
+    const expenseAnalysis = analysed.filter((cat) => !cat.isIncome);
+    const incomeAnalysis = analysed.filter((cat) => cat.isIncome);
+    const allCategories = analysed;
 
     const transferAnalysisRaw = await this.getTransfersByDestination(
       userId,
@@ -293,6 +279,17 @@ export class BudgetGeneratorService {
       const categoryIds = lines
         .filter((cat) => cat.categoryId && !cat.transferAccountId)
         .map((cat) => cat.categoryId as string);
+      // One line per category, as `addCategory` refuses a second: two would
+      // each count the category's spending
+      // (`uq_budget_categories_budget_category` is the backstop).
+      if (new Set(categoryIds).size !== categoryIds.length) {
+        throw new BadRequestException(
+          tr(
+            "errors.budgets.categoryAlreadyInBudget",
+            "This category is already in the budget",
+          ),
+        );
+      }
       if (categoryIds.length > 0) {
         const uniqueIds = [...new Set(categoryIds)];
         const ownedCategories = await m.getRepository(Category).find({
@@ -605,31 +602,78 @@ export class BudgetGeneratorService {
         analysisMonths,
       );
 
-      const nonZeroMonths = monthlyAmounts.filter((m) => m > 0).length;
-
-      const sortedForPercentiles = [...monthlyAmounts].sort((a, b) => a - b);
-      const sortedAll = sortedForPercentiles;
-
       results.push({
         categoryId: entry.categoryId,
         categoryName: entry.categoryName,
         isIncome: isIncomeCategory(entry),
         categoryType: entry.categoryType,
-        average: roundMoney(this.mean(monthlyAmounts)),
-        median: roundMoney(this.percentile(sortedForPercentiles, 50)),
-        p25: roundMoney(this.percentile(sortedForPercentiles, 25)),
-        p75: roundMoney(this.percentile(sortedForPercentiles, 75)),
-        min: roundMoney(sortedAll[0] ?? 0),
-        max: roundMoney(sortedAll[sortedAll.length - 1] ?? 0),
-        stdDev: roundMoney(this.standardDeviation(monthlyAmounts)),
-        monthlyAmounts,
-        monthlyOccurrences: nonZeroMonths,
-        isFixed: this.isFixedExpense(monthlyAmounts),
-        seasonalMonths: this.detectSeasonalPeaks(monthlyAmounts),
+        ...this.monthlyStatistics(monthlyAmounts),
       });
     }
 
     return results.sort((a, b) => b.median - a.median);
+  }
+
+  /**
+   * Each analysed category's monthly history, its outflows and inflows netted
+   * by its type: an Expense category's outflows less its refunds, an Income
+   * category's inflows less its reversals. A Transfer category keeps its
+   * outgoing legs alone (docs/specs/transfer-categories.md section 6.1). A
+   * month can go negative; the suggestion never does (`getSuggestedAmount`).
+   */
+  private netCategoryHistories(
+    outflows: readonly Omit<CategoryAnalysis, "suggested">[],
+    inflows: readonly Omit<CategoryAnalysis, "suggested">[],
+    analysisMonths: number,
+  ): Omit<CategoryAnalysis, "suggested">[] {
+    const outById = new Map(outflows.map((c) => [c.categoryId, c]));
+    const inById = new Map(inflows.map((c) => [c.categoryId, c]));
+    const ids = [...new Set([...outById.keys(), ...inById.keys()])];
+    return ids
+      .flatMap((id) => {
+        const out = outById.get(id);
+        const inc = inById.get(id);
+        const source = out ?? inc;
+        if (!source || (source.categoryType === "transfer" && !out)) return [];
+        const isIncome = isIncomeCategory(source);
+        const monthlyAmounts = Array.from(
+          { length: analysisMonths },
+          (_, i) => {
+            const spent = out?.monthlyAmounts[i] ?? 0;
+            const received = inc?.monthlyAmounts[i] ?? 0;
+            if (source.categoryType === "transfer") return roundMoney(spent);
+            return roundMoney(isIncome ? received - spent : spent - received);
+          },
+        );
+        return [
+          {
+            categoryId: source.categoryId,
+            categoryName: source.categoryName,
+            isIncome,
+            categoryType: source.categoryType,
+            ...this.monthlyStatistics(monthlyAmounts),
+          },
+        ];
+      })
+      .sort((a, b) => b.median - a.median);
+  }
+
+  /** The statistics of one history of monthly amounts. */
+  private monthlyStatistics(monthlyAmounts: number[]) {
+    const sorted = [...monthlyAmounts].sort((a, b) => a - b);
+    return {
+      average: roundMoney(this.mean(monthlyAmounts)),
+      median: roundMoney(this.percentile(sorted, 50)),
+      p25: roundMoney(this.percentile(sorted, 25)),
+      p75: roundMoney(this.percentile(sorted, 75)),
+      min: roundMoney(sorted[0] ?? 0),
+      max: roundMoney(sorted[sorted.length - 1] ?? 0),
+      stdDev: roundMoney(this.standardDeviation(monthlyAmounts)),
+      monthlyAmounts,
+      monthlyOccurrences: monthlyAmounts.filter((m) => m > 0).length,
+      isFixed: this.isFixedExpense(monthlyAmounts),
+      seasonalMonths: this.detectSeasonalPeaks(monthlyAmounts),
+    };
   }
 
   private buildMonthlyArray(
@@ -668,11 +712,13 @@ export class BudgetGeneratorService {
     // Fall back to average when the percentile is zero but there is spending.
     // This handles categories that don't occur every month -- the average
     // distributes total spending across all months in the analysis window.
-    if (base === 0 && cat.average > 0) {
+    if (base <= 0 && cat.average > 0) {
       return roundMoney(cat.average);
     }
 
-    return roundMoney(base);
+    // A net history (refunds above purchases) suggests no line, never a
+    // negative one.
+    return Math.max(0, roundMoney(base));
   }
 
   percentile(sorted: number[], p: number): number {
