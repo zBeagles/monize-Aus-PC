@@ -338,6 +338,8 @@ CREATE TABLE payees (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     default_category_id UUID REFERENCES categories(id),
+    -- The account a new entry for this payee transfers to by default.
+    default_transfer_account_id UUID REFERENCES accounts(id) ON DELETE SET NULL,
     notes TEXT,
     website VARCHAR(2048), -- the payee's site; stored absolute (https unless an explicit http:// was given)
     -- Brand icon: the website's favicon, fetched server-side and cached here so
@@ -375,6 +377,8 @@ CREATE TABLE payees (
              OR contact_lookup_source IN ('ai-web-search','ai-knowledge','ai-relay','google-places'))
 );
 
+CREATE INDEX idx_payees_default_transfer_account
+    ON payees(default_transfer_account_id);
 CREATE INDEX idx_payees_user ON payees(user_id);
 CREATE INDEX idx_payees_user_active ON payees(user_id, is_active);
 CREATE INDEX idx_payees_name_trgm ON payees USING gin (name gin_trgm_ops);

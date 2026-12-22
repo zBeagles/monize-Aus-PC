@@ -1,0 +1,85 @@
+{
+  "name": "Golden ledger, slice 4 (FIRE planner): the source spreadsheet's Option 1",
+  "projectionStartYear": 2024,
+  "note": "Pure-engine inputs for projectFire(inputs, 2024). The API and the page start from the current calendar year, so the screen check needs a scenario whose years are relative to the start or a frozen clock (open item for G8 and G9).",
+  "inputs": {
+    "people": [
+      {
+        "name": "Example",
+        "birthDate": "1978-07-01",
+        "nonSuperBalance": 40000,
+        "superBalance": 70000,
+        "salary": 180000,
+        "employerSuperRate": 0.12,
+        "salarySacrificeRate": 0.15,
+        "nonConcessionalRate": 0
+      }
+    ],
+    "annualExpenses": 80000,
+    "inflationRate": 0.04,
+    "growthRateAccumulation": 0.08,
+    "growthRateBridge": 0.05,
+    "growthRateRetirement": 0.035,
+    "superMustLastToAge": 80,
+    "concessionalCap": 30000,
+    "contributionsTaxRate": 0.15,
+    "medicareLevyRate": 0.02,
+    "superEarningsTaxRate": 0,
+    "taxBrackets": [
+      {
+        "threshold": 0,
+        "rate": 0
+      },
+      {
+        "threshold": 18200,
+        "rate": 0.16
+      },
+      {
+        "threshold": 45000,
+        "rate": 0.3
+      },
+      {
+        "threshold": 135000,
+        "rate": 0.37
+      },
+      {
+        "threshold": 190000,
+        "rate": 0.45
+      }
+    ],
+    "adjustments": [
+      {
+        "label": "Pension",
+        "kind": "OTHER_INCOME",
+        "person": 0,
+        "fromYear": 2033,
+        "toYear": null,
+        "amount": 35000
+      },
+      {
+        "label": "Pension rise",
+        "kind": "OTHER_INCOME",
+        "person": 0,
+        "fromYear": 2045,
+        "toYear": null,
+        "amount": 5000
+      },
+      {
+        "label": "Spend less at 70",
+        "kind": "EXPENSE",
+        "person": 0,
+        "fromYear": 2048,
+        "toYear": null,
+        "amount": -10000
+      }
+    ],
+    "returnMix": {
+      "frankedDividends": 0,
+      "unfrankedIncome": 0,
+      "discountedGains": 0.04,
+      "undiscountedGains": 0,
+      "unrealisedGains": 0.96
+    }
+  },
+  "otherInputs": "every field not listed takes the value in backend/src/fire/fire-defaults.ts"
+}

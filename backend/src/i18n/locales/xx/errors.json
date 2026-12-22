@@ -637,6 +637,7 @@
   },
   "payees": {
     "nameConflict": "[XX-Payee with name \"{{ name }}\" already exists-XX]",
+    "transferAccountInvalid": "[XX-The default transfer account must be one of your accounts that can receive a transfer-XX]",
     "nameRequired": "[XX-Payee name is required-XX]",
     "invalidEmail": "[XX-\"{{ email }}\" is not a valid email address-XX]",
     "invalidPhone": "[XX-\"{{ phone }}\" is not a valid phone number-XX]",
