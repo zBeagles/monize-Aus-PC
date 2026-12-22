@@ -41,6 +41,7 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["gem_strategies", "user_id"],
   ["monte_carlo_scenarios", "user_id"],
   ["fire_scenarios", "user_id"],
+  ["asset_allocation_targets", "user_id"],
   ["bank_sync_connections", "user_id"],
   ["import_jobs", "user_id"],
   ["import_staged_files", "user_id"],

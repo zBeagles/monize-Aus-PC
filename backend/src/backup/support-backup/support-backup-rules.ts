@@ -192,6 +192,7 @@ export const RULES: Record<string, TableRules> = {
     updated_at: keep,
   },
   accounts: {
+    asset_weightings: jsonb("assetWeightings"),
     managed_purpose: drop,
     shared_expense_group_id: drop,
     id: keep,

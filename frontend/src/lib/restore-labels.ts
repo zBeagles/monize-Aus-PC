@@ -56,6 +56,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   aiProviderConfigs: 'AI Provider Configurations',
   payeeLookupSettings: 'Payee lookup settings',
   payeeLookupUsage: 'Payee lookup usage',
+  assetAllocationTargets: { translationKey: 'restoreResult.counts.assetAllocationTargets' },
   fireScenarios: 'FIRE Scenarios',
   monteCarloScenarios: 'Monte Carlo Scenarios',
   monteCarloCashFlows: 'Monte Carlo Cash Flows',
