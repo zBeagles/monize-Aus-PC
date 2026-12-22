@@ -10,6 +10,10 @@
       "investmentTaxStatements": {
         "title": "[XX-Investment Tax Statements-XX]",
         "description": "[XX-Enter each holding's end-of-year tax statement (franking credits, capital gains, foreign income and AMIT cost base changes) so the Tax Summary uses the statement instead of the cash you received.-XX]"
+      },
+      "taxEstimate": {
+        "title": "[XX-Tax Estimate-XX]",
+        "description": "[XX-See the tax you are likely to owe or get back this financial year, after what has already been paid.-XX]"
       }
     }
   },
@@ -158,12 +162,19 @@
       "toggle": "[XX-{name} is a super fund-XX]",
       "preservationDate": "[XX-Access date-XX]",
       "preservationDateHelp": "[XX-The date your super can be accessed. Until then it is preserved and cannot normally be withdrawn. This is usually your preservation age, which is 60 for anyone born on or after 1 July 1964. Leave it empty if you do not know; the fund then shows the access date as not set.-XX]",
-      "saveDate": "[XX-Save date-XX]",
+      "saveDate": "[XX-Save details-XX]",
       "emptyTitle": "[XX-No investment accounts yet-XX]",
       "emptyBody": "[XX-Create an investment account for each super fund, then turn it on here.-XX]",
       "owner": "[XX-Owner of {name}-XX]",
       "ownerHelp": "[XX-Choose who owns each fund. Caps apply to each person, so each person's contributions are counted against their own caps.-XX]",
-      "noPeopleHelp": "[XX-If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps.-XX]"
+      "noPeopleHelp": "[XX-If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps.-XX]",
+      "fundName": "[XX-Fund name-XX]",
+      "fundNameOf": "[XX-Fund name of {name}-XX]",
+      "method": "[XX-Tracked by-XX]",
+      "methodOf": "[XX-How {name} is tracked-XX]",
+      "methodUnits": "[XX-Units and prices-XX]",
+      "methodBalance": "[XX-Statement balance-XX]",
+      "investmentsHelp": "[XX-A fund can hold several investments: create one investment account for each, turn it on, and give them the same fund name. Use units and prices where the fund shows units, and statement balance where it only shows an amount.-XX]"
     },
     "settings": {
       "title": "[XX-Caps and categories-XX]",
@@ -182,11 +193,33 @@
       "settingsSaved": "[XX-Superannuation settings saved-XX]",
       "settingsSaveFailed": "[XX-Failed to save superannuation settings-XX]",
       "fundSaved": "[XX-Super fund updated-XX]",
-      "fundSaveFailed": "[XX-Failed to update the super fund-XX]"
+      "fundSaveFailed": "[XX-Failed to update the super fund-XX]",
+      "balanceRecorded": "[XX-Recorded {amount} of investment earnings-XX]",
+      "balanceUnchanged": "[XX-The balance already matches, so nothing was recorded-XX]",
+      "balanceFailed": "[XX-Failed to record the balance-XX]"
     },
     "people": {
       "unassigned": "[XX-Not assigned-XX]",
       "unassignedHelp": "[XX-No one is chosen as the owner of these funds, so their contributions are not counted towards anyone's caps. Choose an owner for each fund under Super funds below.-XX]"
+    },
+    "statement": {
+      "help": "[XX-Enter the balance from your statement or app. The difference from what is recorded is added as investment earnings. Enter statements oldest first, and set the account's opening balance before the first one.-XX]",
+      "date": "[XX-Statement date-XX]",
+      "balance": "[XX-Statement balance-XX]",
+      "balanceOf": "[XX-Statement balance of {name}-XX]",
+      "record": "[XX-Record balance-XX]"
+    },
+    "balances": {
+      "title": "[XX-Balances and earnings-XX]",
+      "investment": "[XX-Fund and investment-XX]",
+      "opening": "[XX-Opening-XX]",
+      "earnings": "[XX-Earnings-XX]",
+      "closing": "[XX-Closing-XX]",
+      "return": "[XX-Return (estimate)-XX]",
+      "unitsTracked": "[XX-Tracked by units: see Investments for its performance-XX]",
+      "statementTo": "[XX-Earnings to {date}-XX]",
+      "noStatement": "[XX-No earnings recorded this year-XX]",
+      "note": "[XX-A fund total is shown only when every investment in it states a balance in one currency, and its earnings only once each has a statement this year. Closing is today's balance for the current year.-XX]"
     }
   },
   "statements": {
@@ -258,6 +291,92 @@
       "updateFailed": "[XX-Failed to update the tax statement-XX]",
       "deleted": "[XX-Tax statement deleted-XX]",
       "deleteFailed": "[XX-Failed to delete the tax statement-XX]"
+    }
+  },
+  "estimate": {
+    "title": "[XX-Tax Estimate-XX]",
+    "subtitle": "[XX-The likely bill or refund for one person and financial year. An estimate, not tax advice.-XX]",
+    "backToTaxes": "[XX-Back to Taxes-XX]",
+    "financialYear": "[XX-Financial year-XX]",
+    "yearOption": "[XX-FY{year, number, ::group-off}-XX]",
+    "person": "[XX-Person-XX]",
+    "loading": "[XX-Working out the estimate...-XX]",
+    "toasts": {
+      "saved": "[XX-Estimate updated-XX]",
+      "saveFailed": "[XX-Failed to save your answers-XX]"
+    },
+    "unavailable": {
+      "title": "[XX-No estimate yet-XX]",
+      "unsupportedYear": "[XX-Tax rates for FY{year, number, ::group-off} are not included in this version.-XX]",
+      "financialYearNotJuly": "[XX-Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.-XX]",
+      "currencyNotAud": "[XX-The estimate needs Australian dollars. Set your default currency to AUD under Settings, Preferences.-XX]",
+      "choosePerson": "[XX-Choose a person. Tax is worked out for each person separately.-XX]",
+      "missingRates": "[XX-Some amounts have no exchange rate into AUD ({currencies}). Add the rates under Tools, Currencies.-XX]",
+      "notStarted": "[XX-This financial year has not started yet.-XX]"
+    },
+    "result": {
+      "bill": "[XX-Estimated amount to pay-XX]",
+      "refund": "[XX-Estimated refund-XX]",
+      "square": "[XX-Nothing to pay or refund-XX]",
+      "projected": "[XX-A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.-XX]",
+      "recorded": "[XX-Based on the amounts recorded, with no projection.-XX]",
+      "notModelled": "[XX-Not included: the seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.-XX]",
+      "sections": {
+        "income": "[XX-Taxable income-XX]",
+        "tax": "[XX-Tax-XX]",
+        "paid": "[XX-Already paid-XX]"
+      },
+      "lines": {
+        "categoryIncome": "[XX-Income recorded-XX]",
+        "statementIncome": "[XX-Investment tax statements-XX]",
+        "otherIncome": "[XX-Other income you entered-XX]",
+        "netCapitalGain": "[XX-Net capital gain you entered-XX]",
+        "income": "[XX-Total income-XX]",
+        "recordedDeductions": "[XX-Deductions recorded-XX]",
+        "otherDeductions": "[XX-Other deductions you entered-XX]",
+        "standardDeductionTopUp": "[XX-Standard work deduction-XX]",
+        "taxableIncome": "[XX-Taxable income-XX]",
+        "incomeTax": "[XX-Income tax-XX]",
+        "lowIncomeOffset": "[XX-Low income tax offset-XX]",
+        "medicareLevy": "[XX-Medicare levy-XX]",
+        "medicareSurcharge": "[XX-Medicare levy surcharge-XX]",
+        "foreignTaxOffset": "[XX-Foreign income tax offset-XX]",
+        "studyLoanRepayment": "[XX-Study loan repayment-XX]",
+        "totalTax": "[XX-Total tax-XX]",
+        "taxWithheld": "[XX-Tax withheld-XX]",
+        "tfnWithheld": "[XX-TFN amounts withheld-XX]",
+        "paygInstalments": "[XX-PAYG instalments-XX]",
+        "frankingCredits": "[XX-Franking credits-XX]",
+        "totalPaid": "[XX-Total paid-XX]"
+      }
+    },
+    "form": {
+      "paidHeading": "[XX-Tax already paid-XX]",
+      "incomeHeading": "[XX-Income and deductions-XX]",
+      "circumstancesHeading": "[XX-Your circumstances-XX]",
+      "withheldCategories": "[XX-Categories holding tax withheld from pay-XX]",
+      "withheldPlaceholder": "[XX-Choose categories-XX]",
+      "withheldHelp": "[XX-Record each pay as a split: the gross salary as income and the tax as an expense in one of these categories. If you only record take-home pay, enter the tax as other tax withheld and add the same amount as other income.-XX]",
+      "extraTaxWithheld": "[XX-Other tax withheld (full year)-XX]",
+      "paygInstalments": "[XX-PAYG instalments-XX]",
+      "fullYearHelp": "[XX-Enter full-year amounts that are not recorded in your accounts.-XX]",
+      "extraIncome": "[XX-Other income-XX]",
+      "netCapitalGain": "[XX-Net capital gain (after discount and losses)-XX]",
+      "extraDeductions": "[XX-Other deductions-XX]",
+      "earnsWages": "[XX-Earns salary or wages-XX]",
+      "workRelatedDeductions": "[XX-Work-related deductions for the full year-XX]",
+      "workRelatedHelp": "[XX-Leave blank to count every deduction as work-related. Gifts, union fees, income protection and tax agent fees are not, so enter the work-related amount if your deductions include any of them.-XX]",
+      "projectToFullYear": "[XX-Project the current year to a full year-XX]",
+      "privateHospitalCover": "[XX-Has private hospital cover-XX]",
+      "hasSpouse": "[XX-Has a partner-XX]",
+      "spouseIncome": "[XX-Partner's income for surcharge purposes-XX]",
+      "dependentChildren": "[XX-Dependent children-XX]",
+      "studyLoan": "[XX-Has a study or training loan-XX]",
+      "studyLoanBalance": "[XX-Loan balance (optional)-XX]",
+      "reportableSuper": "[XX-Salary sacrifice and other reportable super-XX]",
+      "reportableFringeBenefits": "[XX-Reportable fringe benefits-XX]",
+      "netInvestmentLoss": "[XX-Net investment loss (negative gearing)-XX]",
+      "submit": "[XX-Save and recalculate-XX]"
     }
   }
 }

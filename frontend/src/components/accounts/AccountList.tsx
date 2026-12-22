@@ -27,7 +27,13 @@ import {
   unreconciledCountOf,
   type AccountActionLabels,
 } from './AccountRow';
-import { ACCOUNT_COLUMN_TIER, ACCOUNT_TABLE_CONTAINER, accountActionDensity } from './account-list-columns';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
+import {
+  ACCOUNT_COLUMN_TIER,
+  ACCOUNT_COLUMN_TIER_WITH_OWNER,
+  ACCOUNT_TABLE_CONTAINER,
+  accountActionDensity,
+} from './account-list-columns';
 import { useRowPress } from '@/hooks/useRowPress';
 import { RowActionSheet } from '@/components/ui/row-actions/RowActionSheet';
 import { useTableDensity } from '@/hooks/useTableDensity';
@@ -59,7 +65,7 @@ import {
   type AccountListGroupBy,
 } from './account-list-grouping';
 
-type SortField = 'name' | 'type' | 'balance' | 'status' | 'lastReconciled' | 'unreconciled';
+type SortField = 'name' | 'type' | 'balance' | 'status' | 'owner' | 'lastReconciled' | 'unreconciled';
 type SortDirection = 'asc' | 'desc';
 
 /**
@@ -73,6 +79,7 @@ const SORT_FIELD_LABEL_KEYS = [
   { field: 'name', labelKey: 'list.columns.accountName' },
   { field: 'type', labelKey: 'list.columns.type' },
   { field: 'status', labelKey: 'list.columns.status' },
+  { field: 'owner', labelKey: 'list.columns.owner' },
   { field: 'lastReconciled', labelKey: 'list.columns.lastReconciled' },
   { field: 'unreconciled', labelKey: 'list.columns.unreconciled' },
   { field: 'balance', labelKey: 'list.columns.balance' },
@@ -452,7 +459,25 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     observer.observe(tableWrapper);
     return () => observer.disconnect();
   }, [tableWrapper]);
-  const actionDensity = accountActionDensity(density, tableWidth);
+  // The Owner column, like the Owner field on the account form, appears once
+  // the household has people.
+  const { members } = useHouseholdMembers();
+  const showOwner = members.length > 0;
+  const tiers = showOwner ? ACCOUNT_COLUMN_TIER_WITH_OWNER : ACCOUNT_COLUMN_TIER;
+  const actionDensity = accountActionDensity(density, tableWidth, showOwner);
+  const memberNames = useMemo(
+    () => new Map(members.map((m) => [m.id, m.name])),
+    [members],
+  );
+  // An account shared to the reader is its sharer's: its household member id
+  // refers to their household, so the sharer is named instead.
+  const ownerNameOf = useCallback(
+    (account: Account): string | null => {
+      if (account.isJoint) return account.ownerLabel ?? null;
+      return (account.householdMemberId && memberNames.get(account.householdMemberId)) || null;
+    },
+    [memberNames],
+  );
 
   // Every account as the user thinks of it: a linked brokerage/cash pair is one
   // entry, so it filters, sorts, counts and renders as a single account.
@@ -536,6 +561,10 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
         case 'status':
           comparison = (a.primary.isClosed ? 1 : 0) - (b.primary.isClosed ? 1 : 0);
           break;
+        case 'owner':
+          // Unassigned sorts first.
+          comparison = (ownerNameOf(a.primary) ?? '').localeCompare(ownerNameOf(b.primary) ?? '');
+          break;
         case 'lastReconciled':
           // Ascending puts the longest-unreconciled first: never reconciled
           // (and no ledger to reconcile) ahead of the oldest date.
@@ -552,7 +581,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
       }
       return sortDirection === 'asc' ? comparison : -comparison;
     });
-  }, [logicalAccounts, filterStatus, filterNetWorth, filterJoint, filterTypes, filterSearch, sortField, sortDirection]);
+  }, [logicalAccounts, filterStatus, filterNetWorth, filterJoint, filterTypes, filterSearch, sortField, sortDirection, ownerNameOf]);
 
   // Account-type options for the type filter, limited to the types actually
   // present and ordered to match the grouped list below (unknown types last).
@@ -995,7 +1024,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
                 aria-sort={sortDirection === 'asc' ? 'ascending' : 'descending'}
               >
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {SORT_FIELD_LABEL_KEYS.map(({ field, labelKey }) => (
+                  {SORT_FIELD_LABEL_KEYS.filter(({ field }) => field !== 'owner' || showOwner).map(({ field, labelKey }) => (
                     <button
                       key={field}
                       type="button"
@@ -1048,8 +1077,21 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
                   sortDirection={sortDirection}
                 />
               </th>
+              {showOwner && (
               <th
-                className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none ${ACCOUNT_COLUMN_TIER.lastReconciled} w-1 whitespace-nowrap`}
+                className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none ${ACCOUNT_COLUMN_TIER_WITH_OWNER.owner} w-1 whitespace-nowrap`}
+                onClick={() => handleSort('owner')}
+              >
+                <ColumnSortLabel
+                  label={t('list.columns.owner')}
+                  field="owner"
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                />
+              </th>
+              )}
+              <th
+                className={`${headerPadding} text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none ${tiers.lastReconciled} w-1 whitespace-nowrap`}
                 onClick={() => handleSort('lastReconciled')}
               >
                 <ColumnSortLabel
@@ -1060,7 +1102,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
                 />
               </th>
               <th
-                className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none ${ACCOUNT_COLUMN_TIER.unreconciled} w-1 whitespace-nowrap`}
+                className={`${headerPadding} text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 select-none ${tiers.unreconciled} w-1 whitespace-nowrap`}
                 onClick={() => handleSort('unreconciled')}
               >
                 <ColumnSortLabel
@@ -1147,8 +1189,11 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
                   </td>
                   <td className={ACCOUNT_COLUMN_TIER.type} aria-hidden="true" />
                   <td className={ACCOUNT_COLUMN_TIER.status} aria-hidden="true" />
-                  <td className={ACCOUNT_COLUMN_TIER.lastReconciled} aria-hidden="true" />
-                  <td className={ACCOUNT_COLUMN_TIER.unreconciled} aria-hidden="true" />
+                  {showOwner && (
+                    <td className={ACCOUNT_COLUMN_TIER_WITH_OWNER.owner} aria-hidden="true" />
+                  )}
+                  <td className={tiers.lastReconciled} aria-hidden="true" />
+                  <td className={tiers.unreconciled} aria-hidden="true" />
                   <td className={`${cellPadding} text-right whitespace-nowrap`}>
                     <GroupHeaderTotal
                       total={item.total}
@@ -1172,6 +1217,7 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
                   density={density}
                   actionDensity={actionDensity}
                   wrapped={wrapped}
+                  ownerName={showOwner ? ownerNameOf(item.logical.primary) : undefined}
                   cellPadding={cellPadding}
                   isDeletable={deletableAccounts.has(item.logical.id)}
                   accountNameMap={accountNameMap}

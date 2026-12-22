@@ -1,4 +1,7 @@
-import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
+import {
+  assetValueChangeExclusionSql,
+  superFundAccountExclusionSql,
+} from "../common/asset-value-change-filter.util";
 import { addMonthsClamped } from "../common/recurrence";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -269,6 +272,16 @@ export class TaxRecurringReportsService {
     userId: string,
     year?: number,
     householdMemberId?: string,
+    options: {
+      /**
+       * Categories (and their children) holding tax already withheld from pay
+       * (docs/specs/tax-estimate.md section 3). Their rows are summed into
+       * `taxWithheld` and are in no list or total, excluded or not.
+       */
+      withheldCategoryIds?: string[];
+      /** Leave out ledger rows dated after this day (`YYYY-MM-DD`). */
+      through?: string;
+    } = {},
   ): Promise<TaxSummaryResponse> {
     const defaultCurrency =
       await this.currencyService.getDefaultCurrency(userId);
@@ -284,8 +297,14 @@ export class TaxRecurringReportsService {
       startMonth,
     );
 
+    // The last day ledger rows are read to; statements stay on the year's end.
+    const through =
+      options.through && options.through < endDate ? options.through : null;
+    const lastRow = through ? "$6" : "$3";
+
     const query = `
       SELECT
+        t.id AS transaction_id,
         COALESCE(ts.category_id, t.category_id) as category_id,
         t.currency_code,
         ${rateBasisColumnsSql("$4")},
@@ -300,7 +319,7 @@ export class TaxRecurringReportsService {
       LEFT JOIN accounts a ON a.id = t.account_id
       WHERE t.user_id = $1
         AND t.transaction_date >= $2
-        AND t.transaction_date <= $3
+        AND t.transaction_date <= ${lastRow}
         AND t.is_transfer = false
         AND (t.status IS NULL OR t.status != 'VOID')
         AND t.parent_transaction_id IS NULL
@@ -312,6 +331,7 @@ export class TaxRecurringReportsService {
       -- whose cash rows are excluded above by linkage
       -- (docs/specs/investment-charges.md section 9.3, INV-CHARGE-005).
       SELECT
+        NULL::uuid AS transaction_id,
         p.category_id,
         p.currency_code,
         ${rateBasisColumnsSql("$4", "p")},
@@ -322,7 +342,7 @@ export class TaxRecurringReportsService {
         NULL::json AS statement
       FROM ${investmentCategoryPostingsSql()} p
       LEFT JOIN accounts pa ON pa.id = p.investment_account_id
-      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: lastRow, excludeSuperFunds: true })}
         -- A holding with a tax statement for the year reports the statement,
         -- not its recorded distributions (docs/specs/investment-tax-statements.md
         -- TS-1); its charges still count.
@@ -340,6 +360,7 @@ export class TaxRecurringReportsService {
       -- The year's tax statements, each its account owner's (TS-4), in the
       -- account's currency, converted on the year's last day (TS-6).
       SELECT
+        NULL::uuid AS transaction_id,
         NULL::uuid AS category_id,
         sa.currency_code,
         CASE WHEN sa.currency_code = $4::text THEN NULL ELSE $3::text END AS tx_date,
@@ -352,9 +373,11 @@ export class TaxRecurringReportsService {
       JOIN accounts sa ON sa.id = s.account_id
       WHERE s.user_id = $1
         AND s.financial_year = $5
+        AND ${superFundAccountExclusionSql("s.user_id", "s.account_id")}
     `;
 
     interface RawTaxRow extends RawRateBasis {
+      transaction_id?: string | null;
       category_id: string | null;
       amount: string;
       household_member_id: string | null;
@@ -383,6 +406,7 @@ export class TaxRecurringReportsService {
           endDate,
           defaultCurrency,
           financialYear,
+          ...(through ? [through] : []),
         ]);
         return { rows, scope: memberScope };
       },
@@ -408,6 +432,37 @@ export class TaxRecurringReportsService {
       return null;
     };
 
+    const withheldIds = new Set(options.withheldCategoryIds ?? []);
+    const isWithheld = (categoryId: string | null): boolean => {
+      const seen = new Set<string>();
+      let current = categoryId ? categoryMap.get(categoryId) : undefined;
+      while (current && !seen.has(current.id)) {
+        if (withheldIds.has(current.id)) return true;
+        seen.add(current.id);
+        current = current.parentId
+          ? categoryMap.get(current.parentId)
+          : undefined;
+      }
+      return false;
+    };
+    // Tax withheld from a pay split belongs to whoever the pay is: when its own
+    // category names no one, the one person its income lines name.
+    const payMembers = new Map<string, Set<string>>();
+    if (withheldIds.size > 0) {
+      for (const row of allRows) {
+        const member = categoryMember(row.category_id);
+        if (!row.transaction_id || !member || Number(row.amount) <= 0) continue;
+        const members = payMembers.get(row.transaction_id) ?? new Set();
+        payMembers.set(row.transaction_id, members.add(member));
+      }
+    }
+    const rowCategoryMember = (row: RawTaxRow): string | null => {
+      const own = categoryMember(row.category_id);
+      if (own || !isWithheld(row.category_id)) return own;
+      const members = payMembers.get(row.transaction_id ?? "");
+      return members?.size === 1 ? [...members][0] : null;
+    };
+
     // Each row carries the selected person's part of it. A row owned by
     // someone else is dropped before conversion, so a missing rate on it
     // withholds nothing from this person's figures.
@@ -417,7 +472,7 @@ export class TaxRecurringReportsService {
           taxRowMember({
             followsAccount: row.follows_account === true,
             accountMemberId: row.household_member_id,
-            categoryMemberId: categoryMember(row.category_id),
+            categoryMemberId: rowCategoryMember(row),
           }),
           scope,
         );
@@ -460,6 +515,8 @@ export class TaxRecurringReportsService {
       return false;
     };
 
+    const withheld = new FxAggregate();
+
     const incomeBySource = new Map<string, FxAggregate>();
     const deductibleExpenses = new Map<string, FxAggregate>();
     // Expenses the summary counts (not Tax excluded) that are not deductible.
@@ -489,7 +546,9 @@ export class TaxRecurringReportsService {
       // A tax-excluded category is in no list and no total: not taxable
       // income, not an expense, not a deduction. Checked before conversion, so
       // a missing rate on a row the report leaves out withholds nothing.
+      const paidTax = isWithheld(row.category_id);
       if (
+        !paidTax &&
         row.category_id &&
         inheritsFlag(categoryMap.get(row.category_id), "taxExcluded")
       )
@@ -507,6 +566,11 @@ export class TaxRecurringReportsService {
           row.currency_code,
           `${row.category_id ?? ""}|${row.currency_code}`,
         );
+        return;
+      }
+      if (paidTax) {
+        // Withholding leaves the account, so it is stored negative.
+        withheld.addConverted(-amount);
         return;
       }
       const category = row.category_id
@@ -594,6 +658,9 @@ export class TaxRecurringReportsService {
         knownNonDeductible,
       },
       taxStatements: statements.response,
+      ...(withheldIds.size > 0
+        ? { taxWithheld: withheld.knownSubtotalAt(places) }
+        : {}),
       currency: defaultCurrency,
       missingCurrencies: Array.from(
         new Set([...gaps.missingCurrencies, ...statements.missingCurrencies]),

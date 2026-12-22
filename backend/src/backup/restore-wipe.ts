@@ -85,6 +85,13 @@ export async function deleteAllUserData(
     userId,
   ]);
 
+  // Target asset mix: a backup that carries none must not leave the
+  // destination's behind.
+  await manager.query(
+    "DELETE FROM asset_allocation_targets WHERE user_id = $1",
+    [userId],
+  );
+
   // AI provider configs
   await manager.query("DELETE FROM ai_provider_configs WHERE user_id = $1", [
     userId,

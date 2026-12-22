@@ -179,6 +179,13 @@ export class UserPreference {
   @Column({ name: "tour_progress", type: "jsonb", default: {} })
   tourProgress: TourProgressMap;
 
+  // Tax estimate answers, keyed "<year>:<member id or self>"
+  // (docs/specs/tax-estimate.md). Written only by the tax estimate service's
+  // jsonb merge, so it is left out of the serialized preferences.
+  @Exclude()
+  @Column({ name: "tax_estimate_inputs", type: "jsonb", default: {} })
+  taxEstimateInputs: Record<string, any>;
+
   @Column({
     name: "default_quote_provider",
     type: "varchar",

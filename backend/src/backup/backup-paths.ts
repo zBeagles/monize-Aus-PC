@@ -35,10 +35,18 @@ export type PathApi = typeof defaultPathApi;
  */
 
 /**
+ * A `BACKUP_ALLOWED_ROOTS` entry that lifts the confinement: any absolute folder
+ * the process can write to. Set by the Windows desktop app, where the server is
+ * the person's own PC and a backup belongs on a second drive or a NAS share.
+ */
+export const ANY_ROOT = "*";
+
+/**
  * Roots a backup may be written under, from `BACKUP_ALLOWED_ROOTS`
  * (separated by the platform's path-list delimiter, in the style of `PATH`:
  * `:` on POSIX, `;` on Windows, where `:` is part of every drive letter).
- * An entry that is not absolute on the platform is ignored.
+ * An entry that is not absolute on the platform is ignored, except `*`
+ * (`ANY_ROOT`).
  *
  * Defaults to the deployment's backup folder alone. That is a deliberate
  * tightening: a deployment where users had chosen folders elsewhere must list
@@ -55,9 +63,11 @@ export function resolveAllowedRoots(
   defaultRoot: string,
   pathApi: PathApi = defaultPathApi,
 ): string[] {
-  const extra = (configured ?? "")
+  const entries = (configured ?? "")
     .split(pathApi.delimiter)
-    .map((entry) => entry.trim())
+    .map((entry) => entry.trim());
+  if (entries.includes(ANY_ROOT)) return [ANY_ROOT];
+  const extra = entries
     .filter((entry) => pathApi.isAbsolute(entry))
     .map((entry) => pathApi.resolve(entry));
   // The default root is always allowed: it is the operator's own choice of
@@ -67,7 +77,9 @@ export function resolveAllowedRoots(
 
 /** True when `candidate` is `root` or sits beneath it. */
 function isWithin(candidate: string, root: string, pathApi: PathApi): boolean {
-  return candidate === root || candidate.startsWith(root + pathApi.sep);
+  // A drive or share root (`C:\`, `\\nas\share\`) already ends in the separator.
+  const prefix = root.endsWith(pathApi.sep) ? root : root + pathApi.sep;
+  return candidate === root || candidate.startsWith(prefix);
 }
 
 /**
@@ -160,6 +172,11 @@ export async function assertWithinAllowedRoots(
   allowedRoots: string[],
   pathApi: PathApi = defaultPathApi,
 ): Promise<string> {
+  // Nothing to be contained in, so nothing to canonicalise against: resolving
+  // links would rewrite a mapped drive the person chose, and some network file
+  // systems refuse `realpath` outright.
+  if (allowedRoots.includes(ANY_ROOT)) return pathApi.resolve(path);
+
   const { real, missing } = await realpathOfExistingAncestor(
     pathApi.resolve(path),
     pathApi,

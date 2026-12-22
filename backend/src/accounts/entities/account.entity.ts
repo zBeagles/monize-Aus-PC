@@ -336,6 +336,13 @@ export class Account {
   })
   fxFeePercent: number | null;
 
+  /**
+   * What an investment account's cash balance is invested in (weights 0-1),
+   * for the target asset allocation; null means it is cash.
+   */
+  @Column({ type: "jsonb", nullable: true, name: "asset_weightings" })
+  assetWeightings: { name: string; weight: number }[] | null;
+
   // Asset-specific fields
   @Column({ type: "uuid", name: "asset_category_id", nullable: true })
   assetCategoryId: string | null;

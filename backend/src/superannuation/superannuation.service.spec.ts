@@ -195,6 +195,8 @@ describe("SuperannuationService", () => {
         isClosed: false,
         preservationDate: "2045-07-01",
         householdMemberId: null,
+        fundName: null,
+        trackingMethod: "units",
       });
     });
 
@@ -340,6 +342,39 @@ describe("SuperannuationService", () => {
         "m-alex",
         "m-sam",
       ]);
+    });
+  });
+
+  describe("tracking method (section 5b)", () => {
+    beforeEach(() => {
+      accounts.findOne.mockResolvedValue({
+        id: "acc-brokerage",
+        accountType: "INVESTMENT",
+        accountSubType: null,
+      });
+    });
+
+    it("refuses balance tracking on an account with holdings, before writing", async () => {
+      scoped.manager.query.mockResolvedValue([1]);
+      await expect(
+        service.upsertFund(userId, "acc-brokerage", {
+          preservationDate: null,
+          trackingMethod: "balance",
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(funds.upsert).not.toHaveBeenCalled();
+    });
+
+    it("leaves a name and method that were not sent as they are", async () => {
+      scoped.manager.query.mockResolvedValue([fundRow]);
+      await service.upsertFund(userId, "acc-brokerage", {
+        preservationDate: null,
+      });
+      expect(funds.upsert.mock.calls[0][0]).toEqual({
+        userId,
+        accountId: "acc-brokerage",
+        preservationDate: null,
+      });
     });
   });
 });

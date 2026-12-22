@@ -10,7 +10,7 @@
   },
   "mailbox": {
     "heading": "[XX-Mailbox-XX]",
-    "description": "[XX-Order confirmations are read from a dedicated mailbox over IMAP. Monize only reads it: it never changes, moves or deletes a message.-XX]",
+    "description": "[XX-Connecting a mailbox is optional: you can upload emails and PayPal or Amazon files below without one. A connected mailbox is read over IMAP, and Monize never changes, moves or deletes a message.-XX]",
     "loading": "[XX-Loading the mailbox-XX]",
     "dedicatedWarning": "[XX-Use a dedicated mailbox. Every message in the folder is read, so it should hold nothing but order confirmations.-XX]",
     "encryptionUnavailable": "[XX-This server cannot encrypt secrets, so a mailbox password or connection cannot be saved. Ask the administrator to set up encryption.-XX]",
@@ -134,9 +134,9 @@
         "heading": "[XX-Import result-XX]",
         "file": "[XX-{name}: {stored} stored, {duplicates} duplicates, {skipped} skipped-XX]",
         "summary": "[XX-{processed, plural, one {Processed # waiting email.} other {Processed # waiting emails.}}-XX]",
-        "pendingLeft": "[XX-{count, plural, one {# email still waits to be processed. Monize processes it at the next mailbox read.} other {# emails still wait to be processed. Monize processes them at the next mailbox read.}}-XX]",
+        "pendingLeft": "[XX-{count, plural, one {# email still waits to be processed. Monize processes it at the next import or mailbox read.} other {# emails still wait to be processed. Monize processes them at the next import or mailbox read.}}-XX]",
         "processFailed": "[XX-{count, plural, one {# email could not be processed.} other {# emails could not be processed.}}-XX]",
-        "processingStopped": "[XX-Processing the imported emails stopped. The emails are kept. Monize processes them at the next mailbox read.-XX]",
+        "processingStopped": "[XX-Processing the imported emails stopped. The emails are kept. Monize processes them at the next import or mailbox read.-XX]",
         "truncated": "[XX-{count} messages were not read because one import has a limit. Import them again in a second run.-XX]",
         "oversized": "[XX-{name}: {count} messages larger than {max} were not sent.-XX]",
         "stopped": "[XX-The import stopped after {done} of {total} parts. The emails already imported are kept. Import the same files again to continue. Emails already imported are not stored twice.-XX]",
@@ -205,7 +205,7 @@
         "held": "[XX-{count, plural, one {# purchase is listed only (a refund, an order with nothing charged, or a payment with no bank amount). Its reason is shown in the receipts list.} other {# purchases are listed only (refunds, orders with nothing charged, or payments with no bank amount). Their reasons are shown in the receipts list.}}-XX]",
         "unreadable": "[XX-{count, plural, one {# row could not be read (its date or amount is not valid) and was skipped.} other {# rows could not be read (their date or amount is not valid) and were skipped.}}-XX]",
         "processed": "[XX-{count, plural, one {Processed # purchase. Review what was matched in the receipts list below.} other {Processed # purchases. Review what was matched in the receipts list below.}}-XX]",
-        "busy": "[XX-The purchases are stored. Monize matches them at the next mailbox read.-XX]"
+        "busy": "[XX-The purchases are stored. Monize matches them at the next import or mailbox read.-XX]"
       },
       "guide": {
         "toggle": "[XX-How to download the export-XX]",
@@ -863,8 +863,8 @@
       "filteredBody": "[XX-Choose another state to see the rest.-XX]",
       "searchTitle": "[XX-No email matches the search-XX]",
       "searchBody": "[XX-Change the words or the dates, or clear the search to see every email.-XX]",
-      "noMailboxBody": "[XX-No mailbox is connected yet. Connect one to start reading order confirmations.-XX]",
-      "connectButton": "[XX-Connect a mailbox-XX]"
+      "noMailboxBody": "[XX-Nothing here yet. Upload emails or PayPal or Amazon files, or connect a mailbox.-XX]",
+      "connectButton": "[XX-Upload or connect-XX]"
     },
     "actions": {
       "view": "[XX-View-XX]",
@@ -1266,8 +1266,8 @@
     },
     "mailbox": {
       "title": "[XX-Mailbox-XX]",
-      "none": "[XX-No mailbox is connected yet.-XX]",
-      "connect": "[XX-Connect a mailbox-XX]",
+      "none": "[XX-No mailbox is connected. Uploading files works without one.-XX]",
+      "connect": "[XX-Upload or connect-XX]",
       "manage": "[XX-Open the mailbox settings-XX]",
       "state": {
         "notConnected": "[XX-Not connected-XX]",
@@ -1315,13 +1315,13 @@
     "done": "[XX-(done)-XX]",
     "steps": {
       "mailbox": {
-        "title": "[XX-Connect a mailbox-XX]",
-        "body": "[XX-Use a dedicated mailbox that receives your order confirmations. Monize only reads it.-XX]",
-        "action": "[XX-Connect a mailbox-XX]"
+        "title": "[XX-Upload or connect a mailbox-XX]",
+        "body": "[XX-Upload emails or PayPal and Amazon files, or connect a dedicated mailbox that receives your order confirmations. Monize only reads it.-XX]",
+        "action": "[XX-Upload or connect-XX]"
       },
       "emails": {
-        "title": "[XX-Fetch the emails-XX]",
-        "body": "[XX-Emails are read when the mailbox is polled. Poll it from the mailbox settings to see the first ones.-XX]",
+        "title": "[XX-Add your emails-XX]",
+        "body": "[XX-Uploaded files appear straight away. A connected mailbox is read when it is polled.-XX]",
         "action": "[XX-Open the emails-XX]"
       },
       "profile": {

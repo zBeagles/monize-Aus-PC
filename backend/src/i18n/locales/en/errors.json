@@ -291,9 +291,9 @@
     "folderPathNoDotDot": "Folder path must not contain '..' segments",
     "folderPathNoNullBytes": "Folder path must not contain null bytes",
     "folderPathMustBeNormalized": "Folder path must be a normalized absolute path",
-    "folderNotExistVolume": "Folder does not exist: {{ safePath }}. Ensure the path is mapped as a Docker volume.",
+    "folderNotExistVolume": "Folder does not exist: {{ safePath }}. Check the path, and that the drive or network share is connected (in Docker, that it is mapped as a volume).",
     "folderAccessErrorDetail": "Cannot access folder: {{ safePath }} - {{ message }}",
-    "folderNotWritable": "Folder is not writable: {{ safePath }}. Check container permissions.",
+    "folderNotWritable": "Folder is not writable: {{ safePath }}. Check that you have permission to write there.",
     "folderNotSelectable": "This deployment stores automatic backups in object storage, which has no folder to choose. The location is set by the deployment's configuration.",
     "userNotFoundRestore": "User not found",
     "backupPasswordWrong": "The password you entered cannot decrypt this backup. Try the password that was set when the backup was created.",
@@ -849,7 +849,11 @@
     "toolCategoryAmbiguous": "\"{{ name }}\" matches several of your categories: {{ list }}. Use the full name, as \"Parent: Child\".",
     "toolCategoryUnknown": "You have no category named \"{{ name }}\". Call list_categories for the names.",
     "incomeCategoryNotIncome": "{{ name }} is not an Income category; a distribution's income takes only an Income category",
-    "investmentCategoryTypeGeneric": "A fee or a tax takes only an Expense category, and a distribution's income only an Income category"
+    "investmentCategoryTypeGeneric": "A fee or a tax takes only an Expense category, and a distribution's income only an Income category",
+    "targetAllocationDuplicate": "Each asset class can only be listed once",
+    "targetAllocationTotal": "Target percentages must add to 100",
+    "balanceMixOver": "The asset classes add to more than 100",
+    "accountNotFound": "Account not found"
   },
   "tags": {
     "notFound": "Tag with ID {{ id }} not found",
@@ -1199,7 +1203,13 @@
   },
   "superannuation": {
     "duplicateRoleCategory": "Choose a different category for each kind of contribution and deduction",
-    "notInvestmentAccount": "Only an investment account can be a superannuation fund"
+    "notInvestmentAccount": "Only an investment account can be a superannuation fund",
+    "balanceHasUnits": "This account has investment transactions, so it is tracked by units. Use a separate investment account for an option that only states a balance.",
+    "futureStatement": "A statement date cannot be in the future",
+    "laterStatement": "A later statement is already recorded. Delete its earnings transaction first, then enter the statements oldest first.",
+    "fundNotFound": "That account is not a superannuation fund",
+    "notBalanceTracked": "This investment is tracked by units. Switch it to balance tracking first.",
+    "noOpeningBalance": "Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement."
   },
   "householdMembers": {
     "notFound": "Household member with ID {{ id }} not found",

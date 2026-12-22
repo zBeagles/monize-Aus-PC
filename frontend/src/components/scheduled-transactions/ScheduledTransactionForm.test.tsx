@@ -639,6 +639,18 @@ describe('ScheduledTransactionForm', () => {
     expect(Number(amountInput.value)).toBe(250);
   });
 
+  it('reverses the direction of a scheduled transfer', async () => {
+    render(<ScheduledTransactionForm initialMode="transfer" initialTransferAccountId="acc-2" />);
+    await waitFor(() => {
+      expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('acc-2');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse transfer direction' }));
+
+    expect((getSelectByLabel('From Account') as HTMLSelectElement).value).toBe('acc-2');
+    expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('');
+  });
+
   // --- Form submission for new scheduled transaction ---
   it('submits form for new scheduled transaction via submit button', async () => {
     const { container } = render(<ScheduledTransactionForm />);

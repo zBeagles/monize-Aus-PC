@@ -1,4 +1,4 @@
-import { TableRules, keep, scale } from "./support-backup-rule-kinds";
+import { TableRules, keep, mask, scale } from "./support-backup-rule-kinds";
 
 /**
  * The superannuation tables' and the investment tax statements'
@@ -14,6 +14,8 @@ export const SUPERANNUATION_RULES: Record<string, TableRules> = {
     user_id: keep,
     account_id: keep,
     preservation_date: keep,
+    fund_name: mask,
+    tracking_method: keep,
     created_at: keep,
     updated_at: keep,
   },

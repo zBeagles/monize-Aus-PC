@@ -182,5 +182,12 @@ export function useTransferFxAutofill({
     }
   };
 
-  return { handleAmountChange, handleTargetAmountChange };
+  // The two figures changed sides (the transfer was reversed), so what is
+  // known about each, typed or derived, goes with it: a derived figure is then
+  // derived again for the new direction, and a typed one is left alone.
+  const swapAutoSides = () => {
+    [amountAutoRef.current, targetAutoRef.current] = [targetAutoRef.current, amountAutoRef.current];
+  };
+
+  return { handleAmountChange, handleTargetAmountChange, swapAutoSides };
 }

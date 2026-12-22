@@ -32,6 +32,11 @@ vi.mock('@/lib/categories', () => ({
   },
 }));
 
+const household = vi.hoisted(() => ({ members: [] as { id: string; name: string }[] }));
+vi.mock('@/hooks/useHouseholdMembers', () => ({
+  useHouseholdMembers: () => ({ members: household.members }),
+}));
+
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }));
@@ -67,6 +72,38 @@ describe('CategoryList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    household.members = [];
+  });
+
+  it('has no Owner column until the household has people', () => {
+    render(
+      <CategoryList
+        categories={[makeCategory({ id: 'c1', name: 'Salary' })]}
+        onEdit={onEdit}
+        onRefresh={onRefresh}
+      />,
+    );
+    expect(screen.queryByText('Owner')).not.toBeInTheDocument();
+  });
+
+  it("shows each category's owner, its own or its parent's", () => {
+    household.members = [{ id: 'm1', name: 'Alex' }];
+    render(
+      <CategoryList
+        categories={[
+          makeCategory({ id: 'c1', name: 'Salary', householdMemberId: 'm1' }),
+          makeCategory({ id: 'c2', name: 'Bonus', parentId: 'c1' }),
+          makeCategory({ id: 'c3', name: 'Groceries' }),
+        ]}
+        onEdit={onEdit}
+        onRefresh={onRefresh}
+      />,
+    );
+    expect(screen.getByText('Owner')).toBeInTheDocument();
+    const rowOf = (name: string) => screen.getByRole('button', { name }).closest('tr')!;
+    expect(within(rowOf('Salary')).getByText('Alex')).toBeInTheDocument();
+    expect(within(rowOf('Bonus')).getByText('Alex')).toBeInTheDocument();
+    expect(within(rowOf('Groceries')).queryByText('Alex')).not.toBeInTheDocument();
   });
 
   // Empty state
@@ -226,7 +263,8 @@ describe('CategoryList', () => {
     ];
 
     render(<CategoryList categories={categories} onEdit={onEdit} onRefresh={onRefresh} />);
-    expect(screen.getByText('-')).toBeInTheDocument();
+    const row = screen.getByRole('button', { name: 'Food' }).closest('tr') as HTMLElement;
+    expect(within(row).getByText('-', { selector: 'div' })).toBeInTheDocument();
   });
 
   it('shows color indicator when category has color', () => {
@@ -736,5 +774,30 @@ describe('CategoryList', () => {
     render(<CategoryList categories={categories} onEdit={onEdit} onRefresh={onRefresh} />);
     const deleteButtons = screen.getAllByText('Delete');
     expect(deleteButtons).toHaveLength(2);
+  });
+});
+
+describe('CategoryList tax columns', () => {
+  const parent = makeCategory({ id: 'p', name: 'Work', taxDeductible: true });
+  const child = makeCategory({ id: 'c', name: 'Tools', parentId: 'p', parent });
+  const excluded = makeCategory({ id: 'x', name: 'Gifts', categoryType: 'income', taxExcluded: true, taxDeductible: true });
+
+  const rowOf = (name: string) => screen.getByRole('button', { name }).closest('tr') as HTMLElement;
+  const list = (categories: Category[]) =>
+    render(<CategoryList categories={categories} onEdit={vi.fn()} onRefresh={vi.fn()} />);
+
+  it('ticks own and inherited settings, naming the parent for an inherited one', () => {
+    list([parent, child, excluded]);
+    expect(screen.getByRole('columnheader', { name: 'Tax deductible' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Tax excluded' })).toBeInTheDocument();
+    expect(within(rowOf('Work')).getByRole('img', { name: 'Tax deductible' })).toBeInTheDocument();
+    expect(within(rowOf('Tools')).getByRole('img', { name: 'Tax deductible, from parent Work' })).toBeInTheDocument();
+    expect(within(rowOf('Work')).queryByRole('img', { name: /Tax excluded/ })).not.toBeInTheDocument();
+  });
+
+  it('never ticks Tax deductible on an income category', () => {
+    list([excluded]);
+    expect(within(rowOf('Gifts')).getByRole('img', { name: 'Tax excluded' })).toBeInTheDocument();
+    expect(within(rowOf('Gifts')).queryByRole('img', { name: /Tax deductible/ })).not.toBeInTheDocument();
   });
 });

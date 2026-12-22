@@ -100,7 +100,7 @@ describe("ExportImportCard", () => {
     expect(screen.getByText(/2 rows could not be read/)).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The purchases are stored. Monize matches them at the next mailbox read.",
+        "The purchases are stored. Monize matches them at the next import or mailbox read.",
       ),
     ).toBeInTheDocument();
   });

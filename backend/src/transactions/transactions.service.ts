@@ -101,6 +101,11 @@ import {
   type RegisterSortDirection,
   type TransactionSortField,
 } from "./register-order";
+import {
+  NextUnreconciled,
+  pickNextUnreconciled,
+  RegisterStatusRow,
+} from "./register-next-unreconciled";
 import { ownSplitCounterpartsOnly } from "./split-received-amount.util";
 import {
   brokerageExclusionForEntity,
@@ -243,6 +248,12 @@ export interface CreateTransactionOptions {
    * (issue #2165).
    */
   recordHistory?: boolean;
+  /**
+   * For a row the server generates whose category and shape carry meaning (a
+   * super statement's earnings): the owner's rules do not touch it. Never read
+   * from a request.
+   */
+  skipRules?: boolean;
   /**
    * Runs inside the write's own transaction before anything is written. A
    * throw refuses the create with nothing written. The joint register
@@ -920,17 +931,19 @@ export class TransactionsService {
         // and the commit, on this manager, so a rollback drops the rule
         // effects with the insert. They change category, payee and tags, and a
         // structural action adds a transfer counterpart or split lines.
-        const ruleRows = await this.rulesApplier.applyToNew(
-          m,
-          userId,
-          [savedTransaction.id],
-          "create",
-          {
-            payeeTextById: new Map([[savedTransaction.id, payeeText]]),
-            structuralNotAllowed: options?.actorIsNotOwner === true,
-            fromScheduledPosting: options?.fromScheduledPosting === true,
-          },
-        );
+        const ruleRows = options?.skipRules
+          ? []
+          : await this.rulesApplier.applyToNew(
+              m,
+              userId,
+              [savedTransaction.id],
+              "create",
+              {
+                payeeTextById: new Map([[savedTransaction.id, payeeText]]),
+                structuralNotAllowed: options?.actorIsNotOwner === true,
+                fromScheduledPosting: options?.fromScheduledPosting === true,
+              },
+            );
         // A structural action (convert to transfer, split) credits another
         // account; invalidated after the commit with the split targets
         // (INV-CACHE-001). A settlement also claimed a scheduled occurrence;
@@ -2530,6 +2543,33 @@ export class TransactionsService {
     return withScopedDb(this.dataSource, async (m) => {
       const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
       return queryBuilder.getMany();
+    });
+  }
+
+  /**
+   * The next unreconciled row down the register, under its filters and in
+   * whatever order it is sorted, without filtering the listing.
+   */
+  async findNextUnreconciled(
+    userId: string,
+    listing: RegisterExportListing,
+    options: { afterTransactionId?: string; page?: number; limit?: number },
+  ): Promise<NextUnreconciled> {
+    const { page: fromPage, limit } = clampPagination(
+      options.page ?? 1,
+      options.limit ?? 50,
+    );
+    return withScopedDb(this.dataSource, async (m) => {
+      const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
+      const rows = await queryBuilder
+        .select("transaction.id", "id")
+        .addSelect("transaction.status", "status")
+        .getRawMany<RegisterStatusRow>();
+      return pickNextUnreconciled(rows, {
+        afterTransactionId: options.afterTransactionId,
+        fromPage,
+        limit,
+      });
     });
   }
 
@@ -5892,6 +5932,14 @@ export class TransactionsService {
       })),
       tagIds: tx.tags?.map((t) => t.id),
     };
+  }
+
+  /**
+   * The history entry of a create made with `recordHistory: false`, called
+   * after the caller's transaction commits.
+   */
+  recordCreatedHistory(userId: string, tx: Transaction): void {
+    this.recordTransactionAction(userId, tx, "create");
   }
 
   private recordTransactionAction(
