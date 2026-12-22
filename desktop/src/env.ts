@@ -169,7 +169,9 @@ export function composeBackendEnv(
     DISABLE_HTTPS_HEADERS: "true",
     BACKUP_CONTAINER_DIR: paths.backups,
     ATTACHMENT_CONTAINER_DIR: paths.attachments,
-    BACKUP_ALLOWED_ROOTS: paths.backups,
+    // The server is this PC and the folder setting is admin-only, so a backup
+    // may go to any drive or network share the person can write to.
+    BACKUP_ALLOWED_ROOTS: "*",
     UPDATE_CHECK_ENABLED: "false",
   };
 }

@@ -43,6 +43,8 @@ interface NormalTransactionFieldsProps {
    *  "+ Create" row from the picker. */
   handleCategoryCreate?: (name: string) => void;
   handleAmountChange: (value: number | undefined) => void;
+  /** The entry's automatic-sign switch, shown under the amount. */
+  autoSignSlot?: ReactNode;
   handleModeChange: (mode: 'normal' | 'split' | 'transfer') => void;
   /** Quick-fill the form from a previous transaction. When undefined, the
    *  history button is hidden (e.g. when editing). */
@@ -91,6 +93,7 @@ export function NormalTransactionFields({
   handleCategoryChange,
   handleCategoryCreate,
   handleAmountChange,
+  autoSignSlot,
   handleModeChange,
   onQuickFill,
   transaction,
@@ -339,6 +342,7 @@ export function NormalTransactionFields({
           </div>
         );
       })()}
+      {autoSignSlot}
     </div>
   );
 }

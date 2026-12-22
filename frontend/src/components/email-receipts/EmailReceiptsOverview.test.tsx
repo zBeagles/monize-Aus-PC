@@ -98,9 +98,9 @@ describe('EmailReceiptsOverview', () => {
   it('invites to connect a mailbox when there is none', async () => {
     api.overview.mockResolvedValue(makeOverview({ mailbox: null }));
     await renderOverview();
-    expect(screen.getByText('No mailbox is connected yet.')).toBeInTheDocument();
+    expect(screen.getByText('No mailbox is connected. Uploading files works without one.')).toBeInTheDocument();
     // The wizard and the card both point at the mailbox.
-    expect(screen.getAllByRole('link', { name: 'Connect a mailbox' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Upload or connect' }).length).toBeGreaterThan(0);
   });
 
   it('draws the first-run wizard until a profile is approved, and not after', async () => {

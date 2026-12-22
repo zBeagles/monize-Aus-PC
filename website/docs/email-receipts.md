@@ -2,6 +2,8 @@
 
 Monize can read **order confirmations from a mailbox** and turn them into itemized transactions: it finds the bank transaction the email belongs to, fills in the line items, and shows you what it proposes before anything changes.
 
+Connecting a mailbox is optional. You can [upload exported emails](#importing-archived-emails) or [PayPal and Amazon files](#importing-paypal-and-amazon-exports) on the **Mailbox** tab without one.
+
 A bank row says how much and when, not what you bought. An order email says both, so a single Amazon.ca charge can become a split with one line for each thing you bought, each with its own category, and the order number in the description.
 
 This page covers the **Email Receipts** hub (its tabs, the emails it has read, the profiles that read them and the proposals waiting for you), then **connecting the mailbox** -- a Gmail account above all, since Google's rules decide how you should connect, then Microsoft 365 and any other IMAP server -- and what to do when the connection fails.
@@ -152,7 +154,7 @@ The **Email receipts** row of [Settings > Notifications](settings-and-security.m
 
 ### Importing Archived Emails
 
-The **Mailbox** tab's **Import archived emails** reads exported emails: `.eml`, `.mbox`, `.msg` or `.zip` files, several at once. A file keeps the shop's own sender and purchase date, unlike an email forwarded later, so it is the way to read old order confirmations. **How to export emails from your provider** explains how to get them out of Gmail (Google Takeout for a label, or one email at a time), Outlook, Apple Mail and other providers (Thunderbird with ImportExportTools NG). A Google Takeout `.zip` can be uploaded as it is. The import needs a mailbox to be set up, stores each email once (importing the same file again adds nothing) and processes them straight away.
+The **Mailbox** tab's **Import archived emails** reads exported emails: `.eml`, `.mbox`, `.msg` or `.zip` files, several at once. A file keeps the shop's own sender and purchase date, unlike an email forwarded later, so it is the way to read old order confirmations. **How to export emails from your provider** explains how to get them out of Gmail (Google Takeout for a label, or one email at a time), Outlook, Apple Mail and other providers (Thunderbird with ImportExportTools NG). A Google Takeout `.zip` can be uploaded as it is. No mail server needs to be connected; the import stores each email once (importing the same file again adds nothing) and processes them straight away.
 
 ![The Import archived emails card with its guide to exporting emails from Gmail, Outlook, Apple Mail and other providers](images/email-receipts-import.png)
 
@@ -168,7 +170,7 @@ Each purchase becomes a receipt in the **Emails** list and goes through the same
 - A PayPal refund, an Amazon order with nothing charged (a gift card paid it) and an order with no item rows are listed with the reason and never change a transaction.
 - Nothing is applied until you approve it, even with automatic approval on. A purchase with no matching transaction is listed as unmatched; no transaction is created.
 
-Importing the same file again adds nothing: each purchase is stored once, keyed on its PayPal transaction ID or Amazon order ID. Names and addresses in the files are not read or stored. Like the email import, this needs a mailbox to be set up.
+Importing the same file again adds nothing: each purchase is stored once, keyed on its PayPal transaction ID or Amazon order ID. Names and addresses in the files are not read or stored. No mailbox needs to be set up for this or for the email import.
 
 ---
 

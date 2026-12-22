@@ -35,7 +35,9 @@ category can switch it off: `categories.auto_sign` is a nullable per-category
 override (`null` inherits the nearest ancestor's, a root with none is on),
 resolved into the read-only `effectiveAutoSign` the same way `effectiveColor`
 and `effectiveIcon` already are. The frontend's `signAmountByCategory`
-(`frontend/src/lib/categoryUtils.ts`) is the one place that reads it.
+(`frontend/src/lib/categoryUtils.ts`) is the helper that signs a typed amount
+from it. The transaction form's **Automatic sign** switch overrides it for one
+entry without saving anything to the category.
 
 For transfers the sign is structural rather than caller-supplied. The DTO's
 `amount` must be non-negative, and `createTransfer` writes the source leg as

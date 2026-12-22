@@ -161,6 +161,7 @@ describe('FireYearTable year detail', () => {
     ]);
     expect(linesOf('Other and investments outside super')).toEqual([
       ['Salary sacrificed to super', '$13000'],
+      ['Age Pension (not taxed)', '$0'],
       ['Outside super at start of year', '$100000'],
       ['Added from savings (drawn if negative)', '$8100'],
       ['Investment growth outside super', '$2000'],

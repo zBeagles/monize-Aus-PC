@@ -29,6 +29,7 @@ import {
   BackupStoreLocation,
   OpenedArtifact,
   StoredArtifactEntry,
+  FolderListing,
 } from "./backup-storage.interface";
 
 /**
@@ -246,7 +247,7 @@ export class S3BackupStorageTarget implements BackupStorageTarget {
     return { valid: false, error: this.notSelectableMessage() };
   }
 
-  async browseFolders(): Promise<{ current: string; directories: string[] }> {
+  async browseFolders(): Promise<FolderListing> {
     throw new BadRequestException(
       tr("errors.backup.folderNotSelectable", this.notSelectableMessage()),
     );

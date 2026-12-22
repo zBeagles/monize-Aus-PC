@@ -93,6 +93,46 @@ export interface FireReturnMix {
   unrealisedGains: number;
 }
 
+/**
+ * How capital gains outside super are taxed. With `indexationFrom2027` off,
+ * the 50% discount applies to every year.
+ */
+export interface FireCapitalGainsInputs {
+  /** The 50% discount for gains to 30 June 2027, an indexed cost base after. */
+  indexationFrom2027: boolean;
+  /** Least tax on a gain accrued from 1 July 2027, as a fraction of it. */
+  minimumTaxRate: number;
+}
+
+/** Age Pension figures that differ for a single person and a couple, a year. */
+export interface FireAgePensionLimits {
+  /** The full pension with supplements; for a couple, both together. */
+  maximumRate: number;
+  assetsFreeHomeowner: number;
+  assetsFreeNonHomeowner: number;
+  incomeFree: number;
+  /** Financial assets up to this are deemed at the lower rate. */
+  deemingThreshold: number;
+}
+
+export interface FireAgePensionInputs {
+  applies: boolean;
+  homeowner: boolean;
+  /** Assessable assets outside the planner: a car, contents. Not the home. */
+  otherAssets: number;
+  qualifyingAge: number;
+  single: FireAgePensionLimits;
+  couple: FireAgePensionLimits;
+  /** Pension lost a year for each dollar of assets over the free area. */
+  assetsTaper: number;
+  /** Pension lost for each dollar of income over the free area. */
+  incomeTaper: number;
+  deemingLowerRate: number;
+  deemingUpperRate: number;
+  /** Salary a year the income test ignores, for someone of pension age. */
+  workBonus: number;
+}
+
 export interface FireInputs {
   people: FirePersonInputs[];
   /** Household spending, excluding mortgage repayments. */
@@ -122,10 +162,27 @@ export interface FireInputs {
   division293?: FireDivision293Inputs;
   concessionalCap: number;
   contributionsTaxRate: number;
+  /** Tax on super earnings once retired and drawing on super (pension phase). */
   superEarningsTaxRate: number;
+  /**
+   * Tax on super earnings until then (accumulation phase), and on whatever
+   * the transfer balance cap keeps out of pension phase. Absent in scenarios
+   * saved before it existed: the default applies.
+   */
+  superAccumulationTaxRate?: number;
+  /** Most super each person can move into pension phase. Absent: the default. */
+  transferBalanceCap?: number;
+  /** Absent in scenarios saved before it existed: the default applies. */
+  capitalGains?: FireCapitalGainsInputs;
+  /** Absent in scenarios saved before it existed: the default applies. */
+  agePension?: FireAgePensionInputs;
   /** The company tax rate a franking credit carries. */
   frankingCreditRate: number;
-  /** Share of a withdrawal from non-super investments that is a capital gain. */
+  /**
+   * Share of the investments outside super that is unrealised capital gain
+   * today. Under indexation the projection carries it forward from here;
+   * with the 50% discount throughout, every withdrawal realises this share.
+   */
   withdrawalGainShare: number;
   returnMix: FireReturnMix;
   /** Share of each year's surplus invested in the first person's name. */
@@ -142,6 +199,8 @@ export type FirePhase = "WORKING" | "BRIDGING" | "SUPER_ACCESSIBLE";
 export interface FirePersonYear {
   salary: number;
   otherIncome: number;
+  /** Age Pension received; not taxed. */
+  agePension: number;
   salaryChanges: number;
   otherIncomeChanges: number;
   salarySacrifice: number;
@@ -183,6 +242,11 @@ export interface FireYearRow {
   mortgageRepayment: number;
   salary: number;
   otherIncome: number;
+  /**
+   * The household's Age Pension. Paid untaxed: the seniors offset, which the
+   * planner does not model, covers a pension with little other income.
+   */
+  agePension: number;
   /**
    * How far this year's dated changes moved `salary`, `otherIncome` and
    * `expenses`: each figure less what it would be with no change applied.
@@ -255,11 +319,19 @@ export interface FireYearRow {
   superEnd: number;
   /** Each person's part of the figures above. */
   people: FirePersonYear[];
-  /** Outside-super sum that must exist now to fund the years until preservation. */
+  /**
+   * Outside-super sum that must exist now to fund the years until super can
+   * be reached: the first person's, and then, less the first person's super,
+   * the second's.
+   */
   bridgeRequired: number;
-  /** Super sum needed at preservation to last to `superMustLastToAge`. */
+  /** Sum needed when super is first reached to last to `superMustLastToAge`. */
   superRequired: number;
-  /** Today's super grown to the preservation year at the bridge rate. */
+  /**
+   * Everyone's super grown, after its earnings tax, to the year super is
+   * first reached. A second person's is counted at what it will be worth
+   * when they reach it, brought back to that year.
+   */
   superAtPreservation: number;
   bridgeOk: boolean;
   superOk: boolean;
@@ -275,8 +347,13 @@ export interface FireSummary {
   fireYear: number | null;
   yearsToFire: number | null;
   ageAtFire: number | null;
+  /** The age and year at which the first person can reach their super. */
   preservationAge: number;
   preservationYear: number;
+  /** Each person's own year of reaching their super, in input order. */
+  superAccessYears: number[];
+  /** First year any Age Pension is paid; null if never. */
+  agePensionFromYear: number | null;
   /** The year the oldest person reaches `superMustLastToAge`. */
   superMustLastYear: number;
   /** Outside-super balance at the start of the preservation year. */

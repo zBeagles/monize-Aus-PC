@@ -1,0 +1,38 @@
+{
+  "asOf": "2026-07-15",
+  "status": "DRAFT: derived by hand, not yet compared with the app or reviewed by Beagle",
+  "accountBalances": {
+    "everyday": 7250.0,
+    "savings": 21200.0,
+    "card": -80.0
+  },
+  "netWorth": 28370.0,
+  "spendingByCategory": {
+    "allDates": { "groceries": 350.0, "household": 60.0, "pets": 40.0, "dining": 80.0, "fuel": 100.0 },
+    "FY2025-26": { "groceries": 350.0, "household": 60.0, "pets": 40.0, "dining": 80.0 },
+    "FY2026-27": { "fuel": 100.0 }
+  },
+  "incomeVsExpenses": {
+    "FY2025-26": { "income": 4000.0, "expenses": 530.0, "net": 3470.0 },
+    "FY2026-27": { "income": 0.0, "expenses": 100.0, "net": -100.0 }
+  },
+  "scenarios": [
+    {
+      "name": "Enter a 250.00 Groceries purchase on Everyday dated 2026-07-10",
+      "expect": { "accountBalances": { "everyday": 7000.0 }, "netWorth": 28120.0, "spendingByCategory": { "FY2026-27": { "groceries": 250.0, "fuel": 100.0 } } }
+    },
+    {
+      "name": "Mark t4 (80.00 dining on the card) VOID",
+      "expect": { "accountBalances": { "card": 0.0 }, "netWorth": 28450.0, "spendingByCategory": { "allDates": { "dining": 0.0 } } }
+    }
+  ],
+  "pending": [
+    "home loan with offset accounts: see slice 2 (ledger-loan.json), still a draft; shortened term not yet derived",
+    "ASX trades, franked dividend, reinvestment, split",
+    "super fund contributions and caps",
+    "USD account and stored rate",
+    "scheduled bills with an override",
+    "tax-year summary",
+    "FIRE scenarios"
+  ]
+}

@@ -438,6 +438,8 @@ export interface BackupData {
   monte_carlo_cash_flows: Record<string, unknown>[];
   /** Absent from an artifact written before FIRE scenarios existed. */
   fire_scenarios?: Record<string, unknown>[];
+  /** Absent from an artifact written before target allocations existed. */
+  asset_allocation_targets?: Record<string, unknown>[];
   ai_provider_configs: Record<string, unknown>[];
   payee_lookup_settings: Record<string, unknown>[];
   payee_lookup_usage: Record<string, unknown>[];

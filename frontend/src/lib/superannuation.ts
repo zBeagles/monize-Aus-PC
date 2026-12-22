@@ -4,6 +4,7 @@ import type {
   SuperannuationSettings,
   SuperannuationSettingsData,
   SuperannuationSummary,
+  SuperTrackingMethod,
 } from '@/types/superannuation';
 
 /**
@@ -28,10 +29,28 @@ export const superannuationApi = {
   },
 
   /** Mark an investment account as a fund, or change its preservation date. */
-  upsertFund: async (accountId: string, preservationDate: string | null): Promise<SuperannuationFund> => {
+  upsertFund: async (
+    accountId: string,
+    preservationDate: string | null,
+    investment?: { fundName: string | null; trackingMethod: SuperTrackingMethod },
+  ): Promise<SuperannuationFund> => {
     const response = await apiClient.put<SuperannuationFund>(`/superannuation/funds/${accountId}`, {
       preservationDate,
+      ...investment,
     });
+    return response.data;
+  },
+
+  /** The balance a fund states on a date; the difference is recorded as earnings. */
+  recordBalance: async (
+    accountId: string,
+    date: string,
+    balance: number,
+  ): Promise<{ earnings: number; transactionId: string | null }> => {
+    const response = await apiClient.post<{ earnings: number; transactionId: string | null }>(
+      `/superannuation/funds/${accountId}/balance`,
+      { date, balance },
+    );
     return response.data;
   },
 

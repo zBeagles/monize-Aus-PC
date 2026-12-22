@@ -31,6 +31,7 @@ describe("EmailReceiptMailboxController", () => {
   const req = { user: { id: "user-1" } };
   const mailbox = {
     getView: jest.fn(),
+    getConnectedView: jest.fn(),
     upsert: jest.fn(),
     remove: jest.fn(),
     testConnection: jest.fn(),
@@ -50,9 +51,9 @@ describe("EmailReceiptMailboxController", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("reads the JWT user's mailbox", async () => {
-    mailbox.getView.mockResolvedValue({ id: "m1" });
+    mailbox.getConnectedView.mockResolvedValue({ id: "m1" });
     await expect(controller.get(req)).resolves.toEqual({ id: "m1" });
-    expect(mailbox.getView).toHaveBeenCalledWith("user-1");
+    expect(mailbox.getConnectedView).toHaveBeenCalledWith("user-1");
   });
 
   it("saves for the JWT user, never for a user in the body", async () => {

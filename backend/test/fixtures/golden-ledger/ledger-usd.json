@@ -1,0 +1,91 @@
+{
+  "name": "Golden ledger, slice 6 (USD account and stored rates)",
+  "asOf": "2026-07-15",
+  "baseCurrency": "AUD",
+  "rates": [
+    {
+      "date": "2026-06-01",
+      "from": "USD",
+      "to": "AUD",
+      "rate": 1.5,
+      "note": "AUD per 1 USD"
+    },
+    {
+      "date": "2026-06-30",
+      "from": "USD",
+      "to": "AUD",
+      "rate": 1.52,
+      "note": "AUD per 1 USD"
+    },
+    {
+      "date": "2026-07-15",
+      "from": "USD",
+      "to": "AUD",
+      "rate": 1.54,
+      "note": "AUD per 1 USD"
+    }
+  ],
+  "accounts": [
+    {
+      "key": "usd",
+      "name": "US Dollar",
+      "type": "CHEQUING",
+      "currency": "USD",
+      "opening": 1000.0,
+      "openingDate": "2026-06-01"
+    },
+    {
+      "key": "cash",
+      "name": "Cash",
+      "type": "CHEQUING",
+      "currency": "AUD",
+      "opening": 1000.0,
+      "openingDate": "2026-06-01"
+    },
+    {
+      "key": "nzd",
+      "name": "NZ Dollar (no stored rate)",
+      "type": "CHEQUING",
+      "currency": "NZD",
+      "opening": 500.0,
+      "openingDate": "2026-06-01"
+    },
+    {
+      "key": "card",
+      "name": "Travel card",
+      "type": "CREDIT_CARD",
+      "currency": "AUD",
+      "opening": 0.0,
+      "openingDate": "2026-06-01",
+      "fxFeePercent": 3.0
+    }
+  ],
+  "transactions": [
+    {
+      "key": "u1",
+      "date": "2026-06-10",
+      "account": "usd",
+      "amount": 2000.0
+    },
+    {
+      "key": "u2",
+      "date": "2026-06-20",
+      "account": "usd",
+      "amount": -350.0
+    },
+    {
+      "key": "u3",
+      "date": "2026-07-05",
+      "account": "usd",
+      "amount": -150.0
+    },
+    {
+      "key": "f1",
+      "date": "2026-07-06",
+      "account": "card",
+      "originalAmount": -100.0,
+      "originalCurrency": "USD",
+      "exchangeRate": 1.53
+    }
+  ]
+}

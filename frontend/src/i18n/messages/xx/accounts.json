@@ -65,6 +65,7 @@
       "accountName": "[XX-Account Name-XX]",
       "type": "[XX-Type-XX]",
       "status": "[XX-Status-XX]",
+      "owner": "[XX-Owner-XX]",
       "lastReconciled": "[XX-Last Reconciled-XX]",
       "unreconciled": "[XX-Unreconciled-XX]",
       "balance": "[XX-Balance-XX]",
@@ -74,6 +75,8 @@
   },
   "row": {
     "statusActive": "[XX-Active-XX]",
+    "ownerUnassigned": "[XX-Not assigned-XX]",
+    "ownerCard": "[XX-Owner: {owner}-XX]",
     "statusClosed": "[XX-Closed-XX]",
     "marketValue": "[XX-Market value-XX]",
     "combinedBreakdown": "[XX-Investments {investments} · Cash {cash}-XX]",

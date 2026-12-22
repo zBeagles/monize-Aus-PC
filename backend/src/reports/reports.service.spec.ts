@@ -106,6 +106,7 @@ describe("ReportsService", () => {
     userId: "user-1",
     name: "Walmart",
     defaultCategoryId: null,
+    defaultTransferAccountId: null,
     notes: "" as any,
     website: null,
     logoData: null,

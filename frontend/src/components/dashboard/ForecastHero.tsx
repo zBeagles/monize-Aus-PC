@@ -116,5 +116,5 @@ export function ForecastHero({
     );
   }
 
-  return <HeroLayout label={label} figures={figures} chart={chart} />;
+  return <HeroLayout label={label} figures={figures} chart={chart} chartSizesItself />;
 }

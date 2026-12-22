@@ -145,11 +145,12 @@ Payroll deductions with yearly maximums are tracked on the [Taxes](taxes.md) pag
 | Report | Description |
 |--------|-------------|
 | **Debt Payoff Timeline** | Visualize your debt reduction progress with projections for payoff dates. Shows balance over time with historical payments and projected payoff, payment breakdowns (principal vs interest), and summary metrics including estimated payoff date. Supports multiple payment frequencies and Canadian mortgage calculations. |
+| **Debt Payoff Planner** | All your loans, mortgages, credit cards and lines of credit together. Enter an extra amount a month and compare paying the highest rate first with the smallest balance first and with minimum repayments only: the payoff order, each debt's payoff date, the date you are debt free and the interest saved. A finished debt's repayment moves to the next one. Loans use the same projection as their account page, including offset accounts and daily interest. Each currency is planned separately; a card or line of credit needs a monthly repayment. Nothing is saved. |
 | **Loan Amortization Schedule** | Detailed payment schedules for mortgages and loans with principal vs interest breakdown for each payment period |
 | **Credit Utilization** | See how much of your available credit you are using across credit cards and lines of credit. |
 | **Loan Overpayment Simulator** | Pick a loan and model extra payments to see how much sooner it would be paid off and how much interest you would save. Includes an account selector across all your debt accounts and mirrors the loan detail page's simulator (rendering the revolving view for a line of credit). |
 
-> **Note:** The debt and loan reports work with Loan, Mortgage, and Line of Credit accounts; Credit Utilization also covers credit cards.
+> **Note:** The debt and loan reports work with Loan, Mortgage, and Line of Credit accounts; the Debt Payoff Planner and Credit Utilization also cover credit cards.
 
 #### Loan Detail Page Tools
 
