@@ -5542,6 +5542,38 @@ describe('TransactionForm', () => {
       expect(mockCreate.mock.calls[0][0].amount).toBe(75);
     });
 
+    it('gives back the typed sign when the automatic sign is switched off for the entry', async () => {
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />);
+      await waitFor(() => expect(screen.getByTestId('combobox-Category')).toBeInTheDocument());
+
+      fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '50' } });
+      await categoryOffered('Groceries');
+      fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Groceries' } });
+
+      const toggle = screen.getByRole('switch', { name: 'Automatic sign' });
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+      fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+      expect(mockCreate.mock.calls[0][0].amount).toBe(50);
+    });
+
+    it('keeps an amount typed after the automatic sign is switched off', async () => {
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />);
+      await waitFor(() => expect(screen.getByTestId('combobox-Category')).toBeInTheDocument());
+      await categoryOffered('Groceries');
+      fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Groceries' } });
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Automatic sign' }));
+      fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '75' } });
+
+      fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+      expect(mockCreate.mock.calls[0][0].amount).toBe(75);
+    });
+
     it('clears categoryId when a custom (non-matching) category value is typed', async () => {
       render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />);
       await waitFor(() => expect(screen.getByTestId('combobox-Category')).toBeInTheDocument());

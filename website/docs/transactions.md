@@ -41,7 +41,7 @@ The three buttons at the top of the form choose what you are entering: a **Trans
 
 The Payee and Category lists show each payee's logo and each category's icon, and the one you pick keeps its mark in the field. Every account list in Monize, and the account, payee and category filters, are marked the same way.
 
-Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off.
+Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off. The **Automatic sign** switch under the Amount shows which applies. Turn it off to keep the sign as you enter it, or on to take the category's sign, for this transaction only; the category's own setting is not changed. Switching it off also gives back the sign you typed if it was just changed for you. In a split transaction, lines whose sign already changed stay as they are, and you flip them with their own sign button.
 
 ### Date Field Keyboard Shortcuts
 
@@ -219,6 +219,12 @@ Click a payee, category, account, date, or tag in a row to filter the list by it
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme) the list is grouped by day. On a phone, the figure beside each day is the balance at the end of that day while the running balance is shown, and the day's net amount otherwise. When a day's later transactions are on another page, its heading names that page instead, because the day's end-of-day balance is shown there; on a wider screen Pebble shows the day's net amount beside the day and the balance on each row.
 
 On a wide screen, Pebble shows the selected transaction in a side panel: its date, category, account, status, balance, description and tags, then the lines of a split transaction with each line's category, memo and amount, its attachments (click one to preview it) and its warranties (click one to open it). In the list, a paperclip marks a transaction with attachments and a shield one with warranties, each with how many; hiding the **Attachments** column hides both.
+
+### Stepping Through Unreconciled Transactions
+
+**Next unreconciled**, in the register's toolbar, moves down to the next transaction that is still Unreconciled or Cleared: the register turns to its page if needed, scrolls to it and highlights it. Press it again for the one after. Nothing is filtered out, so reconciled transactions stay on screen around it.
+
+It follows whatever column you have sorted by. Sort by payee, for example, to see how earlier transactions for the same payee were categorised. It starts from the top of the page you are on, and after the last one it goes back to the first.
 
 ### Sorting
 

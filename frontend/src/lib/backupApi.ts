@@ -23,6 +23,9 @@ function encodePasswordHeader(value: string): string {
   return btoa(binary);
 }
 
+/** Axios reads 0 as "no timeout": a restore upload waits for the server's answer. */
+export const RESTORE_REQUEST_TIMEOUT_MS = 0;
+
 /**
  * Short-lived authorization for one restore upload.
  *
@@ -526,15 +529,20 @@ export const backupApi = {
       headers['X-Backup-Password'] = encodePasswordHeader(params.backupPassword);
     }
 
-    const response = await apiClient.post<RestoreResult>(
-      '/backup/restore',
-      body,
-      { headers, timeout: 300000 },
-    );
-    // A restore replaces the whole dataset; nothing cached from before it is
-    // still true.
-    clearAllCache();
-    return response.data;
+    // No timeout: the server answers when the restore has committed or rolled
+    // back, and a large history can take longer than any fixed wait. Giving up
+    // early cancels nothing on the server.
+    try {
+      const response = await apiClient.post<RestoreResult>('/backup/restore', body, {
+        headers,
+        timeout: RESTORE_REQUEST_TIMEOUT_MS,
+      });
+      return response.data;
+    } finally {
+      // A restore replaces the whole dataset, and one whose answer was lost may
+      // still have committed.
+      clearAllCache();
+    }
   },
 
   /**

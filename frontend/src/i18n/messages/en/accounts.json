@@ -65,6 +65,7 @@
       "accountName": "Account Name",
       "type": "Type",
       "status": "Status",
+      "owner": "Owner",
       "lastReconciled": "Last Reconciled",
       "unreconciled": "Unreconciled",
       "balance": "Balance",
@@ -74,6 +75,8 @@
   },
   "row": {
     "statusActive": "Active",
+    "ownerUnassigned": "Not assigned",
+    "ownerCard": "Owner: {owner}",
     "statusClosed": "Closed",
     "marketValue": "Market value",
     "combinedBreakdown": "Investments {investments} · Cash {cash}",

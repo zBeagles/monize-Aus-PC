@@ -172,6 +172,35 @@ export const transactionsApi = {
   },
 
   /**
+   * The next unreconciled row down the register, under its filters and sort,
+   * and the page holding it. Searches below `afterTransactionId` when given,
+   * otherwise from the top of `page`. Never cached: it must see the latest
+   * statuses.
+   */
+  getNextUnreconciled: async (
+    params: TransactionsRegisterFilterParams & {
+      afterTransactionId?: string;
+      page: number;
+      limit: number;
+    },
+  ): Promise<{ transactionId: string | null; page: number | null; wrapped: boolean }> => {
+    const response = await apiClient.get<{
+      transactionId: string | null;
+      page: number | null;
+      wrapped: boolean;
+    }>('/transactions/next-unreconciled', {
+      params: {
+        ...buildRegisterFilterParams(params),
+        afterTransactionId: params.afterTransactionId,
+        page: params.page,
+        limit: params.limit,
+      },
+      timeout: 60000,
+    });
+    return response.data;
+  },
+
+  /**
    * Every transaction matching the register's filters, in one request: the
    * server walks the pages itself. Walking `getAll` from here took one request
    * per page, which on a large ledger ran into the API's request throttle

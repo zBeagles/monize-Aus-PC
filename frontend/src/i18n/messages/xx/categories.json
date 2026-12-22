@@ -93,6 +93,7 @@
     "colTaxDeductible": "[XX-Tax deductible-XX]",
     "colTaxExcluded": "[XX-Tax excluded-XX]",
     "taxFlagInherited": "[XX-{label}, from parent {name}-XX]",
+    "colOwner": "[XX-Owner-XX]",
     "colCount": "[XX-Count-XX]",
     "colDescription": "[XX-Description-XX]",
     "colActions": "[XX-Actions-XX]",

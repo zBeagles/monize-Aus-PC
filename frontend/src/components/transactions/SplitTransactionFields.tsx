@@ -35,6 +35,8 @@ interface SplitTransactionFieldsProps {
   handlePayeeChange: (payeeId: string, payeeName: string) => void;
   handlePayeeCreate: (name: string) => void;
   handleAmountChange: (value: number | undefined) => void;
+  /** The entry's automatic-sign switch, shown under the amount. */
+  autoSignSlot?: ReactNode;
   /** Quick-fill from a previous transaction (split or normal). Hidden when undefined. */
   onQuickFill?: (transaction: Transaction) => void;
   transaction?: Transaction;
@@ -70,6 +72,7 @@ export function SplitTransactionFields({
   handlePayeeChange,
   handlePayeeCreate,
   handleAmountChange,
+  autoSignSlot,
   onQuickFill,
   transaction,
   createdAtSlot,
@@ -218,6 +221,7 @@ export function SplitTransactionFields({
             );
           })()}
           {fxCaptionSlot}
+          {autoSignSlot}
         </div>
       </div>
 
