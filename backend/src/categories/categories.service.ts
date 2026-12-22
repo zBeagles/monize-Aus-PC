@@ -59,6 +59,7 @@ import {
   isIncomeCategory,
   isTransferCategory,
 } from "./category-type.util";
+import { withEffectiveAutoSign } from "./category-auto-sign.util";
 import { assertHouseholdMemberOwned } from "../household-members/household-member-owned";
 
 @Injectable()
@@ -89,7 +90,7 @@ export class CategoriesService {
   async create(
     userId: string,
     createCategoryDto: CreateCategoryDto,
-  ): Promise<Category> {
+  ): Promise<Category & { effectiveAutoSign: boolean }> {
     const {
       type: requestedType,
       householdMemberId: requestedMember,
@@ -101,12 +102,15 @@ export class CategoriesService {
         ? {}
         : { householdMemberId: requestedMember || null };
     let type: CategoryType = requestedType ?? "expense";
+    // What a category with no choice of its own inherits.
+    let inheritedAutoSign = true;
 
     if (createCategoryDto.parentId) {
       const parent = await this.findOne(userId, createCategoryDto.parentId);
       const parentType = categoryTypeOf(parent);
       this.assertChildTypeMatches(requestedType, parentType, parent.name);
       type = parentType;
+      inheritedAutoSign = parent.effectiveAutoSign;
     }
 
     const saved = await withScopedDb(this.dataSource, async (m) => {
@@ -148,7 +152,11 @@ export class CategoriesService {
       descriptionKey: "createdCategory",
       descriptionParams: { name: saved.name },
     });
-    return saved;
+    // A picker assigns the reply straight to a row, so it says whether to sign.
+    return {
+      ...saved,
+      effectiveAutoSign: saved.autoSign ?? inheritedAutoSign,
+    };
   }
 
   /**
@@ -197,42 +205,6 @@ export class CategoriesService {
       ...cat,
       effectiveColor: inherit(cat, "color"),
       effectiveIcon: inherit(cat, "icon"),
-    }));
-  }
-
-  /**
-   * Effective auto-sign per category: a category's own explicit value wins;
-   * otherwise the nearest ancestor's explicit value; a root with none behaves
-   * as on. Unlike the type, a category's own `autoSign` is never rewritten to
-   * match an ancestor -- only this computed value is inherited.
-   */
-  private resolveEffectiveAutoSign<
-    T extends { id: string; parentId: string | null; autoSign: boolean | null },
-  >(categories: T[]): (T & { effectiveAutoSign: boolean })[] {
-    const categoryMap = new Map(categories.map((c) => [c.id, c]));
-    const resolved = new Map<string, boolean>();
-
-    const resolve = (cat: T): boolean => {
-      if (resolved.has(cat.id)) return resolved.get(cat.id)!;
-      if (cat.autoSign !== null) {
-        resolved.set(cat.id, cat.autoSign);
-        return cat.autoSign;
-      }
-      if (cat.parentId) {
-        const parent = categoryMap.get(cat.parentId);
-        if (parent) {
-          const value = resolve(parent);
-          resolved.set(cat.id, value);
-          return value;
-        }
-      }
-      resolved.set(cat.id, true);
-      return true;
-    };
-
-    return categories.map((cat) => ({
-      ...cat,
-      effectiveAutoSign: resolve(cat),
     }));
   }
 
@@ -302,7 +274,7 @@ export class CategoriesService {
       },
     );
 
-    return this.resolveEffectiveAutoSign(
+    return withEffectiveAutoSign(
       this.resolveInheritedAttributes(categoriesWithCounts),
     );
   }
