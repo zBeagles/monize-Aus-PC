@@ -224,6 +224,14 @@
       "closingBalance": "Balance at end of day",
       "continuedPrevious": "Continues on the previous page",
       "continuedNext": "Continues on the next page"
+    },
+    "inline": {
+      "more": "More",
+      "moreTitle": "Open the full transaction form. Unsaved changes in the row are discarded.",
+      "unsaved": "Save or cancel the row you are editing first.",
+      "saveError": "Could not save the transaction.",
+      "amountRequired": "Enter an amount.",
+      "foreignAmount": "This was entered in another currency. Use More to change the amount."
     }
   },
   "row": {
