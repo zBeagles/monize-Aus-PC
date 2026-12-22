@@ -1479,6 +1479,43 @@ describe('TransactionForm', () => {
       expect(screen.getByTestId('combobox-value-Category').textContent).toBe(kept);
     });
 
+    describe('a payee with a default destination account (issue 147)', () => {
+      const card = {
+        ...mockPayees[0],
+        id: 'payee-card',
+        name: 'Card Company',
+        defaultCategoryId: null,
+        defaultTransferAccountId: 'acc-2',
+      };
+
+      beforeEach(() => mockPayeesGetAll.mockResolvedValue([...mockPayees, card]));
+      afterEach(() => mockPayeesGetAll.mockResolvedValue(mockPayees));
+
+      async function expectDestinationFilled() {
+        await waitFor(() =>
+          expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('acc-2'),
+        );
+      }
+
+      it('moves a new entry to the Transfer tab with the destination', async () => {
+        render(
+          <TransactionForm defaultAccountId="acc-1" onSuccess={mockOnSuccess} onCancel={mockOnCancel} />,
+        );
+        await waitFor(() =>
+          expect(screen.getByTestId('combobox-Payee').dataset.options?.split('\n')).toContain('Card Company'),
+        );
+        fireEvent.change(screen.getByTestId('combobox-input-Payee'), { target: { value: 'Card Company' } });
+        await expectDestinationFilled();
+      });
+
+      it('opens on the Transfer tab when the form opens with that payee', async () => {
+        render(
+          <TransactionForm defaultAccountId="acc-1" defaultPayee={card} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />,
+        );
+        await expectDestinationFilled();
+      });
+    });
+
     it('switches from normal to split mode and shows SplitEditor', async () => {
       render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
 
