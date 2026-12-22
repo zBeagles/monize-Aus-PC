@@ -20,6 +20,7 @@ import {
 } from '@/types/payee';
 import { Category } from '@/types/category';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
+import { isTransferCategory } from '@/lib/category-type';
 import { payeesApi } from '@/lib/payees';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useContactLookupAvailable } from '@/hooks/useContactLookupAvailable';
@@ -406,11 +407,11 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
 
   useFormSubmitRef(submitRef, handleSubmit, handleFormSubmit);
 
-  // A payee's default goes on ordinary rows, so it is Income or Expense only;
-  // the server refuses a Transfer category here (INV-CATEGORY-001).
+  // Every type: a Transfer default fills in on a transfer and is skipped on an
+  // ordinary row (INV-CATEGORY-001).
   const categoryOptions = useMemo(
     () =>
-      buildCategoryPickerOptions(categories, 'category', (category, label) => ({
+      buildCategoryPickerOptions(categories, 'transfer', (category, label) => ({
         value: category.id,
         label,
         icon: categoryPickerIcon(category),
@@ -431,8 +432,11 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
   // excluded by the backend, so "all" is an upper bound on what changes.
   const uncategorizedCount = payee?.uncategorizedCount ?? 0;
   const transactionCount = payee?.transactionCount ?? 0;
+  const selectedCategory = categories.find((c) => c.id === selectedCategoryId);
+  const isTransferDefault = !!selectedCategory && isTransferCategory(selectedCategory);
+  // Existing transactions are ordinary rows, which a Transfer default skips.
   const showApplyCategory =
-    !!payee && !!selectedCategoryId && transactionCount > 0;
+    !!payee && !!selectedCategoryId && !isTransferDefault && transactionCount > 0;
   const applyOptions = useMemo(
     () => [
       { value: 'none', label: t('form.applyCategoryNone') },
@@ -577,6 +581,12 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
         onChange={handleCategoryChange}
         error={errors.defaultCategoryId?.message}
       />
+
+      {isTransferDefault && (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {t('form.transferCategoryHelp')}
+        </p>
+      )}
 
       {showApplyCategory && (
         <div>

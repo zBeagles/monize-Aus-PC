@@ -296,6 +296,26 @@ describe("QuickAddInterpretService: pins, transfers and the payee", () => {
       }
     });
 
+    it("answer a cleared category as none when the payee's default is a Transfer category", async () => {
+      loaders.loadQuickAddCandidates.mockResolvedValue(
+        candidates({
+          categories: [
+            {
+              id: "c-food",
+              name: "Food",
+              path: "Food",
+              categoryType: "transfer",
+            },
+          ],
+        }),
+      );
+      const result = await service.interpret(
+        USER,
+        dto("84.37 loblaws", { pins: { clear: ["category"] } }),
+      );
+      expect(result.category).toEqual(CLEARED);
+    });
+
     it("never make an income category's deposit of a cleared one", async () => {
       const result = await service.interpret(
         USER,

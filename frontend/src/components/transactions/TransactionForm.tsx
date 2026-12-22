@@ -71,6 +71,7 @@ import { useContactLookupAvailable } from '@/hooks/useContactLookupAvailable';
 import { usePayeeContactLookup } from '@/hooks/usePayeeContactLookup';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
+import { isTransferCategory } from '@/lib/category-type';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -359,6 +360,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   const draftPayeeName = newEntryDraft?.mode === 'normal' ? newEntryDraft.payeeName || '' : '';
   const newEntryPayee = initSource || newEntryDraft ? undefined : defaultPayee;
   const payeeCategoryId = newEntryPayee?.defaultCategoryId || undefined;
+  const presetPayeeRef = useRef(newEntryPayee);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
     initSource?.tags?.map(t => t.id) || []
   );
@@ -904,6 +906,15 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         setTransferCandidates(candidatesData);
         setCategories(categoriesData);
         setTags(tagsData);
+        // A payee the form opened with can hold a Transfer default, known only
+        // now: that entry opens on the Transfer tab (INV-CATEGORY-001).
+        const preset = presetPayeeRef.current;
+        const presetCategory = categoriesData.find(c => c.id === preset?.defaultCategoryId);
+        if (preset && presetCategory && isTransferCategory(presetCategory)) {
+          setTransferPayeeId(preset.id);
+          setTransferPayeeName(preset.name);
+          setMode('transfer');
+        }
 
         // Build payeeId -> alias strings lookup
         const aliasMap: Record<string, string[]> = {};
@@ -985,6 +996,34 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     }
   };
 
+  // A payee's Transfer default goes only on a transfer (INV-CATEGORY-001).
+  const transferDefaultOf = (payee?: { defaultCategoryId?: string | null }) => {
+    const category = effectiveCategories.find(c => c.id === payee?.defaultCategoryId);
+    return category && isTransferCategory(category) ? category : undefined;
+  };
+
+  const fillTransferDefault = (categoryId: string) => {
+    setSelectedCategoryId(categoryId);
+    setValue('categoryId', categoryId, { shouldDirty: true });
+    categoryWasAutoSetRef.current = false;
+  };
+
+  // A new ordinary entry moves to the Transfer tab, carrying the payee and its
+  // category; a stored row or a split is left as it is.
+  const openTransferForDefault = (payeeId: string, payeeName: string, categoryId: string) => {
+    if (mode !== 'normal' || transaction || selectedIsJoint) return;
+    setTransferPayeeId(payeeId);
+    setTransferPayeeName(payeeName);
+    fillTransferDefault(categoryId);
+    handleModeChange('transfer');
+  };
+
+  const handleTransferPayeeIdChange = (payeeId: string) => {
+    setTransferPayeeId(payeeId);
+    const category = transferDefaultOf(effectivePayees.find(p => p.id === payeeId));
+    if (category && !selectedCategoryId) fillTransferDefault(category.id);
+  };
+
   // Handle payee selection
   const handlePayeeChange = (payeeId: string, payeeName: string) => {
     setSelectedPayeeId(payeeId);
@@ -995,7 +1034,10 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
 
       // Auto-fill category from payee's default category
       const payee = payees.find(p => p.id === payeeId);
-      if (payee?.defaultCategoryId && !selectedCategoryId) {
+      const transferDefault = transferDefaultOf(payee);
+      if (transferDefault) {
+        if (!selectedCategoryId) openTransferForDefault(payeeId, payeeName, transferDefault.id);
+      } else if (payee?.defaultCategoryId && !selectedCategoryId) {
         setSelectedCategoryId(payee.defaultCategoryId);
         setValue('categoryId', payee.defaultCategoryId, { shouldDirty: true });
         categoryWasAutoSetRef.current = false;
@@ -1065,7 +1107,12 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       setValue('payeeName', reactivated.name, { shouldDirty: true, shouldValidate: true });
 
       // Auto-fill category from reactivated payee's default category
-      if (reactivated.defaultCategoryId && !selectedCategoryId) {
+      const transferDefault = transferDefaultOf(reactivated);
+      if (transferDefault) {
+        if (!selectedCategoryId) {
+          openTransferForDefault(reactivated.id, reactivated.name, transferDefault.id);
+        }
+      } else if (reactivated.defaultCategoryId && !selectedCategoryId) {
         setSelectedCategoryId(reactivated.defaultCategoryId);
         setValue('categoryId', reactivated.defaultCategoryId, { shouldDirty: true });
         categoryWasAutoSetRef.current = false;
@@ -2162,7 +2209,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           onTransferTargetAmountChange={transferFx.handleTargetAmountChange}
           transferPayeeId={transferPayeeId}
           transferPayeeName={transferPayeeName}
-          setTransferPayeeId={setTransferPayeeId}
+          setTransferPayeeId={handleTransferPayeeIdChange}
           setTransferPayeeName={setTransferPayeeName}
           crossCurrencyInfo={crossCurrencyInfo}
           payees={effectivePayees}

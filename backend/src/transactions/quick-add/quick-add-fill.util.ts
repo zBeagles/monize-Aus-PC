@@ -21,6 +21,7 @@
  * Then the blockers, and the balance line under the predicate
  * `TransactionsService.create` decides the balance with.
  */
+import { isTransferCategory } from "../../categories/category-type.util";
 import { isIncomeCategory } from "../../categories/category-type.util";
 import { decimalPlacesOf } from "../../common/amount-precision.util";
 import { moneyDecimalsForCode } from "../../common/currency-places.util";
@@ -91,7 +92,9 @@ function payeeDefaultCategory(
   input: QuickAddFillInput,
 ): QuickAddCandidateCategory | null {
   const defaultId = input.payee.payee?.defaultCategoryId ?? null;
-  return defaultId ? (input.categories.get(defaultId) ?? null) : null;
+  const category = defaultId ? input.categories.get(defaultId) : undefined;
+  // Read for an ordinary row, which a Transfer default is skipped on.
+  return category && !isTransferCategory(category) ? category : null;
 }
 
 interface CategoryResolution {

@@ -95,6 +95,7 @@
     "phoneLabel": "[XX-Phone-XX]",
     "submitCreate": "[XX-Create Payee-XX]",
     "submitUpdate": "[XX-Update Payee-XX]",
+    "transferCategoryHelp": "[XX-Fills in on transfers with this payee. Other transactions are left without a category.-XX]",
     "applyCategoryLabel": "[XX-Apply this category to existing transactions-XX]",
     "applyCategoryNone": "[XX-Don't change existing transactions-XX]",
     "applyCategoryUncategorized": "[XX-Only transactions without a category ({count})-XX]",

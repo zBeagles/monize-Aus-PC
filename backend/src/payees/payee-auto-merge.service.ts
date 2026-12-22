@@ -4,7 +4,7 @@ import {
   ConflictException,
   Logger,
 } from "@nestjs/common";
-import { assertCategoryTakesCategoryRow } from "../categories/category-fit";
+import { categoryIdForCategoryRow } from "../categories/category-row-gate";
 import { DataSource, EntityManager, In, QueryFailedError } from "typeorm";
 import { tr } from "../i18n/translate";
 import { Payee } from "./entities/payee.entity";
@@ -797,11 +797,6 @@ export class PayeeAutoMergeService {
       // Optionally set the chosen default category on the canonical. Ownership
       // was validated up front in applyAutoMerge.
       if (group.defaultCategoryId) {
-        await assertCategoryTakesCategoryRow(
-          m,
-          userId,
-          group.defaultCategoryId,
-        );
         await m.update(
           Payee,
           { id: canonical.id, userId },
@@ -834,12 +829,17 @@ export class PayeeAutoMergeService {
       // chosen default category. Runs after reassignment so it covers every
       // member's transactions, and only ever touches rows with no category.
       let transactionsBackfilled = 0;
-      if (group.backfillTransactions && group.defaultCategoryId) {
+      // A Transfer default is skipped: the rows a backfill reaches are
+      // ordinary rows (INV-CATEGORY-001).
+      const backfillCategoryId = group.backfillTransactions
+        ? await categoryIdForCategoryRow(m, userId, group.defaultCategoryId)
+        : null;
+      if (backfillCategoryId) {
         transactionsBackfilled = await backfillPayeeCategory(
           m,
           userId,
           canonical.id,
-          group.defaultCategoryId,
+          backfillCategoryId,
         );
       }
 

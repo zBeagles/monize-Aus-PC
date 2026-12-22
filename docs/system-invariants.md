@@ -9431,10 +9431,12 @@ Statement           No category row holds a category whose type is transfer.
                     one. A transfer row (a transfer leg, a split's transfer
                     line and the row it links, and their scheduled forms)
                     accepts a category of any type. A payee's default
-                    category, an asset account's asset category, a payroll
-                    deduction rule's category and a loan's interest and fee
-                    categories are never a Transfer category, and are refused
-                    from the release that can first create one (PR 2).
+                    category may be of any type: a Transfer default fills in
+                    on a transfer and is skipped on a category row. An asset
+                    account's asset category, a payroll deduction rule's
+                    category and a loan's interest and fee categories are
+                    never a Transfer category, and are refused from the
+                    release that can first create one (PR 2).
 Source of truth     The category's type (categories.category_type, added in
                     PR 2) against the row's own kind: transactions.is_transfer,
                     transaction_splits.transfer_account_id, their scheduled

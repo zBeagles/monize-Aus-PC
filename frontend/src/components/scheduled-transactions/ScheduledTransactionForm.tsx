@@ -62,6 +62,7 @@ import { Account } from '@/types/account';
 import { Tag } from '@/types/tag';
 import { useTagPickerOptions } from '@/hooks/useTagPickerOptions';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
+import { isTransferCategory } from '@/lib/category-type';
 import {
   roundToCents,
   roundMoney,
@@ -1207,9 +1208,19 @@ export function ScheduledTransactionForm({
     if (payeeId) {
       setValue('payeeId', payeeId, { shouldDirty: true });
 
-      // Auto-fill category from payee's default category (not for transfers)
-      if (mode !== 'transfer') {
-        const payee = payees.find((p) => p.id === payeeId);
+      // Auto-fill category from payee's default category. A Transfer default
+      // goes only on a transfer (INV-CATEGORY-001): a new schedule moves to the
+      // Transfer tab with it. Any other default stays off transfers.
+      const payee = payees.find((p) => p.id === payeeId);
+      const defaultCategory = categories.find((c) => c.id === payee?.defaultCategoryId);
+      if (defaultCategory && isTransferCategory(defaultCategory)) {
+        const opensTransfer = mode === 'transaction' && !scheduledTransaction;
+        if ((mode === 'transfer' || opensTransfer) && !selectedCategoryId) {
+          setSelectedCategoryId(defaultCategory.id);
+          setValue('categoryId', defaultCategory.id, { shouldDirty: true });
+          if (opensTransfer) handleModeChange('transfer');
+        }
+      } else if (mode !== 'transfer') {
         if (payee?.defaultCategoryId && !selectedCategoryId) {
           setSelectedCategoryId(payee.defaultCategoryId);
           setValue('categoryId', payee.defaultCategoryId, { shouldDirty: true });

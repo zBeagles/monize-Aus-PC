@@ -12,6 +12,7 @@ import { payeesApi } from '@/lib/payees';
 import { AutoMergeGroup } from '@/types/payee';
 import { Category } from '@/types/category';
 import { buildCategoryLabelMap, buildCategoryPickerOptions } from '@/lib/categoryUtils';
+import { isTransferCategory } from '@/lib/category-type';
 import toast from 'react-hot-toast';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
@@ -104,11 +105,16 @@ export function AutoMergePayeesDialog({
   // A payee default: Income or Expense only (INV-CATEGORY-001).
   const categoryOptions = useMemo(
     () =>
-      buildCategoryPickerOptions(categories, 'category', (category, label) => ({
+      buildCategoryPickerOptions(categories, 'transfer', (category, label) => ({
         value: category.id,
         label,
         icon: categoryPickerIcon(category),
       })),
+    [categories],
+  );
+  // A Transfer default is skipped by a backfill: the backlog is ordinary rows.
+  const transferCategoryIds = useMemo(
+    () => new Set(categories.filter(isTransferCategory).map((c) => c.id)),
     [categories],
   );
   const categoryLabelMap = useMemo(
@@ -640,7 +646,8 @@ export function AutoMergePayeesDialog({
                             merged payee's existing uncategorized transactions.
                             Only meaningful once a default category is chosen. */}
                         {group.uncategorizedTransactionCount > 0 &&
-                          group.defaultCategoryId !== '' && (
+                          group.defaultCategoryId !== '' &&
+                          !transferCategoryIds.has(group.defaultCategoryId) && (
                             <label className="flex items-start gap-3 cursor-pointer">
                               <ToggleSwitch
                                 checked={group.backfillTransactions}

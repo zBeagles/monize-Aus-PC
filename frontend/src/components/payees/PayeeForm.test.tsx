@@ -87,6 +87,16 @@ describe('PayeeForm', () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it('offers no backfill for a Transfer default, which ordinary rows skip', async () => {
+    const payee = { id: 'p1', name: 'Broker', defaultCategoryId: 't1', transactionCount: 4 } as any;
+    const withTransfer = [...categories, { id: 't1', name: 'Savings moves', parentId: null, categoryType: 'transfer' }];
+    await act(async () => {
+      render(<PayeeForm payee={payee} categories={withTransfer} onSubmit={onSubmit} onCancel={onCancel} />);
+    });
+    expect(screen.getByText(/Fills in on transfers with this payee/)).toBeInTheDocument();
+    expect(screen.queryByText('Apply this category to existing transactions')).not.toBeInTheDocument();
+  });
+
   it('renders notes field', () => {
     render(<PayeeForm categories={categories} onSubmit={onSubmit} onCancel={onCancel} />);
     expect(screen.getByText('Notes (optional)')).toBeInTheDocument();

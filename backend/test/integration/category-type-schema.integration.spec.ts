@@ -294,7 +294,7 @@ describe("Category type schema (integration)", () => {
       ).toBe("accepted");
     });
 
-    it("counts a payee default as a holder", async () => {
+    it("does not count a payee default as a holder", async () => {
       const food = await category("Food");
       await dataSource.query(
         `INSERT INTO payees (user_id, name, default_category_id) VALUES ($1, 'P', $2)`,
@@ -307,7 +307,7 @@ describe("Category type schema (integration)", () => {
             [food],
           ),
         ),
-      ).toBe("category_type_held");
+      ).toBe("accepted");
     });
   });
 

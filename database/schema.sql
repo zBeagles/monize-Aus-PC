@@ -4013,7 +4013,6 @@ AS $$
                   SELECT 1 FROM jsonb_array_elements(o.splits) e
                    WHERE e->>'categoryId' = p_category_id::text
                      AND COALESCE(e->>'transferAccountId', '') = '')))
-    UNION ALL SELECT 1 FROM payees WHERE default_category_id = p_category_id
     UNION ALL SELECT 1 FROM accounts
       WHERE asset_category_id = p_category_id OR interest_category_id = p_category_id
     UNION ALL SELECT 1 FROM payroll_deduction_rules WHERE category_id = p_category_id
