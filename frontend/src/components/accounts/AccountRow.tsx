@@ -23,7 +23,7 @@ import { ProvisionalMark } from '@/components/ui/ProvisionalMark';
 import { sumProvisionalCounts } from '@/lib/provisional-amount';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { ACCOUNT_COLUMN_TIER, ACCOUNT_NAME_CELL_FLEX } from './account-list-columns';
+import { ACCOUNT_COLUMN_TIER, ACCOUNT_COLUMN_TIER_WITH_OWNER, ACCOUNT_NAME_CELL_FLEX } from './account-list-columns';
 
 export interface AccountActionLabels {
   viewTransactions: string;
@@ -429,6 +429,11 @@ export interface AccountRowProps {
    * back to inline actions.
    */
   wrapped?: boolean;
+  /**
+   * Who the Owner column names: `null` when nobody is assigned. Left
+   * `undefined` when the household has no people, so there is no column.
+   */
+  ownerName?: string | null;
   brokerageMarketValue: number | undefined;
   /** How many of this account's holdings have no price. Drives the unknown-value tooltip. */
   unpricedHoldingsCount?: number;
@@ -469,6 +474,7 @@ export const AccountRow = memo(function AccountRow({
   institution,
   logical,
   wrapped = false,
+  ownerName,
   brokerageMarketValue,
   unpricedHoldingsCount,
   valuationIncomplete,
@@ -490,6 +496,8 @@ export const AccountRow = memo(function AccountRow({
   const t = useTranslations('accounts');
   const { formatDate } = useDateFormat();
   const { formatNumber } = useNumberFormat();
+  const tiers = ownerName === undefined ? ACCOUNT_COLUMN_TIER : ACCOUNT_COLUMN_TIER_WITH_OWNER;
+  const ownerText = ownerName === undefined ? null : (ownerName ?? t('row.ownerUnassigned'));
   const lastReconciled = lastReconciledOf(account, logical);
   const unreconciledCount = unreconciledCountOf(account, logical);
   // Every figure in the row is in the account's own currency, named when that
@@ -747,6 +755,11 @@ export const AccountRow = memo(function AccountRow({
                 />
               </AccountTypePill>
               <AccountStatusPill account={account} />
+              {ownerText !== null && (
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  {t('row.ownerCard', { owner: ownerText })}
+                </span>
+              )}
               {lastReconciled && (
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   {lastReconciled.kind === 'date'
@@ -836,7 +849,12 @@ export const AccountRow = memo(function AccountRow({
       <td className={`${cellPadding} whitespace-nowrap ${ACCOUNT_COLUMN_TIER.status} w-1`}>
         <AccountStatusPill account={account} />
       </td>
-      <td className={`${cellPadding} whitespace-nowrap ${ACCOUNT_COLUMN_TIER.lastReconciled} text-sm text-gray-500 dark:text-gray-400`}>
+      {ownerText !== null && (
+        <td className={`${cellPadding} whitespace-nowrap ${ACCOUNT_COLUMN_TIER_WITH_OWNER.owner} text-sm text-gray-500 dark:text-gray-400 ${account.isClosed ? 'opacity-50' : ''}`}>
+          <div className="max-w-28 truncate" title={ownerText}>{ownerText}</div>
+        </td>
+      )}
+      <td className={`${cellPadding} whitespace-nowrap ${tiers.lastReconciled} text-sm text-gray-500 dark:text-gray-400`}>
         {/* Blank rather than a dash when there is nothing to say: a dash on
             this list means a total that cannot be worked out. */}
         {lastReconciled === null
@@ -845,7 +863,7 @@ export const AccountRow = memo(function AccountRow({
             ? formatDate(lastReconciled.date)
             : t('row.neverReconciled')}
       </td>
-      <td className={`${cellPadding} whitespace-nowrap ${ACCOUNT_COLUMN_TIER.unreconciled} text-right text-sm text-gray-500 dark:text-gray-400`}>
+      <td className={`${cellPadding} whitespace-nowrap ${tiers.unreconciled} text-right text-sm text-gray-500 dark:text-gray-400`}>
         {unreconciledCount === null ? null : formatNumber(unreconciledCount, 0)}
       </td>
       <td className={`${cellPadding} whitespace-nowrap text-right ${account.isClosed ? 'opacity-50' : ''}`}>

@@ -59,7 +59,7 @@ import {
   sumMoney,
 } from '@/lib/format';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
-import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { ArrowDownCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import {
   balanceRulePercents,
@@ -177,6 +177,8 @@ interface TransactionListProps {
    */
   viewToggle?: React.ReactNode;
   showToolbar?: boolean;
+  /** Step to the next unreconciled row; omitted where the page offers none. */
+  onNextUnreconciled?: () => void;
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
   /**
@@ -348,6 +350,7 @@ export function TransactionList({
   viewToggle,
   showToolbar = true,
   highlightTransactionId,
+  onNextUnreconciled,
   showFxColumns = false,
   jointPermissionsByAccount,
 }: TransactionListProps) {
@@ -464,6 +467,15 @@ export function TransactionList({
   const handleInlineDirty = useCallback((dirty: boolean) => {
     editingDirty.current = dirty;
   }, []);
+  // Stepping can turn the page, which would drop a row's unsaved edits.
+  const handleNextUnreconciled = () => {
+    if (editingDirty.current) {
+      toast.error(t('list.inline.unsaved'));
+      return;
+    }
+    closeInlineEdit();
+    onNextUnreconciled?.();
+  };
   const hasInlineEdit = !!inlineEdit;
   const handleRowClick = useCallback(
     (transaction: Transaction) => {
@@ -932,6 +944,18 @@ export function TransactionList({
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   {t('list.sort.balanceHiddenHint')}
                 </span>
+              )}
+              {onNextUnreconciled && (
+                <button
+                  type="button"
+                  onClick={handleNextUnreconciled}
+                  className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
+                  title={t('list.nextUnreconciled.title')}
+                  aria-label={t('list.nextUnreconciled.title')}
+                >
+                  <ArrowDownCircleIcon className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('list.nextUnreconciled.button')}</span>
+                </button>
               )}
               {onExport && (
                 <button
