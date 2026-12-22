@@ -90,6 +90,7 @@
     "emptyDescription": "[XX-No categories match your current search or filter.-XX]",
     "colName": "[XX-Name-XX]",
     "colType": "[XX-Type-XX]",
+    "colOwner": "[XX-Owner-XX]",
     "colCount": "[XX-Count-XX]",
     "colDescription": "[XX-Description-XX]",
     "colActions": "[XX-Actions-XX]",

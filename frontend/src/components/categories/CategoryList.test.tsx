@@ -32,6 +32,11 @@ vi.mock('@/lib/categories', () => ({
   },
 }));
 
+const household = vi.hoisted(() => ({ members: [] as { id: string; name: string }[] }));
+vi.mock('@/hooks/useHouseholdMembers', () => ({
+  useHouseholdMembers: () => ({ members: household.members }),
+}));
+
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn() }),
 }));
@@ -67,6 +72,38 @@ describe('CategoryList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    household.members = [];
+  });
+
+  it('has no Owner column until the household has people', () => {
+    render(
+      <CategoryList
+        categories={[makeCategory({ id: 'c1', name: 'Salary' })]}
+        onEdit={onEdit}
+        onRefresh={onRefresh}
+      />,
+    );
+    expect(screen.queryByText('Owner')).not.toBeInTheDocument();
+  });
+
+  it("shows each category's owner, its own or its parent's", () => {
+    household.members = [{ id: 'm1', name: 'Alex' }];
+    render(
+      <CategoryList
+        categories={[
+          makeCategory({ id: 'c1', name: 'Salary', householdMemberId: 'm1' }),
+          makeCategory({ id: 'c2', name: 'Bonus', parentId: 'c1' }),
+          makeCategory({ id: 'c3', name: 'Groceries' }),
+        ]}
+        onEdit={onEdit}
+        onRefresh={onRefresh}
+      />,
+    );
+    expect(screen.getByText('Owner')).toBeInTheDocument();
+    const rowOf = (name: string) => screen.getByRole('button', { name }).closest('tr')!;
+    expect(within(rowOf('Salary')).getByText('Alex')).toBeInTheDocument();
+    expect(within(rowOf('Bonus')).getByText('Alex')).toBeInTheDocument();
+    expect(within(rowOf('Groceries')).queryByText('Alex')).not.toBeInTheDocument();
   });
 
   // Empty state

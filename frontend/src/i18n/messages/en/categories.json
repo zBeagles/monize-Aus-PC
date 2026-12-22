@@ -90,6 +90,7 @@
     "emptyDescription": "No categories match your current search or filter.",
     "colName": "Name",
     "colType": "Type",
+    "colOwner": "Owner",
     "colCount": "Count",
     "colDescription": "Description",
     "colActions": "Actions",
