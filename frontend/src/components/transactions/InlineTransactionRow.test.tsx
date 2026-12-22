@@ -59,8 +59,7 @@ describe('editing a register row in place', () => {
       fireEvent.click(screen.getByText('Grocery Store'));
     });
   };
-  // Drawn twice, one hidden by the register's width; jsdom applies no CSS.
-  const description = () => screen.getAllByRole('textbox', { name: 'Description' })[0];
+  const description = () => screen.getByRole('textbox', { name: 'Description' });
 
   it('turns a clicked row into fields and saves only what changed on Enter', async () => {
     await renderList();
