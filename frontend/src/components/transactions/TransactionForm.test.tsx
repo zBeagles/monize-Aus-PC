@@ -2059,6 +2059,34 @@ describe('TransactionForm', () => {
     });
   });
 
+  describe('reversing a transfer', () => {
+    it('saves an existing transfer with its accounts exchanged', async () => {
+      mockUpdateTransfer.mockResolvedValue({});
+      render(
+        <TransactionForm
+          transaction={createTransferTransaction()}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />
+      );
+      await waitFor(() => {
+        expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('acc-2');
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reverse transfer direction' }));
+
+      expect((getSelectByLabel('From Account') as HTMLSelectElement).value).toBe('acc-2');
+      expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('acc-1');
+      fireEvent.click(screen.getByRole('button', { name: /Update Transfer/i }));
+      await waitFor(() => {
+        expect(mockUpdateTransfer).toHaveBeenCalledWith(
+          '123e4567-e89b-12d3-a456-426614174000',
+          expect.objectContaining({ fromAccountId: 'acc-2', toAccountId: 'acc-1', amount: 200 }),
+        );
+      });
+    });
+  });
+
   // =========================================================================
   // Cancel button
   // =========================================================================

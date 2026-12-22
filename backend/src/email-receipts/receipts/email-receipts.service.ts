@@ -486,7 +486,8 @@ export class EmailReceiptsService {
                        'last_error', mb.last_error,
                        'last_error_at', mb.last_error_at)
                 FROM email_receipt_mailboxes mb
-               WHERE mb.user_id = $1) AS mailbox,
+               WHERE mb.user_id = $1
+                 AND mb.auth_method <> 'files') AS mailbox,
              (SELECT json_object_agg(s.status, s.n)
                 FROM (SELECT status, COUNT(*)::int AS n
                         FROM email_receipts

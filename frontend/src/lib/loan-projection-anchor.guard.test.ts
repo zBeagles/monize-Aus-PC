@@ -40,6 +40,8 @@ const TODAY_ANCHORED = new Set([
 /** Surfaces whose rows are the scheduled bill's, so they must pass an anchor. */
 const BILL_ANCHORED = new Set([
   '/src/components/reports/LoanAmortizationReport.tsx',
+  // The debt payoff planner: its loans must be the ones their pages project.
+  '/src/hooks/useDebtPlanAccounts.ts',
   // Prints per-installment interest in its schedule table, so it prices the
   // same installment the report does. Left today-anchored it showed 1,000.00
   // where the report showed 992.50 for one payment -- the same figure on two

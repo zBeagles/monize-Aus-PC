@@ -26,6 +26,7 @@ import {
   BackupStoreLocation,
   OpenedArtifact,
   StoredArtifactEntry,
+  FolderListing,
 } from "./storage/backup-storage.interface";
 import { DEFAULT_BACKUP_CONTAINER_DIR } from "./storage/local-backup-storage.target";
 import { AutoBackupSettings } from "./entities/auto-backup-settings.entity";
@@ -1120,9 +1121,7 @@ export class AutoBackupService {
     return this.store.validateFolder(folderPath);
   }
 
-  async browseFolders(
-    folderPath: string,
-  ): Promise<{ current: string; directories: string[] }> {
+  async browseFolders(folderPath: string): Promise<FolderListing> {
     return this.store.browseFolders(folderPath);
   }
 
