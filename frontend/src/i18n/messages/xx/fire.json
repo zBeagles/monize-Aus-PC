@@ -330,5 +330,43 @@
       "unrealisedGains": "[XX-Unrealised growth-XX]"
     },
     "mixIncomplete": "[XX-The parts add up to {total}, not 100%.-XX]"
+  },
+  "progress": {
+    "title": "[XX-Your FIRE year over time-XX]",
+    "loading": "[XX-Recording this month...-XX]",
+    "failed": "[XX-This month could not be recorded. Reload the page to try again.-XX]",
+    "started": "[XX-Recording started this month. Open the planner in later months to see how your FIRE year moves.-XX]",
+    "unchanged": "[XX-Your FIRE year is still {year}, the same as in {since}.-XX]",
+    "sooner": "[XX-Your FIRE year has moved from {from} to {to} since {since}: {count, plural, one {# year} other {# years}} sooner.-XX]",
+    "later": "[XX-Your FIRE year has moved from {from} to {to} since {since}: {count, plural, one {# year} other {# years}} later.-XX]",
+    "stillNotReached": "[XX-FIRE has not been reached since {since}.-XX]",
+    "nowNotReached": "[XX-FIRE is no longer reached. It was {from} in {since}.-XX]",
+    "nowReached": "[XX-FIRE is now reached in {to}. It was not reached in {since}.-XX]",
+    "notRecorded": "[XX-This month was not recorded for this scenario: {reason}-XX]",
+    "notRecordedFault": "[XX-This month was not recorded for this scenario because of a server error. Reload the page to try again.-XX]",
+    "show": "[XX-Show history-XX]",
+    "hide": "[XX-Hide history-XX]",
+    "ariaLabel": "[XX-Chart of your FIRE year by month-XX]",
+    "columns": {
+      "month": "[XX-Month-XX]",
+      "fireYear": "[XX-FIRE year-XX]",
+      "fundsRunOut": "[XX-Money runs out-XX]",
+      "note": "[XX-Note-XX]"
+    },
+    "notReached": "[XX-Not reached-XX]",
+    "lasts": "[XX-Lasts-XX]",
+    "assumptionsChanged": "[XX-Assumptions changed-XX]"
+  },
+  "spendingFill": {
+    "open": "[XX-Work it out from my spending-XX]",
+    "failed": "[XX-Your spending could not be loaded. Try again.-XX]",
+    "noMonths": "[XX-There is no whole month of transactions to work from yet.-XX]",
+    "close": "[XX-Close-XX]",
+    "title": "[XX-Spending from {from} to {to} ({count, plural, one {# month} other {# months}})-XX]",
+    "help": "[XX-From the Spending by Category report. Transfers are not counted, which includes loan repayments recorded as transfers. Untick anything you will not spend each year.-XX]",
+    "helpMortgage": "[XX-From the Spending by Category report. Transfers are not counted, which includes loan repayments recorded as transfers. Untick anything you will not spend each year, and home loan interest, because you have entered the home loan below.-XX]",
+    "missingRates": "[XX-Spending in {currencies} is left out because there is no exchange rate to {currency}. Add one on the Currencies page.-XX]",
+    "nothingSpent": "[XX-No spending was recorded in these months.-XX]",
+    "use": "[XX-Use {amount} a year-XX]"
   }
 }

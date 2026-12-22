@@ -1,10 +1,12 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { FireController } from "./fire.controller";
 import { FireService } from "./fire.service";
+import { FireTrackingService } from "./fire-tracking.service";
 import { defaultFireInputs } from "./fire-defaults";
 
 describe("FireController", () => {
   let controller: FireController;
+  const tracking = { actualSpending: jest.fn(), recordProgress: jest.fn() };
   let mockService: Record<string, jest.Mock>;
   const req = { user: { id: "user-1" } };
   const inputs = defaultFireInputs();
@@ -21,7 +23,10 @@ describe("FireController", () => {
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FireController],
-      providers: [{ provide: FireService, useValue: mockService }],
+      providers: [
+        { provide: FireService, useValue: mockService },
+        { provide: FireTrackingService, useValue: tracking },
+      ],
     }).compile();
     controller = module.get(FireController);
   });
@@ -49,5 +54,9 @@ describe("FireController", () => {
     });
     await controller.remove(req, "s-1");
     expect(mockService.remove).toHaveBeenCalledWith("user-1", "s-1");
+    await controller.actualSpending(req);
+    expect(tracking.actualSpending).toHaveBeenCalledWith("user-1");
+    await controller.recordProgress(req);
+    expect(tracking.recordProgress).toHaveBeenCalledWith("user-1");
   });
 });

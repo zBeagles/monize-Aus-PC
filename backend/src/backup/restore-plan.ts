@@ -384,6 +384,7 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
   },
   // References only its owner (docs/specs/fire-projection.md).
   { table: "fire_scenarios", countKey: "fireScenarios", scopeToUser: true },
+  { table: "fire_progress", countKey: "fireProgress", scopeToUser: true },
   // References only its owner (docs/specs/target-allocation.md).
   {
     table: "asset_allocation_targets",

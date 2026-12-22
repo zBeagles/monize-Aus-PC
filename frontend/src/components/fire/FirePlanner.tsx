@@ -18,6 +18,7 @@ import { FireAdjustmentsSection } from './FireAdjustmentsSection';
 import { FireAgePensionSection } from './FireAgePensionSection';
 import { FireAssumptionsSection } from './FireAssumptionsSection';
 import { FirePeopleSection } from './FirePeopleSection';
+import { FireProgressCard } from './FireProgressCard';
 import { FireProjectionChart } from './FireProjectionChart';
 import { FireScenarioBar } from './FireScenarioBar';
 import { FireScenarioComparison } from './FireScenarioComparison';
@@ -214,6 +215,7 @@ export function FirePlanner() {
               onDeleted={onDeleted}
             />
             <FireScenarioComparison scenarios={scenarios} />
+            <FireProgressCard scenarios={scenarios} selectedId={selectedId} />
             {!canProject ? (
               <p className="text-sm text-amber-700 dark:text-amber-300" role="status">
                 {t('cannotProject')}

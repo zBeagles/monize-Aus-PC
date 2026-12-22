@@ -443,6 +443,9 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   monthly_account_balances: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
   ],
+  fire_progress: [
+    { column: "scenario_id", refTable: "fire_scenarios", onMissing: "dropRow" },
+  ],
   monte_carlo_cash_flows: [
     {
       column: "scenario_id",
