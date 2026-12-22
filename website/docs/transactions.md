@@ -368,6 +368,8 @@ With no payee, category, tag, or search filter, a running-balance chart: for the
 
 With one account in view, a **Show forecast** checkbox on the chart adds the projected balance from that account's scheduled bills and deposits, drawn after today. It is not offered for a combined or converted view, and if a schedule stops the projection, a notice says which.
 
+While **Show forecast** is ticked, the list below also shows each upcoming bill and deposit, marked **Scheduled**, with the running balance carried through them. Click one to change that occurrence or the whole schedule, or to post or skip it. They are hidden when the list is filtered by anything other than the account and dates, or sorted by anything other than date.
+
 When you filter by a [tag key](tags.md#filtering-transactions-by-tag-key), a **Spending by** chart breaks the spending down by the key's values.
 
 ---
