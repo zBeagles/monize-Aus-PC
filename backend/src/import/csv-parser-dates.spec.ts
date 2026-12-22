@@ -57,10 +57,11 @@ describe("CSV date format detection", () => {
     expect(detectCsvDateFormat(dates)).toBe("MM/DD/YYYY");
   });
 
-  it("reads a file whose every day is the 12th or earlier month first", () => {
+  it("reads a file whose every day is the 12th or earlier day first", () => {
     expect(detectCsvDateFormat(["01/02/2026", "03/04/2026"])).toBe(
-      "MM/DD/YYYY",
+      "DD/MM/YYYY",
     );
+    expect(detectCsvDateFormat(["03/04/2026"])).toBe("DD/MM/YYYY");
   });
 
   it("chooses the format that reads the most rows when the file disagrees with itself", () => {
