@@ -1,6 +1,6 @@
 {
   "asOf": "2026-12-31",
-  "status": "DRAFT: derived by hand from docs/specs/superannuation.md, not yet compared with the app or reviewed by Beagle",
+  "status": "Derived by hand from docs/specs/superannuation.md and checked against the app by golden-ledger-super.integration.spec.ts. Not yet reviewed by Beagle.",
   "fundBalances": {
     "alexFund1": 126900,
     "alexFund2": 65000,
