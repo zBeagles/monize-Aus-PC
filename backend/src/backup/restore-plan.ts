@@ -482,7 +482,7 @@ export const DEFERRED_FK_COLUMNS: Readonly<Record<string, readonly string[]>> =
     // Self-referential: a scan pair's original points at the visible
     // attachment, and the export's ORDER BY id can put the original first.
     transaction_attachments: ["original_of_attachment_id"],
-    payees: ["default_category_id"],
+    payees: ["default_category_id", "default_transfer_account_id"],
     // Scheduled transactions/splits are inserted before securities, so their
     // forward reference to securities(id) is deferred to Phase 3.
     scheduled_transactions: ["investment_security_id"],
@@ -541,6 +541,7 @@ export const DEFERRED_FK_REPAIRS: ReadonlyArray<DeferredFkRepair> = [
   { table: "transaction_attachments", column: "original_of_attachment_id" },
   { table: "investment_transactions", column: "linked_transaction_id" },
   { table: "payees", column: "default_category_id" },
+  { table: "payees", column: "default_transfer_account_id" },
   { table: "scheduled_transactions", column: "investment_security_id" },
   {
     table: "scheduled_transaction_splits",

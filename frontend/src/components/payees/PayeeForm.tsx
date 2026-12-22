@@ -30,6 +30,7 @@ import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
 import { PayeeAliasManager } from './PayeeAliasManager';
+import { usePayeeAccounts } from './usePayeeAccounts';
 import {
   formatPhoneForDisplay,
   normalizePhoneNumber,
@@ -64,6 +65,7 @@ export const buildPayeeSchema = (
 ) => z.object({
   name: z.string().min(1, t('validation.nameRequired')).max(255),
   defaultCategoryId: z.string().optional(),
+  defaultTransferAccountId: z.string().optional(),
   notes: z.string().optional(),
   website: z.string().max(2048).optional(),
   address: z.string().max(500).optional(),
@@ -114,6 +116,9 @@ export const buildPayeeSchema = (
 
 type PayeeFormData = z.infer<ReturnType<typeof buildPayeeSchema>>;
 
+/** Marks a picker value as a destination account rather than a category id. */
+const TRANSFER_PREFIX = 'transfer:';
+
 /** A name shorter than this is not worth a paid lookup on blur. */
 const MIN_LOOKUP_NAME_LENGTH = 3;
 
@@ -145,6 +150,10 @@ interface PayeeFormProps {
 export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange, submitRef }: PayeeFormProps) {
   const t = useTranslations('payees');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(payee?.defaultCategoryId || '');
+  const [transferAccountId, setTransferAccountId] = useState<string>(
+    payee?.defaultTransferAccountId || '',
+  );
+  const accounts = usePayeeAccounts(true);
   const [applyMode, setApplyMode] = useState<ApplyCategoryToTransactions>('none');
   const pendingAliasesRef = useRef<string[]>([]);
 
@@ -182,6 +191,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
       ? {
           name: payee.name,
           defaultCategoryId: payee.defaultCategoryId || '',
+          defaultTransferAccountId: payee.defaultTransferAccountId || '',
           notes: payee.notes || '',
           website: payee.website || '',
           address: payee.address || '',
@@ -193,6 +203,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
         }
       : {
           defaultCategoryId: '',
+          defaultTransferAccountId: '',
         },
   });
 
@@ -418,7 +429,30 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
     [categories],
   );
 
-  const handleCategoryChange = (categoryId: string) => {
+  // One picker, two kinds of default: a category, or an account to transfer to.
+  const defaultOptions = useMemo(
+    () => [
+      ...categoryOptions,
+      ...accounts
+        .filter(
+          (a) =>
+            a.id === payee?.defaultTransferAccountId ||
+            (!a.isClosed && !a.managedPurpose && a.accountSubType !== 'INVESTMENT_BROKERAGE'),
+        )
+        .map((a) => ({
+          value: `${TRANSFER_PREFIX}${a.id}`,
+          label: t('transferTo', { account: a.name }),
+        })),
+    ],
+    [categoryOptions, accounts, payee?.defaultTransferAccountId, t],
+  );
+
+  const handleCategoryChange = (value: string) => {
+    const isAccount = value.startsWith(TRANSFER_PREFIX);
+    const accountId = isAccount ? value.slice(TRANSFER_PREFIX.length) : '';
+    const categoryId = isAccount ? '' : value;
+    setTransferAccountId(accountId);
+    setValue('defaultTransferAccountId', accountId, { shouldDirty: true });
     setSelectedCategoryId(categoryId);
     setValue('defaultCategoryId', categoryId || '', { shouldDirty: true });
     // Clearing the category makes the backfill choice meaningless; reset it.
@@ -445,15 +479,17 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
     [t, uncategorizedCount, transactionCount],
   );
 
-  // Find display name for the initial category
+  // Find display name for the initial category or destination account
   const defaultCategoryId = payee?.defaultCategoryId;
+  const initialAccountName = accounts.find((a) => a.id === payee?.defaultTransferAccountId)?.name;
   const initialCategoryName = useMemo(() => {
+    if (initialAccountName) return t('transferTo', { account: initialAccountName });
     if (!defaultCategoryId) return '';
     const cat = categories.find(c => c.id === defaultCategoryId);
     if (!cat) return '';
     const parent = cat.parentId ? categories.find(c => c.id === cat.parentId) : null;
     return parent ? `${parent.name}: ${cat.name}` : cat.name;
-  }, [defaultCategoryId, categories]);
+  }, [defaultCategoryId, categories, initialAccountName, t]);
 
   // noValidate on the form: the email and phone inputs keep their types so a
   // phone offers the right keyboard, but validation is this form's own -- the
@@ -571,12 +607,18 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
       <Combobox
         label={t('form.categoryLabel')}
         placeholder={t('selectCategoryPlaceholder')}
-        options={categoryOptions}
-        value={selectedCategoryId}
+        options={defaultOptions}
+        value={transferAccountId ? `${TRANSFER_PREFIX}${transferAccountId}` : selectedCategoryId}
         initialDisplayValue={initialCategoryName}
         onChange={handleCategoryChange}
         error={errors.defaultCategoryId?.message}
       />
+
+      {transferAccountId && (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {t('form.transferAccountHelp')}
+        </p>
+      )}
 
       {showApplyCategory && (
         <div>

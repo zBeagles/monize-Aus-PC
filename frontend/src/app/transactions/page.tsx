@@ -105,6 +105,8 @@ import { PayeeInfoWidget } from '@/components/transactions/PayeeInfoWidget';
 import { CategoryInfoWidget } from '@/components/transactions/CategoryInfoWidget';
 import { WidgetFilterParams } from '@/components/transactions/widget-shared';
 import { computeBalanceSummary } from '@/lib/balance-history';
+import { useScheduledRegisterRows } from '@/hooks/useScheduledRegisterRows';
+import { ScheduledOccurrenceActions } from '@/components/transactions/ScheduledOccurrenceActions';
 import {
   FIAT_MONEY_DECIMALS,
   getDecimalPlacesForCurrency,
@@ -196,6 +198,8 @@ function TransactionsContent() {
   const [scheduledTransactions, setScheduledTransactions] = useState<ScheduledTransaction[]>(
     staticSnapshot?.scheduledTransactions ?? [],
   );
+  // The schedule list failed to load: an empty list then means unknown.
+  const [schedulesUnavailable, setSchedulesUnavailable] = useState(false);
   const [categories, setCategories] = useState<Category[]>(staticSnapshot?.categories ?? []);
   const [payees, setPayees] = useState<Payee[]>(staticSnapshot?.payees ?? []);
   const [tags, setTags] = useState<Tag[]>(staticSnapshot?.tags ?? []);
@@ -474,6 +478,7 @@ function TransactionsContent() {
       // A side list that failed is drawn empty this visit, but is not kept as
       // the answer for the next one.
       let partial = false;
+      let schedulesFailed = false;
       try {
         const [accountsData, categoriesData, payeesData, tagsData, institutionsData, scheduledData] = await Promise.all([
           accountsApi.getAll(true),
@@ -486,6 +491,7 @@ function TransactionsContent() {
           }),
           scheduledTransactionsApi.getAll().catch(() => {
             partial = true;
+            schedulesFailed = true;
             return [] as ScheduledTransaction[];
           }),
         ]);
@@ -495,6 +501,7 @@ function TransactionsContent() {
         setTags(tagsData);
         setInstitutions(institutionsData);
         setScheduledTransactions(scheduledData);
+        setSchedulesUnavailable(schedulesFailed);
         if (partial) {
           forgetTransactionsStaticSnapshot();
         } else {
@@ -1136,6 +1143,7 @@ function TransactionsContent() {
       const cleanedData = {
         ...data,
         defaultCategoryId: data.defaultCategoryId || null,
+        defaultTransferAccountId: data.defaultTransferAccountId || null,
         notes: data.notes || null,
       };
       const updated = await payeesApi.update(editingPayee.id, cleanedData);
@@ -1347,6 +1355,8 @@ function TransactionsContent() {
   // kept with the account it is for, so a switch of account never draws the
   // previous account's projection.
   const [showForecast, setShowForecast] = useState(false);
+  // Bumped when an occurrence is posted, skipped or changed, to read again.
+  const [forecastRevision, setForecastRevision] = useState(0);
   const [forecastAnswer, setForecastAnswer] = useState<{
     accountId: string;
     state: BalanceForecastState;
@@ -1374,7 +1384,7 @@ function TransactionsContent() {
     return () => {
       cancelled = true;
     };
-  }, [showForecast, forecastAccountId]);
+  }, [showForecast, forecastAccountId, forecastRevision]);
   const activeForecast =
     showForecast && forecastAccountId && forecastAnswer?.accountId === forecastAccountId
       ? forecastAnswer.state
@@ -1385,6 +1395,35 @@ function TransactionsContent() {
     () => (activeForecast ? [...chartBalances, ...activeForecast.points.slice(1)] : chartBalances),
     [chartBalances, activeForecast],
   );
+  // While the forecast is shown, the register lists the scheduled occurrences
+  // it applied as projected rows, so the rows and the chart are one answer.
+  const {
+    scheduledRows,
+    scheduledOccurrences,
+    scheduledRowTarget,
+    setScheduledRowTarget,
+  } = useScheduledRegisterRows({
+    forecast: activeForecast,
+    account: singleFilteredAccount ?? null,
+    filters: calendarFilters,
+    startDate: filters.filterStartDate,
+    endDate: filters.filterEndDate,
+    sort: rowsSort,
+    pagination,
+    transactions,
+    schedules: scheduledTransactions,
+    categories,
+  });
+
+  const retryScheduledTransactions = useCallback(async () => {
+    try {
+      const data = await scheduledTransactionsApi.getAll();
+      setScheduledTransactions(data);
+      setSchedulesUnavailable(false);
+    } catch (error) {
+      logger.error('Failed to load scheduled transactions:', error);
+    }
+  }, []);
 
   // Selecting from the widget's caret is the same command as picking one
   // account in the Accounts filter, never `handleAccountFilterClick`, which
@@ -2074,6 +2113,23 @@ function TransactionsContent() {
           />
         )}
 
+        {/* A scheduled occurrence the register lists as a projected row:
+            this occurrence, the whole schedule, post or skip. */}
+        <ScheduledOccurrenceActions
+          row={scheduledRowTarget}
+          accounts={accounts}
+          categories={categories}
+          scheduledTransactions={scheduledTransactions}
+          schedulesUnavailable={schedulesUnavailable}
+          onRetrySchedules={retryScheduledTransactions}
+          onCategoriesCreated={(created) => setCategories((prev) => [...prev, ...created])}
+          onClose={() => setScheduledRowTarget(null)}
+          onChanged={() => {
+            setForecastRevision((revision) => revision + 1);
+            void loadAllData();
+          }}
+        />
+
         {/* Schedule as Recurring Modal */}
         {showScheduleForm && (
           <Modal isOpen={showScheduleForm} onClose={handleScheduleFormClose} maxWidth="6xl" className="p-6 !max-w-[69rem]" pushHistory title={t('page.editModal.scheduleTitle')}>
@@ -2279,6 +2335,10 @@ function TransactionsContent() {
           ) : (
             <TransactionList
               transactions={transactions}
+              scheduledRows={scheduledRows}
+              scheduledOccurrences={scheduledOccurrences}
+              scheduledForecastPoints={scheduledOccurrences.length > 0 ? activeForecast?.points : undefined}
+              onScheduledRowClick={setScheduledRowTarget}
               jointPermissionsByAccount={jointPermissionsByAccount}
               onEdit={handleEdit}
               inlineEdit={inlineEditLists}

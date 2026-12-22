@@ -1,7 +1,17 @@
 import { projectFire } from "./fire-projection";
-import { defaultFireInputs } from "./fire-defaults";
+import { defaultAgePension, defaultFireInputs } from "./fire-defaults";
 import { incomeTax } from "./fire-tax";
 import { FireInputs } from "./fire-types";
+
+/**
+ * The rules the source spreadsheet worked under: untaxed super earnings, the
+ * 50% discount on every gain and no Age Pension.
+ */
+const SPREADSHEET_RULES: Partial<FireInputs> = {
+  superAccumulationTaxRate: 0,
+  capitalGains: { indexationFrom2027: false, minimumTaxRate: 0 },
+  agePension: { ...defaultAgePension(), applies: false },
+};
 
 /**
  * The worked example from the source spreadsheet's "Option 1" (a single
@@ -12,6 +22,7 @@ function spreadsheetExample(): FireInputs {
   const base = defaultFireInputs();
   return {
     ...base,
+    ...SPREADSHEET_RULES,
     people: [
       {
         ...base.people[0],
@@ -111,6 +122,16 @@ describe("projectFire", () => {
     expect(summary.nonSuperAtPreservation).toBeCloseTo(
       years.find((r) => r.year === 2038)!.nonSuperStart,
       4,
+    );
+    // Worked outside the engine: super closes 2056 with 12,383 and 2057 is
+    // 21,905 short.
+    expect(summary.fundsRunOutYear).toBe(2057);
+    expect(summary.fundsRunOutAge).toBe(79);
+    expect(Math.round(years.find((r) => r.year === 2056)!.superEnd)).toBe(
+      12383,
+    );
+    expect(Math.round(years.find((r) => r.year === 2057)!.shortfall)).toBe(
+      21905,
     );
     expect(summary.horizonEndYear).toBe(2078);
     expect(summary.realRates.accumulation).toBeCloseTo(0.0384615, 6);
@@ -318,6 +339,8 @@ describe("projectFire", () => {
     const inputs = single(
       { salary: 100000, otherIncome: 5000, salarySacrificeRate: 0.1 },
       {
+        // Spending this low would retire on the Age Pension straight away.
+        ...SPREADSHEET_RULES,
         annualExpenses: 10000,
         adjustments: [
           {
@@ -501,15 +524,23 @@ describe("projectFire", () => {
   });
 
   it("splits super growth into growth before tax, the earnings tax and growth after it", () => {
-    const inputs = { ...spreadsheetExample(), superEarningsTaxRate: 0.15 };
+    const inputs = {
+      ...spreadsheetExample(),
+      superAccumulationTaxRate: 0.15,
+      superEarningsTaxRate: 0.15,
+    };
     const { years } = projectFire(inputs, 2024);
+    // Tax falls on earnings before 4% inflation comes off: 8% while working
+    // and 5% in the bridge, in today's dollars.
+    const taxedEarnings = (row: (typeof years)[number]) => {
+      const nominal = row.phase === "WORKING" ? 0.08 : 0.05;
+      const real = (1 + nominal) / 1.04 - 1;
+      return (row.superGrowthBeforeTax / real) * (nominal / 1.04);
+    };
     for (const row of [years[0], years[12]]) {
       expect(row.superGrowthBeforeTax).toBeGreaterThan(0);
       expect(row.superEarningsTax).toBeGreaterThan(0);
-      expect(row.superEarningsTax).toBeCloseTo(
-        row.superGrowthBeforeTax * 0.15,
-        2,
-      );
+      expect(row.superEarningsTax).toBeCloseTo(taxedEarnings(row) * 0.15, 2);
       expect(row.superGrowth).toBeCloseTo(
         row.superGrowthBeforeTax - row.superEarningsTax,
         2,

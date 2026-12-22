@@ -1208,9 +1208,24 @@ export function ScheduledTransactionForm({
     if (payeeId) {
       setValue('payeeId', payeeId, { shouldDirty: true });
 
-      // Auto-fill category from payee's default category (not for transfers)
-      if (mode !== 'transfer') {
-        const payee = payees.find((p) => p.id === payeeId);
+      // A payee's default destination account starts a new schedule as a
+      // transfer to it, and fills an empty "To" on the Transfer tab. Otherwise
+      // auto-fill its default category (not for transfers).
+      const payee = payees.find((p) => p.id === payeeId);
+      if (payee?.defaultTransferAccountId) {
+        const destination = accounts.find(
+          (a) =>
+            a.id === payee.defaultTransferAccountId &&
+            !a.isClosed &&
+            a.id !== watchedAccountId,
+        );
+        const opensTransfer =
+          mode === 'transaction' && !scheduledTransaction && !selectedCategoryId;
+        if (destination && (opensTransfer || (mode === 'transfer' && !transferToAccountId))) {
+          setTransferToAccountId(destination.id);
+          if (opensTransfer) handleModeChange('transfer');
+        }
+      } else if (mode !== 'transfer') {
         if (payee?.defaultCategoryId && !selectedCategoryId) {
           setSelectedCategoryId(payee.defaultCategoryId);
           setValue('categoryId', payee.defaultCategoryId, { shouldDirty: true });

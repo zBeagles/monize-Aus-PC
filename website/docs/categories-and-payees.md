@@ -183,7 +183,7 @@ The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Mer
 | Field | Description |
 |-------|-------------|
 | **Payee Name** | Payee name (e.g., "Amazon", "City Hydro") |
-| **Default Category** | Auto-assigned category for new transactions with this payee |
+| **Default Category** | Auto-assigned category for new transactions with this payee, or a **Transfer to:** account |
 | **Website** | The payee's website (see [Payee Contact Details](#payee-contact-details)) |
 | **Address** | The payee's address |
 | **Email** | The payee's email address |
@@ -235,6 +235,10 @@ One of the most powerful features of payees is the **default category**. When yo
 4. During [import](importing-transactions.md), the default category is applied automatically when the payee is matched
 
 For example, if you set "Loblaws" with a default category of "Groceries," every new transaction to Loblaws will automatically be categorized as Groceries.
+
+#### A default destination account
+
+The same **Default Category** list ends with **Transfer to:** each of your open accounts. Choose one for a payee you pay by moving money, such as a credit card you pay off from a transaction account. Then picking that payee on a new transaction opens the **Transfer** tab with the payee and the **To Account** filled in; the money comes from the account you are entering it in. A new scheduled transaction works the same way, and picking the payee on the Transfer tab fills an empty **To Account**. A payee has either a category or a destination account, not both. Imports and bank sync do not turn their rows into transfers.
 
 A payee without a default category is not left blank: a new transaction for it starts with the category of the payee's most recent transaction, which you can change before saving. A default category, once set, always takes precedence.
 

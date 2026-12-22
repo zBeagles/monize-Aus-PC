@@ -9,12 +9,13 @@ import { PageLayout } from '@/components/layout/PageLayout';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
-import { fireApi, returnMixIsComplete } from '@/lib/fire';
+import { fireApi, returnMixIsComplete, withRuleDefaults } from '@/lib/fire';
 import type { Account } from '@/types/account';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import type { FireInputs, FireProjection, FireScenario } from '@/types/fire';
 import { FireAdjustmentsSection } from './FireAdjustmentsSection';
+import { FireAgePensionSection } from './FireAgePensionSection';
 import { FireAssumptionsSection } from './FireAssumptionsSection';
 import { FirePeopleSection } from './FirePeopleSection';
 import { FireProjectionChart } from './FireProjectionChart';
@@ -109,7 +110,7 @@ export function FirePlanner() {
         setScenarios(saved);
         const last = mostRecentlySaved(saved);
         setSelectedId(last ? last.id : null);
-        setDraft(last ? last.inputs : defaultInputs);
+        setDraft(last ? withRuleDefaults(last.inputs, defaultInputs) : defaultInputs);
       })
       .catch((error) => {
         if (cancelled) return;
@@ -162,13 +163,13 @@ export function FirePlanner() {
   const selectScenario = (id: string | null) => {
     setSelectedId(id);
     const scenario = scenarios.find((s) => s.id === id);
-    if (scenario) setDraft(scenario.inputs);
-    else if (defaults) setDraft(defaults);
+    if (!defaults) return;
+    setDraft(scenario ? withRuleDefaults(scenario.inputs, defaults) : defaults);
   };
 
   const onImported = (inputs: FireInputs) => {
     setSelectedId(null);
-    setDraft(inputs);
+    setDraft(defaults ? withRuleDefaults(inputs, defaults) : inputs);
   };
 
   const onSaved = (saved: FireScenario) => {
@@ -240,6 +241,7 @@ export function FirePlanner() {
             />
             <FireAssumptionsSection inputs={draft} onChange={setDraft} />
             <FireAdjustmentsSection inputs={draft} onChange={setDraft} startYear={startYear} />
+            <FireAgePensionSection inputs={draft} onChange={setDraft} defaults={defaults} />
             <FireTaxSection inputs={draft} onChange={setDraft} defaults={defaults} />
             {projection && result && (
               <FireYearTable

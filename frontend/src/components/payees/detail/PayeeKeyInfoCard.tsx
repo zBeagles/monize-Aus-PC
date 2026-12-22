@@ -13,6 +13,7 @@ import { useMapProvider } from "@/hooks/useMapProvider";
 import { useContactLookupAvailable } from "@/hooks/useContactLookupAvailable";
 import { usePayeeContactLookup } from "@/hooks/usePayeeContactLookup";
 import { ContactLookupDialog } from "../ContactLookupDialog";
+import { usePayeeAccounts } from "../usePayeeAccounts";
 import type { PayeeDetail } from "@/types/payee";
 
 interface PayeeKeyInfoCardProps {
@@ -66,6 +67,10 @@ export function PayeeKeyInfoCard({
     overpaymentForAccounts,
   } = detail;
 
+  const tPayees = useTranslations('payees');
+  const accounts = usePayeeAccounts(!!payee.defaultTransferAccountId);
+  const destination = accounts.find((a) => a.id === payee.defaultTransferAccountId);
+
   const websiteUrl = toSafeExternalUrl(payee.website);
   // Each contact value is turned into a link by its own guard, and a value the
   // guard rejects still renders as text rather than disappearing -- a stored
@@ -85,7 +90,9 @@ export function PayeeKeyInfoCard({
       label: t("keyInfo.defaultCategory"),
       // The map wins over the relation's own name: it carries the parent, and
       // the relation only ever holds the leaf.
-      value: payee.defaultCategoryId
+      value: destination
+        ? tPayees('transferTo', { account: destination.name })
+        : payee.defaultCategoryId
         ? (categoryLabelMap.get(payee.defaultCategoryId) ??
           payee.defaultCategory?.name ??
           null)
