@@ -63,10 +63,25 @@ function structured(inputs: FireLedger["inputs"]) {
 /** The engine keeps four decimals; the sheet is worked in cents. */
 const cents = (value: number) => Math.round(value * 100) / 100;
 
-function inputsOf(ledger: FireLedger): FireInputs {
+/**
+ * The rules the spreadsheet's worked example is run under (spec section 7):
+ * super earnings untaxed, the 50% discount throughout, no Age Pension. The
+ * planner's newer defaults apply all three, so this case turns them off.
+ */
+const SPREADSHEET_RULES: Partial<FireInputs> = {
+  superAccumulationTaxRate: 0,
+  capitalGains: { indexationFrom2027: false, minimumTaxRate: 0.3 },
+  agePension: { ...defaultFireInputs().agePension, applies: false },
+};
+
+function inputsOf(
+  ledger: FireLedger,
+  rules: Partial<FireInputs> = {},
+): FireInputs {
   const base = defaultFireInputs();
   return {
     ...base,
+    ...rules,
     ...structured(ledger.inputs),
     people: ledger.inputs.people.map((p) => ({
       ...defaultFirePerson(String(p.name)),
@@ -136,7 +151,10 @@ describe("golden ledger, slice 4b: FIRE planner, a couple", () => {
 describe("golden ledger, slice 4: FIRE planner, the spreadsheet's Option 1", () => {
   const ledger = readFixture<FireLedger>("ledger-fire.json");
   const expected = readFixture<OptionExpected>("expected-fire.json");
-  const projection = projectFire(inputsOf(ledger), ledger.projectionStartYear);
+  const projection = projectFire(
+    inputsOf(ledger, SPREADSHEET_RULES),
+    ledger.projectionStartYear,
+  );
 
   it("the real growth rates and the preservation year are the sheet's", () => {
     for (const phase of ["accumulation", "bridge", "retirement"] as const) {
