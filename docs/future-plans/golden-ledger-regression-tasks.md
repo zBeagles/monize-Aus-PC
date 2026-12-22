@@ -30,7 +30,7 @@
 
 **G1** Files: `backend/test/fixtures/golden-ledger/ledger.json`, `expected.json`, `DERIVATIONS.md` (new). Fixed dates only. The first compare against the app is done here by hand; each disagreement is raised with Beagle before the sheet is frozen.
 
-**Help documentation.** Beagle asked (2026-12-19) that the daily-accrual assumptions be put into the help documentation. The help must describe what the app does, so it is updated in the same change that makes the app accrue daily, not before: `website/docs/accounts.md` (Offset Accounts and Loan and Mortgage Setup) and any in-app help copy for loans state 365-day actual accrual, that a payment lowers the balance from its due date, and that interest is rounded once per installment. Until then the help correctly describes per-installment pricing. That change needs its own spec and is not a task here.
+**Help documentation.** Beagle asked (2026-12-19) that the daily-accrual assumptions be put into the help documentation. Done on `main` with the daily-accrual change: `website/docs/accounts.md`, section Interest Calculation, states 365-day accrual, that a payment lowers the balance from the day it is made and that interest is rounded once per repayment. Nothing left to do here.
 
 **G2 and G3** The loader goes through `withScopedDb` services, never a repository injection or a bare query. The spec reads the whole sheet, so a figure with no check fails, and "no figures found" is a failure.
 
