@@ -190,6 +190,12 @@ export interface EmailReceiptCurrentTransaction extends EmailReceiptTransactionS
   categoryName: string | null;
   description: string | null;
   referenceNumber: string | null;
+  /** The tags the transaction carries now, by name, A to Z. */
+  tagNames: string[];
+  /** The split lines the transaction has now; null when it is not split. */
+  splits:
+    | { categoryName: string | null; amount: number; memo: string | null }[]
+    | null;
 }
 
 export interface EmailReceiptDetail extends EmailReceiptListItem {

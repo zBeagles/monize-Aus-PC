@@ -75,6 +75,30 @@ export async function readCurrentTransaction(
   );
   const row = rows[0];
   if (!row) return null;
+  const tags = returnedRows<{ name: string }>(
+    await m.query(
+      `SELECT tg.name
+         FROM transaction_tags tt
+         JOIN tags tg ON tg.id = tt.tag_id AND tg.user_id = $2
+        WHERE tt.transaction_id = $1
+        ORDER BY tg.name`,
+      [transactionId, userId],
+    ),
+  );
+  const splitRows = returnedRows<{
+    category_name: string | null;
+    amount: string | number;
+    memo: string | null;
+  }>(
+    await m.query(
+      `SELECT c.name AS category_name, sp.amount, sp.memo
+         FROM transaction_splits sp
+         LEFT JOIN categories c ON c.id = sp.category_id AND c.user_id = $2
+        WHERE sp.transaction_id = $1 AND sp.kind = 'category'
+        ORDER BY sp.id`,
+      [transactionId, userId],
+    ),
+  );
   return {
     id: row.id,
     date: row.date,
@@ -84,5 +108,14 @@ export async function readCurrentTransaction(
     categoryName: row.category_name,
     description: row.description,
     referenceNumber: row.reference_number,
+    tagNames: tags.map((tag) => tag.name),
+    splits:
+      splitRows.length === 0
+        ? null
+        : splitRows.map((line) => ({
+            categoryName: line.category_name,
+            amount: Number(line.amount),
+            memo: line.memo,
+          })),
   };
 }

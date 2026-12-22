@@ -11,30 +11,37 @@
  * one conversion between the two.
  */
 
-export const EMAIL_RECEIPT_MAILBOX_SECURITIES = ['tls', 'starttls'] as const;
-export type EmailReceiptMailboxSecurity = (typeof EMAIL_RECEIPT_MAILBOX_SECURITIES)[number];
+export const EMAIL_RECEIPT_MAILBOX_SECURITIES = ["tls", "starttls"] as const;
+export type EmailReceiptMailboxSecurity =
+  (typeof EMAIL_RECEIPT_MAILBOX_SECURITIES)[number];
 
-export const EMAIL_RECEIPT_AI_MODES = ['off', 'on_demand', 'automatic'] as const;
+export const EMAIL_RECEIPT_AI_MODES = [
+  "off",
+  "on_demand",
+  "automatic",
+] as const;
 export type EmailReceiptAiMode = (typeof EMAIL_RECEIPT_AI_MODES)[number];
 
-export const EMAIL_RECEIPT_AUTH_METHODS = ['password', 'oauth2'] as const;
-export type EmailReceiptAuthMethod = (typeof EMAIL_RECEIPT_AUTH_METHODS)[number];
+export const EMAIL_RECEIPT_AUTH_METHODS = ["password", "oauth2"] as const;
+export type EmailReceiptAuthMethod =
+  (typeof EMAIL_RECEIPT_AUTH_METHODS)[number];
 
-export const EMAIL_RECEIPT_OAUTH_PROVIDERS = ['google', 'microsoft'] as const;
-export type EmailReceiptOAuthProvider = (typeof EMAIL_RECEIPT_OAUTH_PROVIDERS)[number];
+export const EMAIL_RECEIPT_OAUTH_PROVIDERS = ["google", "microsoft"] as const;
+export type EmailReceiptOAuthProvider =
+  (typeof EMAIL_RECEIPT_OAUTH_PROVIDERS)[number];
 
 export const EMAIL_RECEIPT_STATUSES = [
-  'pending',
-  'skipped',
-  'no_parser',
-  'parse_failed',
-  'unmatched',
-  'ambiguous',
-  'review_conflict',
-  'review',
-  'ignored',
+  "pending",
+  "skipped",
+  "no_parser",
+  "parse_failed",
+  "unmatched",
+  "ambiguous",
+  "review_conflict",
+  "review",
+  "ignored",
   // The purchase email of a linked receipt: stored, never matched, waits for its settlement.
-  'component',
+  "component",
 ] as const;
 export type EmailReceiptStatus = (typeof EMAIL_RECEIPT_STATUSES)[number];
 
@@ -45,51 +52,54 @@ export type EmailReceiptStatus = (typeof EMAIL_RECEIPT_STATUSES)[number];
  * carries: it is shown, never produced.
  */
 export const EMAIL_RECEIPT_MATCH_KINDS = [
-  'order_id',
-  'reference',
-  'amount_payee',
-  'amount_date',
-  'amount_only',
-  'manual',
+  "order_id",
+  "reference",
+  "amount_payee",
+  "amount_date",
+  "amount_only",
+  "manual",
 ] as const;
 export type EmailReceiptMatchKind = (typeof EMAIL_RECEIPT_MATCH_KINDS)[number];
 
 /** What a `review` receipt's request says about it; null for every other status. */
 export const EMAIL_RECEIPT_DISPLAY_STATES = [
-  'proposed',
-  'applied',
-  'dismissed',
-  'expired',
-  'pending_ai',
-  'request_missing',
+  "proposed",
+  "applied",
+  "dismissed",
+  "expired",
+  "pending_ai",
+  "request_missing",
 ] as const;
-export type EmailReceiptDisplayState = (typeof EMAIL_RECEIPT_DISPLAY_STATES)[number];
+export type EmailReceiptDisplayState =
+  (typeof EMAIL_RECEIPT_DISPLAY_STATES)[number];
 
-export const EMAIL_RECEIPT_PARSER_STATUSES = ['draft', 'approved'] as const;
-export type EmailReceiptParserStatus = (typeof EMAIL_RECEIPT_PARSER_STATUSES)[number];
+export const EMAIL_RECEIPT_PARSER_STATUSES = ["draft", "approved"] as const;
+export type EmailReceiptParserStatus =
+  (typeof EMAIL_RECEIPT_PARSER_STATUSES)[number];
 
-export const EMAIL_RECEIPT_PARSER_SOURCES = ['manual', 'ai'] as const;
-export type EmailReceiptParserSource = (typeof EMAIL_RECEIPT_PARSER_SOURCES)[number];
+export const EMAIL_RECEIPT_PARSER_SOURCES = ["manual", "ai"] as const;
+export type EmailReceiptParserSource =
+  (typeof EMAIL_RECEIPT_PARSER_SOURCES)[number];
 
 /** Why a parse is not complete (`ParsedReceipt.reason`). */
 export const PARSED_RECEIPT_REASONS = [
-  'no_total',
-  'no_items',
-  'item_amount_missing',
-  'items_unbalanced',
-  'items_uncategorized',
-  'shipping_uncategorized',
+  "no_total",
+  "no_items",
+  "item_amount_missing",
+  "items_unbalanced",
+  "items_uncategorized",
+  "shipping_uncategorized",
 ] as const;
 export type ParsedReceiptReason = (typeof PARSED_RECEIPT_REASONS)[number];
 
 /** Why a trade reading is not complete (`ParsedTrade.reason`): the first thing missing. */
 export const PARSED_TRADE_REASONS = [
-  'trade_no_action',
-  'trade_no_symbol',
-  'trade_no_quantity',
-  'trade_no_amount',
-  'trade_no_account',
-  'trade_no_currency',
+  "trade_no_action",
+  "trade_no_symbol",
+  "trade_no_quantity",
+  "trade_no_amount",
+  "trade_no_account",
+  "trade_no_currency",
 ] as const;
 export type ParsedTradeReason = (typeof PARSED_TRADE_REASONS)[number];
 
@@ -98,7 +108,7 @@ export type ParsedTradeReason = (typeof PARSED_TRADE_REASONS)[number];
  * a currency marker of the profile matched a line, or the user's security for
  * the ticker has it. Tried in that order; the first that yields wins.
  */
-export const TRADE_CURRENCY_SOURCES = ['amount', 'marker', 'security'] as const;
+export const TRADE_CURRENCY_SOURCES = ["amount", "marker", "security"] as const;
 export type TradeCurrencySource = (typeof TRADE_CURRENCY_SOURCES)[number];
 
 /**
@@ -107,7 +117,7 @@ export type TradeCurrencySource = (typeof TRADE_CURRENCY_SOURCES)[number];
  * a cash dividend (no shares move, so no share count is needed) and a
  * reinvested dividend (shares bought with the distribution).
  */
-export const TRADE_ACTIONS = ['BUY', 'SELL', 'DIVIDEND', 'REINVEST'] as const;
+export const TRADE_ACTIONS = ["BUY", "SELL", "DIVIDEND", "REINVEST"] as const;
 export type TradeAction = (typeof TRADE_ACTIONS)[number];
 
 /** The trade action a value names (a stored reading, a booked row's action), else null. */
@@ -116,25 +126,35 @@ export function tradeActionOf(value: unknown): TradeAction | null {
 }
 
 /** Whether a trade action moves shares, so its reading needs a share count; a cash dividend does not. */
-export const tradeActionMovesShares = (action: TradeAction): boolean => action !== 'DIVIDEND';
+export const tradeActionMovesShares = (action: TradeAction): boolean =>
+  action !== "DIVIDEND";
 
 /** What a profile's emails are for (linked receipts); absent is `standalone`. */
-export const RECEIPT_PARSER_ROLES = ['standalone', 'component', 'settlement'] as const;
+export const RECEIPT_PARSER_ROLES = [
+  "standalone",
+  "component",
+  "settlement",
+] as const;
 export type ReceiptParserRole = (typeof RECEIPT_PARSER_ROLES)[number];
 
 /** What a split line is: an `item` (absent reads as one), or the `shipping`, a `fee` or the `discount` of a joined component. */
-export const RECEIPT_LINE_KINDS = ['item', 'shipping', 'fee', 'discount'] as const;
+export const RECEIPT_LINE_KINDS = [
+  "item",
+  "shipping",
+  "fee",
+  "discount",
+] as const;
 export type ReceiptLineKind = (typeof RECEIPT_LINE_KINDS)[number];
 
 /** What a settlement part became (`ParsedReceipt.links[].outcome`). */
 export const RECEIPT_LINK_OUTCOMES = [
-  'no_link',
-  'not_found',
-  'component_incomplete',
-  'component_used',
-  'joined',
-  'scaled',
-  'amount_exceeds',
+  "no_link",
+  "not_found",
+  "component_incomplete",
+  "component_used",
+  "joined",
+  "scaled",
+  "amount_exceeds",
 ] as const;
 export type ReceiptLinkOutcome = (typeof RECEIPT_LINK_OUTCOMES)[number];
 
@@ -221,16 +241,16 @@ export interface EmailReceiptPollResult {
 
 /** Why one uploaded archive file was refused; `null` on a file that was read. */
 export type EmailReceiptImportFileError =
-  | 'unsupported_format'
-  | 'invalid_archive'
-  | 'archive_too_large'
-  | 'empty';
+  | "unsupported_format"
+  | "invalid_archive"
+  | "archive_too_large"
+  | "empty";
 
 /** What the import did with one uploaded file. */
 export interface EmailReceiptImportFileResult {
   name: string;
   /** `null` when the file was refused. */
-  format: 'eml' | 'mbox' | 'msg' | 'zip' | null;
+  format: "eml" | "mbox" | "msg" | "zip" | null;
   /** Messages found in the file. */
   messages: number;
   /** New rows, stored as pending. */
@@ -319,7 +339,7 @@ export interface EmailReceiptTradeProposal {
 
 /** One fee or tax of a trade's proposal, as its card shows it. */
 export interface EmailReceiptTradeChargeLine {
-  kind: 'FEE' | 'TAX';
+  kind: "FEE" | "TAX";
   amount: number;
   categoryName: string | null;
   memo: string | null;
@@ -389,7 +409,7 @@ export interface EmailReceiptListItem {
    * (handed to the AI as a trade, with no profile reading), null for no trade.
    * Absent from a server that predates it.
    */
-  tradeSource?: 'profile' | 'ai' | null;
+  tradeSource?: "profile" | "ai" | null;
   displayState: EmailReceiptDisplayState | null;
   /** Why the request was closed without being applied, when it says. */
   requestNote: string | null;
@@ -438,21 +458,24 @@ export interface EmailReceiptDomainCount {
 }
 
 /** How many stored emails are in each state (`GET /email-receipts/status-counts`); a state with none may be absent. */
-export type EmailReceiptStatusCounts = Partial<Record<EmailReceiptStatus, number>>;
+export type EmailReceiptStatusCounts = Partial<
+  Record<EmailReceiptStatus, number>
+>;
 
 /** The statuses "Process all" acts on: the pipeline can run them again; `review` stands behind a proposal a person decides. */
 export const EMAIL_RECEIPT_PROCESSABLE_STATUSES = [
-  'pending',
-  'no_parser',
-  'parse_failed',
-  'unmatched',
-  'ambiguous',
-  'review_conflict',
+  "pending",
+  "no_parser",
+  "parse_failed",
+  "unmatched",
+  "ambiguous",
+  "review_conflict",
 ] as const;
-export type EmailReceiptProcessableStatus = (typeof EMAIL_RECEIPT_PROCESSABLE_STATUSES)[number];
+export type EmailReceiptProcessableStatus =
+  (typeof EMAIL_RECEIPT_PROCESSABLE_STATUSES)[number];
 
 /** What `POST /email-receipts/profile-batch` does with the emails a profile matches: `count` writes nothing. */
-export type ProfileBatchAction = 'count' | 'ignore' | 'delete';
+export type ProfileBatchAction = "count" | "ignore" | "delete";
 
 /** `POST /email-receipts/profile-batch`. */
 export interface ProfileBatchPayload {
@@ -534,7 +557,9 @@ export interface EmailReceiptProposedChange {
   description: string | null;
   referenceNumber: string | null;
   /** The split lines, when the proposal splits the transaction; else null. */
-  splits: { categoryName: string; amount: number; memo: string | null }[] | null;
+  splits:
+    | { categoryName: string; amount: number; memo: string | null }[]
+    | null;
   tagNames: string[];
 }
 
@@ -544,6 +569,12 @@ export interface EmailReceiptCurrentTransaction extends EmailReceiptTransactionS
   categoryName: string | null;
   description: string | null;
   referenceNumber: string | null;
+  /** The tags the transaction carries now, by name. */
+  tagNames: string[];
+  /** The split lines the transaction has now; null when it is not split. */
+  splits:
+    | { categoryName: string | null; amount: number; memo: string | null }[]
+    | null;
 }
 
 export interface EmailReceiptDetail extends EmailReceiptListItem {
@@ -567,7 +598,7 @@ export interface EmailReceiptDetail extends EmailReceiptListItem {
   /** What the email's `email_trade` request proposes while it waits for approval; null otherwise. Absent from a server that predates it. */
   tradeProposal?: EmailReceiptTradeProposal | null;
   /** Who answers the email's `email_trade` request: its trade profile, or the AI ("Recognize as a trade"); null when it has none. Absent from a server that predates it. */
-  tradeRequestSource?: 'profile' | 'ai' | null;
+  tradeRequestSource?: "profile" | "ai" | null;
   /** What the email's open proposal would set on its matched transaction; null when none waits. Absent from a server that predates it. */
   proposedChange?: EmailReceiptProposedChange | null;
   /** The matched transaction as it is now, in the fields a proposal can change; null when none is matched. Absent from a server that predates it. */
@@ -613,17 +644,35 @@ export interface ParsedTrade {
   reason: string | null;
 }
 
-const isNullableNumber = (value: unknown): value is number | null => value === null || typeof value === 'number';
-const isNullableString = (value: unknown): value is string | null => value === null || typeof value === 'string';
+const isNullableNumber = (value: unknown): value is number | null =>
+  value === null || typeof value === "number";
+const isNullableString = (value: unknown): value is string | null =>
+  value === null || typeof value === "string";
 
 /** The stored trade as a typed object, or null when it is absent or not the shape this client reads. */
-export function readParsedTrade(value: Record<string, unknown> | null | undefined): ParsedTrade | null {
+export function readParsedTrade(
+  value: Record<string, unknown> | null | undefined,
+): ParsedTrade | null {
   if (!value) return null;
-  const { action, symbol, quantity, total, price, commission, date, accountText, accountId, complete, consistent, reason } =
-    value;
+  const {
+    action,
+    symbol,
+    quantity,
+    total,
+    price,
+    commission,
+    date,
+    accountText,
+    accountId,
+    complete,
+    consistent,
+    reason,
+  } = value;
   const currency = value.currency ?? null;
   // A source this client does not know is no source, not a reason to drop the reading.
-  const currencySource = TRADE_CURRENCY_SOURCES.find((source) => source === value.currencySource) ?? null;
+  const currencySource =
+    TRADE_CURRENCY_SOURCES.find((source) => source === value.currencySource) ??
+    null;
   const tradeAction = tradeActionOf(action);
   if (
     (tradeAction === null && action !== null) ||
@@ -635,8 +684,8 @@ export function readParsedTrade(value: Record<string, unknown> | null | undefine
     !isNullableString(date) ||
     !isNullableString(accountText) ||
     !isNullableString(accountId) ||
-    typeof complete !== 'boolean' ||
-    (consistent !== null && typeof consistent !== 'boolean') ||
+    typeof complete !== "boolean" ||
+    (consistent !== null && typeof consistent !== "boolean") ||
     !isNullableString(reason) ||
     !isNullableString(currency)
   ) {
@@ -689,11 +738,17 @@ export const MAX_PARSER_DRAFT_EMAILS_PER_DOMAIN = 5;
 export const MAX_PARSER_DRAFT_DOMAINS = 5;
 
 /** What a bulk command does to the emails it names. */
-export type EmailReceiptBulkAction = 'delete' | 'ignore';
+export type EmailReceiptBulkAction = "delete" | "ignore";
 
 /** Where the list's free-text search looks: every field, or one of them ("sender" is the address, the domain and the forwarder). */
-export const EMAIL_RECEIPT_SEARCH_FIELDS = ['all', 'subject', 'sender', 'body'] as const;
-export type EmailReceiptSearchField = (typeof EMAIL_RECEIPT_SEARCH_FIELDS)[number];
+export const EMAIL_RECEIPT_SEARCH_FIELDS = [
+  "all",
+  "subject",
+  "sender",
+  "body",
+] as const;
+export type EmailReceiptSearchField =
+  (typeof EMAIL_RECEIPT_SEARCH_FIELDS)[number];
 
 /** Longest search text the server accepts. */
 export const EMAIL_RECEIPT_SEARCH_MAX_LENGTH = 200;
@@ -727,7 +782,9 @@ export interface EmailReceiptBulkFilter extends EmailReceiptSearch {
 }
 
 /** The emails a bulk command names: the ticked rows' ids, or the list's (narrowed) filter. */
-export type EmailReceiptBulkScope = { ids: string[] } | { filter: EmailReceiptBulkFilter };
+export type EmailReceiptBulkScope =
+  | { ids: string[] }
+  | { filter: EmailReceiptBulkFilter };
 
 /** Body of `POST /email-receipts/bulk/reprocess`: one call runs at most `limit` emails; send the answer's `since` back to continue. */
 export type EmailReceiptBulkReprocessPayload = EmailReceiptBulkScope & {
@@ -857,7 +914,7 @@ export interface ReceiptCategoryRule {
   match: string;
   categoryId: string;
   /** What the glob is matched against: the item's name (default), the parsed payee or any line. */
-  field?: 'item' | 'payee' | 'line';
+  field?: "item" | "payee" | "line";
 }
 
 /** One item for the whole email: its name from the first line the glob reads. */
@@ -868,14 +925,27 @@ export interface ReceiptSingleItemsDefinition {
 }
 
 /** How a profile identifies the bank transaction an email paid for, tried in the profile's order. */
-export const RECEIPT_MATCH_STRATEGIES = ['reference', 'orderId', 'amount_payee', 'amount_date'] as const;
+export const RECEIPT_MATCH_STRATEGIES = [
+  "reference",
+  "orderId",
+  "amount_payee",
+  "amount_date",
+] as const;
 export type ReceiptMatchStrategy = (typeof RECEIPT_MATCH_STRATEGIES)[number];
 
 /** The strategies tried when a profile names none: the matching a profile without a `match` section always had. */
-export const DEFAULT_MATCH_BY: readonly ReceiptMatchStrategy[] = ['orderId', 'amount_payee', 'amount_date'];
+export const DEFAULT_MATCH_BY: readonly ReceiptMatchStrategy[] = [
+  "orderId",
+  "amount_payee",
+  "amount_date",
+];
 
 /** The transaction fields `reference` and `orderId` are looked for in. */
-export const RECEIPT_MATCH_TEXT_FIELDS = ['description', 'payee', 'referenceNumber'] as const;
+export const RECEIPT_MATCH_TEXT_FIELDS = [
+  "description",
+  "payee",
+  "referenceNumber",
+] as const;
 export type ReceiptMatchTextField = (typeof RECEIPT_MATCH_TEXT_FIELDS)[number];
 
 /** The `match` section of a profile; every key is optional. `amountTolerance` is a decimal string ("0.00" to "5.00"). */
@@ -888,7 +958,7 @@ export interface ReceiptMatchDefinition {
 }
 
 /** Which lines a parser reads: the email's text (the default) or the lines of its HTML part. */
-export const RECEIPT_LINES_SOURCES = ['text', 'html'] as const;
+export const RECEIPT_LINES_SOURCES = ["text", "html"] as const;
 export type ReceiptLinesSource = (typeof RECEIPT_LINES_SOURCES)[number];
 
 /**
@@ -946,7 +1016,7 @@ export interface ReceiptLinkDefinition {
 
 /** A parser definition, version 2 (`definition` of an `email_receipt_parsers` row). */
 /** What a profile does with the emails it matches instead of reading them: ignore them, or delete them. */
-export const RECEIPT_DISCARD_MODES = ['ignore', 'delete'] as const;
+export const RECEIPT_DISCARD_MODES = ["ignore", "delete"] as const;
 export type ReceiptDiscardMode = (typeof RECEIPT_DISCARD_MODES)[number];
 
 export interface ReceiptParserDefinition {
@@ -972,7 +1042,10 @@ export interface ReceiptParserDefinition {
   tag?: string;
   /** Ask the user's AI for the category of an item no rule matched. */
   aiCategories?: boolean;
-  items?: ReceiptItemsDefinition | ReceiptBlockItemsDefinition | ReceiptSingleItemsDefinition;
+  items?:
+    | ReceiptItemsDefinition
+    | ReceiptBlockItemsDefinition
+    | ReceiptSingleItemsDefinition;
   /** Fees of the order (a payment or handling charge), read like `shipping`. Capture `{amount}`. */
   fees?: ReceiptFieldEntry[];
   /** How far the items may differ from the bank amount before the proposal is not balanced; a decimal string. */
@@ -1049,7 +1122,7 @@ export interface ParsedReceiptItem {
   amount: number;
   categoryId: string | null;
   /** `"ai"` when the AI chose this item's category. */
-  categorySource?: 'ai';
+  categorySource?: "ai";
   /** What the line is; absent is `item`. Only a joined component's lines carry another kind. */
   kind?: ReceiptLineKind;
   /** A settlement part's link value; absent otherwise. */
@@ -1103,11 +1176,11 @@ export interface ParsedReceipt {
    * markup, or (`paypal`, `amazon`) a row of an uploaded export. Absent on a
    * receipt stored before the field existed.
    */
-  source?: 'parser' | 'ai' | 'schema_org' | ExportReceiptSource;
+  source?: "parser" | "ai" | "schema_org" | ExportReceiptSource;
 }
 
 /** The two exports a person can upload as receipts (`POST mailbox/import-export`). */
-export type ExportReceiptSource = 'paypal' | 'amazon';
+export type ExportReceiptSource = "paypal" | "amazon";
 
 /** What one uploaded PayPal or Amazon export did. */
 export interface ExportImportResult {
@@ -1121,16 +1194,20 @@ export interface ExportImportResult {
   held: number;
   ignoredRows: number;
   unreadableRows: number;
-  error: 'not_recognised' | 'empty' | null;
+  error: "not_recognised" | "empty" | null;
   processed: number;
   /** Another import or poll held the mailbox: the rows are stored and processed at the next read. */
   busy: boolean;
 }
 
 export type ReceiptMatchResult =
-  | { kind: 'matched'; transactionId: string; matchKind: Exclude<EmailReceiptMatchKind, 'manual' | 'amount_only'> }
-  | { kind: 'ambiguous'; candidateIds: string[] }
-  | { kind: 'unmatched' };
+  | {
+      kind: "matched";
+      transactionId: string;
+      matchKind: Exclude<EmailReceiptMatchKind, "manual" | "amount_only">;
+    }
+  | { kind: "ambiguous"; candidateIds: string[] }
+  | { kind: "unmatched" };
 
 /** A transaction a matching strategy kept. */
 export interface ReceiptMatchTraceTransaction {
@@ -1186,60 +1263,67 @@ export interface ReceiptTraceHit {
 }
 
 export interface ReceiptTraceItem {
-  mode: 'patterns' | 'record' | 'single';
+  mode: "patterns" | "record" | "single";
   patterns: string[];
   lines: ReceiptTraceLine[];
 }
 
 /** The fields a trace names, in the order the panel lists them. */
 export const RECEIPT_TRACE_FIELDS = [
-  'orderId',
-  'reference',
-  'total',
-  'paid',
-  'shipping',
-  'discount',
-  'payee',
-  'requireLine',
-  'skipIfLine',
-  'waitIfLine',
-  'linkKey',
+  "orderId",
+  "reference",
+  "total",
+  "paid",
+  "shipping",
+  "discount",
+  "payee",
+  "requireLine",
+  "skipIfLine",
+  "waitIfLine",
+  "linkKey",
 ] as const;
 export type ReceiptTraceField = (typeof RECEIPT_TRACE_FIELDS)[number];
 
 /** `linkKey` is the line a component's link value was read from; absent from a profile that is not a component and from a server that predates it. */
-export type ReceiptTrace = Record<Exclude<ReceiptTraceField, 'linkKey'>, ReceiptTraceHit | null> & {
+export type ReceiptTrace = Record<
+  Exclude<ReceiptTraceField, "linkKey">,
+  ReceiptTraceHit | null
+> & {
   linkKey?: ReceiptTraceHit | null;
   items: ReceiptTraceItem[];
 };
 
 /** The fields a trade trace names, in the order the panel lists them. */
 export const RECEIPT_TRADE_TRACE_FIELDS = [
-  'action',
-  'symbol',
-  'quantity',
-  'total',
-  'price',
-  'commission',
-  'date',
-  'account',
-  'currency',
+  "action",
+  "symbol",
+  "quantity",
+  "total",
+  "price",
+  "commission",
+  "date",
+  "account",
+  "currency",
 ] as const;
-export type ReceiptTradeTraceField = (typeof RECEIPT_TRADE_TRACE_FIELDS)[number];
+export type ReceiptTradeTraceField =
+  (typeof RECEIPT_TRADE_TRACE_FIELDS)[number];
 /** `currency` is the currency marker that named the currency (`entry` is its index in `currencyMarkers`); absent from a server that predates it. */
-export type ReceiptTradeTrace = Record<Exclude<ReceiptTradeTraceField, 'currency'>, ReceiptTraceHit | null> & {
+export type ReceiptTradeTrace = Record<
+  Exclude<ReceiptTradeTraceField, "currency">,
+  ReceiptTraceHit | null
+> & {
   currency?: ReceiptTraceHit | null;
 };
 
 /** What the pipeline would do with the email under this parser (`no_html`: it reads the HTML part and the email has none). */
 export type ReceiptOutcome =
-  | 'read'
-  | 'not_applicable'
-  | 'skip_line'
-  | 'wait_line'
-  | 'discard_ignore'
-  | 'discard_delete'
-  | 'no_html';
+  | "read"
+  | "not_applicable"
+  | "skip_line"
+  | "wait_line"
+  | "discard_ignore"
+  | "discard_delete"
+  | "no_html";
 
 /** A settlement waiting for a component's link key (`WaitingSettlement`). */
 export interface ParserTestWaitingSettlement {
@@ -1277,7 +1361,10 @@ export interface EmailReceiptParserTestResult {
    * waiting for it (newest first, at most 20). Such an email is not matched to
    * a bank transaction, so `match` is empty.
    */
-  component?: { linkKey: string | null; waitingSettlements: ParserTestWaitingSettlement[] };
+  component?: {
+    linkKey: string | null;
+    waitingSettlements: ParserTestWaitingSettlement[];
+  };
   /** For a `settlement` profile: one entry per part. `parsed` is then the JOINED reading. */
   links?: ParserTestLink[];
   /**
@@ -1297,7 +1384,12 @@ export interface EmailReceiptParserTestResult {
   /** Candidate transactions the matcher was given. */
   candidateCount: number;
   /** The matched transaction, when there is one (an ordinary amount, no currency). */
-  transaction: { id: string; date: string; amount: number; payeeName: string | null } | null;
+  transaction: {
+    id: string;
+    date: string;
+    amount: number;
+    payeeName: string | null;
+  } | null;
 }
 
 /** One sender domain with stored emails and no approved profile (`GET /email-receipts/domains/uncovered`). */
@@ -1309,7 +1401,7 @@ export interface UncoveredDomain {
   /** The request in the AI inbox that asks the user's agent for a profile for this domain, or null. */
   pendingRequestId: string | null;
   /** `pending` until an agent takes the request, `claimed` while it works; null without a request. */
-  pendingRequestStatus: 'pending' | 'claimed' | null;
+  pendingRequestStatus: "pending" | "claimed" | null;
 }
 
 /** One email of the domain paired with the transaction it paid for (a wizard sample). */
@@ -1322,7 +1414,7 @@ export interface ParserSamplePair {
 export interface GenerateParserWithAiPayload {
   domain: string;
   /** What the profile reads: an order email (default) or a brokerage trade confirmation. */
-  kind?: 'receipt' | 'trade';
+  kind?: "receipt" | "trade";
   /** kind receipt: each email with the transaction it paid for. */
   samples?: ParserSamplePair[];
   /** kind trade: the confirmation emails (a trade pays no bank transaction). */
@@ -1333,7 +1425,7 @@ export interface GenerateParserWithAiPayload {
 
 /** The assistant ran now and saved a draft. */
 export interface GenerateParserSavedResult {
-  status: 'saved';
+  status: "saved";
   parserId: string;
   revision: number;
   /** What the assistant said about its work. */
@@ -1342,11 +1434,13 @@ export interface GenerateParserSavedResult {
 
 /** The user's own agent (the MCP relay) answers: the request waits in the AI inbox. */
 export interface GenerateParserQueuedResult {
-  status: 'queued';
+  status: "queued";
   requestId: string;
 }
 
-export type GenerateParserWithAiResult = GenerateParserSavedResult | GenerateParserQueuedResult;
+export type GenerateParserWithAiResult =
+  | GenerateParserSavedResult
+  | GenerateParserQueuedResult;
 
 /** `POST /email-receipt-parsers/:id/preview`. */
 export interface PreviewEmailReceiptParserPayload {
@@ -1360,19 +1454,19 @@ export interface ParserPreviewTransaction {
 }
 
 export const PARSER_PREVIEW_OUTCOMES = [
-  'matched',
-  'ambiguous',
-  'unmatched',
-  'parse_failed',
-  'not_applicable',
-  'skip_line',
-  'wait_line',
-  'discard_ignore',
-  'discard_delete',
-  'no_html',
-  'trade',
-  'trade_exists',
-  'component',
+  "matched",
+  "ambiguous",
+  "unmatched",
+  "parse_failed",
+  "not_applicable",
+  "skip_line",
+  "wait_line",
+  "discard_ignore",
+  "discard_delete",
+  "no_html",
+  "trade",
+  "trade_exists",
+  "component",
 ] as const;
 export type ParserPreviewOutcome = (typeof PARSER_PREVIEW_OUTCOMES)[number];
 
@@ -1398,7 +1492,12 @@ export interface ParserPreviewItem {
     currency?: string | null;
   } | null;
   /** For a trade item, `currency` is the trade's currency. */
-  parsed: { date: string | null; total: number | null; currency: string | null; lineCount: number } | null;
+  parsed: {
+    date: string | null;
+    total: number | null;
+    currency: string | null;
+    lineCount: number;
+  } | null;
   match: ParserPreviewTransaction | null;
   expected: ParserPreviewTransaction | null;
   /** Whether the parsed date and total agree with the expected transaction; null without an expectation. */

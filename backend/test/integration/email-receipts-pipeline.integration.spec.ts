@@ -1915,6 +1915,8 @@ describe("email receipts pipeline (integration)", () => {
         description: "CARD PURCHASE ORDER ABCD1234",
         payeeName: null,
         referenceNumber: null,
+        tagNames: [],
+        splits: null,
       });
       expect(detail?.proposedChange).toMatchObject({
         payeeName: "Example Shop",
