@@ -49,7 +49,7 @@
     "runsOutValue": "{year}, at age {age}",
     "additionalSuperYes": "Yes",
     "additionalSuperNo": "No",
-    "nonSuperAtPreservationHelp": "Investments outside super at the start of the year the oldest person reaches preservation age. They top up super if super alone falls short.",
+    "nonSuperAtPreservationHelp": "Investments outside super at the start of the year super can first be reached. They top up super if super alone falls short.",
     "fundsRunOutHelp": "The first year after FIRE that spending could not be paid from any balance.",
     "additionalSuperHelp": "Yes means your outside investments cover the years until preservation age but super alone would not last, so contributing more to super would bring FIRE forward.",
     "labels": {
@@ -59,8 +59,12 @@
       "preservation": "Preservation age",
       "nonSuperAtPreservation": "Outside super at preservation",
       "fundsRunOut": "Money runs out",
-      "additionalSuper": "Would more super help?"
-    }
+      "additionalSuper": "Would more super help?",
+      "agePension": "Age Pension"
+    },
+    "agePensionNever": "Not paid",
+    "agePensionFrom": "From {year}",
+    "agePensionHelp": "The first year anyone in the household would be paid any Age Pension, after the assets and income tests."
   },
   "chart": {
     "title": "Projected balances",
@@ -94,7 +98,8 @@
       "super": "Super",
       "bridgeRequired": "Needed to bridge",
       "superRequired": "Super needed",
-      "shortfall": "Shortfall"
+      "shortfall": "Shortfall",
+      "agePension": "Age Pension"
     },
     "phases": {
       "WORKING": "Working",
@@ -156,8 +161,8 @@
       "superEarningsTax": "Super earnings tax",
       "superGrowth": "Growth after earnings tax",
       "superEnd": "End of year",
-      "bridgeRequired": "Needed outside super to bridge to preservation",
-      "bridgeOk": "Outside super covers the bridge",
+      "bridgeRequired": "Needed outside super until super can be reached",
+      "bridgeOk": "Outside super covers the wait",
       "superAtPreservation": "Super grown to preservation",
       "superRequired": "Super needed at preservation",
       "superOk": "Super alone is enough",
@@ -166,7 +171,8 @@
       "nonSuperStart": "Outside super at start of year",
       "nonSuperInvested": "Added from savings (drawn if negative)",
       "nonSuperTaxesPaid": "Taxes paid from investments outside super",
-      "nonSuperEnd": "Outside super at end of year"
+      "nonSuperEnd": "Outside super at end of year",
+      "agePension": "Age Pension (not taxed)"
     }
   },
   "compare": {
@@ -191,7 +197,7 @@
   },
   "people": {
     "title": "People",
-    "help": "Up to two people. Pick the Monize accounts that hold each person's investments and super; their current value is used. Add anything held outside Monize in the other fields. The oldest person's preservation age decides when super can be reached.",
+    "help": "Up to two people. Pick the Monize accounts that hold each person's investments and super; their current value is used. Add anything held outside Monize in the other fields. Each person's super can be reached at their own preservation age.",
     "personLegend": "Person {number}",
     "name": "Name",
     "birthDate": "Date of birth",
@@ -254,15 +260,47 @@
     "untitled": "untitled change",
     "toYearHelp": "Leave the last year blank for a change that continues. Salary changes stop at FIRE."
   },
+  "agePension": {
+    "title": "Age Pension",
+    "help": "Paid from the qualifying age, reduced by whichever of the assets test and income test cuts it more. If you entered the Age Pension as a change over time or other income, remove it there so it is not counted twice.",
+    "applies": "Include the Age Pension",
+    "homeowner": "We own our home",
+    "otherAssets": "Other assets (car, contents), not your home",
+    "showThresholds": "Show rates and thresholds",
+    "hideThresholds": "Hide rates and thresholds",
+    "thresholdsHelpSingle": "A year, for a single person. They start at the 20 September 2026 figures; nothing is looked up online.",
+    "thresholdsHelpCouple": "A year, for a couple combined. They start at the 20 September 2026 figures; nothing is looked up online.",
+    "qualifyingAge": "Qualifying age",
+    "limits": {
+      "maximumRate": "Full pension with supplements",
+      "assetsFreeHomeowner": "Assets allowed for the full pension, homeowner",
+      "assetsFreeNonHomeowner": "Assets allowed for the full pension, not a homeowner",
+      "incomeFree": "Income allowed for the full pension",
+      "deemingThreshold": "Investments deemed at the lower rate, up to"
+    },
+    "workBonus": "Work Bonus (salary ignored, each person)",
+    "assetsTaper": "Pension lost a year on assets above that",
+    "incomeTaper": "Pension lost on income above that",
+    "deemingLowerRate": "Lower deeming rate",
+    "deemingUpperRate": "Upper deeming rate",
+    "reset": "Reset to the starting figures"
+  },
   "tax": {
     "title": "Tax and super",
     "help": "Starts at the 2026-27 Australian resident rates. Keep them current; nothing is looked up online.",
     "medicareLevyRate": "Medicare levy",
     "concessionalCap": "Concessional contributions cap",
     "contributionsTaxRate": "Tax on concessional contributions",
-    "superEarningsTaxRate": "Tax on super earnings",
+    "superAccumulationTaxRate": "Tax on super earnings before retirement",
+    "superEarningsTaxRate": "Tax on super earnings in retirement",
+    "transferBalanceCap": "Transfer balance cap (each person)",
+    "superEarningsHelp": "Super earnings are taxed at the first rate until you have retired and reached your preservation age (or turned 65), then at the second. Super above the transfer balance cap at that point keeps paying the first rate. If your growth rates are already after this tax, set the first rate to 0.",
     "frankingCreditRate": "Company tax rate on franked dividends",
-    "withdrawalGainShare": "Share of a withdrawal that is a capital gain",
+    "gainsTitle": "Capital gains outside super",
+    "gainsHelp": "Switched on, gains built up before 1 July 2027 are taxed on half when sold. Gains after that date are taxed in full on what they made above inflation, at no less than the minimum rate. The minimum does not apply in a year you are paid the Age Pension. Switched off, half of every gain is taxed.",
+    "gainsIndexation": "Use inflation indexation from 1 July 2027",
+    "gainsMinimumTaxRate": "Minimum tax on gains from 1 July 2027",
+    "withdrawalGainShare": "Share of your investments that is unsold gain today",
     "bracketsTitle": "Income tax brackets",
     "bracketsHelp": "Each rate applies to income above its threshold, up to the next one.",
     "bracketThreshold": "Bracket {number} starts at",

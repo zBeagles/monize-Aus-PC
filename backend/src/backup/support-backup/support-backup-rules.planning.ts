@@ -70,6 +70,13 @@ export const PLANNING_RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
+  // Class names may be the owner's own words; the shares are not money.
+  asset_allocation_targets: {
+    user_id: keep,
+    targets: konst([]),
+    created_at: keep,
+    updated_at: keep,
+  },
   gem_strategies: {
     id: keep,
     user_id: keep,

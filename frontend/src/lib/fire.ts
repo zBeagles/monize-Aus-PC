@@ -36,6 +36,21 @@ export const fireApi = {
   },
 };
 
+/**
+ * Fills the tax and pension rules a scenario saved before they existed does
+ * not hold, as the server does when it projects one, so the form shows the
+ * figures the projection uses.
+ */
+export function withRuleDefaults(inputs: FireInputs, defaults: FireInputs): FireInputs {
+  return {
+    ...inputs,
+    superAccumulationTaxRate: inputs.superAccumulationTaxRate ?? defaults.superAccumulationTaxRate,
+    transferBalanceCap: inputs.transferBalanceCap ?? defaults.transferBalanceCap,
+    capitalGains: inputs.capitalGains ?? defaults.capitalGains,
+    agePension: inputs.agePension ?? defaults.agePension,
+  };
+}
+
 /** Whether the parts of the return add up to 100% (the server refuses otherwise). */
 export function returnMixTotal(inputs: FireInputs): number {
   const m = inputs.returnMix;

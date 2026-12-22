@@ -3,6 +3,8 @@ import {
   roundMoney,
   sumMoney,
 } from "../common/round.util";
+import { SuperTrackingMethod } from "./entities/superannuation-fund.entity";
+import { SuperInvestmentYear } from "./super-earnings";
 import { SuperannuationYear } from "./superannuation-year";
 
 /**
@@ -57,6 +59,10 @@ export interface SuperFundInput {
   preservationDate: string | null;
   /** The household member who owns the fund's account; `null` when not assigned. */
   householdMemberId: string | null;
+  fundName: string | null;
+  trackingMethod: SuperTrackingMethod;
+  /** The year's balances; `null` for a unit-tracked investment. */
+  balances: SuperInvestmentYear | null;
 }
 
 /** A household member, in display order (docs/specs/household-members.md). */
@@ -90,6 +96,9 @@ export interface SuperFundYear {
   currencyCode: string;
   preservationDate: string | null;
   householdMemberId: string | null;
+  fundName: string | null;
+  trackingMethod: SuperTrackingMethod;
+  balances: SuperInvestmentYear | null;
   /** `null` when no preservation date is set. */
   preserved: boolean | null;
   /** Each role's signed total in the fund's currency; a deduction is positive. */
@@ -98,6 +107,22 @@ export interface SuperFundYear {
   nonConcessionalTotal: number;
   deductionsTotal: number;
   uncategorisedTransfersIn: { count: number; amount: number };
+}
+
+/**
+ * One fund: the investments sharing a name and an owner (superannuation.md
+ * 5b). Its money figures are totals only when every investment is
+ * balance-tracked in one currency (and, for `earnings`, has some).
+ */
+export interface SuperFundGroup {
+  key: string;
+  name: string;
+  householdMemberId: string | null;
+  fundIds: string[];
+  currencyCode: string | null;
+  opening: number | null;
+  earnings: number | null;
+  closing: number | null;
 }
 
 /** A cap set against the year's contributions across every fund. */
@@ -137,6 +162,8 @@ export interface SuperannuationSummary extends SuperannuationYear {
   /** The roles no category has been chosen for, so nothing is counted for them. */
   unconfiguredRoles: SuperRole[];
   funds: SuperFundYear[];
+  /** The investments grouped into funds, in the order first seen. */
+  groups: SuperFundGroup[];
   /**
    * The caps per person: one entry per household member who owns a fund, in
    * display order, then one (`householdMemberId: null`) for funds no member
@@ -288,6 +315,41 @@ function peopleYears(
   return people;
 }
 
+function fundGroups(funds: SuperFundYear[]): SuperFundGroup[] {
+  const grouped = new Map<string, SuperFundYear[]>();
+  for (const f of funds) {
+    const key =
+      f.fundName === null
+        ? `account:${f.accountId}`
+        : `name:${f.householdMemberId ?? ""}:${f.fundName.toLowerCase()}`;
+    grouped.set(key, [...(grouped.get(key) ?? []), f]);
+  }
+  return [...grouped].map(([key, members]) => {
+    const oneCurrency = members.every(
+      (f) => f.currencyCode === members[0].currencyCode,
+    );
+    const total = (
+      pick: (b: SuperInvestmentYear) => number | null,
+    ): number | null => {
+      if (!oneCurrency) return null;
+      const values = members.map((f) => (f.balances ? pick(f.balances) : null));
+      return values.every((v): v is number => v !== null)
+        ? sumMoney(values as number[], FIAT_MONEY_DECIMALS)
+        : null;
+    };
+    return {
+      key,
+      name: members[0].fundName ?? members[0].accountName,
+      householdMemberId: members[0].householdMemberId,
+      fundIds: members.map((f) => f.fundId),
+      currencyCode: oneCurrency ? members[0].currencyCode : null,
+      opening: total((b) => b.opening),
+      earnings: total((b) => b.earnings),
+      closing: total((b) => b.closing),
+    };
+  });
+}
+
 /**
  * The year's contributions and deductions per fund, and each person's caps
  * against the contributions to the funds they own (docs/specs/superannuation.md
@@ -307,6 +369,7 @@ export function assembleSuperannuationSummary(
     currencyCode: input.currencyCode,
     unconfiguredRoles: SUPER_ROLES.filter((r) => !input.roles[r]),
     funds,
+    groups: fundGroups(funds),
     people: peopleYears(funds, input),
   };
 }

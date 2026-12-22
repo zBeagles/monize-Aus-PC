@@ -41,7 +41,7 @@ The three buttons at the top of the form choose what you are entering: a **Trans
 
 The Payee and Category lists show each payee's logo and each category's icon, and the one you pick keeps its mark in the field. Every account list in Monize, and the account, payee and category filters, are marked the same way.
 
-Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off.
+Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off. The **Automatic sign** switch under the Amount shows which applies. Turn it off to keep the sign as you enter it, or on to take the category's sign, for this transaction only; the category's own setting is not changed. Switching it off also gives back the sign you typed if it was just changed for you. In a split transaction, lines whose sign already changed stay as they are, and you flip them with their own sign button.
 
 ### Date Field Keyboard Shortcuts
 
@@ -212,11 +212,19 @@ The transaction list displays your transactions in a table with the following co
 | **Status** | Reconciliation status; click to change it |
 | **Actions** | **Edit**, **Copy**, and **Delete** |
 
-Click a row to open it in the edit form. Click a payee, category, account, date, or tag in a row to filter the list by it. Right-click a row to open its actions. In a narrow window, each transaction is a card.
+Click a row to edit it in place: the date, payee, category, description, ref number and amount turn into fields. Press **Enter** or choose **Save** to keep your changes, or press **Escape** or choose **Cancel** to drop them. **More** opens the full form, as does the row's **Edit** button. Transfers, splits, investment and void transactions, rows in closed or joint accounts, the Pebble style and narrow windows open the full form straight away. When the window is too narrow for the Description and Ref # columns, their fields appear under the payee. Columns you have hidden cannot be edited in the row.
+
+Click a payee, category, account, date, or tag in a row to filter the list by it. Right-click a row to open its actions. In a narrow window, each transaction is a card.
 
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme) the list is grouped by day. On a phone, the figure beside each day is the balance at the end of that day while the running balance is shown, and the day's net amount otherwise. When a day's later transactions are on another page, its heading names that page instead, because the day's end-of-day balance is shown there; on a wider screen Pebble shows the day's net amount beside the day and the balance on each row.
 
 On a wide screen, Pebble shows the selected transaction in a side panel: its date, category, account, status, balance, description and tags, then the lines of a split transaction with each line's category, memo and amount, its attachments (click one to preview it) and its warranties (click one to open it). In the list, a paperclip marks a transaction with attachments and a shield one with warranties, each with how many; hiding the **Attachments** column hides both.
+
+### Stepping Through Unreconciled Transactions
+
+**Next unreconciled**, in the register's toolbar, moves down to the next transaction that is still Unreconciled or Cleared: the register turns to its page if needed, scrolls to it and highlights it. Press it again for the one after. Nothing is filtered out, so reconciled transactions stay on screen around it.
+
+It follows whatever column you have sorted by. Sort by payee, for example, to see how earlier transactions for the same payee were categorised. It starts from the top of the page you are on, and after the last one it goes back to the first.
 
 ### Sorting
 
@@ -360,6 +368,8 @@ With no payee, category, tag, or search filter, a running-balance chart: for the
 
 With one account in view, a **Show forecast** checkbox on the chart adds the projected balance from that account's scheduled bills and deposits, drawn after today. It is not offered for a combined or converted view, and if a schedule stops the projection, a notice says which.
 
+While **Show forecast** is ticked, the list below also shows each upcoming bill and deposit, marked **Scheduled**, with the running balance carried through them. Click one to change that occurrence or the whole schedule, or to post or skip it. They are hidden when the list is filtered by anything other than the account and dates, or sorted by anything other than date.
+
 When you filter by a [tag key](tags.md#filtering-transactions-by-tag-key), a **Spending by** chart breaks the spending down by the key's values.
 
 ---
@@ -394,7 +404,7 @@ Transfers move money between your accounts (e.g., from your transaction account 
 ### Creating a Transfer
 
 1. In the transaction form, click **Transfer**
-2. Choose the **From Account** and the **To Account**
+2. Choose the **From Account** and the **To Account**. The arrows button between them reverses the direction: the two accounts change places, and between two currencies each amount stays with its account
 3. Enter the **Transfer Amount** (always positive)
 4. Optionally choose a **Payee** and a **Category** (see the note below)
 5. Click **Create Transfer**

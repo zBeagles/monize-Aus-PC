@@ -17,8 +17,12 @@ export type EmailReceiptMailboxSecurity = "tls" | "starttls";
 /** Whether, and when, the AI is asked about receipts (design 3.6). */
 export type EmailReceiptAiMode = "off" | "on_demand" | "automatic";
 
-/** How the mailbox is logged in to (design 3.10): a password, or OAuth2 (XOAUTH2). */
-export type EmailReceiptAuthMethod = "password" | "oauth2";
+/**
+ * How the mailbox is logged in to (design 3.10): a password, OAuth2 (XOAUTH2),
+ * or `files`: no server at all, only the row that holds uploaded emails and
+ * export purchases. A `files` row is never polled and never shown as a mailbox.
+ */
+export type EmailReceiptAuthMethod = "password" | "oauth2" | "files";
 
 /** The providers OAuth2 login is offered for (design 3a). */
 export type EmailReceiptOAuthProvider = "google" | "microsoft";
@@ -26,6 +30,7 @@ export type EmailReceiptOAuthProvider = "google" | "microsoft";
 export const EMAIL_RECEIPT_AUTH_METHODS: readonly EmailReceiptAuthMethod[] = [
   "password",
   "oauth2",
+  "files",
 ];
 export const EMAIL_RECEIPT_OAUTH_PROVIDERS: readonly EmailReceiptOAuthProvider[] =
   ["google", "microsoft"];

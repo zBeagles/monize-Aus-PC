@@ -1,4 +1,3 @@
-import { NotFoundException } from "@nestjs/common";
 import { createScopedDbMocks } from "../../test-helpers/scoped-db-testing";
 import type { EmailReceiptMailboxService } from "../mailbox/email-receipt-mailbox.service";
 import type { EmailReceiptMailboxView } from "../mailbox/email-receipt-mailbox.view";
@@ -45,6 +44,9 @@ function setup() {
   const mailbox = {
     getView: jest.fn(
       async () => ({ id: MAILBOX }) as EmailReceiptMailboxView | null,
+    ),
+    ensureStore: jest.fn(
+      async () => ({ id: MAILBOX }) as EmailReceiptMailboxView,
     ),
   } as unknown as jest.Mocked<EmailReceiptMailboxService>;
   const poll = {
@@ -245,16 +247,16 @@ describe("importFiles", () => {
     expect(h.poll.processStoredNow).toHaveBeenCalledWith(USER);
   });
 
-  it("is a 404 with no mailbox, before any file is read", async () => {
+  it("needs no mail server: stores into the store ensureStore returns", async () => {
     const h = setup();
-    h.mailbox.getView.mockResolvedValue(null);
-    await expect(
-      h.service.importFiles(USER, [
-        { originalname: "order.eml", buffer: eml(null) },
-      ]),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(h.manager.query).not.toHaveBeenCalled();
-    expect(h.poll.processStoredNow).not.toHaveBeenCalled();
+    h.mailbox.ensureStore.mockResolvedValue({
+      id: "file-store",
+    } as EmailReceiptMailboxView);
+    await h.service.importFiles(USER, [
+      { originalname: "order.eml", buffer: eml(null) },
+    ]);
+    expect(h.mailbox.ensureStore).toHaveBeenCalledWith(USER);
+    expect(inserts(h.manager)[0][1]).toBe("file-store");
   });
 
   describe("a .zip", () => {

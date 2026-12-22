@@ -263,6 +263,53 @@ describe("TaxRecurringReportsService", () => {
         expect(result.jointSplitBetween).toBe(2);
       });
 
+      it("sums the named withholding categories apart from every total", async () => {
+        categoriesRepository.find.mockResolvedValue([
+          mockSalaryCategory,
+          { ...mockDonationCategory, taxExcluded: true },
+        ]);
+
+        const result = await service.getTaxSummary(
+          mockUserId,
+          2025,
+          undefined,
+          { withheldCategoryIds: ["cat-donation"] },
+        );
+
+        expect(result.taxWithheld).toBe(300);
+        expect(result.totals.expenses).toBe(0);
+        expect(result.totals.deductible).toBe(0);
+        expect(result.totals.income).toBe(10000);
+      });
+
+      it("gives a pay split's withholding to the person its salary names", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        categoriesRepository.find.mockResolvedValue([
+          { ...mockSalaryCategory, householdMemberId: ALEX },
+          mockDonationCategory,
+        ]);
+        const pay = {
+          transaction_id: "t1",
+          currency_code: "USD",
+          household_member_id: null,
+          follows_account: false,
+        };
+        scopedManager.query.mockResolvedValue([
+          { ...pay, category_id: "cat-salary", amount: "1000.00" },
+          { ...pay, category_id: "cat-donation", amount: "-200.00" },
+        ]);
+
+        const result = await service.getTaxSummary(mockUserId, 2025, ALEX, {
+          withheldCategoryIds: ["cat-donation"],
+          through: "2024-12-31",
+        });
+
+        expect(result.taxWithheld).toBe(200);
+        expect(scopedManager.query.mock.calls[0][1][5]).toBe("2024-12-31");
+      });
+
       it("splits a joint account's income by the category's person", async () => {
         householdMembersRepository.count
           .mockResolvedValueOnce(1)

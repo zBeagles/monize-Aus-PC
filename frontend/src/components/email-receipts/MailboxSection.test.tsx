@@ -76,10 +76,11 @@ describe('MailboxSection', () => {
     expect(screen.getByRole('button', { name: 'Delete mailbox' })).toBeInTheDocument();
   });
 
-  it('offers the archive import only when a mailbox exists', async () => {
+  it('offers both uploads with no mailbox set up', async () => {
     api.get.mockResolvedValue(null);
     await renderSection();
-    expect(screen.queryByRole('heading', { name: 'Import archived emails' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Import archived emails' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Import PayPal and Amazon exports' })).toBeInTheDocument();
   });
 
   it('offers the archive import below an existing mailbox', async () => {

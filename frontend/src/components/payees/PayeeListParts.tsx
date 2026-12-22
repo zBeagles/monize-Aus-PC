@@ -5,6 +5,7 @@ import { Payee } from '@/types/payee';
 import { Badge } from '@/components/ui/Badge';
 import { CategoryPill } from '@/components/transactions/CategoryPill';
 import type { DensityLevel } from '@/hooks/useTableDensity';
+import { usePayeeAccounts } from './usePayeeAccounts';
 
 /**
  * The pieces of a payee row that BOTH of `PayeeList`'s layouts draw -- the tier
@@ -104,6 +105,15 @@ export function PayeeDefaultCategory({
   maxWidthClass?: string;
 }) {
   const t = useTranslations('payees');
+  const accounts = usePayeeAccounts(!!payee.defaultTransferAccountId);
+  const destination = accounts.find((a) => a.id === payee.defaultTransferAccountId);
+  if (destination) {
+    return (
+      <span className="block truncate text-sm text-gray-700 dark:text-gray-300">
+        {t('transferTo', { account: destination.name })}
+      </span>
+    );
+  }
   const label = payee.defaultCategory
     ? (categoryLabelMap?.get(payee.defaultCategory.id) ?? payee.defaultCategory.name)
     : null;

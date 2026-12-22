@@ -50,6 +50,10 @@ import { CashFlowSankeyService } from "./cash-flow-sankey.service";
     MonthlyCategoryBreakdownService,
     CashFlowSankeyService,
   ],
-  exports: [BuiltInReportsService, MonthlyComparisonService],
+  exports: [
+    BuiltInReportsService,
+    MonthlyComparisonService,
+    TaxRecurringReportsService,
+  ],
 })
 export class BuiltInReportsModule {}

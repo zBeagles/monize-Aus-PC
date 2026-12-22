@@ -25,6 +25,9 @@ import {
   FIRE_ADJUSTMENT_KINDS,
   FireAdjustment,
   FireAdjustmentKind,
+  FireAgePensionInputs,
+  FireAgePensionLimits,
+  FireCapitalGainsInputs,
   FireDivision293Inputs,
   FireMedicareSurchargeInputs,
   FireInputs,
@@ -205,6 +208,74 @@ export class FireReturnMixDto implements FireReturnMix {
   unrealisedGains: number;
 }
 
+export class FireCapitalGainsDto implements FireCapitalGainsInputs {
+  @IsBoolean()
+  indexationFrom2027: boolean;
+
+  @Rate(0, 1)
+  minimumTaxRate: number;
+}
+
+export class FireAgePensionLimitsDto implements FireAgePensionLimits {
+  @Amount(0)
+  maximumRate: number;
+
+  @Amount(0)
+  assetsFreeHomeowner: number;
+
+  @Amount(0)
+  assetsFreeNonHomeowner: number;
+
+  @Amount(0)
+  incomeFree: number;
+
+  @Amount(0)
+  deemingThreshold: number;
+}
+
+export class FireAgePensionDto implements FireAgePensionInputs {
+  @IsBoolean()
+  applies: boolean;
+
+  @IsBoolean()
+  homeowner: boolean;
+
+  @Amount(0)
+  otherAssets: number;
+
+  @IsInt()
+  @Min(50)
+  @Max(100)
+  qualifyingAge: number;
+
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FireAgePensionLimitsDto)
+  single: FireAgePensionLimitsDto;
+
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FireAgePensionLimitsDto)
+  couple: FireAgePensionLimitsDto;
+
+  @Rate(0, 1)
+  assetsTaper: number;
+
+  @Rate(0, 1)
+  incomeTaper: number;
+
+  @Rate(0, 1)
+  deemingLowerRate: number;
+
+  @Rate(0, 1)
+  deemingUpperRate: number;
+
+  @Amount(0)
+  workBonus: number;
+}
+
 export class FireInputsDto implements FireInputs {
   @IsArray()
   @ArrayMinSize(1)
@@ -276,6 +347,26 @@ export class FireInputsDto implements FireInputs {
 
   @Rate(0, 1)
   superEarningsTaxRate: number;
+
+  @IsOptional()
+  @Rate(0, 1)
+  superAccumulationTaxRate?: number;
+
+  @IsOptional()
+  @Amount(0)
+  transferBalanceCap?: number;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FireCapitalGainsDto)
+  capitalGains?: FireCapitalGainsDto;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FireAgePensionDto)
+  agePension?: FireAgePensionDto;
 
   @Rate(0, 1)
   frankingCreditRate: number;

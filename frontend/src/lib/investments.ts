@@ -28,6 +28,8 @@ import {
   CountryWeightingResult,
   AssetClassWeightingResult,
   SecurityPrice,
+  AllocationTarget,
+  TargetAllocation,
   MarketIndex,
   PerformanceComparison,
   SecurityDocument,
@@ -266,6 +268,21 @@ export const investmentsApi = {
   },
 
   // Get all investment accounts
+  getTargetAllocation: async (accountIds?: string[]): Promise<TargetAllocation> => {
+    const response = await apiClient.get<TargetAllocation>('/portfolio/target-allocation', {
+      params: accountIds?.length ? { accountIds: accountIds.join(',') } : undefined,
+    });
+    return response.data;
+  },
+
+  setTargetAllocation: async (targets: AllocationTarget[]): Promise<void> => {
+    await apiClient.put('/portfolio/target-allocation', { targets });
+  },
+
+  setBalanceMix: async (accountId: string, slices: AllocationTarget[]): Promise<void> => {
+    await apiClient.put(`/portfolio/target-allocation/balances/${accountId}`, { slices });
+  },
+
   getInvestmentAccounts: async (): Promise<Account[]> => {
     const cacheKey = 'investments:accounts';
     return dedupe(cacheKey, async () => {

@@ -72,6 +72,14 @@ export function FireSummaryCard({ summary }: FireSummaryCardProps) {
       tooltip: t('fundsRunOutHelp'),
     },
     {
+      key: 'agePension',
+      value:
+        summary.agePensionFromYear === null
+          ? t('agePensionNever')
+          : t('agePensionFrom', { year: String(summary.agePensionFromYear) }),
+      tooltip: t('agePensionHelp'),
+    },
+    {
       key: 'additionalSuper',
       value:
         summary.additionalSuperHelps === null
