@@ -1,5 +1,6 @@
 import { SuperannuationController } from "./superannuation.controller";
 import { SuperannuationService } from "./superannuation.service";
+import { SuperStatementService } from "./super-statement.service";
 
 describe("SuperannuationController", () => {
   const service = {
@@ -10,8 +11,10 @@ describe("SuperannuationController", () => {
     removeFund: jest.fn().mockResolvedValue(undefined),
     summary: jest.fn().mockResolvedValue({}),
   };
+  const statements = { recordBalance: jest.fn().mockResolvedValue({}) };
   const controller = new SuperannuationController(
     service as unknown as SuperannuationService,
+    statements as unknown as SuperStatementService,
   );
   const req = { user: { id: "user-1" } };
 
@@ -35,5 +38,12 @@ describe("SuperannuationController", () => {
     });
     expect(service.removeFund).toHaveBeenCalledWith("user-1", "acc-1");
     expect(service.summary).toHaveBeenCalledWith("user-1", 2027);
+    const statement = { date: "2026-06-30", balance: 1 };
+    await controller.recordBalance(req, "acc-1", statement);
+    expect(statements.recordBalance).toHaveBeenCalledWith(
+      "user-1",
+      "acc-1",
+      statement,
+    );
   });
 });

@@ -113,7 +113,7 @@ export function spendingPostingsSql(
         SUM(-p.amount) FILTER (WHERE p.basis_charge) AS trading_charges
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-      WHERE ${postingFilterSql("p", filter)}
+      WHERE ${postingFilterSql("p", { ...filter, excludeSuperFunds: true })}
         AND ${categoryTypeIs("c", "expense")}
         AND p.amount <> 0
       GROUP BY ${byMonth ? `${month}, ` : ""}p.category_id, p.currency_code, ${RATE_BASIS_GROUP_BY}`;

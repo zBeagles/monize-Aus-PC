@@ -4,6 +4,7 @@ import {
   SuperannuationSummary,
   SuperRoleCategories,
 } from "./superannuation-summary";
+import { SuperInvestmentYear } from "./super-earnings";
 import { superannuationYear } from "./superannuation-year";
 
 /**
@@ -32,6 +33,9 @@ describe("assembleSuperannuationSummary", () => {
     currencyCode,
     preservationDate,
     householdMemberId,
+    fundName: null as string | null,
+    trackingMethod: "units" as const,
+    balances: null as SuperInvestmentYear | null,
   });
   const base = (overrides: Partial<SummaryInput> = {}): SummaryInput => ({
     year: superannuationYear(2027),
@@ -264,6 +268,80 @@ describe("assembleSuperannuationSummary", () => {
           concessional: expect.objectContaining({ total: 0, remaining: 32500 }),
         }),
       ]);
+    });
+  });
+
+  describe("funds with several investments (section 5b)", () => {
+    const balances = (earnings: number | null): SuperInvestmentYear => ({
+      opening: 100,
+      earnings,
+      closing: 110,
+      lastStatementDate: null,
+      returnPercent: null,
+    });
+    const investment = (
+      id: string,
+      fundName: string | null,
+      b: SuperInvestmentYear | null,
+      owner: string | null = null,
+    ) => ({ ...fund(id, "AUD", null, owner), fundName, balances: b });
+
+    it("totals a fund whose investments all state a balance", () => {
+      const summary = assembleSuperannuationSummary(
+        base({
+          funds: [
+            investment("a", "Aus", balances(10)),
+            investment("b", "aus", balances(5)),
+          ],
+        }),
+      );
+      expect(summary.groups).toHaveLength(1);
+      expect(summary.groups[0]).toEqual(
+        expect.objectContaining({
+          name: "Aus",
+          fundIds: ["a", "b"],
+          opening: 200,
+          earnings: 15,
+          closing: 220,
+        }),
+      );
+    });
+
+    it("withholds a total a unit investment or a missing statement leaves short", () => {
+      const [mixed] = assembleSuperannuationSummary(
+        base({
+          funds: [
+            investment("a", "Uni", balances(10)),
+            investment("b", "Uni", null),
+          ],
+        }),
+      ).groups;
+      expect(mixed.opening).toBeNull();
+      expect(mixed.closing).toBeNull();
+      const [partial] = assembleSuperannuationSummary(
+        base({
+          funds: [
+            investment("a", "Uni", balances(10)),
+            investment("b", "Uni", balances(null)),
+          ],
+        }),
+      ).groups;
+      expect(partial.earnings).toBeNull();
+      expect(partial.closing).toBe(220);
+    });
+
+    it("keeps two owners' funds of one name, and unnamed funds, apart", () => {
+      const summary = assembleSuperannuationSummary(
+        base({
+          funds: [
+            investment("a", "Aus", null, "m1"),
+            investment("b", "Aus", null, "m2"),
+            investment("c", null, null),
+            investment("d", null, null),
+          ],
+        }),
+      );
+      expect(summary.groups).toHaveLength(4);
     });
   });
 });
