@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
 import { payeePickerOptions } from '@/components/payees/withPayeeIcons';
-import { registerColumnClass, registerColumnFallbackClass } from '@/components/transactions/register-columns';
+import { Button } from '@/components/ui/Button';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { entryDecimalPlaces, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { createPayeeFromName } from '@/lib/payee-create';
@@ -26,16 +26,8 @@ export interface InlineEditLists {
 
 interface InlineTransactionRowProps extends InlineEditLists {
   transaction: Transaction;
-  cellPadding: string;
-  isSingleAccountView: boolean;
-  selectionMode?: boolean;
-  groupedByDate: boolean;
-  /** Folio: Payment and Deposit columns, and the memo inline after the payee. */
-  splitAmount: boolean;
-  hideMemo: boolean;
-  showRunningBalance: boolean;
-  runningBalanceCell: React.ReactNode;
-  hidden: ReadonlySet<string>;
+  /** The register's column count: the editor is one cell across all of them. */
+  colSpan: number;
   /** Told whether the row holds unsaved edits, so a click elsewhere cannot drop them. */
   onDirtyChange: (dirty: boolean) => void;
   onClose: () => void;
@@ -94,15 +86,7 @@ export function InlineTransactionRow({
   transaction,
   payees,
   categories,
-  cellPadding,
-  isSingleAccountView,
-  selectionMode,
-  groupedByDate,
-  splitAmount,
-  hideMemo,
-  showRunningBalance,
-  runningBalanceCell,
-  hidden,
+  colSpan,
   onDirtyChange,
   onClose,
   onSaved,
@@ -118,7 +102,6 @@ export function InlineTransactionRow({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [confirmReconciled, setConfirmReconciled] = useState(false);
-  const isVisible = (id: string) => !hidden.has(id);
   // A foreign-currency entry's amount is tied to its rate, which the full form holds.
   const isForeign = !!transaction.originalCurrencyCode;
 
@@ -222,63 +205,20 @@ export function InlineTransactionRow({
     void save();
   };
 
-  const descriptionField = (
-    <input
-      type="text"
-      aria-label={t('list.header.description')}
-      placeholder={t('list.header.description')}
-      value={draft.description}
-      maxLength={5000}
-      onChange={(e) => update({ description: e.target.value })}
-      className={cn(inputBaseClasses, 'min-w-32')}
-    />
-  );
-
-  const refNumberField = (
-    <input
-      type="text"
-      aria-label={t('list.header.refNumber')}
-      placeholder={t('list.header.refNumber')}
-      value={draft.referenceNumber}
-      maxLength={100}
-      onChange={(e) => update({ referenceNumber: e.target.value })}
-      className={cn(inputBaseClasses, 'min-w-24')}
-    />
-  );
+  // Smaller than a form's fields, so the editor stays close to a row's height.
+  const textFieldClass = cn(inputBaseClasses, 'min-w-0');
 
   return (
-    <tr
-      onKeyDown={handleKeyDown}
-      className="ui-register-row bg-blue-50 dark:bg-blue-900/20 align-top"
-    >
-      {selectionMode && <td className={cellPadding} />}
-      {!groupedByDate && (
-        <td className={cellPadding}>
-          <div className="min-w-36">
-            <DateInput
-              aria-label={t('list.header.date')}
-              value={draft.transactionDate}
-              onDateChange={(date) => update({ transactionDate: date })}
-              autoFocus
-            />
-          </div>
-        </td>
-      )}
-      {!isSingleAccountView && (
-        <td className={`${cellPadding} whitespace-nowrap text-sm text-gray-900 dark:text-gray-100 ${registerColumnClass('account')}`}>
-          {transaction.account?.name || '-'}
-        </td>
-      )}
-      <td className={cellPadding}>
-        <div className="min-w-40 space-y-1">
-          {groupedByDate && (
-            <DateInput
-              aria-label={t('list.header.date')}
-              value={draft.transactionDate}
-              onDateChange={(date) => update({ transactionDate: date })}
-              autoFocus
-            />
-          )}
+    <tr onKeyDown={handleKeyDown} className="ui-register-row bg-blue-50 dark:bg-blue-900/20">
+      <td colSpan={colSpan} className="px-3 py-2 shadow-[inset_3px_0_0] shadow-blue-500">
+        {/* Two lines: date, payee, category and amount, then ref #, description and the buttons. */}
+        <div className="grid grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_10rem] items-center gap-2 [&_input]:py-1! [&_input]:text-xs!">
+          <DateInput
+            aria-label={t('list.header.date')}
+            value={draft.transactionDate}
+            onDateChange={(date) => update({ transactionDate: date })}
+            autoFocus
+          />
           <Combobox
             aria-label={t('list.header.payee')}
             placeholder={t('list.header.payee')}
@@ -292,19 +232,6 @@ export function InlineTransactionRow({
             valueIsId
             usePortal
           />
-          {splitAmount && !hideMemo && descriptionField}
-          {/* Description and ref # are only columns on a very wide register;
-              below that they are edited here. */}
-          {isVisible('description') && (
-            <div className={registerColumnFallbackClass('description')}>{descriptionField}</div>
-          )}
-          {isVisible('refNumber') && (
-            <div className={registerColumnFallbackClass('refNumber')}>{refNumberField}</div>
-          )}
-        </div>
-      </td>
-      <td className={`${cellPadding} ${registerColumnClass('category')}`}>
-        <div className="min-w-40">
           <Combobox
             aria-label={t('list.header.category')}
             placeholder={t('list.header.category')}
@@ -316,20 +243,6 @@ export function InlineTransactionRow({
             valueIsId
             usePortal
           />
-        </div>
-      </td>
-      {isVisible('description') && (
-        <td className={`${cellPadding} ${registerColumnClass('description')}`}>{descriptionField}</td>
-      )}
-      {isVisible('refNumber') && (
-        <td className={`${cellPadding} ${registerColumnClass('refNumber')}`}>
-          {refNumberField}
-        </td>
-      )}
-      {isVisible('tags') && <td className={`${cellPadding} ${registerColumnClass('tags')}`} />}
-      {isVisible('attachments') && <td className={`${cellPadding} ${registerColumnClass('attachments')}`} />}
-      <td className={cellPadding} colSpan={splitAmount ? 2 : 1}>
-        <div className="min-w-32">
           <CurrencyInput
             aria-label={t('list.header.amount')}
             value={draft.amount}
@@ -350,38 +263,42 @@ export function InlineTransactionRow({
               })
             }
           />
+          <input
+            type="text"
+            aria-label={t('list.header.refNumber')}
+            placeholder={t('list.header.refNumber')}
+            value={draft.referenceNumber}
+            maxLength={100}
+            onChange={(e) => update({ referenceNumber: e.target.value })}
+            className={textFieldClass}
+          />
+          <input
+            type="text"
+            aria-label={t('list.header.description')}
+            placeholder={t('list.header.description')}
+            value={draft.description}
+            maxLength={5000}
+            onChange={(e) => update({ description: e.target.value })}
+            className={cn(textFieldClass, 'col-span-2')}
+          />
+          <div className="flex items-center justify-end gap-1">
+            <Button size="sm" className="px-2! py-1! text-xs!" onClick={() => void save()} disabled={saving}>
+              {tc('save')}
+            </Button>
+            <Button size="sm" variant="outline" className="px-2! py-1! text-xs!" onClick={onClose}>
+              {tc('cancel')}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="px-2! py-1! text-xs!"
+              onClick={onOpenFull}
+              title={t('list.inline.moreTitle')}
+            >
+              {t('list.inline.more')}
+            </Button>
+          </div>
         </div>
-      </td>
-      {showRunningBalance && (
-        <td className={`${cellPadding} whitespace-nowrap text-sm font-medium text-right`}>
-          {runningBalanceCell}
-        </td>
-      )}
-      {isVisible('status') && <td className={`${cellPadding} ${registerColumnClass('status')}`} />}
-      <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium space-x-2 ${registerColumnClass('actions')} sticky right-0 bg-blue-50 dark:bg-gray-800`}>
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={saving}
-          className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 disabled:opacity-50"
-        >
-          {tc('save')}
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-        >
-          {tc('cancel')}
-        </button>
-        <button
-          type="button"
-          onClick={onOpenFull}
-          title={t('list.inline.moreTitle')}
-          className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-        >
-          {t('list.inline.more')}
-        </button>
         <ConfirmDialog
           isOpen={confirmReconciled}
           title={t('form.reconciledConfirm.title')}

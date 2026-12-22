@@ -212,7 +212,7 @@ The transaction list displays your transactions in a table with the following co
 | **Status** | Reconciliation status; click to change it |
 | **Actions** | **Edit**, **Copy**, and **Delete** |
 
-Click a row to edit it in place: the date, payee, category, description, ref number and amount turn into fields. Press **Enter** or choose **Save** to keep your changes, or press **Escape** or choose **Cancel** to drop them. **More** opens the full form, as does the row's **Edit** button. Transfers, splits, investment and void transactions, rows in closed or joint accounts, the Pebble style and narrow windows open the full form straight away. When the window is too narrow for the Description and Ref # columns, their fields appear under the payee. Columns you have hidden cannot be edited in the row.
+Click a row to edit it in place: the date, payee, category, description, ref number and amount turn into fields. Press **Enter** or choose **Save** to keep your changes, or press **Escape** or choose **Cancel** to drop them. **More** opens the full form, as does the row's **Edit** button. Transfers, splits, investment and void transactions, rows in closed or joint accounts, the Pebble style and narrow windows open the full form straight away. The fields take two lines, so all of them are there at any window width, including columns you have hidden.
 
 Click a payee, category, account, date, or tag in a row to filter the list by it. Right-click a row to open its actions. In a narrow window, each transaction is a card.
 
@@ -419,6 +419,14 @@ You can also turn an existing transaction into a transfer, or a transfer back in
 > A transfer is never counted as income or an expense. Assigning it a category is optional and does not change that -- but a categorised transfer does appear in the monthly category breakdown, which is handy for tracking things like recurring investment contributions.
 
 Accounts other people share with you as [joint accounts](shared-access.md#transfers-between-two-peoples-accounts) can be a transfer's destination too.
+
+### Matching Transfers Already Recorded
+
+If you import both accounts, one transfer can arrive as two separate transactions. When the Transactions page finds two with exactly opposite amounts, in the same currency, in different accounts and no more than three days apart, it lists them under **Possible transfers**. Choose **Link as transfer** to make them the two sides of one transfer. Both transactions are kept and no balance changes. **Not a transfer** hides the suggestion until the page is reloaded. Reconciled transactions are never suggested.
+
+If a link was wrong, edit either side and choose **Unlink, keep both**. Both transactions stay and no balance changes. Changing a transfer into an ordinary transaction is different: it removes the other side.
+
+The same check runs when you change an existing transaction into a transfer without changing its account, date or amount. If the destination account already holds the other side, you are asked whether to link it or create a new one. Choosing to link does not save your other edits.
 
 ### Cross-Currency Transfers
 

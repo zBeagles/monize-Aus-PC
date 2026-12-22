@@ -102,11 +102,15 @@ There is no missing data at projection time: every input is required and validat
 
 ## 7. Numerical example
 
-Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 180,000, SG 12%, salary sacrifice 15%, spending 80,000, inflation 4%, growth 8 / 5 / 3.5%, super to last to 80, cap 30,000, other income 35,000 from 2033 and 40,000 from 2045, spending 70,000 from 2048, super earnings untaxed, the 50% discount throughout and no Age Pension. Result: preservation age 60 (2038), FIRE 2034 at 56, bridge covered and super alone short (`additionalSuperHelps`), super closes 2056 with 12,383 and funds run out in 2057 at 79, 21,905 short. (Before each person's investment income went through their own brackets, the flat marginal rate made it 2056 at 78.)
+Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 180,000, SG 12%, salary sacrifice 15%, spending 80,000, inflation 4%, growth 8 / 5 / 3.5%, super to last to 80, cap 30,000, other income 35,000 from 2033 and 40,000 from 2045, spending 70,000 from 2048, super earnings untaxed, the 50% discount throughout and no Age Pension. Result: preservation age 60 (2038), FIRE 2034 at 56, bridge covered and super alone short (`additionalSuperHelps`), super closes 2056 with 12,337 and funds run out in 2057 at 79, 21,981 short. (Before each person's investment income went through their own brackets, the flat marginal rate made it 2056 at 78.)
+
+## 8a. Actual spending (`GET /fire/spending`)
+
+Fills yearly spending from the owner's records. The window is whole months only: up to 12, ending last month, starting no earlier than the first month recorded from its first day; no such month answers `window: null`. The categories are the Spending by Category report's, not rolled up to parents, so the planner and the report agree on what spending is (transfers and void rows are out). A currency with no rate is named in `missingCurrencies` and the form says its spending is left out. The reader unticks what will not recur; the year's figure is the sum of the rest times 12 over the months, to the whole dollar. Nothing is written until the reader uses the figure and saves.
 
 ## 8. Test matrix
 
-`backend/src/fire/fire-projection.spec.ts`, `fire-rules.spec.ts`, `fire-cgt.spec.ts`, `fire-age-pension.spec.ts`, `fire-tax.spec.ts`, `fire.service.spec.ts`, `dto/fire-inputs.dto.spec.ts`:
+`backend/src/fire/fire-projection.spec.ts`, `fire-rules.spec.ts`, `fire-cgt.spec.ts`, `fire-age-pension.spec.ts`, `fire-tax.spec.ts`, `fire.service.spec.ts`, `dto/fire-inputs.dto.spec.ts`, `fire-tracking.service.spec.ts` and `backend/test/integration/fire-tracking.integration.spec.ts`:
 
 | Case | Asserts |
 |---|---|
@@ -124,5 +128,32 @@ Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 1
 | Super by age | the younger person's super waits, and bridges only with the older's |
 | Capital gains | halved before 1 July 2027, split in 2027, indexed after, minimum tax and its exemption |
 | Age Pension | each test by hand, the published cut-offs, half rate for one partner, need net of it |
+| Spending window | whole months only, twelve at most, none yet is `null`; transfers and voids out (integration) |
+| Progress | one row a month updated in place, changed assumptions marked, refusals named, removed with its scenario (integration) |
+| Life stages and analysis | sums done by hand with no growth or tax: each target, the coast year, crash order, one-offs in and after the bridge (`fire-analysis.spec.ts`) |
 | Tax helpers | brackets, levy, franking credits, taxable share, preservation table boundaries, PMT |
 | Validation | nullable fields required, bounds, at most two people, unknown fields refused |
+
+## 9. FIRE year over time (`POST /fire/progress`)
+
+`fire_progress` holds one row per saved scenario per calendar month: the FIRE year, the year the money runs out, and a hash of the assumptions. The unique index on `(scenario_id, month)` is what keeps it to one; recording again in the month updates that row, so a month ends on its last answer. Opening the planner records, as does saving a scenario; a month in which the planner is not opened has no row and none is made up. A month whose hash differs from the one before is marked, because its movement is then partly the reader's own change. A scenario that cannot be projected (an account that cannot be valued) is not recorded and is named with the reason. Rows go with their scenario, and are in the backup.
+
+## 10. Life stages and the advanced analysis
+
+**Life stages** are part of a scenario and so of the main projection. `partTimeYears` with each person's `partTimeSalary`: gross pay for that many years from the FIRE year. It is taxed, brings the employer's super and no voluntary contribution, and comes off what those years need; `fireYear` then means the year full-time work stops. The super it earns is left out of the FIRE test, which errs late. `oneOffAmounts`: untaxed money added to savings outside super in its year. The test nets a one-off only against its own and later years (`peak`, the highest running present value), and carries what the bridge leaves over into the super years (`total`).
+
+**The analysis** (`POST /fire/analysis`, `fire-analysis.ts`) takes the inputs, the year full-time work stops (`null` = the FIRE year; none reached answers `analysis: null`) and three settings. It writes nothing. Every answer runs the projection's own years through `fire-model.ts`, taxes and Age Pension included. "Lasts" means no year goes short from the retirement year to the age super must last to, or to the horizon when retiring after that. This is stricter than the FIRE test, which leaves out tax on investments outside super, so a plan can reach FIRE and need more here. Years before the retirement year always earn the expected rate.
+
+| Answer | How |
+|---|---|
+| Crash | everything invested falls by `crashFall` before inflation in the retirement year, or 5 or 10 years later; other years as expected |
+| Past markets | each run of consecutive years since 1950 long enough for the plan: `shareOfShares` earns that year's Australian share return after that year's inflation, the rest keeps pace with inflation. Runs are never wrapped or shortened; with none long enough the page says so |
+| Random | 1,000 runs, each year (1 + the phase's real rate) times exp(`volatility` x z), so the median year is the owner's rate. Fixed seed: the same question repeats its answer |
+| Extra savings, extra today, FIRE number | the smallest whole dollar that lasts, by bisection up to 10 million; `null` beyond it |
+| FIRE number | the total needed at the retirement year, inside and outside super in the proportions the plan expects |
+| Most spending | the largest yearly spending from the retirement year, before dated changes |
+| Coast FIRE | the first year from which surplus pay can be spent and voluntary contributions stopped, employer super going on, with no year short |
+
+In a year the return is below inflation nothing is paid out as dividends or realised gains, so a loss earns no tax refund outside super and claws back no franking credit; after 2027 holdings worth less than their indexed cost net that loss off the earlier gain. A fund's loss does lower its tax, as a credit against later earnings would. Super that falls while being drawn to nothing leaves what it could not pay as a shortfall.
+
+Known limits: Australian share figures before 1980 differ between sources and editions differ by up to five points in 1992-2000; index returns are before fees; random years are independent, so long slumps are rarer than in the past sequences.

@@ -24,7 +24,7 @@ Other income that continues after FIRE, such as a defined-benefit pension or net
 Each year is in one of three phases, shown in the workings: **Working** until the FIRE year, **Bridging to super** from FIRE until the first person can reach their super, and **Super accessible** after that. From the first year that spending could not be funded, the phase shows **Unfunded** in red instead. Each phase grows your money at its own rate (see [Spending and Growth](#spending-and-growth)).
 
 > [!NOTE]
-> The planner does not include carry-forward or bring-forward of contributions caps, tax brackets that rise with inflation, minimum pension withdrawals, the seniors and pensioners tax offset, or the risk of a run of bad years early in retirement.
+> The projection does not include carry-forward or bring-forward of contributions caps, tax brackets that rise with inflation, minimum pension withdrawals, the seniors and pensioners tax offset, or the risk of a run of bad years early in retirement.
 
 ## The Results
 
@@ -48,6 +48,7 @@ For the starting balances, pick the Monize accounts that hold each person's inve
 ### Spending and Growth
 
 - **Yearly spending**, excluding the home loan. If you rent, include the rent.
+- **Work it out from my spending** fills in yearly spending from your own transactions. It lists what you spent in each category over the last twelve whole months (fewer if your records are newer), all ticked. Untick anything you will not spend each year, then select **Use ... a year** to put the yearly average in the box. The figures match the Spending by Category report, so transfers are not counted. That includes loan repayments recorded as transfers. If you enter your home loan below, untick home loan interest so it is not counted twice.
 - **Super must last until age**: the oldest person's age by which super, with what is left outside super, must still cover your spending (90 to start with).
 - **Inflation** (3% to start with) and three growth rates (8%, 6% and 5% to start with): **Growth while working**, **Growth from FIRE to preservation age (SWR)**, and **Growth once super can be reached (SWR)**. A lower rate after FIRE reflects a more cautious portfolio.
 - **Home loan**: the amount owing, interest rate, years remaining and any extra yearly repayments. The repayment stays fixed in dollars, so it shrinks in today's dollars each year, and stops when the loan is paid off. These figures are typed in, not read from a mortgage in Monize, so an [offset account](accounts.md#offset-accounts) does not lower the interest here. To allow for one, enter the amount owing less the offset balance, and then do not also pick the offset account as an investment outside super.
@@ -76,6 +77,39 @@ The planner starts with the 2026-27 Australian resident tax rates, the 2% Medica
 
 **How your outside-super return arrives** splits each year's return into franked dividends, unfranked income and interest, gains held over a year (taxed on half until 1 July 2027), other gains, and unrealised growth (not taxed until sold). The parts must add up to 100% before a projection is shown.
 
+## Advanced Analysis
+
+The **Advanced analysis** tab adds life stages to the scenario, then tests the plan. It uses the assumptions on the **Planner** tab with the same tax, super and Age Pension rules.
+
+### Life Stages
+
+**Life stages** are part of the scenario, so the projection on the **Planner** tab counts them too. Save the scenario to keep them.
+
+- **Part-time work after full-time work stops**: how many years, and each person's pay a year before tax. The **FIRE year** then means the year you stop full-time work. The employer pays super on this pay; salary sacrifice and after-tax contributions stop.
+- **One-off amounts**: money you receive once, such as an inheritance or what is left after downsizing, in today's dollars after any tax. It is added to savings outside super in its year. For a one-off cost, add a spending change under [Changes Over Time](#changes-over-time).
+
+### Testing Your Plan
+
+Leave **Year you stop full-time work** blank to test your FIRE year, or enter another year, then select **Run analysis**. If you change anything afterwards, the page says the results are out of date until you run it again.
+
+**What would it take?** answers these for the year being tested:
+
+- **Extra savings needed a year** until then, **or extra invested today**.
+- **Most you could spend a year** once you stop, before changes over time and the home loan.
+- **FIRE number**: the total you need when you stop, inside and outside super in the proportions the plan expects. **Progress** is what you hold today as a share of it.
+- **Coast FIRE**: the first year you could stop saving and spend all your pay, and still stop work in the year being tested. Enter a later year to see how much sooner you could coast.
+
+This test follows every year's tax on your investments, which the FIRE year on the Planner tab does not. A plan can reach FIRE there and still need a little more here.
+
+Three stress tests then show whether the money lasts until the age you set under **Super must last until age**:
+
+- **If markets crash**: everything invested falls by the amount you set in the year you stop, or 5 or 10 years later. Other years earn your expected returns.
+- **If past Australian markets repeat**: replays every run of years since 1950 that is long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. **Part held in shares** sets how much follows the market; the rest only keeps up with inflation. The share figures before 1980 are less certain.
+- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer.
+
+> [!NOTE]
+> The tests start from the year you stop work; years before that earn your expected rate. They are estimates, not forecasts or financial advice.
+
 ## Saving Scenarios
 
 Name the assumptions and **Save** them to come back later, or **Save as new** to keep a variation, such as a lean and a comfortable budget side by side. Choose a saved scenario from **Scenario** to load it; the planner opens on the scenario you saved last, and the projection is always worked out afresh from the current year. **Delete** removes a scenario.
@@ -83,3 +117,7 @@ Name the assumptions and **Save** them to come back later, or **Save as new** to
 **Export to file** downloads the assumptions on screen (saved or not) as a `.json` file, handy for a backup or to move a scenario to another Monize. **Import from file** loads such a file as a new, unsaved scenario with its name filled in; press **Save** to keep it. The file also carries the names of the accounts you picked: on import each is matched to the account here with the same identity or, failing that, the same name, and any that cannot be found are listed so you can pick them again.
 
 With two or more saved scenarios, **Compare scenarios** shows them side by side: each one's FIRE year, age at FIRE, years to FIRE, outside-super balance at preservation and when the money runs out, with each scenario's total balance on one chart.
+
+## Your FIRE Year Over Time
+
+Each time you open the planner, it records the current FIRE year of every saved scenario, one record for each month. **Your FIRE year over time** shows how the chosen scenario has moved since the first record, and **Show history** opens a chart and a table of every month. A month marked **Assumptions changed** moved at least partly because you changed the scenario, not only because your balances did. Pick your Monize accounts as starting balances to have the record follow your real balances. A month in which you did not open the planner has no record. If a scenario cannot be worked out, the planner says why and records nothing for it.

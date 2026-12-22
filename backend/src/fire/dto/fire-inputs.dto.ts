@@ -32,6 +32,7 @@ import {
   FireMedicareSurchargeInputs,
   FireInputs,
   FireMortgageInputs,
+  FireOneOffAmount,
   FirePersonInputs,
   FireReturnMix,
   FireTaxBracket,
@@ -46,6 +47,8 @@ import {
 
 export const MAX_FIRE_PEOPLE = 2;
 export const MAX_FIRE_ADJUSTMENTS = 100;
+export const MAX_FIRE_ONE_OFFS = 20;
+export const MAX_FIRE_PART_TIME_YEARS = 40;
 export const MAX_FIRE_TAX_BRACKETS = 12;
 export const MAX_FIRE_LINKED_ACCOUNTS = 50;
 const MAX_AMOUNT = 999_999_999_999;
@@ -117,6 +120,25 @@ export class FirePersonDto implements FirePersonInputs {
 
   @Rate(0, 1)
   nonConcessionalRate: number;
+
+  @IsOptional()
+  @Amount(0)
+  partTimeSalary?: number;
+}
+
+export class FireOneOffAmountDto implements FireOneOffAmount {
+  @IsString()
+  @MaxLength(100)
+  @SanitizeHtml()
+  label: string;
+
+  @IsInt()
+  @Min(MIN_YEAR)
+  @Max(MAX_YEAR)
+  year: number;
+
+  @Amount(0)
+  amount: number;
 }
 
 export class FireMortgageDto implements FireMortgageInputs {
@@ -316,6 +338,19 @@ export class FireInputsDto implements FireInputs {
   @ValidateNested({ each: true })
   @Type(() => FireAdjustmentDto)
   adjustments: FireAdjustmentDto[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_FIRE_PART_TIME_YEARS)
+  partTimeYears?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FIRE_ONE_OFFS)
+  @ValidateNested({ each: true })
+  @Type(() => FireOneOffAmountDto)
+  oneOffAmounts?: FireOneOffAmountDto[];
 
   @IsArray()
   @ArrayMinSize(1)

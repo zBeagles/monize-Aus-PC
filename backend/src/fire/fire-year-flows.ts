@@ -4,6 +4,7 @@ import {
   afterBuying,
   afterSelling,
   CGT_DISCOUNT_TAXABLE,
+  CGT_REFORM_YEAR,
   GainState,
   minimumGainsTax,
   openingGainState,
@@ -83,6 +84,10 @@ export interface YearFlowArgs {
   otherIncomeFor: (person: number, year: number) => number;
   expenses: number;
   mortgage: number;
+  /** Untaxed money received this year, such as an inheritance. */
+  oneOff: number;
+  /** Spend any surplus and make no voluntary super contribution. */
+  stopSaving: boolean;
 }
 
 /** One person's unrounded part of `YearFlows`. */
@@ -187,7 +192,9 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
 
   for (let i = 0; i < count; i++) {
     const person = inputs.people[i];
-    const salary = retired ? 0 : args.salaryFor(i, year);
+    const salary = args.salaryFor(i, year);
+    // Part-time pay after FIRE brings the employer's super and no more.
+    const voluntary = !retired && !args.stopSaving;
     const employer = Math.min(
       inputs.concessionalCap,
       salary * person.employerSuperRate,
@@ -196,10 +203,10 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
       0,
       Math.min(
         inputs.concessionalCap - employer,
-        salary * person.salarySacrificeRate,
+        voluntary ? salary * person.salarySacrificeRate : 0,
       ),
     );
-    const nonConcessional = salary * person.nonConcessionalRate;
+    const nonConcessional = voluntary ? salary * person.nonConcessionalRate : 0;
     const other = args.otherIncomeFor(i, year);
 
     salaries.push(salary);
@@ -213,7 +220,7 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     nonConcessionalTotal += nonConcessional;
     otherIncomeTotal += other;
     others.push(other);
-    salaryChanges.push(salary - (retired ? 0 : Math.max(0, person.salary)));
+    salaryChanges.push(retired ? 0 : salary - Math.max(0, person.salary));
     otherChanges.push(other - person.otherIncome);
     salaryChangesTotal += salaryChanges[i];
     otherIncomeChangesTotal += otherChanges[i];
@@ -246,7 +253,16 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
   });
   afterTax += sum(pensions);
 
-  const cash = afterTax - nonConcessionalTotal - args.expenses - args.mortgage;
+  const balance =
+    afterTax +
+    args.oneOff -
+    nonConcessionalTotal -
+    args.expenses -
+    args.mortgage;
+  // Coasting spends what is left of the pay; a one-off amount is still kept.
+  const cash = args.stopSaving
+    ? Math.min(balance, Math.max(0, args.oneOff))
+    : balance;
   const nonSuperFlow = new Array<number>(count).fill(0);
   const superOut = new Array<number>(count).fill(0);
   let shortfall = 0;
@@ -308,8 +324,11 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
         indexed: 0,
       };
     }
+    // A loss is not paid out: it brings no negative income and takes back no
+    // franking credit. It shrinks the gain left to tax on what is sold later.
+    const paidOut = Math.max(0, earnings);
     taxableInvestment[i] =
-      earnings * taxableShare(mix, inputs.frankingCreditRate) +
+      paidOut * taxableShare(mix, inputs.frankingCreditRate) +
       indexedInReturn * (1 - CGT_DISCOUNT_TAXABLE) +
       sold.taxable;
     const indexedGain = indexedInReturn + sold.indexed;
@@ -333,7 +352,7 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
         inputs.medicareLevyRate,
       ) -
       incomeTaxes[i] -
-      earnings * frankingCreditShare(mix, inputs.frankingCreditRate) +
+      paidOut * frankingCreditShare(mix, inputs.frankingCreditRate) +
       minimumTax;
     investmentTaxTotal += tax;
     investmentGrowthTotal += earnings;
@@ -343,8 +362,11 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     if (end < 0) deficit += -end;
     balances.nonSuper[i] = roundMoney(Math.max(0, end));
     if (indexing) {
+      // The 2027 base is the mid-year value, which already holds the first
+      // half of the year's return.
+      const sinceRebased = year === CGT_REFORM_YEAR ? 0.5 : 1;
       const reinvested =
-        Math.max(0, earnings) * (1 - mix.unrealisedGains) - Math.min(0, tax);
+        paidOut * (1 - mix.unrealisedGains) * sinceRebased - Math.min(0, tax);
       const held = start + nonSuperFlow[i] + earnings - Math.min(0, tax);
       balances.gains[i] = afterSelling(
         afterBuying(
@@ -408,6 +430,8 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
   }
   shortfall += deficit;
 
+  let overdrawn = 0;
+
   for (let i = 0; i < count; i++) {
     const superStart = balances.super[i];
     const superNet = superIn[i] - superOut[i];
@@ -443,9 +467,9 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     superGrowths.push(superEarnings);
     superGrowthsBeforeTax.push(superBeforeTax);
     superEarningsTaxes.push(superTax);
-    balances.super[i] = roundMoney(
-      Math.max(0, superStart + superNet + superEarnings),
-    );
+    const superEnd = superStart + superNet + superEarnings;
+    if (superEnd < 0) overdrawn += -superEnd;
+    balances.super[i] = roundMoney(Math.max(0, superEnd));
     if (balances.superAccumulation[i] !== null) {
       balances.superAccumulation[i] = Math.min(
         balances.super[i],
@@ -457,6 +481,26 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
             accumulationTax,
         ),
       );
+    }
+  }
+
+  // Super that fell in value while being drawn down can run out before the
+  // year's withdrawals are paid: the other person's pays, else a shortfall.
+  if (overdrawn > 0) {
+    const taken = new Array<number>(count).fill(0);
+    shortfall += drawLargestFirst(
+      reachable(balances.super, args.superAccessible),
+      taken,
+      overdrawn,
+      1,
+    );
+    for (let i = 0; i < count; i++) {
+      if (taken[i] === 0) continue;
+      balances.super[i] = roundMoney(balances.super[i] - taken[i]);
+      const accumulation = balances.superAccumulation[i];
+      if (accumulation !== null) {
+        balances.superAccumulation[i] = Math.max(0, accumulation - taken[i]);
+      }
     }
   }
 

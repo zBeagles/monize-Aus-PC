@@ -70,6 +70,22 @@ describe("FireService", () => {
     expect(defaultFireInputs().people[0].preservationAgeOverride).toBe(60);
   });
 
+  it("analyses the FIRE year, or the year asked for within the projection", async () => {
+    const options = { crashFall: 0.3, shareOfShares: 0.7, volatility: 0 };
+    const now = new Date(2031, 5, 1);
+    const analyse = (given: FireInputs, year: number | null) =>
+      service.analyse(userId, given, year, options, now);
+    // No savings and no spending: retired from the first year.
+    expect((await analyse(inputs, null)).analysis?.retireYear).toBe(2031);
+    expect((await analyse(inputs, 2040)).analysis?.retireYear).toBe(2040);
+    expect(await analyse({ ...inputs, annualExpenses: 1e6 }, null)).toEqual({
+      analysis: null,
+      currency: "AUD",
+    });
+    await expect(analyse(inputs, 2030)).rejects.toThrow(BadRequestException);
+    await expect(analyse(inputs, 2199)).rejects.toThrow(BadRequestException);
+  });
+
   it("projects from the current calendar year", async () => {
     const result = await service.project(userId, inputs, new Date(2031, 5, 1));
     expect(result.summary.startYear).toBe(2031);

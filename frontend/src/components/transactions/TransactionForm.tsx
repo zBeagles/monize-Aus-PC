@@ -19,6 +19,7 @@ import { receivedAmountToSend } from './split-transfer-currency';
 import { NormalTransactionFields } from './NormalTransactionFields';
 import { SplitTransactionFields } from './SplitTransactionFields';
 import { CurrencyPickerButton } from './CurrencyPickerButton';
+import { Button } from '@/components/ui/Button';
 import { HelpLink } from '@/components/help/HelpLink';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { useDisableTransactionSplit } from '@/store/tourStore';
@@ -59,7 +60,7 @@ import { createCategoryFromInput } from '@/lib/category-create';
 import { accountsApi } from '@/lib/accounts';
 import { delegationApi, JointReferenceData } from '@/lib/delegation';
 import { tagsApi } from '@/lib/tags';
-import { Transaction, TransactionStatus } from '@/types/transaction';
+import { Transaction, TransactionStatus, CreateTransferData, TransferMatch } from '@/types/transaction';
 import { Payee } from '@/types/payee';
 import { Category } from '@/types/category';
 import { Account, TransferCandidate } from '@/types/account';
@@ -70,6 +71,7 @@ import { ContactLookupDialog } from '@/components/payees/ContactLookupDialog';
 import { useContactLookupAvailable } from '@/hooks/useContactLookupAvailable';
 import { usePayeeContactLookup } from '@/hooks/usePayeeContactLookup';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { TransferMatchDialog } from '@/components/transactions/TransferMatchDialog';
 import { AutoSignToggle } from './AutoSignToggle';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -332,6 +334,13 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   const timezonePref = usePreferencesStore((s) => s.preferences?.timezone);
   const userToday = useFinancialToday();
   const [isLoading, setIsLoading] = useState(false);
+  // A conversion waiting on the user to choose between the matching row
+  // already in the destination account and a new other side.
+  const [transferMatch, setTransferMatch] = useState<{
+    match: TransferMatch;
+    transactionId: string;
+    transferData: CreateTransferData;
+  } | null>(null);
   // Set on the click, before validation resolves: `isLoading` is set only
   // once it has, so it cannot stop a second click from creating the row twice.
   const submitInFlight = useRef(false);
@@ -1758,6 +1767,81 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     onSuccess?.();
   };
 
+  const convertToTransfer = async (transactionId: string, transferData: CreateTransferData) => {
+    await transactionsApi.convertToTransfer(transactionId, transferData);
+    toast.success(t('form.toasts.convertedToTransfer'));
+    onSuccess?.();
+  };
+
+  // Linking keeps both rows as they are, so it is only offered while the
+  // account, date and amount are still the stored ones.
+  const findExistingSide = async (
+    row: Transaction,
+    transferData: CreateTransferData,
+  ): Promise<TransferMatch | null> => {
+    if (
+      row.isSplit ||
+      transferData.fromAccountId !== row.accountId ||
+      transferData.transactionDate !== row.transactionDate ||
+      transferData.amount !== Math.abs(Number(row.amount))
+    ) {
+      return null;
+    }
+    try {
+      const found = await transactionsApi.getTransferMatches({
+        transactionId: row.id,
+        otherAccountId: transferData.toAccountId,
+      });
+      return found[0] ?? null;
+    } catch (error) {
+      // The conversion itself is what was asked for; a failed look is logged.
+      logger.error('Failed to look for a matching transaction:', error);
+      return null;
+    }
+  };
+
+  const resolveTransferMatch = async (link: boolean) => {
+    const pending = transferMatch;
+    setTransferMatch(null);
+    if (!pending) return;
+    setIsLoading(true);
+    try {
+      if (link) {
+        await transactionsApi.linkTransferMatch(pending.match);
+        toast.success(t('transferMatch.linked'));
+        onSuccess?.();
+      } else {
+        await convertToTransfer(pending.transactionId, pending.transferData);
+      }
+    } catch (error) {
+      logger.error('Submit error:', error);
+      toast.error(getErrorMessage(error, t('form.toasts.saveFailed')));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const unlinkTransfer = async (transactionId: string) => {
+    setIsLoading(true);
+    try {
+      await transactionsApi.unlinkTransfer(transactionId);
+      toast.success(t('transferMatch.unlinked'));
+      onSuccess?.();
+    } catch (error) {
+      logger.error('Unlink error:', error);
+      toast.error(getErrorMessage(error, t('form.toasts.saveFailed')));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // The side of the suggested pair that is not the row being edited.
+  const matchedSide = transferMatch
+    ? transferMatch.match.from.id === transferMatch.transactionId
+      ? transferMatch.match.to
+      : transferMatch.match.from
+    : null;
+
   const performSubmit = async (data: TransactionFormData, then?: AfterCreate) => {
     // Joint accounts: a free-text payee would auto-create on the OWNER's
     // ledger, which needs the delegation's payees-can-create capability. The
@@ -1796,7 +1880,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         const toAccount = accounts.find(a => a.id === transferToAccountId);
         const toCurrencyCode = toAccount?.currencyCode || data.currencyCode;
 
-        const transferData: any = {
+        const transferData: CreateTransferData & { createdAt?: string } = {
           fromAccountId: data.accountId,
           toAccountId: transferToAccountId,
           transactionDate: data.transactionDate,
@@ -1831,9 +1915,14 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           // transfer in place. Creating a transfer beside it would leave the
           // edited row standing and book the money twice (A26-H14), which is
           // why this is its own route rather than createTransfer.
-          await transactionsApi.convertToTransfer(transaction.id, transferData);
-          toast.success(t('form.toasts.convertedToTransfer'));
-          onSuccess?.();
+          // The destination may already hold the other side (imported from
+          // that account's statement): offer to link it instead.
+          const match = await findExistingSide(transaction, transferData);
+          if (match) {
+            setTransferMatch({ match, transactionId: transaction.id, transferData });
+            return;
+          }
+          await convertToTransfer(transaction.id, transferData);
         } else {
           const transfer = await transactionsApi.createTransfer(transferData);
           toast.success(t('form.toasts.transferCreated'));
@@ -2507,6 +2596,42 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         onReactivate={handleReactivatePayee}
         onCancel={handleCancelReactivation}
         isReactivating={isReactivating}
+      />
+
+      {transaction?.isTransfer &&
+        transaction.linkedTransaction &&
+        !transaction.linkedTransaction.isSplit &&
+        !actingAsDelegate && (
+          <div className="mt-4 rounded-md bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-700/40 dark:text-gray-300">
+            <p>
+              {mode === 'transfer' ? t('transferMatch.unlinkHint') : t('transferMatch.removesOther')}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              disabled={isLoading}
+              onClick={() => void unlinkTransfer(transaction.id)}
+            >
+              {t('transferMatch.unlink')}
+            </Button>
+          </div>
+        )}
+
+      <TransferMatchDialog
+        message={
+          matchedSide
+            ? t('transferMatch.dialogMessage', {
+                to: matchedSide.accountName,
+                amount: formatCurrency(Math.abs(matchedSide.amount), matchedSide.currencyCode),
+                date: formatDate(matchedSide.transactionDate),
+              })
+            : null
+        }
+        onLink={() => void resolveTransferMatch(true)}
+        onCreate={() => void resolveTransferMatch(false)}
+        onClose={() => setTransferMatch(null)}
       />
 
       {/* Warn before converting a transfer whose other leg was cleared or reconciled */}

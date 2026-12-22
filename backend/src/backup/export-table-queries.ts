@@ -752,6 +752,10 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM fire_scenarios WHERE user_id = $1 ORDER BY created_at, id",
     },
     {
+      key: "fire_progress",
+      sql: "SELECT * FROM fire_progress WHERE user_id = $1 ORDER BY scenario_id, month",
+    },
+    {
       // References only its owner (docs/specs/target-allocation.md).
       key: "asset_allocation_targets",
       sql: "SELECT * FROM asset_allocation_targets WHERE user_id = $1",

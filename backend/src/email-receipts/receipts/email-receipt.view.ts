@@ -168,6 +168,36 @@ export interface EmailReceiptListItem {
 }
 
 /** One stored email with its text, what the parser read and the candidates. */
+/**
+ * What an open proposal of this email would set on its matched transaction, as
+ * the approval card shows it. Only the fields the proposal sets are non-null.
+ */
+export interface EmailReceiptProposedChange {
+  payeeName: string | null;
+  categoryName: string | null;
+  description: string | null;
+  referenceNumber: string | null;
+  /** The split lines the proposal makes, when it splits the transaction; else null. */
+  splits:
+    { categoryName: string; amount: number; memo: string | null }[] | null;
+  /** Tag names the proposal adds. */
+  tagNames: string[];
+}
+
+/** The matched transaction as it is now, in the fields a proposal can change. */
+export interface EmailReceiptCurrentTransaction extends EmailReceiptTransactionSummary {
+  payeeName: string | null;
+  categoryName: string | null;
+  description: string | null;
+  referenceNumber: string | null;
+  /** The tags the transaction carries now, by name, A to Z. */
+  tagNames: string[];
+  /** The split lines the transaction has now; null when it is not split. */
+  splits:
+    | { categoryName: string | null; amount: number; memo: string | null }[]
+    | null;
+}
+
 export interface EmailReceiptDetail extends EmailReceiptListItem {
   bodyText: string;
   /**
@@ -207,6 +237,13 @@ export interface EmailReceiptDetail extends EmailReceiptListItem {
    * the assistant; null when the email's request is not a trade request.
    */
   tradeRequestSource: "profile" | "ai" | null;
+  /**
+   * What this email's open proposal would change on its matched transaction
+   * (not a trade, not expired); null when no such proposal waits.
+   */
+  proposedChange: EmailReceiptProposedChange | null;
+  /** The matched transaction as it is now; null when none is matched or no proposal waits. */
+  currentTransaction: EmailReceiptCurrentTransaction | null;
   candidates: EmailReceiptCandidateSummary[];
   /** A settlement: the components its parts joined, by part; empty for every other email. */
   linkedComponents: EmailReceiptLinkedComponent[];

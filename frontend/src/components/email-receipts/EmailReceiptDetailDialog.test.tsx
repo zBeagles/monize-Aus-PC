@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import toast from 'react-hot-toast';
-import { render, screen, fireEvent, act, within } from '@/test/render';
+import { render, screen, fireEvent, act, within, waitFor } from '@/test/render';
 import { EmailReceiptDetailDialog } from './EmailReceiptDetailDialog';
 import { makeDetail, PARSED_DIVIDEND, PARSED_RECEIPT, PARSED_TRADE } from './email-receipts-fixtures';
 
@@ -379,6 +379,18 @@ describe('EmailReceiptDetailDialog', () => {
       'href',
       '/transactions?targetTransactionId=tx-1',
     );
+  });
+
+  it('closes the dialog, then leaves for the transaction once its history entry is popped', async () => {
+    api.get.mockResolvedValue(makeDetail({ transaction: { id: 'tx-1', date: '2026-09-11', amount: -25, currencyCode: 'USD', payeeName: 'Shop' } }));
+    const { useRouter } = await import('next/navigation');
+    const { push } = useRouter();
+    vi.mocked(push).mockClear();
+    await renderDialog();
+    fireEvent.click(screen.getByRole('link', { name: 'View transaction' }));
+    expect(onClose).toHaveBeenCalled();
+    // jsdom pops no history entry, so the navigation waits for the one-second ceiling.
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/transactions?targetTransactionId=tx-1'), { timeout: 2500 });
   });
 
   describe('a trade confirmation', () => {

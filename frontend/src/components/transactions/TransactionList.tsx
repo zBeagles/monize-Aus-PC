@@ -1450,19 +1450,7 @@ export function TransactionList({
                       transaction={transaction}
                       payees={inlineEdit.payees}
                       categories={inlineEdit.categories}
-                      cellPadding={cellPadding}
-                      isSingleAccountView={isSingleAccountView}
-                      selectionMode={selectionMode}
-                      groupedByDate={groupedByDate}
-                      splitAmount={splitAmount}
-                      hideMemo={hiddenColumns.has('description')}
-                      showRunningBalance={showRunningBalance}
-                      runningBalanceCell={
-                        runningBalances.get(transaction.id) !== undefined
-                          ? formatBalance(runningBalances.get(transaction.id)!, transaction.currencyCode)
-                          : '-'
-                      }
-                      hidden={tableHidden}
+                      colSpan={colCount}
                       onDirtyChange={handleInlineDirty}
                       onClose={closeInlineEdit}
                       onSaved={() => onRefresh?.()}
