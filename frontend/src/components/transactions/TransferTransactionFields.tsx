@@ -17,6 +17,7 @@ import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { useAuthStore } from '@/store/authStore';
 import { payeePickerOptions } from '@/components/payees/withPayeeIcons';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
+import { SwapTransferDirectionButton } from './SwapTransferDirectionButton';
 
 interface CrossCurrencyInfo {
   fromCurrency: string;
@@ -37,6 +38,8 @@ interface TransferTransactionFieldsProps {
   setValue: UseFormSetValue<any>;
   transferToAccountId: string;
   setTransferToAccountId: (id: string) => void;
+  /** Reverses the transfer: From and To change places. */
+  onSwapDirection: () => void;
   transferTargetAmount: number | undefined;
   setTransferTargetAmount: (amount: number | undefined) => void;
   /** Edit handlers for the two amount fields; default to plain setters. */
@@ -71,6 +74,7 @@ export function TransferTransactionFields({
   setValue,
   transferToAccountId,
   setTransferToAccountId,
+  onSwapDirection,
   transferTargetAmount,
   setTransferTargetAmount,
   onTransferAmountChange,
@@ -165,6 +169,12 @@ export function TransferTransactionFields({
     (hiddenAccountOption(watchedAccountId).length > 0 ||
       hiddenAccountOption(transferToAccountId).length > 0);
 
+  // The backend refuses an account change on a leg of a split transaction.
+  const swapDisabled =
+    counterpartLocked ||
+    !!transaction?.linkedTransaction?.isSplit ||
+    (!watchedAccountId && !transferToAccountId);
+
   return (
     <div className="space-y-4">
       {/* Row 1: Date and optionally Create Date */}
@@ -186,7 +196,7 @@ export function TransferTransactionFields({
       )}
 
       {/* Row 2: From and To Accounts side by side */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4">
         <AccountSelect
           label={t('form.fields.fromAccount')}
           error={errors.accountId?.message as string | undefined}
@@ -206,6 +216,7 @@ export function TransferTransactionFields({
           ]}
           {...register('accountId')}
         />
+        <SwapTransferDirectionButton onClick={onSwapDirection} disabled={swapDisabled} />
         <AccountSelect
           label={t('form.fields.toAccount')}
           value={transferToAccountId}

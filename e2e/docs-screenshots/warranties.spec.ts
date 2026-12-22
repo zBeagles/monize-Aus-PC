@@ -547,7 +547,7 @@ test("warranties-transaction-form", async () => {
     .first();
   const dialog = page.getByRole("dialog");
   await expect(async () => {
-    await row.getByText(amount).first().click();
+    await row.getByRole("button", { name: "Edit", exact: true }).click();
     await expect(dialog).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 60_000 });
   await expect(

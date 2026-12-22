@@ -11,6 +11,9 @@ const fund = (overrides: Partial<SuperFundYear> = {}): SuperFundYear => ({
   preservationDate: '2045-07-01',
   householdMemberId: null,
   preserved: true,
+  fundName: null,
+  trackingMethod: 'units',
+  balances: null,
   amounts: {
     employer: 18000,
     salarySacrifice: 6000,

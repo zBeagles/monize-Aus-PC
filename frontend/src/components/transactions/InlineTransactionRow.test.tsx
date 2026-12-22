@@ -1,0 +1,167 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@/test/render';
+import { TransactionList } from './TransactionList';
+import { transactionsApi } from '@/lib/transactions';
+import { Transaction, TransactionStatus } from '@/types/transaction';
+
+vi.mock('@/lib/transactions', () => ({
+  transactionsApi: { update: vi.fn() },
+}));
+
+const base = {
+  id: '123e4567-e89b-12d3-a456-426614174000',
+  userId: 'user-1',
+  accountId: 'acc-1',
+  account: { id: 'acc-1', name: 'Chequing', accountType: 'CHEQUING' },
+  transactionDate: '2024-01-15',
+  payeeId: null,
+  payeeName: 'Grocery Store',
+  payee: null,
+  categoryId: null,
+  category: null,
+  amount: -50,
+  currencyCode: 'AUD',
+  exchangeRate: 1,
+  originalAmount: null,
+  originalCurrencyCode: null,
+  description: 'Weekly groceries',
+  referenceNumber: null,
+  status: TransactionStatus.UNRECONCILED,
+  isSplit: false,
+  isTransfer: false,
+} as unknown as Transaction;
+
+describe('editing a register row in place', () => {
+  const onEdit = vi.fn();
+  const onRefresh = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(transactionsApi.update).mockResolvedValue(base);
+  });
+
+  const renderList = async (overrides: Partial<Transaction> = {}) => {
+    await act(async () => {
+      render(
+        <TransactionList
+          transactions={[{ ...base, ...overrides }]}
+          onEdit={onEdit}
+          onRefresh={onRefresh}
+          inlineEdit={{ payees: [], categories: [] }}
+        />,
+      );
+    });
+  };
+  const clickRow = async () => {
+    await act(async () => {
+      fireEvent.click(screen.getByText('Grocery Store'));
+    });
+  };
+  // Drawn twice, one hidden by the register's width; jsdom applies no CSS.
+  const description = () => screen.getAllByRole('textbox', { name: 'Description' })[0];
+
+  it('turns a clicked row into fields and saves only what changed on Enter', async () => {
+    await renderList();
+    await clickRow();
+    expect(onEdit).not.toHaveBeenCalled();
+
+    fireEvent.change(description(), { target: { value: 'Milk' } });
+    await act(async () => {
+      fireEvent.keyDown(description(), { key: 'Enter' });
+    });
+
+    expect(transactionsApi.update).toHaveBeenCalledWith(base.id, { description: 'Milk' });
+    expect(onRefresh).toHaveBeenCalled();
+    expect(screen.queryByRole('textbox', { name: 'Description' })).not.toBeInTheDocument();
+  });
+
+  it.each(['Category', 'Payee'])('saves on Enter from the open %s box', async (name) => {
+    await renderList();
+    await clickRow();
+    fireEvent.change(description(), { target: { value: 'Milk' } });
+    const box = screen.getByRole('textbox', { name });
+    await act(async () => {
+      fireEvent.focus(box);
+    });
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'Enter' });
+    });
+    expect(transactionsApi.update).toHaveBeenCalledWith(base.id, { description: 'Milk' });
+  });
+
+  it('drops the edit on Escape without writing', async () => {
+    await renderList();
+    await clickRow();
+    fireEvent.change(description(), { target: { value: 'Milk' } });
+    fireEvent.keyDown(description(), { key: 'Escape' });
+
+    expect(transactionsApi.update).not.toHaveBeenCalled();
+    expect(screen.getByText('Weekly groceries')).toBeInTheDocument();
+  });
+
+  it('writes nothing when nothing changed', async () => {
+    await renderList();
+    await clickRow();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(transactionsApi.update).not.toHaveBeenCalled();
+  });
+
+  it('asks before changing the amount of a reconciled transaction', async () => {
+    await renderList({ status: TransactionStatus.RECONCILED });
+    await clickRow();
+    const amount = screen.getByRole('textbox', { name: 'Amount' });
+    fireEvent.focus(amount);
+    fireEvent.change(amount, { target: { value: '-60' } });
+    await act(async () => {
+      fireEvent.keyDown(amount, { key: 'Enter' });
+    });
+    expect(transactionsApi.update).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    });
+    expect(transactionsApi.update).toHaveBeenCalledWith(base.id, { amount: -60 });
+  });
+
+  it('frees the other rows once a dirty row leaves the page', async () => {
+    const other = { ...base, id: 'other', payeeName: 'Bakery', isSplit: true } as Transaction;
+    const list = (transactions: Transaction[]) => (
+      <TransactionList
+        transactions={transactions}
+        onEdit={onEdit}
+        inlineEdit={{ payees: [], categories: [] }}
+      />
+    );
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(list([base]));
+    });
+    await clickRow();
+    fireEvent.change(description(), { target: { value: 'Milk' } });
+    await act(async () => view.rerender(list([other])));
+    await act(async () => {
+      fireEvent.click(screen.getByText('Bakery'));
+    });
+    expect(onEdit).toHaveBeenCalledWith(other);
+  });
+
+  it('opens the full form from More', async () => {
+    await renderList();
+    await clickRow();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['transfer', { isTransfer: true }],
+    ['split', { isSplit: true }],
+    ['void', { status: TransactionStatus.VOID }],
+  ])('opens the full form for a %s row', async (_name, overrides) => {
+    await renderList(overrides);
+    await clickRow();
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+});

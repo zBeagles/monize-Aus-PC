@@ -30,6 +30,7 @@ import { EmailReceiptsService } from "@/email-receipts/receipts/email-receipts.s
 import { TransactionRulesModule } from "@/transaction-rules/transaction-rules.module";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
+import { EmailReceiptMailboxService } from "@/email-receipts/mailbox/email-receipt-mailbox.service";
 import { EmailReceiptExportImportService } from "@/email-receipts/exports/email-receipt-export-import.service";
 
 import {
@@ -1931,6 +1932,48 @@ describe("email receipts pipeline (integration)", () => {
       expect(
         (row.parsed.items as Array<{ amount: number }>).map((i) => i.amount),
       ).toEqual([93_800, 56_200]);
+    });
+  });
+
+  describe("uploads with no mail server", () => {
+    it("stores an export in a files row that is never polled or shown, and matches it", async () => {
+      await db.query(`DELETE FROM email_receipt_mailboxes`);
+      const csv = [
+        '"Date","Time","Time zone","Name","Type","Status","Currency","Amount","Transaction ID","Item Title"',
+        '"10/09/2026","10:00:00","AEST","Example Shop","Express Checkout Payment","Completed","USD","-15.00","PAY0000000000009",""',
+      ].join("\n");
+
+      const result = await asAlice(() =>
+        module
+          .get(EmailReceiptExportImportService)
+          .importExport(aliceId, "paypal", Buffer.from(csv)),
+      );
+
+      expect(result).toMatchObject({ stored: 1, processed: 1, error: null });
+      const [row] = await db.query(
+        `SELECT auth_method, enabled, password_enc, ai_mode FROM email_receipt_mailboxes`,
+      );
+      expect(row).toEqual({
+        auth_method: "files",
+        enabled: false,
+        password_enc: null,
+        ai_mode: "on_demand",
+      });
+      expect((await receiptRows())[0]).toMatchObject({
+        status: "review",
+        transaction_id: txId,
+      });
+      const mailboxes = module.get(EmailReceiptMailboxService);
+      expect(
+        await asAlice(() => mailboxes.getConnectedView(aliceId)),
+      ).toBeNull();
+      expect(
+        (await asAlice(() => receipts.overview(aliceId))).mailbox,
+      ).toBeNull();
+      await expect(
+        asAlice(() => mailboxes.remove(aliceId)),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(await receiptRows()).toHaveLength(1);
     });
   });
 });

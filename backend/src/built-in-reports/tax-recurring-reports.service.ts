@@ -1,4 +1,7 @@
-import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
+import {
+  assetValueChangeExclusionSql,
+  superFundAccountExclusionSql,
+} from "../common/asset-value-change-filter.util";
 import { addMonthsClamped } from "../common/recurrence";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -339,7 +342,7 @@ export class TaxRecurringReportsService {
         NULL::json AS statement
       FROM ${investmentCategoryPostingsSql()} p
       LEFT JOIN accounts pa ON pa.id = p.investment_account_id
-      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: lastRow })}
+      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: lastRow, excludeSuperFunds: true })}
         -- A holding with a tax statement for the year reports the statement,
         -- not its recorded distributions (docs/specs/investment-tax-statements.md
         -- TS-1); its charges still count.
@@ -370,6 +373,7 @@ export class TaxRecurringReportsService {
       JOIN accounts sa ON sa.id = s.account_id
       WHERE s.user_id = $1
         AND s.financial_year = $5
+        AND ${superFundAccountExclusionSql("s.user_id", "s.account_id")}
     `;
 
     interface RawTaxRow extends RawRateBasis {

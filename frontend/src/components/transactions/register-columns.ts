@@ -160,6 +160,23 @@ const PRIORITY_VISIBILITY: Record<RegisterColumnPriority, string> = {
   exceptPhones: 'hidden @min-[480px]:table-cell',
 };
 
+/** The inverse of each tier: shown only while the tier's columns are not. */
+const PRIORITY_BELOW: Record<RegisterColumnPriority, string> = {
+  always: 'hidden',
+  high: '@min-[900px]:hidden',
+  medium: '@min-[1280px]:hidden',
+  low: '@min-[1536px]:hidden',
+  exceptPhones: '@min-[480px]:hidden',
+};
+
+/**
+ * For a stand-in that takes a column's place while the register is too narrow
+ * to draw it (the row editor's description and ref # fields).
+ */
+export function registerColumnFallbackClass(id: RegisterColumnId): string {
+  return PRIORITY_BELOW[REGISTER_COLUMN_PRIORITY[id]];
+}
+
 /**
  * The minimum *register* width, in px, at which each tier's columns render.
  * Exported for the guard test, which asserts the tiers appear in rank order

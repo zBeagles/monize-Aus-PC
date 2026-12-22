@@ -291,9 +291,9 @@
     "folderPathNoDotDot": "[XX-Folder path must not contain '..' segments-XX]",
     "folderPathNoNullBytes": "[XX-Folder path must not contain null bytes-XX]",
     "folderPathMustBeNormalized": "[XX-Folder path must be a normalized absolute path-XX]",
-    "folderNotExistVolume": "[XX-Folder does not exist: {{ safePath }}. Ensure the path is mapped as a Docker volume.-XX]",
+    "folderNotExistVolume": "[XX-Folder does not exist: {{ safePath }}. Check the path, and that the drive or network share is connected (in Docker, that it is mapped as a volume).-XX]",
     "folderAccessErrorDetail": "[XX-Cannot access folder: {{ safePath }} - {{ message }}-XX]",
-    "folderNotWritable": "[XX-Folder is not writable: {{ safePath }}. Check container permissions.-XX]",
+    "folderNotWritable": "[XX-Folder is not writable: {{ safePath }}. Check that you have permission to write there.-XX]",
     "folderNotSelectable": "[XX-This deployment stores automatic backups in object storage, which has no folder to choose. The location is set by the deployment's configuration.-XX]",
     "userNotFoundRestore": "[XX-User not found-XX]",
     "backupPasswordWrong": "[XX-The password you entered cannot decrypt this backup. Try the password that was set when the backup was created.-XX]",
@@ -1199,7 +1199,13 @@
   },
   "superannuation": {
     "duplicateRoleCategory": "[XX-Choose a different category for each kind of contribution and deduction-XX]",
-    "notInvestmentAccount": "[XX-Only an investment account can be a superannuation fund-XX]"
+    "notInvestmentAccount": "[XX-Only an investment account can be a superannuation fund-XX]",
+    "balanceHasUnits": "[XX-This account has investment transactions, so it is tracked by units. Use a separate investment account for an option that only states a balance.-XX]",
+    "futureStatement": "[XX-A statement date cannot be in the future-XX]",
+    "laterStatement": "[XX-A later statement is already recorded. Delete its earnings transaction first, then enter the statements oldest first.-XX]",
+    "fundNotFound": "[XX-That account is not a superannuation fund-XX]",
+    "notBalanceTracked": "[XX-This investment is tracked by units. Switch it to balance tracking first.-XX]",
+    "noOpeningBalance": "[XX-Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement.-XX]"
   },
   "householdMembers": {
     "notFound": "[XX-Household member with ID {{ id }} not found-XX]",
