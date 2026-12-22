@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS fire_progress (
     funds_run_out_year INTEGER,
     -- Digest of the scenario's inputs, to tell a changed assumption from a
     -- changed balance. The inputs cannot be read back from it.
-    inputs_hash VARCHAR(64) NOT NULL,
+    inputs_fingerprint VARCHAR(64) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

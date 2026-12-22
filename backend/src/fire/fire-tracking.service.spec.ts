@@ -3,7 +3,7 @@ import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { defaultFireInputs } from "./fire-defaults";
 import {
   FireTrackingService,
-  hashInputs,
+  fingerprintOf,
   spendingWindow,
   toPoints,
 } from "./fire-tracking.service";
@@ -43,9 +43,9 @@ describe("spendingWindow", () => {
 
 describe("toPoints", () => {
   it("marks a month whose assumptions differ from the one before", () => {
-    const row = (month: string, inputsHash: string) => ({
+    const row = (month: string, inputsFingerprint: string) => ({
       month,
-      inputsHash,
+      inputsFingerprint,
       fireYear: 2040,
       fundsRunOutYear: null,
     });
@@ -64,9 +64,9 @@ describe("toPoints", () => {
 
   it("hashes different assumptions differently", () => {
     const inputs = defaultFireInputs();
-    expect(hashInputs(inputs)).toBe(hashInputs(defaultFireInputs()));
-    expect(hashInputs({ ...inputs, annualExpenses: 1 })).not.toBe(
-      hashInputs(inputs),
+    expect(fingerprintOf(inputs)).toBe(fingerprintOf(defaultFireInputs()));
+    expect(fingerprintOf({ ...inputs, annualExpenses: 1 })).not.toBe(
+      fingerprintOf(inputs),
     );
   });
 });

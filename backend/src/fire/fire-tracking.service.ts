@@ -51,7 +51,7 @@ export function spendingWindow(
 }
 
 /** Tells one set of assumptions from another without storing them. */
-export function hashInputs(inputs: FireInputs): string {
+export function fingerprintOf(inputs: FireInputs): string {
   return createHash("sha256").update(JSON.stringify(inputs)).digest("hex");
 }
 
@@ -127,21 +127,21 @@ export class FireTrackingService {
         await withScopedDb(this.dataSource, (m) =>
           m.query(
             `INSERT INTO fire_progress
-               (user_id, scenario_id, month, fire_year, funds_run_out_year, inputs_hash)
+               (user_id, scenario_id, month, fire_year, funds_run_out_year, inputs_fingerprint)
              SELECT s.user_id, s.id, $3::date, $4::integer, $5::integer, $6
                FROM fire_scenarios s
               WHERE s.id = $2 AND s.user_id = $1
              ON CONFLICT (scenario_id, month) DO UPDATE
                SET fire_year = EXCLUDED.fire_year,
                    funds_run_out_year = EXCLUDED.funds_run_out_year,
-                   inputs_hash = EXCLUDED.inputs_hash`,
+                   inputs_fingerprint = EXCLUDED.inputs_fingerprint`,
             [
               userId,
               scenario.id,
               month,
               summary.fireYear,
               summary.fundsRunOutYear,
-              hashInputs(scenario.inputs),
+              fingerprintOf(scenario.inputs),
             ],
           ),
         );
@@ -183,13 +183,14 @@ export class FireTrackingService {
 export function toPoints(
   rows: Pick<
     FireProgress,
-    "month" | "fireYear" | "fundsRunOutYear" | "inputsHash"
+    "month" | "fireYear" | "fundsRunOutYear" | "inputsFingerprint"
   >[],
 ): FireProgressPoint[] {
   return rows.map((r, i) => ({
     month: r.month.slice(0, 7),
     fireYear: r.fireYear,
     fundsRunOutYear: r.fundsRunOutYear,
-    assumptionsChanged: i > 0 && rows[i - 1].inputsHash !== r.inputsHash,
+    assumptionsChanged:
+      i > 0 && rows[i - 1].inputsFingerprint !== r.inputsFingerprint,
   }));
 }
