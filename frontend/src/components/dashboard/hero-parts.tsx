@@ -33,7 +33,11 @@ import {
 // greeting row above them, and the chart takes the rest, rising past that row
 // to the top of the hero. `DashboardHero` measures the row into the variables.
 const FIGURES_COLUMN_CLASS = 'lg:flex-shrink-0 lg:min-w-[var(--hero-figures-min,0px)]';
-const CHART_COLUMN_CLASS = 'h-48 w-full lg:flex-1 lg:min-w-0 lg:-mt-[var(--hero-head-h,0px)]';
+const CHART_PLACE_CLASS = 'w-full lg:flex-1 lg:min-w-0 lg:-mt-[var(--hero-head-h,0px)]';
+// The area chart fills the box it is given. A chart that sizes itself (the
+// forecast: plot, then its summary) must not be held to it, or it spills over
+// whatever follows the hero.
+const CHART_COLUMN_CLASS = `h-48 ${CHART_PLACE_CLASS}`;
 
 const LAYOUT_CLASS = 'flex flex-col lg:flex-row gap-x-10 gap-y-1 lg:gap-y-4 lg:items-start';
 
@@ -53,16 +57,22 @@ export function HeroLayout({
   label,
   figures,
   chart,
+  chartSizesItself = false,
 }: {
   /** The section's accessible name. */
   label: string;
   figures: ReactNode;
   chart: ReactNode;
+  /** The chart brings its own height; the slot grows with it. */
+  chartSizesItself?: boolean;
 }) {
   return (
     <section aria-label={label} data-testid="dashboard-hero" className={LAYOUT_CLASS}>
       <div className={`flex flex-col gap-2 ${FIGURES_COLUMN_CLASS}`}>{figures}</div>
-      <div className={CHART_COLUMN_CLASS} data-testid="dashboard-hero-chart">
+      <div
+        className={chartSizesItself ? CHART_PLACE_CLASS : CHART_COLUMN_CLASS}
+        data-testid="dashboard-hero-chart"
+      >
         {chart}
       </div>
     </section>

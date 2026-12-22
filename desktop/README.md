@@ -864,10 +864,10 @@ file to use such a copy on purpose).
 
 Known limits:
 
-- A backup folder the person chose explicitly in Settings is stored in the
-  database as an absolute path under the old `backups` folder. After a move
-  it is outside the allowed root and automatic backups are refused, loudly,
-  until the folder is chosen again. The default backup folder needs nothing.
+- A saved backup policy stores its folder in the database as an absolute
+  path. If that path is under the old data folder, automatic backups keep
+  going there while the old copy exists, and fail with "Folder does not
+  exist" once it is deleted. Choose the folder again after a move.
 - A folder outside the user profile may be readable by other accounts on the
   computer; the confirmation says so. The files are not re-protected.
 - `--quit` run in the instant between the pointer write and the moving
