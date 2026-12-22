@@ -14,6 +14,7 @@ import type { WizardState } from './BudgetWizard';
 import type { ApplyBudgetBucketData, ApplyBudgetCategoryData } from '@/types/budget';
 import { BudgetWizardBucketReview, liveBucketKey, withBucketKey } from './BudgetWizardBuckets';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { wizardLineForBudgetType } from './utils/wizard-period-amount';
 
 interface BudgetWizardReviewProps {
   state: WizardState;
@@ -118,7 +119,11 @@ export function BudgetWizardReview({
         ...Array.from(state.selectedCategories.values()),
         ...incomeTransferEntries,
         ...transferEntries,
-      ].map(requestLine);
+      ]
+        .map(requestLine)
+        .map((line) =>
+          wizardLineForBudgetType(line, state.budgetType, state.incomeLinked),
+        );
 
       const config: Record<string, unknown> = {};
       if (state.excludedAccountIds.length > 0) {

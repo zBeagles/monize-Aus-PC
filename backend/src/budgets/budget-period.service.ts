@@ -14,8 +14,12 @@ import { returnedRows } from "../common/db/query-result";
 import { Budget } from "./entities/budget.entity";
 import { RolloverType } from "./entities/budget-category.entity";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
+import { linePlanForMonth } from "./budget-month-share.util";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
-import { effectiveLineBudget } from "./budget-rollover.util";
+import {
+  effectiveLineBudget,
+  rolloverExpiresAtCloseOf,
+} from "./budget-rollover.util";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -250,7 +254,7 @@ export class BudgetPeriodService {
           // Match the live allocation at close, including percentage-funded lines.
           pc.budgetedAmount = resolveBudgetLineBudgeted(
             bcEntry,
-            budget.incomeLinked,
+            budget,
             actuals.linkedIncome,
           );
           pc.effectiveBudget = effectiveLineBudget(
@@ -258,7 +262,11 @@ export class BudgetPeriodService {
             Number(pc.rolloverIn),
           );
         }
-        pc.rolloverOut = this.computeRollover(pc, actual);
+        pc.rolloverOut = this.computeRollover(
+          pc,
+          actual,
+          openPeriod.periodStart,
+        );
 
         if (bcEntry?.isIncome) {
           incomeParts.push(actual);
@@ -345,7 +353,7 @@ export class BudgetPeriodService {
     const totalBudgeted = sumMoney(
       budgetCategories
         .filter((bc) => !bc.isIncome)
-        .map((bc) => Number(bc.amount)),
+        .map((bc) => linePlanForMonth(budget, bc)),
     );
 
     const write = async (m: EntityManager): Promise<BudgetPeriod> => {
@@ -392,7 +400,7 @@ export class BudgetPeriodService {
           !bc.isIncome &&
           bc.rolloverType !== RolloverType.NONE
             ? 0
-            : Number(bc.amount);
+            : linePlanForMonth(budget, bc);
         const effectiveBudget = effectiveLineBudget(budgetedAmount, rolloverIn);
 
         return periodCatsRepo.create({
@@ -443,9 +451,15 @@ export class BudgetPeriodService {
   computeRollover(
     periodCategory: BudgetPeriodCategory,
     actualAmount: number,
+    periodStart: string,
   ): number {
     const budgetCategory = periodCategory.budgetCategory;
     if (!budgetCategory || budgetCategory.rolloverType === RolloverType.NONE) {
+      return 0;
+    }
+
+    // A quarterly or annual carry expires at the end of its quarter or year.
+    if (rolloverExpiresAtCloseOf(budgetCategory.rolloverType, periodStart)) {
       return 0;
     }
 
@@ -518,11 +532,7 @@ export class BudgetPeriodService {
     const rows = (budget.categories ?? []).map((bc) => ({
       budgetCategoryId: bc.id,
       isIncome: bc.isIncome,
-      budgeted: resolveBudgetLineBudgeted(
-        bc,
-        budget.incomeLinked,
-        actuals.linkedIncome,
-      ),
+      budgeted: resolveBudgetLineBudgeted(bc, budget, actuals.linkedIncome),
       spent: actuals.lines.get(bc.id) ?? 0,
     }));
     const actualIncome = budget.incomeLinked

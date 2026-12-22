@@ -50,6 +50,7 @@ import { restoreProcessingGate } from "./restore-processing-gate";
 import { validateRestoredNotifications } from "./notification-restore-bounds";
 import { validateRestoredSchedules } from "./restore-custom-recurrence";
 import { RESTORE_PLAN } from "./restore-plan";
+import { dropDuplicateBudgetLines } from "./restore-budget-lines";
 import {
   DelegationOutcome,
   DelegationSnapshot,
@@ -407,6 +408,7 @@ export class BackupRestoreService {
                 // RESTORE_PLAN, which restore-plan.spec.ts checks against the schema's
                 // foreign keys -- so a new table or a new FK cannot quietly land in the
                 // wrong position.
+                const tables = dropDuplicateBudgetLines(backupTables(data));
                 for (const { table, countKey, scopeToUser } of RESTORE_PLAN) {
                   // monthly_account_balances is a derived cache, not authoritative
                   // data. Trusting the backup's rows re-imports whatever
@@ -425,7 +427,7 @@ export class BackupRestoreService {
                   restored[countKey] = await this.db.insertRows(
                     manager,
                     table,
-                    backupTables(data)[table],
+                    tables[table],
                     scopeToUser ? userId : null,
                   );
                 }
