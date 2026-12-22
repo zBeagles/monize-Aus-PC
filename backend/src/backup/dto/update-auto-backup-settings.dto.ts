@@ -28,14 +28,16 @@ export class UpdateAutoBackupSettingsDto {
 
   @ApiPropertyOptional({
     description:
-      "Absolute path to the backup folder inside the container. Must be mapped as a Docker volume.",
+      "Absolute path to the backup folder on the server (in Docker, a mapped volume).",
     example: "/backups",
   })
   @IsOptional()
   @IsString()
   @MaxLength(1024)
-  @Matches(/^\//, {
-    message: "folderPath must be an absolute path starting with /",
+  // POSIX, a Windows drive, or a network share; the service validates the rest
+  // against the host platform.
+  @Matches(/^(\/|[A-Za-z]:\\|\\\\)/, {
+    message: "folderPath must be an absolute path",
   })
   folderPath?: string;
 

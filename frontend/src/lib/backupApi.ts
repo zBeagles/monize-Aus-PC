@@ -385,6 +385,15 @@ async function compressGzip(data: ArrayBuffer): Promise<Blob> {
   return new Response(stream).blob();
 }
 
+export interface FolderListing {
+  /** The folder listed; empty for the list of Windows drives. */
+  current: string;
+  directories: string[];
+  /** Where ".." goes: empty for the drive list, `null` for nowhere. */
+  parent: string | null;
+  separator: string;
+}
+
 export const backupApi = {
   /**
    * The artifact, plus whether the server could actually include every
@@ -659,10 +668,8 @@ export const backupApi = {
     return response.data;
   },
 
-  browseFolders: async (
-    path: string,
-  ): Promise<{ current: string; directories: string[] }> => {
-    const response = await apiClient.post<{ current: string; directories: string[] }>(
+  browseFolders: async (path: string): Promise<FolderListing> => {
+    const response = await apiClient.post<FolderListing>(
       '/backup/browse-folders',
       { folderPath: path },
     );

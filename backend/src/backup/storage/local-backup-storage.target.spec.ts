@@ -5,11 +5,8 @@ import { join, posix, win32 } from "path";
 import { BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import {
-  LocalBackupStorageTarget,
-  safeBackupPath,
-  validateBackupFolderPath,
-} from "./local-backup-storage.target";
+import { LocalBackupStorageTarget } from "./local-backup-storage.target";
+import { safeBackupPath, validateBackupFolderPath } from "./folder-path";
 import { BackupStoreLocation } from "./backup-storage.interface";
 
 /**
@@ -304,6 +301,21 @@ describe("folder path validation across platforms", () => {
           BadRequestException,
         );
       }
+    });
+  });
+
+  describe("network shares and drive roots", () => {
+    it("accepts a share root with or without its trailing separator", () => {
+      for (const typed of ["\\\\nas\\share", "\\\\nas\\share\\"]) {
+        expect(validateBackupFolderPath(typed, win32)).toBe("\\\\nas\\share\\");
+      }
+    });
+
+    it("joins beneath a drive or share root", () => {
+      expect(safeBackupPath("Z:\\", "22/22/u", win32)).toBe("Z:\\22\\22\\u");
+      expect(safeBackupPath("\\\\nas\\share\\", "22", win32)).toBe(
+        "\\\\nas\\share\\22",
+      );
     });
   });
 

@@ -92,6 +92,18 @@ export interface OpenedArtifact {
   readonly stream: Readable;
 }
 
+/** One level of the folder picker. */
+export interface FolderListing {
+  /** The folder listed; empty for the list of Windows drives. */
+  current: string;
+  /** Child folder names, or drive roots in the drive list. */
+  directories: string[];
+  /** Where ".." goes: empty for the drive list, `null` for nowhere. */
+  parent: string | null;
+  /** The server's path separator, for joining a child onto `current`. */
+  separator: string;
+}
+
 /** Whether this deployment can write an automatic backup anywhere, and where. */
 export interface BackupStoreCapability {
   readonly available: boolean;
@@ -191,9 +203,7 @@ export interface BackupStorageTarget {
   ): Promise<{ valid: boolean; error?: string }>;
 
   /** Admin folder enumeration. Refuses when `locationSelectable` is false. */
-  browseFolders(
-    folderPath: string,
-  ): Promise<{ current: string; directories: string[] }>;
+  browseFolders(folderPath: string): Promise<FolderListing>;
 
   /**
    * Make `bytes` visible under `filename`, whole or not at all (INV-BACKUP-006).

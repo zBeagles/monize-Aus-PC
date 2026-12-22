@@ -16,6 +16,20 @@ import {
  * Linux runner, so their containment is decided lexically -- which is exactly
  * the walk-up-to-the-drive-root branch a fresh Windows install takes.
  */
+describe("an unrestricted deployment", () => {
+  it("accepts any folder once a `*` entry is configured", async () => {
+    const roots = resolveAllowedRoots("C:\\x;*", "C:\\Monize\\backups", win32);
+
+    expect(roots).toEqual(["*"]);
+    await expect(
+      assertWithinAllowedRoots("\\\\nas\\share\\monize", roots, win32),
+    ).resolves.toBe("\\\\nas\\share\\monize");
+    await expect(
+      assertWithinAllowedRoots("D:\\backups", roots, win32),
+    ).resolves.toBe("D:\\backups");
+  });
+});
+
 describe("resolveAllowedRoots", () => {
   it("splits a POSIX list on ':' and keeps only absolute entries", () => {
     expect(
