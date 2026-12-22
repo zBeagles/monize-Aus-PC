@@ -1,3 +1,4 @@
+import { linePlanForMonth } from "./budget-month-share.util";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { DataSource } from "typeorm";
@@ -324,7 +325,9 @@ export class BudgetPeriodCronService {
         const categoryData = expenseCategories.map((bc) => {
           const pc = frozenByLine.get(bc.id);
           const budgeted = Number(
-            pc?.effectiveBudget ?? pc?.budgetedAmount ?? bc.amount,
+            pc?.effectiveBudget ??
+              pc?.budgetedAmount ??
+              linePlanForMonth(budget, bc),
           );
           const actual = Number(pc?.actualAmount ?? 0);
           return {

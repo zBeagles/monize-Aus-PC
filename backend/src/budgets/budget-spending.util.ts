@@ -6,6 +6,7 @@ import { ObjectLiteral, Repository, SelectQueryBuilder } from "typeorm";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { BudgetCategory } from "./entities/budget-category.entity";
+import { BudgetPlanBasis, linePlanForMonth } from "./budget-month-share.util";
 import { FxAggregate } from "../common/fx-aggregate";
 import type { BudgetPaceInput } from "./budget-velocity";
 import { roundMoney, sumMoney } from "../common/round.util";
@@ -1103,7 +1104,8 @@ export function resolveOutsideTransferIncomeAggregate(
 }
 
 /**
- * A line's budgeted amount for a period: its own `amount`, except an expense
+ * A line's budgeted amount for a month: its plan's month share
+ * (`linePlanForMonth`), except an expense
  * line of an income-linked budget, whose `amount` is a percentage of the
  * period's income (`resolveBudgetIncome`). The live summary
  * (`BudgetsService.getSummary`) and the period close's bucket snapshot both
@@ -1111,13 +1113,12 @@ export function resolveOutsideTransferIncomeAggregate(
  */
 export function resolveBudgetLineBudgeted(
   bc: Pick<BudgetCategory, "amount" | "isIncome">,
-  incomeLinked: boolean,
+  budget: BudgetPlanBasis,
   linkedIncome: number,
 ): number {
-  const rawAmount = Number(bc.amount);
-  return incomeLinked && !bc.isIncome
-    ? roundMoney((linkedIncome * rawAmount) / 100)
-    : rawAmount;
+  return budget.incomeLinked && !bc.isIncome
+    ? roundMoney((linkedIncome * Number(bc.amount)) / 100)
+    : linePlanForMonth(budget, bc);
 }
 
 /** Resolves the display name for a budget category. */

@@ -1282,11 +1282,7 @@ export class BudgetAlertService {
       : 0;
 
     const lines = budgetCategories.map((bc) => {
-      const planned = resolveBudgetLineBudgeted(
-        bc,
-        budget.incomeLinked,
-        actualIncome,
-      );
+      const planned = resolveBudgetLineBudgeted(bc, budget, actualIncome);
       const budgeted = effectiveLineBudget(planned, rolloverIn.get(bc.id));
       const spent = resolveCategorySpent(
         bc,

@@ -89,7 +89,7 @@ In **Monthly & Yearly Breakdown**, the **Transfers** group lists money moved bet
 
 ![The Transfers group of the Monthly & Yearly Breakdown, with a Transfer category's outgoing and incoming rows above the per-account rows](images/report-monthly-breakdown-transfers.png)
 
-In **Spending by Category**, a refund reduces spending in the expense category assigned to it. A purchase of 100 and a refund of 150 show **−50** for that category. A full refund shows **0** and the category stays visible. A refund received this month can therefore give the month negative spending even when the purchase was in an earlier month. Monthly Spending Trend and the assistant’s category breakdown include that credit. Monthly Comparison shows the change in money and leaves percentage growth unavailable when the previous month had a net refund. The monthly spending trend returned by the assistant and MCP includes up to ten category rows. Its monthly total includes every eligible category.
+In **Spending by Category**, a refund reduces spending in the expense category assigned to it. A purchase of 100 and a refund of 150 show **−50** for that category. A full refund shows **0** and the category stays visible. A refund received this month can therefore give the month negative spending even when the purchase was in an earlier month. Monthly Spending Trend and the assistant’s category breakdown include that credit. Monthly Comparison shows the change in money and leaves percentage growth unavailable when the previous month had a net refund. The monthly spending trend returned by the assistant and MCP includes up to ten category rows. Its monthly total includes every eligible category. **Uncategorized** counts only the money that went out: an uncategorized receipt is income, as Income vs Expenses shows it, so it never lowers Uncategorized spending. With 700 of uncategorized payments and 200 of uncategorized receipts, Uncategorized shows 700, the same expenses Income vs Expenses and Monthly Comparison show.
 
 ![The Spending by Category report](images/report-spending-category.png)
 
@@ -204,7 +204,7 @@ The Monte Carlo report projects how a portfolio could grow (and be drawn down) b
    - **Starting value**, or tick **Use current balance on each run** to start from the accounts' value
    - **Contribution phase** -- **Years**, **Annual contribution**, and **Contribution growth**
    - **Withdrawal phase** -- **Years**, **Annual withdrawal** (in today's money, grown with inflation), and an optional **Target (today's value)**
-   - **Additional cash flows** -- **+ Add cash flow** for one-time or recurring inflows and outflows, such as a pension or a home purchase, optionally adjusted for inflation
+   - **Additional cash flows** -- **+ Add cash flow** for one-time or recurring inflows and outflows, such as a pension or a home purchase, where a recurring flow can be adjusted for inflation (a one-time flow is in the money of its year)
    - **Return assumptions** -- **Specify expected return** (with **Expected return** and **Volatility**), or **Use historical returns from selected accounts**; plus **Inflation** and the number of **Simulations**
 3. Click **Run simulation**
 

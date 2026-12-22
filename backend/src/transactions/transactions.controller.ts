@@ -64,6 +64,8 @@ import { BulkCreateTransactionsDto } from "./dto/bulk-create.dto";
 import { TransactionBulkCreateService } from "./transaction-bulk-create.service";
 import { TransactionConversionService } from "./transaction-conversion.service";
 import { ConvertToTransferDto } from "./dto/convert-to-transfer.dto";
+import { LinkTransferMatchDto } from "./dto/link-transfer-match.dto";
+import { TransferMatchService } from "./transfer-match.service";
 import { MarkClearedDto } from "./dto/mark-cleared.dto";
 import { UpdateTransactionStatusDto } from "./dto/update-transaction-status.dto";
 import {
@@ -342,6 +344,7 @@ export class TransactionsController {
     private readonly jointRegister: JointRegisterService,
     private readonly bulkCreateService: TransactionBulkCreateService,
     private readonly conversionService: TransactionConversionService,
+    private readonly transferMatches: TransferMatchService,
   ) {}
 
   /**
@@ -1877,6 +1880,41 @@ export class TransactionsController {
 
   // ==================== Single Transaction CRUD (:id param routes) ====================
 
+  // Not `@AllowDelegate`: matching reads across every account the user owns,
+  // and linking writes to two of them. Declared before `:id` so it is matched.
+  @Get("transfer-matches")
+  @ApiOperation({
+    summary: "Suggest pairs of transactions that look like one transfer",
+  })
+  @ApiQuery({ name: "transactionId", required: false })
+  @ApiQuery({ name: "otherAccountId", required: false })
+  findTransferMatches(
+    @Request() req,
+    @Query("transactionId", new ParseUUIDPipe({ optional: true }))
+    transactionId?: string,
+    @Query("otherAccountId", new ParseUUIDPipe({ optional: true }))
+    otherAccountId?: string,
+  ) {
+    return this.transferMatches.findMatches(req.user.id, {
+      transactionId,
+      otherAccountId,
+    });
+  }
+
+  @Post("transfer-matches/link")
+  @ApiOperation({
+    summary: "Link two existing transactions as the legs of one transfer",
+  })
+  @ApiResponse({ status: 201, description: "The two rows are now a transfer" })
+  @ApiResponse({ status: 400, description: "The rows cannot be linked" })
+  linkTransferMatch(@Request() req, @Body() dto: LinkTransferMatchDto) {
+    return this.transferMatches.linkPair(
+      req.user.id,
+      dto.fromTransactionId,
+      dto.toTransactionId,
+    );
+  }
+
   @Get(":id")
   @ApiOperation({ summary: "Get a specific transaction by ID" })
   @ApiParam({ name: "id", description: "Transaction UUID" })
@@ -2222,6 +2260,17 @@ export class TransactionsController {
   // Owner-only, like the bulk routes: a conversion rewrites a row and creates
   // or removes its counterpart in one transaction, and neither the acting
   // delegate nor the joint register has a path for that pair of writes.
+
+  // Not `@AllowDelegate`: it writes to two accounts.
+  @Post(":id/unlink-transfer")
+  @ApiOperation({
+    summary: "Keep both sides of a transfer as two ordinary transactions",
+  })
+  @ApiResponse({ status: 201, description: "The two rows are unlinked" })
+  @ApiResponse({ status: 400, description: "This transfer cannot be unlinked" })
+  unlinkTransfer(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
+    return this.transferMatches.unlink(req.user.id, id);
+  }
 
   @Post(":id/convert-to-transfer")
   @ApiOperation({

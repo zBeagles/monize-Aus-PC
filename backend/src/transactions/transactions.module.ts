@@ -17,6 +17,7 @@ import { JointRegisterService } from "./joint-register.service";
 import { TransactionBulkCreateService } from "./transaction-bulk-create.service";
 import { TransactionConversionService } from "./transaction-conversion.service";
 import { TransactionsController } from "./transactions.controller";
+import { TransferMatchService } from "./transfer-match.service";
 import { DeletedTransactionsController } from "./deleted-transactions.controller";
 import { DeletedTransactionsService } from "./deleted-transactions.service";
 import { QuickAddController } from "./quick-add/quick-add.controller";
@@ -72,6 +73,7 @@ import { CurrenciesModule } from "../currencies/currencies.module";
     JointRegisterService,
     TransactionBulkCreateService,
     TransactionConversionService,
+    TransferMatchService,
     QuickAddInterpretService,
     DeletedTransactionsService,
   ],

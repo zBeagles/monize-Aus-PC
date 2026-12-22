@@ -1,3 +1,4 @@
+import { linePlanForMonth } from "./budget-month-share.util";
 import { Injectable, Logger } from "@nestjs/common";
 import { Between, DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -524,7 +525,7 @@ export class BudgetTrendReportsService {
       const data: CategoryTrendFigure[] = [];
 
       for (const monthKey of monthKeys) {
-        const budgeted = Number(bc.amount) || 0;
+        const budgeted = linePlanForMonth(budget, bc) || 0;
         const spending = byMonth.get(monthKey);
         const actual = spending
           ? resolveCategorySpent(
@@ -575,7 +576,9 @@ export class BudgetTrendReportsService {
     if (categoryIds.length === 0 && transferAccountIds.length === 0) return [];
     if (monthKeys.length === 0) return [];
 
-    const totalBudgeted = sumMoney(categories.map((bc) => Number(bc.amount)));
+    const totalBudgeted = sumMoney(
+      categories.map((bc) => linePlanForMonth(budget, bc)),
+    );
 
     // One converted read over the window, bucketed by month.
     const byMonth = await this.monthlySpending(

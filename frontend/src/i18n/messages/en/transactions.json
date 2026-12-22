@@ -966,6 +966,26 @@
     "amountWithCode": "{amount} {code}",
     "viewLink": "View deleted transactions"
   },
+  "transferMatch": {
+    "title": "Possible transfers",
+    "subtitle": "These look like one transfer recorded in two accounts. Linking keeps both transactions and changes no balance.",
+    "pair": "{amount} from {from} ({fromDate}) to {to} ({toDate})",
+    "link": "Link as transfer",
+    "linking": "Linking...",
+    "dismiss": "Not a transfer",
+    "showAll": "Show all {count}",
+    "showFewer": "Show fewer",
+    "linked": "Linked as a transfer",
+    "linkFailed": "Could not link these transactions",
+    "dialogTitle": "Matching transaction found",
+    "dialogMessage": "{to} already has a transaction of {amount} on {date}. Link to it instead of creating another one? Linking does not save your other edits.",
+    "linkExisting": "Link existing",
+    "createNew": "Create a new one",
+    "unlink": "Unlink, keep both",
+    "unlinked": "Unlinked into two transactions",
+    "unlinkHint": "Unlinking keeps both transactions and changes no balance. Your other edits are not saved.",
+    "removesOther": "Saving as a transaction removes the other side from the other account. To keep both, unlink instead."
+  },
   "scheduledActions": {
     "title": "Scheduled: {name}",
     "intro": "This is the {date} occurrence of a schedule on Bills & Deposits. It has not been posted yet.",

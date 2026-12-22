@@ -1648,11 +1648,7 @@ export class BudgetsService {
     const lines = budgetCategories.map((bc) => {
       const percentage =
         budget.incomeLinked && !bc.isIncome ? Number(bc.amount) : null;
-      const planned = resolveBudgetLineBudgeted(
-        bc,
-        budget.incomeLinked,
-        actualIncome,
-      );
+      const planned = resolveBudgetLineBudgeted(bc, budget, actualIncome);
       const budgeted = effectiveLineBudget(planned, rolloverIn.get(bc.id));
 
       const spent = resolveCategorySpent(

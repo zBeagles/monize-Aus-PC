@@ -2299,10 +2299,18 @@ export class TransactionTransferService {
       this.assertAccountsOpen(newToAccount);
     }
 
+    // Two rows recorded separately and then linked can differ. The form
+    // resends every field as the edited leg holds it, so a field the legs
+    // differ on is written to the edited leg alone.
+    const perLegFields = fieldsTheLegsDifferOn(transaction, linkedTransaction);
+
     const newAmount = updateDto.amount ?? oldFromAmount;
 
     const oldDate = fromTransaction.transactionDate;
-    const newDate = updateDto.transactionDate ?? oldDate;
+    const dateChanged =
+      updateDto.transactionDate !== undefined &&
+      updateDto.transactionDate !== transaction.transactionDate;
+    const newDate = dateChanged ? updateDto.transactionDate! : oldDate;
 
     // The same server-authoritative resolution as creation -- currencies come
     // from the (possibly newly chosen) accounts, a same-currency pair must
@@ -2328,9 +2336,10 @@ export class TransactionTransferService {
     });
     const newExchangeRate = updateFx.exchangeRate;
     const newToAmount = updateFx.toAmount;
-    const oldIsFuture = isTransactionInFuture(oldDate);
+    const oldIsFuture =
+      isTransactionInFuture(oldDate) ||
+      isTransactionInFuture(toTransaction.transactionDate);
     const newIsFuture = isTransactionInFuture(newDate);
-    const dateChanged = oldDate !== newDate;
     const anyFuture = oldIsFuture || newIsFuture;
 
     const fromUpdateData = this.buildFromUpdateData(
@@ -2388,6 +2397,15 @@ export class TransactionTransferService {
         },
       ),
     );
+
+    const counterpartData = isFromTransaction ? toUpdateData : fromUpdateData;
+    for (const field of perLegFields) {
+      // What the builder wrote unasked, or nulled over a sent value, is its
+      // legacy payee-stamp cleanup, which still applies.
+      if (updateDto[field] === undefined) continue;
+      if (counterpartData[field] === null && updateDto[field]) continue;
+      delete counterpartData[field];
+    }
 
     // Both legs' field updates and the four possible balance adjustments
     // commit atomically.
@@ -2539,9 +2557,6 @@ export class TransactionTransferService {
         // counterpart is the other one.
         delete (isFromTransaction ? toUpdateData : fromUpdateData).status;
       } else if (!isVoid) {
-        const counterpartData = isFromTransaction
-          ? toUpdateData
-          : fromUpdateData;
         counterpartData.status = TransactionStatus.UNRECONCILED;
         counterpartData.reconciledDate = null;
       }
@@ -3825,4 +3840,21 @@ export class TransactionTransferService {
 
     return data;
   }
+}
+
+const SHARED_LEG_FIELDS = [
+  "transactionDate",
+  "description",
+  "referenceNumber",
+  "payeeId",
+  "payeeName",
+] as const;
+
+function fieldsTheLegsDifferOn(
+  edited: Transaction,
+  counterpart: Transaction,
+): (typeof SHARED_LEG_FIELDS)[number][] {
+  return SHARED_LEG_FIELDS.filter(
+    (field) => (edited[field] || null) !== (counterpart[field] || null),
+  );
 }

@@ -455,6 +455,17 @@ describe("BudgetGeneratorService", () => {
     });
   });
 
+  describe("getSuggestedAmount on a net history", () => {
+    it("never suggests a negative line", () => {
+      expect(
+        service.getSuggestedAmount(
+          { median: -40, p25: -60, p75: -10, average: -30 } as never,
+          BudgetProfile.ON_TRACK,
+        ),
+      ).toBe(0);
+    });
+  });
+
   describe("generate", () => {
     it("returns analysis with empty categories when no transactions exist", async () => {
       const result = await service.generate("user-1", {
@@ -874,6 +885,27 @@ describe("BudgetGeneratorService", () => {
   });
 
   describe("apply", () => {
+    it("refuses two lines for one category before writing anything", async () => {
+      const repeated = {
+        categoryId: "cat-1",
+        amount: 500,
+        isIncome: false,
+        rolloverType: RolloverType.NONE,
+      };
+
+      await expect(
+        service.apply("user-1", {
+          name: "February 2026",
+          periodStart: "2026-02-01",
+          strategy: BudgetStrategy.FIXED,
+          currencyCode: "AUD",
+          categories: [repeated, { ...repeated, amount: 300 }],
+        } as never),
+      ).rejects.toThrow(BadRequestException);
+      expect(budgetsRepository.save).not.toHaveBeenCalled();
+      expect(budgetCategoriesRepository.save).not.toHaveBeenCalled();
+    });
+
     it("creates a budget with categories from generated suggestions", async () => {
       const savedBudget = {
         id: "new-budget",
@@ -1285,6 +1317,11 @@ describe("BudgetGeneratorService", () => {
       });
 
       it("writes budget, buckets and lines in one transaction and resolves keys", async () => {
+        categoriesRepository.find.mockResolvedValue([
+          { id: "cat-1" },
+          { id: "cat-2" },
+          { id: "cat-3" },
+        ]);
         const result = await service.apply("user-1", {
           ...baseDto,
           buckets: [
@@ -1301,7 +1338,7 @@ describe("BudgetGeneratorService", () => {
           categories: [
             line({ bucketKey: "fun" }),
             line({ categoryId: "cat-2" }),
-            line({ categoryId: "cat-2", isIncome: true }),
+            line({ categoryId: "cat-3", isIncome: true }),
           ],
         });
 

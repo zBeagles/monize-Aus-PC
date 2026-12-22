@@ -1,3 +1,4 @@
+import { linePlanForMonth } from "../../budgets/budget-month-share.util";
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
@@ -19,7 +20,6 @@ import {
 import { Budget } from "../../budgets/entities/budget.entity";
 import {
   queryCategorySpending,
-  resolveBudgetLineBudgeted,
   resolveCategorySpentOrNull,
 } from "../../budgets/budget-spending.util";
 import { getMonthPeriodDates } from "../../budgets/budget-date.utils";
@@ -369,7 +369,7 @@ export class TriviaDailyLoader {
           .map((line) => ({
             spent: resolveCategorySpentOrNull(line, spending),
             budgeted: effectiveLineBudget(
-              resolveBudgetLineBudgeted(line, false, 0),
+              linePlanForMonth(budget, line),
               rollover.get(line.id),
             ),
           })),
