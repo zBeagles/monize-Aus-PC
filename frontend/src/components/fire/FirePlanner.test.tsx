@@ -68,6 +68,27 @@ describe("FirePlanner", () => {
     expect(screen.getByText("Bridging to super")).toBeInTheDocument();
   });
 
+  it("keeps the assumptions when moving to the analysis and back", async () => {
+    await act(async () => {
+      render(<FirePlanner />);
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "Advanced analysis" }));
+    expect(screen.getByText("Life stages")).toBeInTheDocument();
+    expect(screen.queryByText("Changes over time")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Years of part-time work"), {
+      target: { value: "4" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "Planner" }));
+    expect(screen.getByText("Changes over time")).toBeInTheDocument();
+    await waitFor(
+      () =>
+        expect(project).toHaveBeenLastCalledWith(
+          expect.objectContaining({ partTimeYears: 4 }),
+        ),
+      { timeout: 2000 },
+    );
+  });
+
   it("asks for the projection again on Refresh and says when it last arrived", async () => {
     await act(async () => {
       render(<FirePlanner />);

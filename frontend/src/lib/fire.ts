@@ -1,7 +1,11 @@
+import { isAxiosError } from 'axios';
 import apiClient from './api';
+import { getErrorMessage } from './errors';
 import { sumMoney } from './format';
 import type {
   FireActualSpending,
+  FireAnalysisOptions,
+  FireAnalysisResult,
   FireInputs,
   FireProgressReport,
   FireProjection,
@@ -17,6 +21,20 @@ export const fireApi = {
 
   project: async (inputs: FireInputs): Promise<FireProjection> => {
     const response = await apiClient.post<FireProjection>('/fire/projection', inputs);
+    return response.data;
+  },
+
+  /** `retireYear` null tests the scenario's own FIRE year. */
+  analyse: async (
+    inputs: FireInputs,
+    retireYear: number | null,
+    options: FireAnalysisOptions,
+  ): Promise<FireAnalysisResult> => {
+    const response = await apiClient.post<FireAnalysisResult>('/fire/analysis', {
+      inputs,
+      retireYear,
+      ...options,
+    });
     return response.data;
   },
 
@@ -53,6 +71,15 @@ export const fireApi = {
     await apiClient.delete(`/fire/scenarios/${id}`);
   },
 };
+
+/**
+ * The server's own words when it refused the inputs (a 400, such as an
+ * account it cannot value); null for a failure that says nothing about them.
+ */
+export function refusalReason(error: unknown): string | null {
+  if (!isAxiosError(error) || error.response?.status !== 400) return null;
+  return getErrorMessage(error, '') || null;
+}
 
 /**
  * Fills the tax and pension rules a scenario saved before they existed does

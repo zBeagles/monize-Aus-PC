@@ -24,7 +24,7 @@ Other income that continues after FIRE, such as a defined-benefit pension or net
 Each year is in one of three phases, shown in the workings: **Working** until the FIRE year, **Bridging to super** from FIRE until the first person can reach their super, and **Super accessible** after that. From the first year that spending could not be funded, the phase shows **Unfunded** in red instead. Each phase grows your money at its own rate (see [Spending and Growth](#spending-and-growth)).
 
 > [!NOTE]
-> The planner does not include carry-forward or bring-forward of contributions caps, tax brackets that rise with inflation, minimum pension withdrawals, the seniors and pensioners tax offset, or the risk of a run of bad years early in retirement.
+> The projection does not include carry-forward or bring-forward of contributions caps, tax brackets that rise with inflation, minimum pension withdrawals, the seniors and pensioners tax offset, or the risk of a run of bad years early in retirement.
 
 ## The Results
 
@@ -76,6 +76,39 @@ The planner starts with the 2026-27 Australian resident tax rates, the 2% Medica
 **Division 293 tax**: extra tax on concessional super contributions once income, the taxable investment return included, plus those contributions passes the threshold (250,000 to start with). It is charged on the contributions over it and paid from savings. Switch it off to leave it out.
 
 **How your outside-super return arrives** splits each year's return into franked dividends, unfranked income and interest, gains held over a year (taxed on half until 1 July 2027), other gains, and unrealised growth (not taxed until sold). The parts must add up to 100% before a projection is shown.
+
+## Advanced Analysis
+
+The **Advanced analysis** tab adds life stages to the scenario, then tests the plan. It uses the assumptions on the **Planner** tab with the same tax, super and Age Pension rules.
+
+### Life Stages
+
+**Life stages** are part of the scenario, so the projection on the **Planner** tab counts them too. Save the scenario to keep them.
+
+- **Part-time work after full-time work stops**: how many years, and each person's pay a year before tax. The **FIRE year** then means the year you stop full-time work. The employer pays super on this pay; salary sacrifice and after-tax contributions stop.
+- **One-off amounts**: money you receive once, such as an inheritance or what is left after downsizing, in today's dollars after any tax. It is added to savings outside super in its year. For a one-off cost, add a spending change under [Changes Over Time](#changes-over-time).
+
+### Testing Your Plan
+
+Leave **Year you stop full-time work** blank to test your FIRE year, or enter another year, then select **Run analysis**. If you change anything afterwards, the page says the results are out of date until you run it again.
+
+**What would it take?** answers these for the year being tested:
+
+- **Extra savings needed a year** until then, **or extra invested today**.
+- **Most you could spend a year** once you stop, before changes over time and the home loan.
+- **FIRE number**: the total you need when you stop, inside and outside super in the proportions the plan expects. **Progress** is what you hold today as a share of it.
+- **Coast FIRE**: the first year you could stop saving and spend all your pay, and still stop work in the year being tested. Enter a later year to see how much sooner you could coast.
+
+This test follows every year's tax on your investments, which the FIRE year on the Planner tab does not. A plan can reach FIRE there and still need a little more here.
+
+Three stress tests then show whether the money lasts until the age you set under **Super must last until age**:
+
+- **If markets crash**: everything invested falls by the amount you set in the year you stop, or 5 or 10 years later. Other years earn your expected returns.
+- **If past Australian markets repeat**: replays every run of years since 1950 that is long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. **Part held in shares** sets how much follows the market; the rest only keeps up with inflation. The share figures before 1980 are less certain.
+- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer.
+
+> [!NOTE]
+> The tests start from the year you stop work; years before that earn your expected rate. They are estimates, not forecasts or financial advice.
 
 ## Saving Scenarios
 

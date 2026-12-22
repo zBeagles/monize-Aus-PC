@@ -26,6 +26,21 @@ describe("FireInputsDto", () => {
     await expect(errorsFor(defaultFireInputs())).resolves.toEqual([]);
   });
 
+  it("accepts life stages and bounds them", async () => {
+    const base = defaultFireInputs();
+    const given = (years: number, amount: number) => ({
+      ...base,
+      people: [{ ...base.people[0], partTimeSalary: 30000 }],
+      partTimeYears: years,
+      oneOffAmounts: [{ label: "Inheritance", year: 2040, amount }],
+    });
+    await expect(errorsFor(given(3, 200000))).resolves.toEqual([]);
+    await expect(errorsFor(given(41, -1))).resolves.toEqual([
+      "partTimeYears",
+      "oneOffAmounts.0.amount",
+    ]);
+  });
+
   it("accepts a mortgage and an open-ended adjustment", async () => {
     const value = {
       ...defaultFireInputs(),

@@ -29,7 +29,7 @@ export class FireAnalysisDto implements FireAnalysisOptions {
 
   @IsNumber({ maxDecimalPlaces: 6 })
   @Min(0)
-  @Max(0.95)
+  @Max(1)
   crashFall: number;
 
   @IsNumber({ maxDecimalPlaces: 6 })
@@ -39,6 +39,6 @@ export class FireAnalysisDto implements FireAnalysisOptions {
 
   @IsNumber({ maxDecimalPlaces: 6 })
   @Min(0)
-  @Max(0.6)
+  @Max(1)
   volatility: number;
 }

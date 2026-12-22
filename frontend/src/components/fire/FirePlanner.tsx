@@ -1,22 +1,24 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { isAxiosError } from 'axios';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { tabId, tabPanelId, Tabs } from '@/components/ui/Tabs';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
-import { fireApi, returnMixIsComplete, withRuleDefaults } from '@/lib/fire';
+import { fireApi, refusalReason, returnMixIsComplete, withRuleDefaults } from '@/lib/fire';
 import type { Account } from '@/types/account';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import type { FireInputs, FireProjection, FireScenario } from '@/types/fire';
 import { FireAdjustmentsSection } from './FireAdjustmentsSection';
 import { FireAgePensionSection } from './FireAgePensionSection';
+import { FireAnalysisView } from './FireAnalysisView';
 import { FireAssumptionsSection } from './FireAssumptionsSection';
+import { FireLifeStages } from './FireLifeStages';
 import { FirePeopleSection } from './FirePeopleSection';
 import { FireProgressCard } from './FireProgressCard';
 import { FireProjectionChart } from './FireProjectionChart';
@@ -27,15 +29,6 @@ import { FireTaxSection } from './FireTaxSection';
 import { FireYearTable } from './FireYearTable';
 
 const logger = createLogger('FirePlanner');
-
-/**
- * The server's own words when it refused the inputs (a 400, such as an
- * account it cannot value); null for a failure that says nothing about them.
- */
-function refusalReason(error: unknown): string | null {
-  if (!isAxiosError(error) || error.response?.status !== 400) return null;
-  return getErrorMessage(error, '') || null;
-}
 
 /** How long typing pauses before the projection is recomputed. */
 const PROJECTION_DEBOUNCE_MS = 400;
@@ -72,6 +65,11 @@ interface ProjectionState {
 export function FirePlanner() {
   const t = useTranslations('fire');
   const today = useFinancialToday();
+  const [tab, setTab] = useState<'planner' | 'analysis'>('planner');
+  const tabs = [
+    { key: 'planner', label: t('tabs.planner') },
+    { key: 'analysis', label: t('tabs.analysis') },
+  ] as const;
   const startYear = Number(today.slice(0, 4));
   const [defaults, setDefaults] = useState<FireInputs | null>(null);
   const [scenarios, setScenarios] = useState<FireScenario[]>([]);
@@ -214,47 +212,67 @@ export function FirePlanner() {
               onSaved={onSaved}
               onDeleted={onDeleted}
             />
-            <FireScenarioComparison scenarios={scenarios} />
-            <FireProgressCard scenarios={scenarios} selectedId={selectedId} />
-            {!canProject ? (
-              <p className="text-sm text-amber-700 dark:text-amber-300" role="status">
-                {t('cannotProject')}
-              </p>
-            ) : result?.failed && !stale ? (
-              <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-                {result.message ?? t('projectionFailed')}
-              </p>
-            ) : projection ? (
-              <div className={stale ? 'opacity-60 transition-opacity motion-reduce:transition-none' : ''}>
-                <div className="space-y-6">
-                  <FireSummaryCard summary={projection.summary} />
-                  <FireProjectionChart projection={projection} />
-                </div>
+            <Tabs tabs={tabs} value={tab} onChange={setTab} idPrefix="fire" ariaLabel={t('tabs.label')} />
+            {tab === 'planner' ? (
+              <div
+                role="tabpanel"
+                id={tabPanelId('fire', 'planner')}
+                aria-labelledby={tabId('fire', 'planner')}
+                className="space-y-6"
+              >
+                <FireScenarioComparison scenarios={scenarios} />
+                <FireProgressCard scenarios={scenarios} selectedId={selectedId} />
+                {!canProject ? (
+                  <p className="text-sm text-amber-700 dark:text-amber-300" role="status">
+                    {t('cannotProject')}
+                  </p>
+                ) : result?.failed && !stale ? (
+                  <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+                    {result.message ?? t('projectionFailed')}
+                  </p>
+                ) : projection ? (
+                  <div className={stale ? 'opacity-60 transition-opacity motion-reduce:transition-none' : ''}>
+                    <div className="space-y-6">
+                      <FireSummaryCard summary={projection.summary} />
+                      <FireProjectionChart projection={projection} />
+                    </div>
+                  </div>
+                ) : (
+                  <LoadingSpinner text={t('projecting')} />
+                )}
+                <FirePeopleSection
+                  inputs={draft}
+                  onChange={setDraft}
+                  newPerson={defaults.people[0]}
+                  accounts={accounts}
+                  linkedBalances={projection && !stale ? projection.linkedBalances : null}
+                />
+                <FireAssumptionsSection inputs={draft} onChange={setDraft} />
+                <FireAdjustmentsSection inputs={draft} onChange={setDraft} startYear={startYear} />
+                <FireAgePensionSection inputs={draft} onChange={setDraft} defaults={defaults} />
+                <FireTaxSection inputs={draft} onChange={setDraft} defaults={defaults} />
+                {projection && result && (
+                  <FireYearTable
+                    projection={projection}
+                    adjustments={result.inputs.adjustments}
+                    names={result.inputs.people.map((p) => p.name)}
+                    inflationRate={result.inputs.inflationRate}
+                    onRefresh={() => setRefreshCount((n) => n + 1)}
+                    refreshedAt={result.at}
+                    refreshing={refreshing}
+                  />
+                )}
               </div>
             ) : (
-              <LoadingSpinner text={t('projecting')} />
-            )}
-            <FirePeopleSection
-              inputs={draft}
-              onChange={setDraft}
-              newPerson={defaults.people[0]}
-              accounts={accounts}
-              linkedBalances={projection && !stale ? projection.linkedBalances : null}
-            />
-            <FireAssumptionsSection inputs={draft} onChange={setDraft} />
-            <FireAdjustmentsSection inputs={draft} onChange={setDraft} startYear={startYear} />
-            <FireAgePensionSection inputs={draft} onChange={setDraft} defaults={defaults} />
-            <FireTaxSection inputs={draft} onChange={setDraft} defaults={defaults} />
-            {projection && result && (
-              <FireYearTable
-                projection={projection}
-                adjustments={result.inputs.adjustments}
-                names={result.inputs.people.map((p) => p.name)}
-                inflationRate={result.inputs.inflationRate}
-                onRefresh={() => setRefreshCount((n) => n + 1)}
-                refreshedAt={result.at}
-                refreshing={refreshing}
-              />
+              <div
+                role="tabpanel"
+                id={tabPanelId('fire', 'analysis')}
+                aria-labelledby={tabId('fire', 'analysis')}
+                className="space-y-6"
+              >
+                <FireLifeStages inputs={draft} onChange={setDraft} startYear={startYear} />
+                <FireAnalysisView inputs={draft} />
+              </div>
             )}
           </>
         )}

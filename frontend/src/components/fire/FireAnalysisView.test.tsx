@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import { AxiosError, type AxiosResponse } from 'axios';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, fireEvent, render, screen } from '@/test/render';
+import type { FireAnalysis, FireInputs } from '@/types/fire';
+import { FireAnalysisView } from './FireAnalysisView';
+import { FireLifeStages } from './FireLifeStages';
+import { fireInputsFixture } from './fire-fixtures';
+
+const analyse = vi.fn();
+vi.mock('@/lib/fire', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/fire')>()),
+  fireApi: { analyse: (...a: unknown[]) => analyse(...a) },
+}));
+
+const lasts = (endBalance: number) => ({ ranOutYear: null, ranOutAge: null, endBalance });
+const runsOut = (ranOutYear: number, ranOutAge: number) => ({ ranOutYear, ranOutAge, endBalance: 0 });
+
+function analysisFixture(overrides: Partial<FireAnalysis> = {}): FireAnalysis {
+  return {
+    retireYear: 2035,
+    retireAge: 50,
+    endYear: 2075,
+    expected: runsOut(2073, 88),
+    crashes: [
+      { crashYear: 2035, ...runsOut(2054, 69) },
+      { crashYear: 2040, ...lasts(1234) },
+    ],
+    history: {
+      firstYear: 1950,
+      lastYear: 2024,
+      sequences: [
+        { marketYear: 1950, ...lasts(900000) },
+        { marketYear: 1969, ...runsOut(2069, 84) },
+        { marketYear: 1970, ...runsOut(2061, 76) },
+      ],
+    },
+    random: {
+      runs: 1000,
+      lasted: 999,
+      medianRanOutAge: 79,
+      bands: [{ year: 2035, low: 1, middle: 2, high: 3 }],
+    },
+    targets: {
+      extraSavingsAYear: 2575,
+      extraToday: 19422,
+      plannedSpending: 60000,
+      mostSpending: 59210,
+      fireNumber: 1000000,
+      expectedThen: 980000,
+      heldNow: 450000,
+      coast: { year: 2033, balance: 870000 },
+    },
+    ...overrides,
+  };
+}
+
+async function run(analysis: FireAnalysis | null) {
+  analyse.mockResolvedValue({ analysis, currency: 'AUD' });
+  const view = render(<FireAnalysisView inputs={fireInputsFixture()} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Run analysis' }));
+  });
+  return view;
+}
+
+describe('FireAnalysisView', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('asks for the FIRE year with the starting settings and shows each answer', async () => {
+    await run(analysisFixture());
+    expect(analyse).toHaveBeenCalledWith(fireInputsFixture(), null, {
+      crashFall: 0.3,
+      shareOfShares: 0.7,
+      volatility: 0.12,
+    });
+    expect(screen.getByText(/runs out in 2073 at 88/)).toBeInTheDocument();
+    expect(screen.getByText('45%')).toBeInTheDocument();
+    expect(screen.getByText(/^2033, with .*870,000/)).toBeInTheDocument();
+    expect(screen.getByText('The year you stop (2035)')).toBeInTheDocument();
+    expect(screen.getByText('5 years after (2040)')).toBeInTheDocument();
+    expect(screen.getByText('The money lasted in 1 of 3 past periods.')).toBeInTheDocument();
+    // One failed run in a thousand is not rounded up to certainty.
+    expect(screen.getByText(/lasted in 99\.9% of 1,000 random runs/)).toBeInTheDocument();
+  });
+
+  it('lists the past start that ran out first at the top', async () => {
+    await run(analysisFixture());
+    const starts = screen.getAllByText(/^Starting in/).map((e) => e.textContent);
+    expect(starts).toEqual(['Starting in 1970', 'Starting in 1969', 'Starting in 1950']);
+  });
+
+  it('tells no amount being enough from no working years and nothing more', async () => {
+    const targets = analysisFixture().targets;
+    const { unmount } = await run(
+      analysisFixture({
+        expected: lasts(0),
+        targets: { ...targets, extraSavingsAYear: null, extraToday: 0, coast: null },
+      }),
+    );
+    expect(screen.getByText('No working years left')).toBeInTheDocument();
+    expect(screen.getByText('Nothing more')).toBeInTheDocument();
+    expect(screen.getByText('Not before you stop')).toBeInTheDocument();
+    unmount();
+    await run(
+      analysisFixture({
+        targets: { ...targets, extraSavingsAYear: null, extraToday: null, mostSpending: null, fireNumber: null },
+      }),
+    );
+    expect(screen.getAllByText('No amount up to 10 million is enough').length).toBe(4);
+    expect(screen.getByText('Not even with no spending')).toBeInTheDocument();
+  });
+
+  it('says when no past period is long enough', async () => {
+    await run(analysisFixture({ history: { firstYear: 1950, lastYear: 2024, sequences: [] } }));
+    expect(screen.getByText(/no past period is long enough/)).toBeInTheDocument();
+  });
+
+  it('asks for a year when the plan never reaches FIRE', async () => {
+    await run(null);
+    expect(screen.getByText(/there is no year to test/)).toBeInTheDocument();
+  });
+
+  it('marks results as out of date once the assumptions change', async () => {
+    const { rerender } = await run(analysisFixture());
+    expect(screen.queryByText(/Something has changed/)).toBeNull();
+    rerender(<FireAnalysisView inputs={{ ...fireInputsFixture(), annualExpenses: 1 }} />);
+    expect(screen.getByText(/Something has changed/)).toBeInTheDocument();
+  });
+
+  it("shows the server's reason for a refusal, and says any other failure", async () => {
+    const refusal = new AxiosError('bad');
+    refusal.response = { status: 400, data: { message: 'Choose a year to stop work' } } as AxiosResponse;
+    analyse.mockRejectedValueOnce(refusal).mockRejectedValueOnce(new Error('down'));
+    render(<FireAnalysisView inputs={fireInputsFixture()} />);
+    const button = screen.getByRole('button', { name: 'Run analysis' });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a year to stop work');
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('The analysis could not be run');
+  });
+
+  it('waits for a complete return mix', () => {
+    const inputs = fireInputsFixture();
+    render(
+      <FireAnalysisView inputs={{ ...inputs, returnMix: { ...inputs.returnMix, unrealisedGains: 0 } }} />,
+    );
+    expect(screen.getByRole('button', { name: 'Run analysis' })).toBeDisabled();
+  });
+});
+
+describe('FireLifeStages', () => {
+  it('edits part-time work and one-off amounts on the scenario', () => {
+    let latest: FireInputs = fireInputsFixture();
+    function Harness() {
+      const [inputs, setInputs] = useState(latest);
+      latest = inputs;
+      return <FireLifeStages inputs={inputs} onChange={setInputs} startYear={2026} />;
+    }
+    render(<Harness />);
+    const type = (label: string, value: string) => {
+      const field = screen.getByLabelText(label);
+      fireEvent.change(field, { target: { value } });
+      fireEvent.blur(field);
+    };
+    type('Years of part-time work', '3');
+    type('Part-time pay a year, before tax', '40000');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a one-off amount' }));
+    type('Description', 'Downsizing');
+    type('Amount', '300000');
+    type('Year', '2040');
+    expect(latest.partTimeYears).toBe(3);
+    expect(latest.people[0].partTimeSalary).toBe(40000);
+    expect(latest.oneOffAmounts).toEqual([{ label: 'Downsizing', year: 2040, amount: 300000 }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Downsizing' }));
+    expect(latest.oneOffAmounts).toEqual([]);
+  });
+});

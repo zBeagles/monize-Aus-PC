@@ -76,6 +76,8 @@ function looksLikeInputs(v: unknown): v is FireInputs {
     !FIRE_RETURN_MIX_KEYS.every((k) => isNum(returnMix[k]))
   )
     return false;
+  if (v.oneOffAmounts !== undefined && !Array.isArray(v.oneOffAmounts))
+    return false;
   if (v.mortgage !== null && !isRecord(v.mortgage)) return false;
   return [
     "annualExpenses",
