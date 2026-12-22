@@ -102,7 +102,7 @@
       "realized-gains": "Track realized gains and losses from sold securities for tax planning and performance review.",
       "portfolio-value": "Visualize your total investment portfolio value with historical trends and period returns.",
       "investment-transactions": "Complete history of all investment transactions with filtering by action, account, and date.",
-      "security-type-allocation": "View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into holdings.",
+      "security-type-allocation": "View portfolio allocation by asset type (stocks, ETFs, managed funds, super funds, bonds) with drill-down into holdings.",
       "geographic-allocation": "Analyze portfolio geographic exposure by exchange and region for diversification insights.",
       "dividend-yield-growth": "Track dividend yield, per-security yields, year-over-year growth, and payment frequency analysis.",
       "security-performance": "Deep dive into a security's price history, transactions, and returns, or compare several securities and market indexes on one chart.",

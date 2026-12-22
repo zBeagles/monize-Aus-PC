@@ -83,6 +83,8 @@ Configure your budget settings, grouped into sections:
 | **Flex Groups** | Click **Configure** to give expense categories a flex group name (for example "Fun Money") -- see [Flex Groups](#flex-groups) |
 | **Excluded Accounts** | Accounts whose transactions should not count toward the budget (for example an investment or business account), and **Count transfers in from excluded accounts as income** (see [Transfers as Income](#transfers-as-income)) |
 
+A category amount is per budget period. Each month plans its share of it: an annual budget a twelfth, and a pay-period budget its pay periods in a year divided by twelve. The wizard's suggestions are monthly, so an annual budget saves twelve times each one.
+
 Click **Next: Review** to continue.
 
 ### Step 4: Review and Create
@@ -279,8 +281,8 @@ Each category can have its own rollover setting:
 |---------------|-------------|
 | **None** | The budget resets each period -- no carry-forward |
 | **Monthly** | The closing balance rolls into the next period |
-| **Quarterly** | The closing balance rolls forward for quarterly saving |
-| **Annual** | The closing balance rolls forward for saving across the year |
+| **Quarterly** | The closing balance rolls forward within a calendar quarter and expires at the end of March, June, September, and December |
+| **Annual** | The closing balance rolls forward within a calendar year and expires at the end of December |
 
 When an expense category rolls over, its closing balance increases or reduces what you can spend next period. Refunds count in full in the month you receive them. For example, with 100 budgeted per month and no cap, buying a TV for 300 in January carries −200 into February. February starts at −100. A full refund of 300 brings the balance to 200, so March starts at 300.
 

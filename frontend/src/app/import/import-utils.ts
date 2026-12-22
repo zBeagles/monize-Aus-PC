@@ -107,7 +107,8 @@ export const ACCOUNT_TYPE_OPTIONS = [
 export const SECURITY_TYPE_OPTIONS = [
   { value: 'STOCK', label: 'Stock' },
   { value: 'ETF', label: 'ETF' },
-  { value: 'MUTUAL_FUND', label: 'Mutual Fund' },
+  { value: 'MUTUAL_FUND', label: 'Managed Fund' },
+  { value: 'SUPER_FUND', label: 'Super Fund' },
   { value: 'BOND', label: 'Bond' },
   { value: 'OPTION', label: 'Option' },
   { value: 'GIC', label: 'GIC' },

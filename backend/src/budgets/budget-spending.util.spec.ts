@@ -1,3 +1,4 @@
+import { BudgetType } from "./entities/budget.entity";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
   budgetExcludedAccountIds,
@@ -900,11 +901,31 @@ describe("resolveCategorySpentOrNull", () => {
 });
 
 describe("resolveBudgetLineBudgeted", () => {
+  const monthly = { incomeLinked: false, budgetType: BudgetType.MONTHLY };
+  const linked = { incomeLinked: true, budgetType: BudgetType.MONTHLY };
+
+  it.each([
+    [BudgetType.ANNUAL, undefined, 3000, 250],
+    [BudgetType.PAY_PERIOD, "BIWEEKLY" as const, 600, 1300],
+    [BudgetType.MONTHLY, undefined, 600, 600],
+  ])(
+    "plans a month's share on a %s budget",
+    (budgetType, pay, amount, month) => {
+      expect(
+        resolveBudgetLineBudgeted(
+          { amount, isIncome: false },
+          { incomeLinked: false, budgetType, config: { payFrequency: pay } },
+          0,
+        ),
+      ).toBe(month);
+    },
+  );
+
   it("reads an expense line of an income-linked budget as a share of income", () => {
     expect(
       resolveBudgetLineBudgeted(
         { amount: 33.33, isIncome: false },
-        true,
+        linked,
         3333.33,
       ),
     ).toBe(1110.9989);
@@ -912,10 +933,14 @@ describe("resolveBudgetLineBudgeted", () => {
 
   it("keeps the line's own amount otherwise", () => {
     expect(
-      resolveBudgetLineBudgeted({ amount: 4000, isIncome: true }, true, 5000),
+      resolveBudgetLineBudgeted({ amount: 4000, isIncome: true }, linked, 5000),
     ).toBe(4000);
     expect(
-      resolveBudgetLineBudgeted({ amount: 250, isIncome: false }, false, 5000),
+      resolveBudgetLineBudgeted(
+        { amount: 250, isIncome: false },
+        monthly,
+        5000,
+      ),
     ).toBe(250);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT: hand-derived from docs/financial-semantics.md section 7, not yet compared with the app or reviewed by Beagle",
+  "status": "Derived by hand from docs/financial-semantics.md section 7 and checked against the app by golden-ledger-bills.integration.spec.ts. The 31-day overdue carry is not asserted here. Not yet reviewed by Beagle.",
   "slots": [
     {
       "slot": "2026-06-30",

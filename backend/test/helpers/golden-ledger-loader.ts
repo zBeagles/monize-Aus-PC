@@ -1,6 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import { DataSource } from "typeorm";
+import { Account } from "@/accounts/entities/account.entity";
+import { Category } from "@/categories/entities/category.entity";
+import { applyFxConversion } from "@/common/fx-entry.util";
 import { Currency } from "@/currencies/entities/currency.entity";
 import { UserPreference } from "@/users/entities/user-preference.entity";
 import { TransactionsService } from "@/transactions/transactions.service";
@@ -30,12 +33,28 @@ export interface LedgerAccount {
   currency: string;
   opening: number;
   openingDate: string;
+  /** The loan this account offsets, by account key. */
+  offsetLoan?: string;
+  /** A loan's stated annual rate, as a percentage. */
+  annualRatePercent?: number;
+  /** A card's foreign-currency fee, as a percentage. */
+  fxFeePercent?: number;
+  /** How a loan's interest accrues; the app's own values. */
+  interestAccrual?: string;
+  /** The household member who owns the account, by person key. */
+  owner?: string;
+  /** Marks an investment account as a super fund. */
+  superFund?: boolean;
 }
 
 export interface LedgerCategory {
   key: string;
   name: string;
   type: "income" | "expense";
+  /** The super role this category plays, where it plays one. */
+  superRole?: string;
+  taxDeductible?: boolean;
+  taxExcluded?: boolean;
 }
 
 export interface LedgerSplit {
@@ -47,11 +66,16 @@ export interface LedgerTransaction {
   key: string;
   date: string;
   account: string;
-  amount: number;
+  /** Omitted for a foreign entry: the account-currency amount is worked out from it. */
+  amount?: number;
   category?: string;
   transferTo?: string;
-  status: string;
+  status?: string;
   splits?: LedgerSplit[];
+  /** A foreign-currency entry: the amount and currency typed, and the rate used. */
+  originalAmount?: number;
+  originalCurrency?: string;
+  exchangeRate?: number;
 }
 
 export interface LedgerFile {
@@ -59,8 +83,9 @@ export interface LedgerFile {
   asOf: string;
   baseCurrency: string;
   accounts: LedgerAccount[];
-  categories: LedgerCategory[];
-  transactions: LedgerTransaction[];
+  categories?: LedgerCategory[];
+  transactions?: LedgerTransaction[];
+  people?: LedgerPerson[];
 }
 
 export function readFixture<T>(file: string): T {
@@ -69,11 +94,26 @@ export function readFixture<T>(file: string): T {
   ) as T;
 }
 
+export interface LedgerPerson {
+  key: string;
+  name: string;
+}
+
 export interface LoadedLedger {
   userId: string;
   accountIds: Map<string, string>;
   categoryIds: Map<string, string>;
+  personIds: Map<string, string>;
   transactionIds: Map<string, string>;
+}
+
+/**
+ * The account-currency amount of a foreign entry, as the app's own helper
+ * works it out from the typed amount, the rate and the account's fee.
+ */
+function foreignAmount(tx: LedgerTransaction, feePercent?: number): number {
+  return applyFxConversion(tx.originalAmount!, tx.exchangeRate!, feePercent)
+    .amount;
 }
 
 /** A transaction as the service takes it, so a scenario can enter one more. */
@@ -83,6 +123,7 @@ export async function enterTransaction(
   loaded: LoadedLedger,
   tx: LedgerTransaction,
   currency: string,
+  feePercent?: number,
 ): Promise<string> {
   const accountId = loaded.accountIds.get(tx.account)!;
   const categoryId = (key?: string) =>
@@ -93,14 +134,17 @@ export async function enterTransaction(
         fromAccountId: accountId,
         toAccountId: loaded.accountIds.get(tx.transferTo)!,
         transactionDate: tx.date,
-        amount: Math.abs(tx.amount),
+        amount: Math.abs(tx.amount!),
       } as never);
       return (legs as { fromTransaction: { id: string } }).fromTransaction.id;
     }
     const created = await service.create(loaded.userId, {
       accountId,
       transactionDate: tx.date,
-      amount: tx.amount,
+      amount: tx.amount ?? foreignAmount(tx, feePercent),
+      originalAmount: tx.originalAmount,
+      originalCurrencyCode: tx.originalCurrency,
+      exchangeRate: tx.exchangeRate,
       currencyCode: currency,
       categoryId: categoryId(tx.category),
       status: tx.status,
@@ -117,6 +161,10 @@ export async function loadLedger(
   db: DataSource,
   service: TransactionsService,
   ledger: LedgerFile,
+  hooks: {
+    /** Runs once accounts and categories exist and before any transaction is entered. */
+    beforeTransactions?: (loaded: LoadedLedger) => Promise<void>;
+  } = {},
 ): Promise<LoadedLedger> {
   const currencies = db.getRepository(Currency);
   for (const code of new Set(ledger.accounts.map((a) => a.currency))) {
@@ -136,6 +184,7 @@ export async function loadLedger(
     userId,
     accountIds: new Map(),
     categoryIds: new Map(),
+    personIds: new Map(),
     transactionIds: new Map(),
   };
   for (const a of ledger.accounts) {
@@ -148,19 +197,51 @@ export async function loadLedger(
     });
     loaded.accountIds.set(a.key, account.id);
   }
-  for (const c of ledger.categories) {
+  for (const a of ledger.accounts.filter((x) => x.fxFeePercent)) {
+    await db
+      .getRepository(Account)
+      .update(loaded.accountIds.get(a.key)!, { fxFeePercent: a.fxFeePercent });
+  }
+  for (const a of ledger.accounts.filter((x) => x.annualRatePercent)) {
+    await db.getRepository(Account).update(loaded.accountIds.get(a.key)!, {
+      interestRate: a.annualRatePercent,
+      interestAccrual: (a.interestAccrual === "MONTHLY"
+        ? "MONTHLY"
+        : "DAILY") as never,
+    });
+  }
+  for (const a of ledger.accounts.filter((x) => x.offsetLoan)) {
+    await db.getRepository(Account).update(loaded.accountIds.get(a.key)!, {
+      offsetLoanAccountId: loaded.accountIds.get(a.offsetLoan!)!,
+    });
+  }
+  for (const c of ledger.categories ?? []) {
     const category = await createTestCategory(db, userId, {
       name: c.name,
       categoryType: c.type,
-    });
+      taxDeductible: c.taxDeductible,
+    } as never);
+    if (c.taxExcluded) {
+      await db
+        .getRepository(Category)
+        .update(category.id, { taxExcluded: true });
+    }
     loaded.categoryIds.set(c.key, category.id);
   }
+  await hooks.beforeTransactions?.(loaded);
   // Fixture order is date order, so each row sees the balance the one before left.
-  for (const tx of ledger.transactions) {
+  for (const tx of ledger.transactions ?? []) {
     const account = ledger.accounts.find((a) => a.key === tx.account)!;
     loaded.transactionIds.set(
       tx.key,
-      await enterTransaction(db, service, loaded, tx, account.currency),
+      await enterTransaction(
+        db,
+        service,
+        loaded,
+        tx,
+        account.currency,
+        account.fxFeePercent,
+      ),
     );
   }
   return loaded;

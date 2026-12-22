@@ -1877,7 +1877,7 @@ describe("InvestmentReportDataService", () => {
       "USD",
     );
     const types = rows.map((r) => r.values.securityType);
-    expect(types).toContain("Mutual Fund"); // known mapping
+    expect(types).toContain("Managed Fund"); // known mapping
     expect(types).toContain("Custom Type"); // unknown -> title-cased
   });
 

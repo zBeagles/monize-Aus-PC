@@ -189,13 +189,14 @@ export class SecurityMappingDto {
 
   @ApiPropertyOptional({
     description:
-      "Security type for new security (STOCK, ETF, MUTUAL_FUND, BOND, GIC, CASH, OTHER)",
+      "Security type for new security (STOCK, ETF, MUTUAL_FUND, SUPER_FUND, BOND, GIC, CASH, OTHER)",
   })
   @IsOptional()
   @IsIn([
     "STOCK",
     "ETF",
     "MUTUAL_FUND",
+    "SUPER_FUND",
     "BOND",
     "OPTION",
     "GIC",

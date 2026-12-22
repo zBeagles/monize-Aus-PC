@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT: hand-derived, not yet compared with the app or reviewed by Beagle",
+  "status": "Derived by hand and checked against the app by golden-ledger-usd.integration.spec.ts (rates, balances, the foreign card entry). The net-worth line is not asserted, see DERIVATIONS.md slice 6. Not yet reviewed by Beagle.",
   "usdBalance": {
     "2026-06-25": 2650.0,
     "2026-07-15": 2500.0

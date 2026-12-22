@@ -413,9 +413,9 @@ export class McpInvestmentsTools {
           "accountName's holdings, else every security; status filters by state. " +
           "A create is looked up with the price provider, " +
           "which supplies symbol, name, exchange, type and currency (never " +
-          "invent them); pass `exchange` only for a dual-listed symbol. An " +
+          "invent them); pass `exchange` only for a dual listing. An " +
           "update finds it by symbol or name; isActive false deactivates, " +
-          "refused while shares are held. A delete fails while it has " +
+          "refused while held. A delete fails while it has " +
           "holdings or transactions.",
         inputSchema: z.object({
           operation: z.enum(["list", "create", "update", "delete"]),

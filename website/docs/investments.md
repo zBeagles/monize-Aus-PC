@@ -349,7 +349,7 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 |-------|-------------|
 | **Symbol** | Ticker symbol (e.g., AAPL, VGRO.TO) |
 | **Name** | Full name (e.g., Apple Inc.) |
-| **Type** | Stock, ETF, Mutual Fund, Bond, Option, Cryptocurrency, or Other |
+| **Type** | Stock, ETF, Managed Fund, Super Fund, Bond, Option, Cryptocurrency, or Other |
 | **Exchange** | Stock exchange (NYSE, NASDAQ, TSX, etc.), filled in from the ticker |
 | **Currency** | The currency the security trades in |
 | **Quote Provider** | Where prices come from: Auto, Yahoo, MSN, LSE, Deutsche Börse, Web page table, or the bond engine. Leave it on the default to use the instance's default provider |
