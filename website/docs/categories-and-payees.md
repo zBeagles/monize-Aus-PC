@@ -126,6 +126,8 @@ With **Automatic sign** on, an amount you type for a transaction in the category
 
 Turn on **Tax deductible** for each expense category whose spending you can claim, such as work-related expenses, donations or a tax agent's fee. The [Tax Summary](reports.md#tax-reports) report lists those categories under **Potentially Tax-Deductible Expenses** and adds them up. A subcategory of a deductible category counts too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent; you can also turn the setting on for a single subcategory. Nothing is deductible until you mark it: Monize never guesses from a category's name.
 
+The category list has a **Tax deductible** and a **Tax excluded** column, with a tick against each category that has the setting. A grey tick means the setting comes from a parent category; point at it to see which one.
+
 ### Tax Excluded Categories
 
 Turn on **Tax excluded** for a category that has nothing to do with your tax, such as gifts or an inheritance you receive, or personal spending you track but never claim. The [Tax Summary](reports.md#tax-reports) report then leaves the category out altogether: its income is not counted in taxable income, and its spending is not counted as an expense or a deduction, even when the category is also marked **Tax deductible**. A subcategory of an excluded category is left out too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent. You can still exclude a single subcategory of a category that is counted. The setting changes only the Tax Summary; every other report still counts the category as usual.
