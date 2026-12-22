@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Post,
   Put,
   Query,
   Request,
@@ -19,6 +20,11 @@ import {
 } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
 import {
+  SuperStatementResult,
+  SuperStatementService,
+} from "./super-statement.service";
+import {
+  RecordSuperBalanceDto,
   SuperannuationSummaryQueryDto,
   UpdateSuperannuationSettingsDto,
   UpsertSuperannuationFundDto,
@@ -40,7 +46,10 @@ import { SuperannuationSummary } from "./superannuation-summary";
 @UseGuards(AuthGuard("jwt"))
 @Controller("superannuation")
 export class SuperannuationController {
-  constructor(private readonly service: SuperannuationService) {}
+  constructor(
+    private readonly service: SuperannuationService,
+    private readonly statements: SuperStatementService,
+  ) {}
 
   @Get("settings")
   @ApiOperation({ summary: "The contribution caps and role categories" })
@@ -75,6 +84,17 @@ export class SuperannuationController {
     @Body() dto: UpsertSuperannuationFundDto,
   ): Promise<SuperannuationFundView> {
     return this.service.upsertFund(req.user.id, accountId, dto);
+  }
+
+  @Post("funds/:accountId/balance")
+  @ApiOperation({ summary: "Record a balance-tracked investment's statement" })
+  @ApiResponse({ status: 201, description: "The earnings recorded" })
+  recordBalance(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Body() dto: RecordSuperBalanceDto,
+  ): Promise<SuperStatementResult> {
+    return this.statements.recordBalance(req.user.id, accountId, dto);
   }
 
   @Delete("funds/:accountId")

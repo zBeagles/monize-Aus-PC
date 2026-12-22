@@ -7,6 +7,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
+import { SuperannuationBalancesTable } from '@/components/superannuation/SuperannuationBalancesTable';
 import { SuperannuationCapsCard } from '@/components/superannuation/SuperannuationCapsCard';
 import { SuperannuationFundAccounts } from '@/components/superannuation/SuperannuationFundAccounts';
 import { SuperannuationFundsTable } from '@/components/superannuation/SuperannuationFundsTable';
@@ -141,6 +142,14 @@ function SuperannuationContent() {
             {summary.funds.length > 0 && (
               <SuperannuationFundsTable
                 funds={summary.funds}
+                ownerNames={new Map(members.map((m) => [m.id, m.name]))}
+              />
+            )}
+
+            {summary.funds.some((f) => f.balances) && (
+              <SuperannuationBalancesTable
+                funds={summary.funds}
+                groups={summary.groups}
                 ownerNames={new Map(members.map((m) => [m.id, m.name]))}
               />
             )}

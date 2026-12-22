@@ -158,12 +158,19 @@
       "toggle": "{name} is a super fund",
       "preservationDate": "Access date",
       "preservationDateHelp": "The date your super can be accessed. Until then it is preserved and cannot normally be withdrawn. This is usually your preservation age, which is 60 for anyone born on or after 1 July 1964. Leave it empty if you do not know; the fund then shows the access date as not set.",
-      "saveDate": "Save date",
+      "saveDate": "Save details",
       "emptyTitle": "No investment accounts yet",
       "emptyBody": "Create an investment account for each super fund, then turn it on here.",
       "owner": "Owner of {name}",
       "ownerHelp": "Choose who owns each fund. Caps apply to each person, so each person's contributions are counted against their own caps.",
-      "noPeopleHelp": "If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps."
+      "noPeopleHelp": "If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps.",
+      "fundName": "Fund name",
+      "fundNameOf": "Fund name of {name}",
+      "method": "Tracked by",
+      "methodOf": "How {name} is tracked",
+      "methodUnits": "Units and prices",
+      "methodBalance": "Statement balance",
+      "investmentsHelp": "A fund can hold several investments: create one investment account for each, turn it on, and give them the same fund name. Use units and prices where the fund shows units, and statement balance where it only shows an amount."
     },
     "settings": {
       "title": "Caps and categories",
@@ -182,11 +189,33 @@
       "settingsSaved": "Superannuation settings saved",
       "settingsSaveFailed": "Failed to save superannuation settings",
       "fundSaved": "Super fund updated",
-      "fundSaveFailed": "Failed to update the super fund"
+      "fundSaveFailed": "Failed to update the super fund",
+      "balanceRecorded": "Recorded {amount} of investment earnings",
+      "balanceUnchanged": "The balance already matches, so nothing was recorded",
+      "balanceFailed": "Failed to record the balance"
     },
     "people": {
       "unassigned": "Not assigned",
       "unassignedHelp": "No one is chosen as the owner of these funds, so their contributions are not counted towards anyone's caps. Choose an owner for each fund under Super funds below."
+    },
+    "statement": {
+      "help": "Enter the balance from your statement or app. The difference from what is recorded is added as investment earnings. Enter statements oldest first, and set the account's opening balance before the first one.",
+      "date": "Statement date",
+      "balance": "Statement balance",
+      "balanceOf": "Statement balance of {name}",
+      "record": "Record balance"
+    },
+    "balances": {
+      "title": "Balances and earnings",
+      "investment": "Fund and investment",
+      "opening": "Opening",
+      "earnings": "Earnings",
+      "closing": "Closing",
+      "return": "Return (estimate)",
+      "unitsTracked": "Tracked by units: see Investments for its performance",
+      "statementTo": "Earnings to {date}",
+      "noStatement": "No earnings recorded this year",
+      "note": "A fund total is shown only when every investment in it states a balance in one currency, and its earnings only once each has a statement this year. Closing is today's balance for the current year."
     }
   },
   "statements": {

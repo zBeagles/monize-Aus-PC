@@ -1,3 +1,4 @@
+import { superFundAccountExclusionSql } from "./asset-value-change-filter.util";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
 import {
   baseInvestmentAction,
@@ -235,6 +236,12 @@ function incomePostingsSelect(): string {
  * postings branch shares the ledger branch's parameters.
  */
 export interface PostingFilter {
+  /**
+   * Leave out income and charges inside super funds, as the ledger branch of
+   * an income or spending report does with `assetValueChangeExclusionSql`
+   * (docs/specs/superannuation.md 5e). Set it on both branches or neither.
+   */
+  excludeSuperFunds?: boolean;
   /** The owner. */
   readonly user: string;
   /** Inclusive lower bound on `transaction_date`. */
@@ -250,6 +257,14 @@ export interface PostingFilter {
 /** The `WHERE` conjunction of {@link PostingFilter} over alias `p`. */
 export function postingFilterSql(alias: string, filter: PostingFilter): string {
   const clauses = [`${alias}.user_id = ${filter.user}`];
+  if (filter.excludeSuperFunds) {
+    clauses.push(
+      superFundAccountExclusionSql(
+        `${alias}.user_id`,
+        `${alias}.investment_account_id`,
+      ),
+    );
+  }
   if (filter.from) {
     clauses.push(`${alias}.transaction_date >= ${filter.from}`);
   }

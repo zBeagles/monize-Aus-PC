@@ -1199,7 +1199,13 @@
   },
   "superannuation": {
     "duplicateRoleCategory": "Choose a different category for each kind of contribution and deduction",
-    "notInvestmentAccount": "Only an investment account can be a superannuation fund"
+    "notInvestmentAccount": "Only an investment account can be a superannuation fund",
+    "balanceHasUnits": "This account has investment transactions, so it is tracked by units. Use a separate investment account for an option that only states a balance.",
+    "futureStatement": "A statement date cannot be in the future",
+    "laterStatement": "A later statement is already recorded. Delete its earnings transaction first, then enter the statements oldest first.",
+    "fundNotFound": "That account is not a superannuation fund",
+    "notBalanceTracked": "This investment is tracked by units. Switch it to balance tracking first.",
+    "noOpeningBalance": "Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement."
   },
   "householdMembers": {
     "notFound": "Household member with ID {{ id }} not found",

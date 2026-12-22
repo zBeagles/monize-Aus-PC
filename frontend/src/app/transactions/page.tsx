@@ -203,6 +203,7 @@ function TransactionsContent() {
   const [categories, setCategories] = useState<Category[]>(staticSnapshot?.categories ?? []);
   const [payees, setPayees] = useState<Payee[]>(staticSnapshot?.payees ?? []);
   const [tags, setTags] = useState<Tag[]>(staticSnapshot?.tags ?? []);
+  const inlineEditLists = useMemo(() => ({ payees, categories }), [payees, categories]);
   const [dailyBalances, setDailyBalances] = useState<DailyAccountBalance[]>([]);
   const [monthlyTotals, setMonthlyTotals] = useState<MonthlyTotal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -2299,6 +2300,7 @@ function TransactionsContent() {
               onScheduledRowClick={setScheduledRowTarget}
               jointPermissionsByAccount={jointPermissionsByAccount}
               onEdit={handleEdit}
+              inlineEdit={inlineEditLists}
               onDuplicate={handleDuplicate}
               onScheduleRecurring={handleScheduleRecurring}
               onConfirmAmount={handleConfirmAmount}

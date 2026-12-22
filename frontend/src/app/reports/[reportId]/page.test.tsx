@@ -54,6 +54,7 @@ vi.mock('@/components/reports/TaxSummaryReport', () => ({ TaxSummaryReport: () =
 vi.mock('@/components/reports/PayrollDeductionsReport', () => ({ PayrollDeductionsReport: () => <div data-testid="r-payroll-deductions" /> }));
 vi.mock('@/components/reports/YearOverYearReport', () => ({ YearOverYearReport: () => <div data-testid="r-year-over-year" /> }));
 vi.mock('@/components/reports/DebtPayoffTimelineReport', () => ({ DebtPayoffTimelineReport: () => <div data-testid="r-debt-payoff-timeline" /> }));
+vi.mock('@/components/reports/DebtPayoffPlannerReport', () => ({ DebtPayoffPlannerReport: () => <div data-testid="r-debt-payoff-planner" /> }));
 vi.mock('@/components/reports/LoanAmortizationReport', () => ({ LoanAmortizationReport: () => <div data-testid="r-loan-amortization" /> }));
 vi.mock('@/components/reports/InvestmentPerformanceReport', () => ({ InvestmentPerformanceReport: () => <div data-testid="r-investment-performance" /> }));
 vi.mock('@/components/reports/DividendIncomeReport', () => ({ DividendIncomeReport: () => <div data-testid="r-dividend-income" /> }));
@@ -101,6 +102,7 @@ const ALL_REPORT_IDS = [
   'payroll-deductions',
   'year-over-year',
   'debt-payoff-timeline',
+  'debt-payoff-planner',
   'loan-amortization',
   'investment-performance',
   'dividend-income',

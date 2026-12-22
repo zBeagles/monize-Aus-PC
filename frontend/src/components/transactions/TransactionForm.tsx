@@ -712,6 +712,18 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     setTargetAmount: setTransferTargetAmount,
   });
 
+  // Reversing a transfer. Across currencies each figure stays with its own
+  // account, so what was sent becomes what is received and vice versa.
+  const handleSwapTransferDirection = () => {
+    setValue('accountId', transferToAccountId, { shouldDirty: true });
+    setTransferToAccountId(watchedAccountId || '');
+    if (crossCurrencyInfo) {
+      setValue('amount', transferTargetAmount ?? 0, { shouldDirty: true });
+      setTransferTargetAmount(watchedAmount || undefined);
+      transferFx.swapAutoSides();
+    }
+  };
+
   // Joint context swaps the picker sources for the owner's lists. While the
   // owner lists are still loading the pickers are empty rather than showing
   // the caller's own (unusable) reference data.
@@ -2156,6 +2168,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           setValue={setValue}
           transferToAccountId={transferToAccountId}
           setTransferToAccountId={setTransferToAccountId}
+          onSwapDirection={handleSwapTransferDirection}
           transferTargetAmount={transferTargetAmount}
           setTransferTargetAmount={setTransferTargetAmount}
           onTransferAmountChange={transferFx.handleAmountChange}

@@ -231,6 +231,14 @@
       "overdue": "[XX-Overdue-XX]",
       "overdueTitle": "[XX-Was due on this date and has not been posted or skipped. The projected balance counts it tomorrow.-XX]",
       "optionsTitle": "[XX-Change this scheduled payment-XX]"
+    },
+    "inline": {
+      "more": "[XX-More-XX]",
+      "moreTitle": "[XX-Open the full transaction form. Unsaved changes in the row are discarded.-XX]",
+      "unsaved": "[XX-Save or cancel the row you are editing first.-XX]",
+      "saveError": "[XX-Could not save the transaction.-XX]",
+      "amountRequired": "[XX-Enter an amount.-XX]",
+      "foreignAmount": "[XX-This was entered in another currency. Use More to change the amount.-XX]"
     }
   },
   "row": {
@@ -478,6 +486,7 @@
       "yourAccounts": "[XX-Your accounts-XX]",
       "optionLabel": "[XX-{name} ({currency}) — {owner}-XX]"
     },
+    "swapDirection": "[XX-Reverse transfer direction-XX]",
     "crossOwnerLockedNote": "[XX-The other side of this transfer is in an account that's no longer shared with you. Its amount, date, and accounts are locked, but you can still edit this transaction's own details.-XX]",
     "transferCategoryNote": "[XX-Optional. The transfer still won't count as income or expense. A Transfer category lists it under that category in the monthly category breakdown (e.g. monthly investment contributions); an Income or Expense category keeps counting as before.-XX]",
     "amountReceivedNote": "[XX-Amount received after currency conversion-XX]",

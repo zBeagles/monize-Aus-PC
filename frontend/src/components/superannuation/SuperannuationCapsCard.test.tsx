@@ -27,6 +27,7 @@ const summary = (people: SuperPersonYear[] = [person()]): SuperannuationSummary 
   currencyCode: 'AUD',
   unconfiguredRoles: [],
   funds: [],
+  groups: [],
   people,
 });
 
