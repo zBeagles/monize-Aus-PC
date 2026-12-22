@@ -1,4 +1,8 @@
-import { defaultFireInputs, defaultFirePerson } from "@/fire/fire-defaults";
+import {
+  defaultAgePension,
+  defaultFireInputs,
+  defaultFirePerson,
+} from "@/fire/fire-defaults";
 import { projectFire } from "@/fire/fire-projection";
 import type { FireInputs, FireYearRow } from "@/fire/fire-types";
 import { readFixture } from "../helpers/golden-ledger-loader";
@@ -71,7 +75,7 @@ const cents = (value: number) => Math.round(value * 100) / 100;
 const SPREADSHEET_RULES: Partial<FireInputs> = {
   superAccumulationTaxRate: 0,
   capitalGains: { indexationFrom2027: false, minimumTaxRate: 0.3 },
-  agePension: { ...defaultFireInputs().agePension, applies: false },
+  agePension: { ...defaultAgePension(), applies: false },
 };
 
 function inputsOf(
@@ -93,10 +97,19 @@ function inputsOf(
 const row = (rows: FireYearRow[], year: number) =>
   rows.find((r) => r.year === year)!;
 
-describe("golden ledger, slice 4b: FIRE planner, a couple", () => {
-  const ledger = readFixture<FireLedger>("ledger-fire-couple.json");
-  const expected = readFixture<CoupleExpected>("expected-fire-couple.json");
-  const projection = projectFire(inputsOf(ledger), ledger.projectionStartYear);
+describe.each([
+  ["slice 4b: FIRE planner, a couple", "couple"],
+  [
+    "slice 4c: FIRE planner, a couple whose second super opens at 67",
+    "couple-late",
+  ],
+])("golden ledger, %s", (_label, name) => {
+  const ledger = readFixture<FireLedger>(`ledger-fire-${name}.json`);
+  const expected = readFixture<CoupleExpected>(`expected-fire-${name}.json`);
+  const projection = projectFire(
+    inputsOf(ledger, SPREADSHEET_RULES),
+    ledger.projectionStartYear,
+  );
 
   it("the real growth rates are the sheet's", () => {
     for (const phase of ["accumulation", "bridge", "retirement"] as const) {

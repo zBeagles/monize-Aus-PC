@@ -272,3 +272,12 @@ How the credit appears on the Tax Summary page (a separate offset line is assume
 - The run-out year of 2056 at age 78 comes from the worked example in `docs/specs/fire-projection.md` section 6, which states the engine's own result when the spec was written. The engine now answers 2057 at 79 for the same inputs, after the per-person investment tax (#124) and the concessional and non-concessional split (#127). Either the spec example is stale or those changes moved the figure by a year; only a hand model of the retired years can say which. The golden check does not assert the run-out year until that model exists.
 - The fixture's `medicareLevySurcharge` and `division293` fields hold notes ("off", "default, not reached") rather than structured values; the golden check treats them as the planner's defaults.
 - The engine keeps four decimals; the sheet is worked in cents, so the check compares to the cent.
+
+# Slice 4 and 4b rework after the FIRE rules changed (2026-12-22)
+
+The planner now taxes super earnings (15% until pension phase), applies the new capital gains rules from 1 July 2027 and pays the Age Pension, all by default, and opens each person's super in their own preservation year. Both earlier slices were worked under the old rules.
+
+- **Spreadsheet Option 1 (slice 4):** the spec states its worked example with super earnings untaxed, the 50% discount throughout and no Age Pension. The case now pins those three off (`SPREADSHEET_RULES` in the spec), so 427,994 stays the spreadsheet's own figure.
+- **Couple (slice 4b):** worked under the same three switches. Under them my earlier model and a model rewritten from spec section 3 (own preservation years, highest running present value) give the same sheet: with Alex's super alone covering 2040 to 2043, the per-person rule does not change this household's figures.
+- **Couple, second super opens at 67 (slice 4c, new):** Sam's preservation age is set to 67 (2050). Now `max(0, untilAllSuper - firstSuper)` is positive and the bridge requirement rises (2026: 1,273,727.27 against 957,086.21), so the per-person rule is exercised. FIRE stays 2036. The figures come from a model written before the engine was run; they agree to the cent.
+- **Not covered for the couple:** the default super tax, capital gains and Age Pension rules (step 2, its own PR), the retired years and the funds-run-out year.
