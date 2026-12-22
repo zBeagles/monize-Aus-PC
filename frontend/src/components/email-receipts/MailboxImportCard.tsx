@@ -35,8 +35,8 @@ const ACCEPT =
  * Upload of exported `.eml`, `.mbox`, `.msg` and `.zip` files into the person's mailbox, the
  * per-file result, and a guide to exporting from the common providers. A large
  * `.mbox` or `.zip` is cut into parts in the browser and sent in several requests
- * (`lib/email-import`). Rendered
- * only when a mailbox exists: the server answers 404 without one.
+ * (`lib/email-import`). No mail
+ * server is needed.
  */
 export function MailboxImportCard() {
   const t = useTranslations("emailReceipts.mailbox.import");

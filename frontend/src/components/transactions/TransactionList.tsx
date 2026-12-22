@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Transaction, TransactionStatus } from '@/types/transaction';
@@ -21,6 +21,7 @@ import { useColumnHeaderActions } from '@/hooks/useColumnHeaderActions';
 import type { HideableColumn } from '@/lib/hidden-columns';
 import type { RowPressHandlers } from '@/hooks/useRowPress';
 import { TransactionRow } from './TransactionRow';
+import { InlineTransactionRow, type InlineEditLists } from './InlineTransactionRow';
 import { registerDateColumnPadding } from './register-date-columns';
 import {
   registerColumnClass,
@@ -82,6 +83,11 @@ interface TransactionListProps {
   transactions: Transaction[];
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
+  /**
+   * Lets a row click edit an ordinary transaction in place (issue #145), with
+   * these lists behind its pickers. Omitted: a row click opens the editor.
+   */
+  inlineEdit?: InlineEditLists;
   onScheduleRecurring?: (transaction: Transaction) => void;
   /**
    * Confirm a provisional (estimated) amount as it stands. The caller owns
@@ -303,6 +309,7 @@ export function TransactionList({
   transactions,
   onEdit,
   onDuplicate,
+  inlineEdit,
   onScheduleRecurring,
   onConfirmAmount,
   onDeleted,
@@ -384,10 +391,6 @@ export function TransactionList({
     setActionSheet({ isOpen: true, transaction });
   }, []);
 
-  const handleRowClick = useCallback((transaction: Transaction) => {
-    onEdit?.(transaction);
-  }, [onEdit]);
-
   // The Folio register: Payment / Deposit columns and the date as a group
   // row. The foreign-currency fee surface keeps its own columns and its Date
   // column. Its two money columns are one more than a phone's register has
@@ -452,6 +455,51 @@ export function TransactionList({
     (tx: Transaction) =>
       !(jointPermissionsByAccount?.get(tx.accountId) && !jointPermissionsByAccount.get(tx.accountId)!.canDelete),
     [jointPermissionsByAccount],
+  );
+
+  // The row being edited in place, and whether it holds unsaved edits.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editingDirty = useRef(false);
+  const closeInlineEdit = useCallback(() => {
+    editingDirty.current = false;
+    setEditingId(null);
+  }, []);
+  const handleInlineDirty = useCallback((dirty: boolean) => {
+    editingDirty.current = dirty;
+  }, []);
+  // Stepping can turn the page, which would drop a row's unsaved edits.
+  const handleNextUnreconciled = () => {
+    if (editingDirty.current) {
+      toast.error(t('list.inline.unsaved'));
+      return;
+    }
+    closeInlineEdit();
+    onNextUnreconciled?.();
+  };
+  const hasInlineEdit = !!inlineEdit;
+  const handleRowClick = useCallback(
+    (transaction: Transaction) => {
+      if (!onEdit) return;
+      if (editingDirty.current) {
+        toast.error(t('list.inline.unsaved'));
+        return;
+      }
+      // Only a plain transaction edits in place; anything with a second leg,
+      // split lines, a trade or another owner's lists needs the full form.
+      const inPlace =
+        hasInlineEdit &&
+        !wrapped &&
+        !selectionMode &&
+        !transaction.isTransfer &&
+        !transaction.isSplit &&
+        !transaction.linkedInvestmentTransactionId &&
+        transaction.status !== TransactionStatus.VOID &&
+        transaction.account?.isClosed !== true &&
+        !jointPermissionsByAccount?.has(transaction.accountId);
+      setEditingId(inPlace ? transaction.id : null);
+      if (!inPlace) onEdit(transaction);
+    },
+    [onEdit, hasInlineEdit, wrapped, selectionMode, jointPermissionsByAccount, t],
   );
 
   const handleActionSheetClose = useCallback(() => {
@@ -900,7 +948,7 @@ export function TransactionList({
               {onNextUnreconciled && (
                 <button
                   type="button"
-                  onClick={onNextUnreconciled}
+                  onClick={handleNextUnreconciled}
                   className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
                   title={t('list.nextUnreconciled.title')}
                   aria-label={t('list.nextUnreconciled.title')}
@@ -1300,6 +1348,30 @@ export function TransactionList({
                       </td>
                     </tr>
                   )}
+                  {inlineEdit && !wrapped && editingId === transaction.id ? (
+                    <InlineTransactionRow
+                      transaction={transaction}
+                      payees={inlineEdit.payees}
+                      categories={inlineEdit.categories}
+                      cellPadding={cellPadding}
+                      isSingleAccountView={isSingleAccountView}
+                      selectionMode={selectionMode}
+                      groupedByDate={groupedByDate}
+                      splitAmount={splitAmount}
+                      hideMemo={hiddenColumns.has('description')}
+                      showRunningBalance={showRunningBalance}
+                      runningBalanceCell={
+                        runningBalances.get(transaction.id) !== undefined
+                          ? formatBalance(runningBalances.get(transaction.id)!, transaction.currencyCode)
+                          : '-'
+                      }
+                      hidden={tableHidden}
+                      onDirtyChange={handleInlineDirty}
+                      onClose={closeInlineEdit}
+                      onSaved={() => onRefresh?.()}
+                      onOpenFull={() => { closeInlineEdit(); onEdit?.(transaction); }}
+                    />
+                  ) : (
                   <TransactionRow
                     transaction={transaction}
                     index={index}
@@ -1354,6 +1426,7 @@ export function TransactionList({
                     groupedByDate={groupedByDate}
                     balanceRulePct={styleData?.rulePct.get(transaction.id)}
                   />
+                  )}
                 </React.Fragment>
               );
             })}

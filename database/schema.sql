@@ -839,7 +839,7 @@ CREATE TABLE email_receipt_mailboxes (
     CONSTRAINT ck_email_receipt_mailboxes_ai_mode
       CHECK (ai_mode IN ('off', 'on_demand', 'automatic')),
     CONSTRAINT ck_email_receipt_mailboxes_auth_method
-      CHECK (auth_method IN ('password', 'oauth2')),
+      CHECK (auth_method IN ('password', 'oauth2', 'files')),
     CONSTRAINT ck_email_receipt_mailboxes_oauth_provider
       CHECK (oauth_provider IS NULL OR oauth_provider IN ('google', 'microsoft')),
     CONSTRAINT ck_email_receipt_mailboxes_credentials
@@ -852,6 +852,12 @@ CREATE TABLE email_receipt_mailboxes (
         (auth_method = 'oauth2'
           AND oauth_provider IS NOT NULL
           AND password_enc IS NULL)
+        OR
+        (auth_method = 'files'
+          AND password_enc IS NULL
+          AND oauth_provider IS NULL
+          AND oauth_refresh_token_enc IS NULL
+          AND enabled = false)
       )
 );
 

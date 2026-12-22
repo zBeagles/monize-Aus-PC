@@ -67,7 +67,6 @@ export function MailboxSection() {
     setState((prev) => (prev.status === 'ready' ? { ...prev, mailbox } : prev));
 
   let body;
-  let hasMailbox = false;
   if (state.status === 'error') {
     body = (
       <div role="alert">
@@ -92,7 +91,6 @@ export function MailboxSection() {
     body = <LoadingSpinner text={t('loading')} />;
   } else {
     const { mailbox, providers } = state;
-    hasMailbox = mailbox !== null;
     const isOAuth = mailbox?.authMethod === 'oauth2';
     body = (
       <div className="space-y-6">
@@ -138,16 +136,13 @@ export function MailboxSection() {
       </h2>
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">{t('description')}</p>
       <Card padding="md">{body}</Card>
-      {hasMailbox && (
-        <div className="mt-6">
-          <MailboxImportCard />
-        </div>
-      )}
-      {hasMailbox && (
-        <div className="mt-6">
-          <ExportImportCard />
-        </div>
-      )}
+      {/* Uploads need no mail server, so they show whether or not one is set up. */}
+      <div className="mt-6">
+        <MailboxImportCard />
+      </div>
+      <div className="mt-6">
+        <ExportImportCard />
+      </div>
     </section>
   );
 }

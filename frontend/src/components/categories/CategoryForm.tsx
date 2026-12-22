@@ -18,6 +18,7 @@ import { FormActions } from '@/components/ui/FormActions';
 import { Category } from '@/types/category';
 import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { CATEGORY_TYPES, type CategoryType, categoryTypeOf } from '@/lib/category-type';
+import { findTaxFlagSource } from '@/lib/category-tax';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 
 const buildCategorySchema = (t: (key: string) => string) => z.object({
@@ -123,18 +124,8 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   // The Tax Summary counts a category as flagged when it or any ancestor is, so
   // an ancestor's flag cannot be turned off from here: the switch is shown on and
   // greyed out, and the form names the ancestor it takes the setting from.
-  const flaggedAncestor = (flag: 'taxDeductible' | 'taxExcluded'): Category | null => {
-    const seen = new Set<string>();
-    let current = parentCategory ?? null;
-    while (current && !seen.has(current.id)) {
-      if (current[flag]) return current;
-      seen.add(current.id);
-      current = current.parentId ? categories.find(c => c.id === current!.parentId) ?? null : null;
-    }
-    return null;
-  };
-  const deductibleFromParent = flaggedAncestor('taxDeductible');
-  const excludedFromParent = flaggedAncestor('taxExcluded');
+  const deductibleFromParent = findTaxFlagSource(categories, parentCategory, 'taxDeductible');
+  const excludedFromParent = findTaxFlagSource(categories, parentCategory, 'taxExcluded');
 
   // The Tax Summary person. Only a category the summary counts can have one,
   // and the field appears once the household has people. A subcategory with
