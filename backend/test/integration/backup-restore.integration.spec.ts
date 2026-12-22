@@ -1051,6 +1051,83 @@ describe("Backup export/restore round-trip (integration)", () => {
     expect(fillRateGaps.mock.calls).toEqual([[userB.id, "EUR"]]);
   });
 
+  it("restores a backup whose budget has one category twice with a closed month", async () => {
+    const userA = await createTestUserDirect(dataSource, {
+      email: "budget-a@example.com",
+    });
+    const userB = await createTestUserDirect(dataSource, {
+      email: "budget-b@example.com",
+    });
+    const [categoryId, budgetId, lineId, periodId] = [1, 2, 3, 4].map(() =>
+      randomUUID(),
+    );
+    await dataSource.query(
+      `INSERT INTO currencies (code, name, symbol) VALUES ('AUD', 'Australian Dollar', '$')`,
+    );
+    await dataSource.query(
+      `INSERT INTO categories (id, user_id, name) VALUES ($1, $2, 'Food')`,
+      [categoryId, userA.id],
+    );
+    await dataSource.query(
+      `INSERT INTO budgets (id, user_id, name, period_start, currency_code)
+       VALUES ($1, $2, 'Household', '2026-01-01', 'AUD')`,
+      [budgetId, userA.id],
+    );
+    await dataSource.query(
+      `INSERT INTO budget_categories (id, budget_id, category_id, amount, created_at)
+       VALUES ($1, $2, $3, 100, '2026-01-01')`,
+      [lineId, budgetId, categoryId],
+    );
+    await dataSource.query(
+      `INSERT INTO budget_periods (id, budget_id, period_start, period_end, status)
+       VALUES ($1, $2, '2026-01-01', '2026-01-31', 'CLOSED')`,
+      [periodId, budgetId],
+    );
+    await dataSource.query(
+      `INSERT INTO budget_period_categories
+         (budget_period_id, budget_category_id, category_id, budgeted_amount, effective_budget)
+       VALUES ($1, $2, $3, 100, 100)`,
+      [periodId, lineId, categoryId],
+    );
+
+    const { buffer } = await withUserContext(userA.id, () =>
+      service.exportToBuffer(userA.id),
+    );
+    // What a backup taken before the one-line rule could hold: a newer second
+    // line for the same category, with its own row in the closed month.
+    const file = JSON.parse(gunzipSync(buffer).toString("utf-8"));
+    const secondLineId = randomUUID();
+    file.budget_categories.push({
+      ...file.budget_categories[0],
+      id: secondLineId,
+      amount: "50",
+      created_at: "2026-02-01T00:00:00.000Z",
+    });
+    file.budget_period_categories.push({
+      ...file.budget_period_categories[0],
+      id: randomUUID(),
+      budget_category_id: secondLineId,
+    });
+
+    await withUserContext(userB.id, () =>
+      service.restoreData(userB.id, {
+        compressedData: gzipSync(JSON.stringify(file)),
+        password: PASSWORD,
+      }),
+    );
+
+    const restored = await dataSource.query(
+      `SELECT bc.amount::int AS amount, count(bpc.id)::int AS months
+         FROM budget_categories bc
+         JOIN budgets b ON b.id = bc.budget_id
+         LEFT JOIN budget_period_categories bpc ON bpc.budget_category_id = bc.id
+        WHERE b.user_id = $1
+        GROUP BY bc.id`,
+      [userB.id],
+    );
+    expect(restored).toEqual([{ amount: 100, months: 1 }]);
+  });
+
   it("carries a calendar day note through an export and restore", async () => {
     const userA = await createTestUserDirect(dataSource, {
       email: "note-a@example.com",
