@@ -80,7 +80,7 @@ Like regular transactions, scheduled transactions support splits across multiple
 
 ### Transfer Scheduling
 
-You can schedule recurring transfers between accounts (e.g., a monthly transfer from your transaction account to savings). Choose **Transfer**, then the **From Account**, the **To Account**, and the **Transfer Amount**. You may optionally also assign a **Category**: the transfer is still not counted as income or expense, but it will appear in the monthly category breakdown (useful for tracking recurring investment contributions).
+You can schedule recurring transfers between accounts (e.g., a monthly transfer from your transaction account to savings). Choose **Transfer**, then the **From Account**, the **To Account**, and the **Transfer Amount**. The arrows button between the two accounts reverses the direction. You may optionally also assign a **Category**: the transfer is still not counted as income or expense, but it will appear in the monthly category breakdown (useful for tracking recurring investment contributions).
 
 ### Investment Scheduling
 

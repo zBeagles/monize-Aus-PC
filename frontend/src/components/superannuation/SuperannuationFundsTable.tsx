@@ -49,6 +49,9 @@ export function SuperannuationFundsTable({ funds, ownerNames }: SuperannuationFu
             <tr key={fund.fundId}>
               <Td>
                 <div className="font-medium">{fund.accountName}</div>
+                {fund.fundName && fund.fundName !== fund.accountName && (
+                  <div className="text-xs text-gray-500 dark:text-gray-400">{fund.fundName}</div>
+                )}
                 {fund.householdMemberId && ownerNames?.get(fund.householdMemberId) && (
                   <div className="text-xs text-gray-500 dark:text-gray-400">
                     {t('funds.owner', { name: ownerNames.get(fund.householdMemberId)! })}

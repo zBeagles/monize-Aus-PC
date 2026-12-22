@@ -20,7 +20,14 @@ import {
   UpdateSuperannuationSettingsDto,
   UpsertSuperannuationFundDto,
 } from "./dto/superannuation.dto";
-import { SuperannuationFund } from "./entities/superannuation-fund.entity";
+import {
+  SuperannuationFund,
+  SuperTrackingMethod,
+} from "./entities/superannuation-fund.entity";
+import {
+  assertNoInvestmentTransactions,
+  readSuperBalances,
+} from "./super-balance.queries";
 import { SuperannuationSettings } from "./entities/superannuation-settings.entity";
 import {
   assembleSuperannuationSummary,
@@ -67,6 +74,8 @@ export interface SuperannuationFundView {
   preservationDate: string | null;
   /** The member who owns the fund's account; `null` when not assigned. */
   householdMemberId: string | null;
+  fundName: string | null;
+  trackingMethod: SuperTrackingMethod;
 }
 
 /**
@@ -142,12 +151,18 @@ export class SuperannuationService {
         userId,
         accountId,
       );
-      // One fund per account, held by the unique index on account_id.
+      if (dto.trackingMethod === "balance") {
+        await assertNoInvestmentTransactions(m, userId, fundAccountId);
+      }
+      // One row per account, held by the unique index on account_id. A field
+      // left out of the request keeps what the row holds.
       await m.getRepository(SuperannuationFund).upsert(
         {
           userId,
           accountId: fundAccountId,
           preservationDate: dto.preservationDate ?? null,
+          ...(dto.fundName !== undefined && { fundName: dto.fundName }),
+          ...(dto.trackingMethod && { trackingMethod: dto.trackingMethod }),
         },
         ["accountId"],
       );
@@ -205,7 +220,17 @@ export class SuperannuationService {
               year.startDate,
               year.endDate,
             );
+      const balances = await readSuperBalances(
+        m,
+        userId,
+        funds.filter((f) => f.trackingMethod === "balance"),
+        year.startDate,
+        year.endDate < today ? year.endDate : today,
+      );
       const fundInputs: SuperFundInput[] = funds.map((f) => ({
+        fundName: f.fundName,
+        trackingMethod: f.trackingMethod,
+        balances: balances.get(f.id) ?? null,
         fundId: f.id,
         accountId: f.accountId,
         accountName: f.accountName,
@@ -277,10 +302,12 @@ export class SuperannuationService {
       is_closed: boolean;
       preservation_date: string | null;
       household_member_id: string | null;
+      fund_name: string | null;
+      tracking_method: SuperTrackingMethod;
     }[] = await m.query(
       `SELECT f.id, f.account_id, a.name, a.currency_code, a.is_closed,
               TO_CHAR(f.preservation_date, 'YYYY-MM-DD') AS preservation_date,
-              a.household_member_id
+              a.household_member_id, f.fund_name, f.tracking_method
          FROM superannuation_funds f
          JOIN accounts a ON a.id = f.account_id
         WHERE f.user_id = $1
@@ -295,6 +322,8 @@ export class SuperannuationService {
       isClosed: r.is_closed === true,
       preservationDate: r.preservation_date,
       householdMemberId: r.household_member_id ?? null,
+      fundName: r.fund_name ?? null,
+      trackingMethod: r.tracking_method ?? "units",
     }));
   }
 

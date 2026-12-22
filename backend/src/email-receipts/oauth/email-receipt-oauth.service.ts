@@ -193,6 +193,8 @@ export class EmailReceiptOAuthService {
         { id: existing.id, userId },
         {
           ...target,
+          // A `files` row was never polled; connecting a server turns it on.
+          ...(existing.authMethod === "files" ? { enabled: true } : {}),
           // An error about the old connection says nothing about this one.
           lastError: null,
           lastErrorAt: null,

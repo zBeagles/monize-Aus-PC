@@ -1,7 +1,6 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
-import { tr } from "../../i18n/translate";
 import { stripControlCharacters } from "../imap/strip-control-characters";
 import { EmailReceiptMailboxService } from "../mailbox/email-receipt-mailbox.service";
 import {
@@ -129,15 +128,7 @@ export class EmailReceiptImportService {
     files: readonly ImportFileInput[],
     options: { process?: boolean } = {},
   ): Promise<EmailReceiptImportResult> {
-    const view = await this.mailbox.getView(userId);
-    if (!view) {
-      throw new NotFoundException(
-        tr(
-          "errors.emailReceipts.mailboxNotFound",
-          "No mailbox is set up for this account.",
-        ),
-      );
-    }
+    const view = await this.mailbox.ensureStore(userId);
     const now = new Date();
     const ownAddresses = ownAddressesOnce(() =>
       withScopedDb(this.dataSource, (m) => loadOwnAddresses(m, userId)),
