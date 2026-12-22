@@ -874,7 +874,8 @@
         "budgetPeriodBuckets": "Budget period buckets",
         "investmentTransactionCharges": "Investment fees and taxes",
         "scheduledInvestmentCharges": "Scheduled investment fees and taxes",
-        "deletedTransactions": "Deleted transactions"
+        "deletedTransactions": "Deleted transactions",
+        "assetAllocationTargets": "Target asset allocation"
       }
     },
     "storedBackups": {

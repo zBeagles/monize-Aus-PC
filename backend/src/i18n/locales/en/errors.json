@@ -849,7 +849,11 @@
     "toolCategoryAmbiguous": "\"{{ name }}\" matches several of your categories: {{ list }}. Use the full name, as \"Parent: Child\".",
     "toolCategoryUnknown": "You have no category named \"{{ name }}\". Call list_categories for the names.",
     "incomeCategoryNotIncome": "{{ name }} is not an Income category; a distribution's income takes only an Income category",
-    "investmentCategoryTypeGeneric": "A fee or a tax takes only an Expense category, and a distribution's income only an Income category"
+    "investmentCategoryTypeGeneric": "A fee or a tax takes only an Expense category, and a distribution's income only an Income category",
+    "targetAllocationDuplicate": "Each asset class can only be listed once",
+    "targetAllocationTotal": "Target percentages must add to 100",
+    "balanceMixOver": "The asset classes add to more than 100",
+    "accountNotFound": "Account not found"
   },
   "tags": {
     "notFound": "Tag with ID {{ id }} not found",

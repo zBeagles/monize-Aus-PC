@@ -140,6 +140,8 @@ export interface AssetClassWeightingResult extends WeightingCompleteness {
    * definite (a fund with no breakdown, options, GICs).
    */
   unclassifiedValue: number;
+  /** Symbols of the holdings with value in `unclassifiedValue`. */
+  unclassifiedSymbols?: string[];
 }
 
 /** One bucket of a look-through rollup, before it is named country/assetClass. */
@@ -159,6 +161,7 @@ interface LookThroughResult<K extends string> extends WeightingCompleteness {
   totalDirectValue: number;
   totalEtfValue: number;
   unclassifiedValue: number;
+  unclassifiedSymbols?: string[];
 }
 
 /** One slice of a look-through breakdown as returned to the LLM tools. */
@@ -730,6 +733,7 @@ export class SectorWeightingService {
         totalDirectValue: 0,
         totalEtfValue: 0,
         unclassifiedValue: 0,
+        unclassifiedSymbols: [],
         ...COMPLETE_EMPTY,
       };
     }
@@ -760,6 +764,7 @@ export class SectorWeightingService {
     const directMap = new Map<string, Bucket>();
     const etfMap = new Map<string, Bucket>();
     let unclassifiedValue = 0;
+    const unclassified = new Set<string>();
 
     const add = (map: Map<string, Bucket>, name: string, value: number) => {
       const match = canonical?.(name) ?? null;
@@ -817,10 +822,12 @@ export class SectorWeightingService {
         // Anything not allocated by the manual weightings is "Other".
         const remainder = Math.max(0, 1 - allocatedWeight);
         unclassifiedValue += marketValue * remainder;
+        if (remainder > 0.0001) unclassified.add(holding.security.symbol);
       } else if (classification.direct) {
         add(directMap, classification.direct, marketValue);
       } else {
         unclassifiedValue += marketValue;
+        unclassified.add(holding.security.symbol);
       }
     }
 
@@ -871,6 +878,7 @@ export class SectorWeightingService {
       totalDirectValue: roundMoney(totalDirectValue),
       totalEtfValue: roundMoney(totalEtfValue),
       unclassifiedValue: roundMoney(unclassifiedValue),
+      unclassifiedSymbols: [...unclassified].sort(),
       ...completenessOf(agg, unpriced),
     };
   }

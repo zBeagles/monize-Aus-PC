@@ -1402,3 +1402,43 @@ export interface DailyMovementDetailResponse {
    */
   remainder: number | null;
 }
+
+export interface AllocationTarget {
+  /** A canonical asset-class key, "other", or the reader's own class name. */
+  assetClass: string;
+  targetPercent: number;
+}
+
+export interface TargetAllocationRow {
+  assetClass: string;
+  assetClassKey: string | null;
+  isOther: boolean;
+  currentValue: number;
+  currentPercent: number | null;
+  targetPercent: number | null;
+  targetValue: number | null;
+  /** Positive buys, negative sells; null when it cannot be worked out. */
+  tradeValue: number | null;
+}
+
+export interface AllocationBalance {
+  accountId: string;
+  accountName: string;
+  currencyCode: string;
+  cashBalance: number;
+  /** Empty when the balance is just cash. */
+  slices: AllocationTarget[];
+}
+
+export interface TargetAllocation {
+  balances: AllocationBalance[];
+  currencyCode: string;
+  targets: AllocationTarget[];
+  rows: TargetAllocationRow[];
+  totalValue: number | null;
+  knownSubtotal: number;
+  valuationComplete: boolean;
+  unpricedSymbols: string[];
+  missingRatePairs: string[];
+  unclassifiedSymbols: string[];
+}
