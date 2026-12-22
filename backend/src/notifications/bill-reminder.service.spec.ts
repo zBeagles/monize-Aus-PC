@@ -643,6 +643,7 @@ describe("BillReminderService", () => {
               name: "Electric Co",
               userId: userId1,
               defaultCategoryId: null,
+              defaultTransferAccountId: null,
               notes: "",
               website: null,
               logoData: null,

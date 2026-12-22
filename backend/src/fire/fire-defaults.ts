@@ -1,4 +1,82 @@
-import { FireInputs, FirePersonInputs } from "./fire-types";
+import {
+  FireAgePensionInputs,
+  FireCapitalGainsInputs,
+  FireInputs,
+  FirePersonInputs,
+} from "./fire-types";
+
+/** Tax on super earnings before pension phase (ATO, 15%). */
+export const DEFAULT_SUPER_ACCUMULATION_TAX_RATE = 0.15;
+
+/** The general transfer balance cap for 2026-27. */
+export const DEFAULT_TRANSFER_BALANCE_CAP = 2_100_000;
+
+/** The capital gains rules that apply from 1 July 2027. */
+export function defaultCapitalGains(): FireCapitalGainsInputs {
+  return { indexationFrom2027: true, minimumTaxRate: 0.3 };
+}
+
+/**
+ * Age Pension rates and thresholds from 20 September 2026 (assets and income
+ * free areas from 1 July 2026), fortnightly figures times 26. The assets
+ * taper is $3 a fortnight per $1,000: 7.8 cents a year per dollar.
+ */
+export function defaultAgePension(): FireAgePensionInputs {
+  return {
+    applies: true,
+    homeowner: true,
+    otherAssets: 0,
+    qualifyingAge: 67,
+    single: {
+      maximumRate: 32180.2,
+      assetsFreeHomeowner: 333000,
+      assetsFreeNonHomeowner: 600000,
+      incomeFree: 5876,
+      deemingThreshold: 66800,
+    },
+    couple: {
+      maximumRate: 48516,
+      assetsFreeHomeowner: 499000,
+      assetsFreeNonHomeowner: 766000,
+      incomeFree: 10296,
+      deemingThreshold: 110600,
+    },
+    assetsTaper: 0.078,
+    incomeTaper: 0.5,
+    deemingLowerRate: 0.0175,
+    deemingUpperRate: 0.0375,
+    workBonus: 7800,
+  };
+}
+
+/** Inputs with every setting an older scenario lacks filled in. */
+export type ResolvedFireInputs = FireInputs &
+  Required<
+    Pick<
+      FireInputs,
+      | "superAccumulationTaxRate"
+      | "transferBalanceCap"
+      | "capitalGains"
+      | "agePension"
+    >
+  >;
+
+/**
+ * Fills the tax and pension rules a scenario saved before they existed does
+ * not hold. They are the law, not a choice the owner made, so an older
+ * scenario gets them rather than being projected as if they did not exist.
+ */
+export function withRuleDefaults(inputs: FireInputs): ResolvedFireInputs {
+  return {
+    ...inputs,
+    superAccumulationTaxRate:
+      inputs.superAccumulationTaxRate ?? DEFAULT_SUPER_ACCUMULATION_TAX_RATE,
+    transferBalanceCap:
+      inputs.transferBalanceCap ?? DEFAULT_TRANSFER_BALANCE_CAP,
+    capitalGains: inputs.capitalGains ?? defaultCapitalGains(),
+    agePension: inputs.agePension ?? defaultAgePension(),
+  };
+}
 
 /**
  * Starting values for a new FIRE scenario (docs/specs/fire-projection.md).
@@ -56,6 +134,10 @@ export function defaultFireInputs(): FireInputs {
     concessionalCap: 32500,
     contributionsTaxRate: 0.15,
     superEarningsTaxRate: 0,
+    superAccumulationTaxRate: DEFAULT_SUPER_ACCUMULATION_TAX_RATE,
+    transferBalanceCap: DEFAULT_TRANSFER_BALANCE_CAP,
+    capitalGains: defaultCapitalGains(),
+    agePension: defaultAgePension(),
     frankingCreditRate: 0.3,
     withdrawalGainShare: 0.5,
     returnMix: {

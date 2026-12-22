@@ -316,6 +316,7 @@ export class ComparisonReportsService {
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
       WHERE ${postingFilterSql("p", {
+        excludeSuperFunds: true,
         user: "$1",
         to: "$2",
         ...(startDate ? { from: "$4" } : {}),

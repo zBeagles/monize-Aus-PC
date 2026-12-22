@@ -144,6 +144,7 @@ describe('TransferTransactionFields', () => {
     setValue: vi.fn(),
     transferToAccountId: '',
     setTransferToAccountId: vi.fn(),
+    onSwapDirection: vi.fn(),
     transferTargetAmount: undefined as number | undefined,
     setTransferTargetAmount: vi.fn(),
     transferPayeeId: '',
@@ -182,6 +183,20 @@ describe('TransferTransactionFields', () => {
       ...overrides,
     };
   }
+
+  it('offers no reversal before an account is chosen', () => {
+    render(<TransferTransactionFields {...defaultProps} />);
+
+    expect(screen.getByRole('button', { name: 'Reverse transfer direction' })).toBeDisabled();
+  });
+
+  it('reverses the direction on press', () => {
+    render(<TransferTransactionFields {...defaultProps} watchedAccountId="acc-1" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reverse transfer direction' }));
+
+    expect(defaultProps.onSwapDirection).toHaveBeenCalledTimes(1);
+  });
 
   it('renders Date input', () => {
     render(<TransferTransactionFields {...defaultProps} />);

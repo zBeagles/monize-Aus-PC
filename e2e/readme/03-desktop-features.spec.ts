@@ -152,7 +152,7 @@ test('a receipt attached to a transaction', async () => {
   await page.getByPlaceholder(/Search payee/).fill('Avenida');
   const row = page.getByRole('row', { name: /Hotel Avenida Palace/ });
   await expect(row).toBeVisible();
-  await row.getByRole('cell').nth(2).click();
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Preview avenida-palace-invoice.png' }).click();

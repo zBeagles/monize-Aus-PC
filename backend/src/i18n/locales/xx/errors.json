@@ -291,9 +291,9 @@
     "folderPathNoDotDot": "[XX-Folder path must not contain '..' segments-XX]",
     "folderPathNoNullBytes": "[XX-Folder path must not contain null bytes-XX]",
     "folderPathMustBeNormalized": "[XX-Folder path must be a normalized absolute path-XX]",
-    "folderNotExistVolume": "[XX-Folder does not exist: {{ safePath }}. Ensure the path is mapped as a Docker volume.-XX]",
+    "folderNotExistVolume": "[XX-Folder does not exist: {{ safePath }}. Check the path, and that the drive or network share is connected (in Docker, that it is mapped as a volume).-XX]",
     "folderAccessErrorDetail": "[XX-Cannot access folder: {{ safePath }} - {{ message }}-XX]",
-    "folderNotWritable": "[XX-Folder is not writable: {{ safePath }}. Check container permissions.-XX]",
+    "folderNotWritable": "[XX-Folder is not writable: {{ safePath }}. Check that you have permission to write there.-XX]",
     "folderNotSelectable": "[XX-This deployment stores automatic backups in object storage, which has no folder to choose. The location is set by the deployment's configuration.-XX]",
     "userNotFoundRestore": "[XX-User not found-XX]",
     "backupPasswordWrong": "[XX-The password you entered cannot decrypt this backup. Try the password that was set when the backup was created.-XX]",
@@ -611,6 +611,7 @@
     "scenarioNotFound": "[XX-FIRE scenario {{ id }} not found-XX]",
     "nameConflict": "[XX-A FIRE scenario named \"{{ name }}\" already exists-XX]",
     "returnMixTotal": "[XX-The parts of the investment return must add up to 100%-XX]",
+    "retireYearRange": "[XX-Choose a year to stop work between {{ from }} and {{ to }}-XX]",
     "adjustmentPerson": "[XX-A change to income names a person who is not in this scenario-XX]",
     "adjustmentYears": "[XX-A change's last year cannot be before its first year-XX]",
     "accountPickedTwice": "[XX-An account can count only once: pick it for one person and one balance-XX]",
@@ -636,6 +637,7 @@
   },
   "payees": {
     "nameConflict": "[XX-Payee with name \"{{ name }}\" already exists-XX]",
+    "transferAccountInvalid": "[XX-The default transfer account must be one of your accounts that can receive a transfer-XX]",
     "nameRequired": "[XX-Payee name is required-XX]",
     "invalidEmail": "[XX-\"{{ email }}\" is not a valid email address-XX]",
     "invalidPhone": "[XX-\"{{ phone }}\" is not a valid phone number-XX]",
@@ -849,7 +851,11 @@
     "toolCategoryAmbiguous": "[XX-\"{{ name }}\" matches several of your categories: {{ list }}. Use the full name, as \"Parent: Child\".-XX]",
     "toolCategoryUnknown": "[XX-You have no category named \"{{ name }}\". Call list_categories for the names.-XX]",
     "incomeCategoryNotIncome": "[XX-{{ name }} is not an Income category; a distribution's income takes only an Income category-XX]",
-    "investmentCategoryTypeGeneric": "[XX-A fee or a tax takes only an Expense category, and a distribution's income only an Income category-XX]"
+    "investmentCategoryTypeGeneric": "[XX-A fee or a tax takes only an Expense category, and a distribution's income only an Income category-XX]",
+    "targetAllocationDuplicate": "[XX-Each asset class can only be listed once-XX]",
+    "targetAllocationTotal": "[XX-Target percentages must add to 100-XX]",
+    "balanceMixOver": "[XX-The asset classes add to more than 100-XX]",
+    "accountNotFound": "[XX-Account not found-XX]"
   },
   "tags": {
     "notFound": "[XX-Tag with ID {{ id }} not found-XX]",
@@ -1199,7 +1205,13 @@
   },
   "superannuation": {
     "duplicateRoleCategory": "[XX-Choose a different category for each kind of contribution and deduction-XX]",
-    "notInvestmentAccount": "[XX-Only an investment account can be a superannuation fund-XX]"
+    "notInvestmentAccount": "[XX-Only an investment account can be a superannuation fund-XX]",
+    "balanceHasUnits": "[XX-This account has investment transactions, so it is tracked by units. Use a separate investment account for an option that only states a balance.-XX]",
+    "futureStatement": "[XX-A statement date cannot be in the future-XX]",
+    "laterStatement": "[XX-A later statement is already recorded. Delete its earnings transaction first, then enter the statements oldest first.-XX]",
+    "fundNotFound": "[XX-That account is not a superannuation fund-XX]",
+    "notBalanceTracked": "[XX-This investment is tracked by units. Switch it to balance tracking first.-XX]",
+    "noOpeningBalance": "[XX-Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement.-XX]"
   },
   "householdMembers": {
     "notFound": "[XX-Household member with ID {{ id }} not found-XX]",

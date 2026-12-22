@@ -55,6 +55,7 @@ describe("PayeesService", () => {
     userId,
     name: "Starbucks",
     defaultCategoryId: "cat-1",
+    defaultTransferAccountId: null,
     notes: "Coffee shop",
     website: null,
     logoData: null,
@@ -76,6 +77,7 @@ describe("PayeesService", () => {
     userId,
     name: "Amazon",
     defaultCategoryId: null,
+    defaultTransferAccountId: null,
     notes: "" as any,
     website: null,
     logoData: null,
@@ -216,6 +218,14 @@ describe("PayeesService", () => {
       [ScheduledTransaction, scheduledTransactionsRepository],
       [Category, categoriesRepository],
       [UserPreference, preferencesRepository],
+      [
+        Account,
+        {
+          findOne: jest
+            .fn()
+            .mockResolvedValue({ id: "acc-card", accountSubType: null }),
+        },
+      ],
     ]);
     mockDataSource = dataSource;
     txManager = manager;
@@ -1469,6 +1479,24 @@ describe("PayeesService", () => {
         service.update(userId, "payee-1", { defaultCategoryId: "cat-9" }),
       ).rejects.toThrow(BadRequestException);
       expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+    });
+
+    it("stores a default destination account in place of the category", async () => {
+      payeesRepository.findOne
+        .mockResolvedValueOnce({ ...mockPayee, defaultCategoryId: "cat-1" })
+        .mockResolvedValueOnce({ ...mockPayee });
+      await service.update(userId, "payee-1", {
+        defaultTransferAccountId: "acc-card",
+      });
+
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Payee,
+        { id: "payee-1", userId },
+        expect.objectContaining({
+          defaultTransferAccountId: "acc-card",
+          defaultCategoryId: null,
+        }),
+      );
     });
 
     it("should update defaultCategoryId via explicit mapping", async () => {

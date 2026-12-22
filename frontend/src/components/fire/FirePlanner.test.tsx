@@ -15,6 +15,7 @@ vi.mock("@/hooks/useFinancialToday", () => ({
 const getDefaults = vi.fn();
 const listScenarios = vi.fn();
 const project = vi.fn();
+const recordProgress = vi.fn();
 const createScenario = vi.fn();
 const updateScenario = vi.fn();
 const deleteScenario = vi.fn();
@@ -24,6 +25,7 @@ vi.mock("@/lib/fire", async (importOriginal) => ({
     getDefaults: (...a: unknown[]) => getDefaults(...a),
     listScenarios: (...a: unknown[]) => listScenarios(...a),
     project: (...a: unknown[]) => project(...a),
+    recordProgress: (...a: unknown[]) => recordProgress(...a),
     createScenario: (...a: unknown[]) => createScenario(...a),
     updateScenario: (...a: unknown[]) => updateScenario(...a),
     deleteScenario: (...a: unknown[]) => deleteScenario(...a),
@@ -43,6 +45,7 @@ describe("FirePlanner", () => {
     listScenarios.mockResolvedValue([]);
     project.mockResolvedValue(fireProjectionFixture());
     getAllAccounts.mockResolvedValue([]);
+    recordProgress.mockResolvedValue({ scenarios: [], notRecorded: [] });
   });
 
   it("projects the defaults and shows the FIRE year", async () => {
@@ -63,6 +66,27 @@ describe("FirePlanner", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Show workings" }));
     expect(screen.getByText("Bridging to super")).toBeInTheDocument();
+  });
+
+  it("keeps the assumptions when moving to the analysis and back", async () => {
+    await act(async () => {
+      render(<FirePlanner />);
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: "Advanced analysis" }));
+    expect(screen.getByText("Life stages")).toBeInTheDocument();
+    expect(screen.queryByText("Changes over time")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Years of part-time work"), {
+      target: { value: "4" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "Planner" }));
+    expect(screen.getByText("Changes over time")).toBeInTheDocument();
+    await waitFor(
+      () =>
+        expect(project).toHaveBeenLastCalledWith(
+          expect.objectContaining({ partTimeYears: 4 }),
+        ),
+      { timeout: 2000 },
+    );
   });
 
   it("asks for the projection again on Refresh and says when it last arrived", async () => {

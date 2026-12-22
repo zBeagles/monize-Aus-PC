@@ -384,7 +384,8 @@ export function buildExportTableQueries(
       // 'base64'). Base64-encoding it here is what makes the round trip work,
       // exactly as for institutions below.
       key: "payees",
-      sql: `SELECT id, user_id, name, default_category_id, notes, website,
+      sql: `SELECT id, user_id, name, default_category_id,
+                   default_transfer_account_id, notes, website,
                    address, email, phone,
                    contact_lookup_at, contact_lookup_source,
                    encode(logo_data, 'base64') AS logo_data,
@@ -749,6 +750,15 @@ export function buildExportTableQueries(
       // References only its owner (docs/specs/fire-projection.md).
       key: "fire_scenarios",
       sql: "SELECT * FROM fire_scenarios WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
+      key: "fire_progress",
+      sql: "SELECT * FROM fire_progress WHERE user_id = $1 ORDER BY scenario_id, month",
+    },
+    {
+      // References only its owner (docs/specs/target-allocation.md).
+      key: "asset_allocation_targets",
+      sql: "SELECT * FROM asset_allocation_targets WHERE user_id = $1",
     },
     {
       key: "gem_strategies",

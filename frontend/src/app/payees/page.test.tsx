@@ -664,7 +664,7 @@ describe('PayeesPage', () => {
       await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
       await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
       await waitFor(() => {
-        expect(mockCreatePayee).toHaveBeenCalledWith({ name: 'New Payee', defaultCategoryId: null, notes: null });
+        expect(mockCreatePayee).toHaveBeenCalledWith({ name: 'New Payee', defaultCategoryId: null, defaultTransferAccountId: null, notes: null });
         expect(toast.success).toHaveBeenCalledWith('Payee created successfully');
       });
     });
@@ -691,7 +691,7 @@ describe('PayeesPage', () => {
       await waitFor(() => expect(screen.getByTestId('submit-form')).toBeInTheDocument());
       await act(async () => { fireEvent.click(screen.getByTestId('submit-form')); });
       await waitFor(() => {
-        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'New Payee', defaultCategoryId: null, notes: null });
+        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'New Payee', defaultCategoryId: null, defaultTransferAccountId: null, notes: null });
         expect(toast.success).toHaveBeenCalledWith('Payee updated successfully');
       });
     });
@@ -905,7 +905,7 @@ describe('PayeesPage', () => {
       mockGetAllPayees.mockClear();
       await act(async () => { fireEvent.click(screen.getByTestId('submit-apply-category')); });
       await waitFor(() => {
-        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'Updated', defaultCategoryId: 'cat-1', notes: null, applyCategoryToTransactions: 'all' });
+        expect(mockUpdatePayee).toHaveBeenCalledWith('p-1', { name: 'Updated', defaultCategoryId: 'cat-1', defaultTransferAccountId: null, notes: null, applyCategoryToTransactions: 'all' });
         expect(toast.success).toHaveBeenCalledWith('Categorized 7 transactions');
         expect(mockGetAllPayees).toHaveBeenCalled();
       });

@@ -11,6 +11,10 @@ import {
 import { Account } from "../../accounts/entities/account.entity";
 import { User } from "../../users/entities/user.entity";
 
+/** How an investment inside a fund is tracked (superannuation.md 5b). */
+export const SUPER_TRACKING_METHODS = ["units", "balance"] as const;
+export type SuperTrackingMethod = (typeof SUPER_TRACKING_METHODS)[number];
+
 /** A DATE column read as `YYYY-MM-DD` text, never as an instant. */
 const dateTransformer = {
   from: (value: string | Date | null): string | null => {
@@ -59,6 +63,18 @@ export class SuperannuationFund {
     transformer: dateTransformer,
   })
   preservationDate: string | null;
+
+  /** The fund this investment belongs to; `null`: a fund of its own. */
+  @Column({ type: "varchar", length: 100, name: "fund_name", nullable: true })
+  fundName: string | null;
+
+  @Column({
+    type: "varchar",
+    length: 10,
+    name: "tracking_method",
+    default: "units",
+  })
+  trackingMethod: SuperTrackingMethod;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

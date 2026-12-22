@@ -35,6 +35,11 @@ interface AllocationEditorProps {
   onDeleteOption?: (name: string) => void;
   /** Accessible name for the per-option delete control. */
   deleteOptionAriaLabel?: string;
+  /**
+   * For a list that must add to 100% (a target mix), where a shortfall is not
+   * an "Other" share: the caller says what is wrong with the total.
+   */
+  hideRemainder?: boolean;
 }
 
 const parseWeight = (raw: string): number => {
@@ -59,6 +64,7 @@ export function AllocationEditor({
   nameAriaLabel,
   onDeleteOption,
   deleteOptionAriaLabel,
+  hideRemainder = false,
 }: AllocationEditorProps) {
   const t = useTranslations('securities');
   const { formatNumber, formatPercent } = useNumberFormat();
@@ -152,7 +158,7 @@ export function AllocationEditor({
         ))}
       </div>
 
-      {!overAllocated && remainder > 0.0001 && (
+      {!hideRemainder && !overAllocated && remainder > 0.0001 && (
         <div className="flex justify-between mt-2 px-1 text-sm text-gray-500 dark:text-gray-400">
           <span>{t('form.allocation.other')}</span>
           <span data-testid="allocation-other">{formatPercent(remainder, 2)}</span>

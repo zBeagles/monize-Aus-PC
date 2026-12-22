@@ -47,7 +47,11 @@ test.describe('Transaction attachments', () => {
     // The list is client-rendered, so a click landing before the row's handler
     // hydrates is a no-op -- retry rather than clicking into the void.
     await expect(async () => {
-      await page.locator('tr', { hasText: payeeName }).first().click();
+      await page
+        .locator('tr', { hasText: payeeName })
+        .first()
+        .getByRole('button', { name: 'Edit', exact: true })
+        .click();
       await expect(dialog).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
     return dialog;

@@ -130,7 +130,8 @@
       "tagKey": "[XX-By key-XX]",
       "country": "[XX-By country-XX]",
       "assetClass": "[XX-By asset class-XX]"
-    }
+    },
+    "targetLink": "[XX-Target mix-XX]"
   },
   "assetClasses": {
     "equity": "[XX-Equities-XX]",
@@ -491,5 +492,53 @@
     "saved": "[XX-Rate saved for today.-XX]",
     "alreadyStored": "[XX-A rate for today is already stored, so it was kept.-XX]",
     "failed": "[XX-The rate could not be saved.-XX]"
+  },
+  "targetAllocation": {
+    "title": "[XX-Target asset allocation-XX]",
+    "subtitle": "[XX-Set your target mix and see what to buy or sell to get back to it-XX]",
+    "back": "[XX-Back to investments-XX]",
+    "other": "[XX-Other (no asset class)-XX]",
+    "comparisonTitle": "[XX-Current mix against target-XX]",
+    "targetsTitle": "[XX-Target mix-XX]",
+    "targetsHelp": "[XX-Enter the percentage you want in each asset class. They must add to 100. A class you hold but leave out has a target of zero.-XX]",
+    "classPlaceholder": "[XX-Asset class-XX]",
+    "classAriaLabel": "[XX-Asset class-XX]",
+    "addClass": "[XX-Add asset class-XX]",
+    "mustTotal": "[XX-Targets must add to 100% before they can be saved.-XX]",
+    "save": "[XX-Save targets-XX]",
+    "saved": "[XX-Target mix saved-XX]",
+    "saveFailed": "[XX-Could not save the target mix-XX]",
+    "loadFailed": "[XX-Could not load the target allocation.-XX]",
+    "retry": "[XX-Try again-XX]",
+    "columns": {
+      "class": "[XX-Asset class-XX]",
+      "current": "[XX-Current value-XX]",
+      "currentPercent": "[XX-Current-XX]",
+      "targetPercent": "[XX-Target-XX]",
+      "targetValue": "[XX-Target value-XX]",
+      "trade": "[XX-To rebalance-XX]"
+    },
+    "buy": "[XX-Buy {amount}-XX]",
+    "sell": "[XX-Sell {amount}-XX]",
+    "onTarget": "[XX-On target-XX]",
+    "total": "[XX-Total-XX]",
+    "knownTotal": "[XX-Known subtotal-XX]",
+    "empty": "[XX-There is nothing held in the selected accounts.-XX]",
+    "noTargets": "[XX-Save a target mix to see what to buy or sell.-XX]",
+    "unpriced": "[XX-Buy and sell amounts cannot be worked out because there is no price for {symbols}. Add a price on the Securities page.-XX]",
+    "missingRates": "[XX-Buy and sell amounts cannot be worked out because there is no exchange rate for {pairs}. Add the rate on the Currencies page.-XX]",
+    "unclassified": "[XX-Some or all of {symbols} has no asset class and is counted as Other. Set a fund's asset allocation or a security's type on the Securities page.-XX]",
+    "securitiesLink": "[XX-Open Securities-XX]",
+    "currenciesLink": "[XX-Open Currencies-XX]",
+    "tradeNote": "[XX-Amounts are by asset class, before brokerage and tax. Selling may create a capital gain, and money in super can only be moved within the fund.-XX]",
+    "balancesTitle": "[XX-Cash balances-XX]",
+    "balancesHelp": "[XX-A balance counts as cash unless you say what it is invested in. Use this for a super option or any fund you track by balance: for example 70% equities and 30% fixed income. Any share you leave out stays cash.-XX]",
+    "balanceAllCash": "[XX-Counted as cash-XX]",
+    "balanceEdit": "[XX-Set what it is invested in-XX]",
+    "balanceSave": "[XX-Save-XX]",
+    "balanceCancel": "[XX-Cancel-XX]",
+    "balanceSaved": "[XX-Balance mix saved-XX]",
+    "balanceOver": "[XX-The asset classes add to more than 100%.-XX]",
+    "nothingToShare": "[XX-Buy and sell amounts cannot be worked out because the selected accounts are worth nothing or owe more than they hold.-XX]"
   }
 }

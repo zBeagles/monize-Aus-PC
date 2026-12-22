@@ -12,7 +12,13 @@ import {
   CreateFireScenarioDto,
   UpdateFireScenarioDto,
 } from "./dto/fire-scenario.dto";
-import { FireInputs, FireProjectionResult } from "./fire-types";
+import {
+  FireAnalysisOptions,
+  FireAnalysisResult,
+  FireInputs,
+  FireProjectionResult,
+} from "./fire-types";
+import { analyseFire } from "./fire-analysis";
 import { projectFire } from "./fire-projection";
 import { AccountsService } from "../accounts/accounts.service";
 import { resolveLinkedBalances } from "./fire-linked-balances";
@@ -57,6 +63,43 @@ export class FireService {
     return {
       ...projectFire(resolved.inputs, now.getFullYear()),
       linkedBalances: resolved.linkedBalances,
+      currency: resolved.currency,
+    };
+  }
+
+  /**
+   * What-if runs of `inputs` for a household that stops full-time work in
+   * `retireYear`, or in its FIRE year when null.
+   */
+  async analyse(
+    userId: string,
+    inputs: FireInputs,
+    retireYear: number | null,
+    options: FireAnalysisOptions,
+    now: Date = new Date(),
+  ): Promise<FireAnalysisResult> {
+    assertCoherent(inputs);
+    const resolved = await resolveLinkedBalances(
+      this.accountsService,
+      () => resolveUserDefaultCurrency(this.dataSource, userId),
+      userId,
+      inputs,
+    );
+    const startYear = now.getFullYear();
+    const { summary } = projectFire(resolved.inputs, startYear);
+    const year = retireYear ?? summary.fireYear;
+    if (year === null) return { analysis: null, currency: resolved.currency };
+    if (year < startYear || year > summary.horizonEndYear) {
+      throw new BadRequestException(
+        tr(
+          "errors.fire.retireYearRange",
+          `Choose a year to stop work between ${startYear} and ${summary.horizonEndYear}`,
+          { from: startYear, to: summary.horizonEndYear },
+        ),
+      );
+    }
+    return {
+      analysis: analyseFire(resolved.inputs, startYear, year, options),
       currency: resolved.currency,
     };
   }

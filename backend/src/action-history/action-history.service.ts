@@ -650,6 +650,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "user_id",
     "name",
     "default_category_id",
+    "default_transfer_account_id",
     "notes",
     "website",
     "address",

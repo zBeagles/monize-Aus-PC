@@ -37,7 +37,7 @@ Navigate to **Tools > Categories** to access the category management page.
 
 Four cards at the top count your **Total Categories**, **Income Categories**, **Expense Categories** and **Top-Level** categories. Below them, **Search categories** finds a category by name (a matching subcategory brings its parent along, and a matching parent brings all of its subcategories), and the **All**, **Expenses**, **Income** and **Transfer** buttons narrow the list by type.
 
-The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (in a narrow window, right-click the row to open its actions).
+The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Once you have added people under **Household** in [Settings](settings-and-security.md), an **Owner** column shows each category's [person](#person-on-categories) (its own or its parent's), or a dash where none applies. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (in a narrow window, right-click the row to open its actions).
 
 #### Creating a Category
 
@@ -126,6 +126,8 @@ With **Automatic sign** on, an amount you type for a transaction in the category
 
 Turn on **Tax deductible** for each expense category whose spending you can claim, such as work-related expenses, donations or a tax agent's fee. The [Tax Summary](reports.md#tax-reports) report lists those categories under **Potentially Tax-Deductible Expenses** and adds them up. A subcategory of a deductible category counts too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent; you can also turn the setting on for a single subcategory. Nothing is deductible until you mark it: Monize never guesses from a category's name.
 
+The category list has a **Tax deductible** and a **Tax excluded** column, with a tick against each category that has the setting. A grey tick means the setting comes from a parent category; point at it to see which one.
+
 ### Tax Excluded Categories
 
 Turn on **Tax excluded** for a category that has nothing to do with your tax, such as gifts or an inheritance you receive, or personal spending you track but never claim. The [Tax Summary](reports.md#tax-reports) report then leaves the category out altogether: its income is not counted in taxable income, and its spending is not counted as an expense or a deduction, even when the category is also marked **Tax deductible**. A subcategory of an excluded category is left out too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent. You can still exclude a single subcategory of a category that is counted. The setting changes only the Tax Summary; every other report still counts the category as usual.
@@ -181,7 +183,7 @@ The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Mer
 | Field | Description |
 |-------|-------------|
 | **Payee Name** | Payee name (e.g., "Amazon", "City Hydro") |
-| **Default Category** | Auto-assigned category for new transactions with this payee |
+| **Default Category** | Auto-assigned category for new transactions with this payee, or a **Transfer to:** account |
 | **Website** | The payee's website (see [Payee Contact Details](#payee-contact-details)) |
 | **Address** | The payee's address |
 | **Email** | The payee's email address |
@@ -233,6 +235,10 @@ One of the most powerful features of payees is the **default category**. When yo
 4. During [import](importing-transactions.md), the default category is applied automatically when the payee is matched
 
 For example, if you set "Loblaws" with a default category of "Groceries," every new transaction to Loblaws will automatically be categorized as Groceries.
+
+#### A default destination account
+
+The same **Default Category** list ends with **Transfer to:** each of your open accounts. Choose one for a payee you pay by moving money, such as a credit card you pay off from a transaction account. Then picking that payee on a new transaction opens the **Transfer** tab with the payee and the **To Account** filled in; the money comes from the account you are entering it in. A new scheduled transaction works the same way, and picking the payee on the Transfer tab fills an empty **To Account**. A payee has either a category or a destination account, not both. Imports and bank sync do not turn their rows into transfers.
 
 A payee without a default category is not left blank: a new transaction for it starts with the category of the payee's most recent transaction, which you can change before saving. A default category, once set, always takes precedence.
 

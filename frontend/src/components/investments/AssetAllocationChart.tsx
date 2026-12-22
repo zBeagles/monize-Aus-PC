@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useMemo, useState, useEffect } from 'react';
@@ -539,6 +540,12 @@ export function AssetAllocationChart({
         {titleSuffix ? ` (${titleSuffix})` : ''}
       </h3>
       <div className="flex items-center gap-2">
+        <Link
+          href="/investments/allocation"
+          className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap"
+        >
+          {t('assetAllocation.targetLink')}
+        </Link>
         {keySelector}
         {groupToggle}
       </div>

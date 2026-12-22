@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Transaction, TransactionStatus } from '@/types/transaction';
@@ -21,6 +21,7 @@ import { useColumnHeaderActions } from '@/hooks/useColumnHeaderActions';
 import type { HideableColumn } from '@/lib/hidden-columns';
 import type { RowPressHandlers } from '@/hooks/useRowPress';
 import { TransactionRow } from './TransactionRow';
+import { InlineTransactionRow, type InlineEditLists } from './InlineTransactionRow';
 import { registerDateColumnPadding } from './register-date-columns';
 import {
   registerColumnClass,
@@ -58,7 +59,7 @@ import {
   sumMoney,
 } from '@/lib/format';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
-import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { ArrowDownCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import {
   balanceRulePercents,
@@ -77,11 +78,40 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
 import { useIsLgUp } from '@/hooks/useIsMobile';
 import { toastTransactionsDeleted } from './deleted-toast';
+import {
+  mergeScheduledRows,
+  projectScheduledBalances,
+  type ScheduledRegisterRow,
+} from '@/lib/scheduled-register-rows';
+import type { AppliedForecastOccurrence } from '@/types/banking-detail';
 
 interface TransactionListProps {
   transactions: Transaction[];
+  /**
+   * Scheduled occurrences drawn among this page's rows as projected rows, in
+   * time order (issue #3131). They are not transactions: no selection, no
+   * status, no totals; a click hands the row to `onScheduledRowClick`.
+   */
+  scheduledRows?: ReadonlyArray<ScheduledRegisterRow>;
+  /**
+   * Every occurrence the account's balance forecast applied, listed on this
+   * page or not: the running balance projects them all, so every page's
+   * balances match the Balance History chart.
+   */
+  scheduledOccurrences?: ReadonlyArray<AppliedForecastOccurrence>;
+  /**
+   * The forecast's balance series, whose figures a page with no posted rows
+   * (and so no seed) gives its scheduled rows.
+   */
+  scheduledForecastPoints?: ReadonlyArray<{ date: string; balance: number }>;
+  onScheduledRowClick?: (row: ScheduledRegisterRow) => void;
   onEdit?: (transaction: Transaction) => void;
   onDuplicate?: (transaction: Transaction) => void;
+  /**
+   * Lets a row click edit an ordinary transaction in place (issue #145), with
+   * these lists behind its pickers. Omitted: a row click opens the editor.
+   */
+  inlineEdit?: InlineEditLists;
   onScheduleRecurring?: (transaction: Transaction) => void;
   /**
    * Confirm a provisional (estimated) amount as it stands. The caller owns
@@ -171,6 +201,8 @@ interface TransactionListProps {
    */
   viewToggle?: React.ReactNode;
   showToolbar?: boolean;
+  /** Step to the next unreconciled row; omitted where the page offers none. */
+  onNextUnreconciled?: () => void;
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
   /**
@@ -297,10 +329,18 @@ function CompactDatesToggle({
 
 const NO_DAY_NET: ReadonlyMap<string, RegisterFigure> = new Map();
 
+const NO_SCHEDULED_ROWS: ReadonlyArray<ScheduledRegisterRow> = [];
+const NO_SCHEDULED_OCCURRENCES: ReadonlyArray<AppliedForecastOccurrence> = [];
+
 export function TransactionList({
   transactions,
+  scheduledRows = NO_SCHEDULED_ROWS,
+  scheduledOccurrences = NO_SCHEDULED_OCCURRENCES,
+  scheduledForecastPoints,
+  onScheduledRowClick,
   onEdit,
   onDuplicate,
+  inlineEdit,
   onScheduleRecurring,
   onConfirmAmount,
   onDeleted,
@@ -341,6 +381,7 @@ export function TransactionList({
   viewToggle,
   showToolbar = true,
   highlightTransactionId,
+  onNextUnreconciled,
   showFxColumns = false,
   jointPermissionsByAccount,
 }: TransactionListProps) {
@@ -376,14 +417,39 @@ export function TransactionList({
     transaction: null,
   });
 
-  const handleContextMenu = useCallback((transaction: Transaction, e: React.MouseEvent) => {
-    e.preventDefault();
-    setActionSheet({ isOpen: true, transaction });
+  // A scheduled row is not a transaction: every gesture that would open a
+  // posted row's editor or action sheet opens the occurrence's choices
+  // instead. Read through a ref so the row handlers keep their identity.
+  const scheduledById = useMemo(
+    () => new Map(scheduledRows.map((row) => [row.id, row])),
+    [scheduledRows],
+  );
+  const scheduledRef = useRef({ byId: scheduledById, onClick: onScheduledRowClick });
+  useLayoutEffect(() => {
+    scheduledRef.current = { byId: scheduledById, onClick: onScheduledRowClick };
+  });
+  // True when the row was a scheduled one and its choices were opened.
+  const openScheduled = useCallback((transaction: Transaction): boolean => {
+    const row = scheduledRef.current.byId.get(transaction.id);
+    if (!row) return false;
+    scheduledRef.current.onClick?.(row);
+    return true;
   }, []);
+  const openActionSheet = useCallback(
+    (transaction: Transaction) => {
+      if (openScheduled(transaction)) return;
+      setActionSheet({ isOpen: true, transaction });
+    },
+    [openScheduled],
+  );
 
-  const handleRowClick = useCallback((transaction: Transaction) => {
-    onEdit?.(transaction);
-  }, [onEdit]);
+  const handleContextMenu = useCallback(
+    (transaction: Transaction, e: React.MouseEvent) => {
+      e.preventDefault();
+      openActionSheet(transaction);
+    },
+    [openActionSheet],
+  );
 
   // The Folio register: Payment / Deposit columns and the date as a group
   // row. The foreign-currency fee surface keeps its own columns and its Date
@@ -400,10 +466,11 @@ export function TransactionList({
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const handlePebbleRowClick = useCallback(
     (transaction: Transaction) => {
+      if (openScheduled(transaction)) return;
       if (inspectorVisible) setInspectedId(transaction.id);
       else onEdit?.(transaction);
     },
-    [inspectorVisible, onEdit],
+    [inspectorVisible, onEdit, openScheduled],
   );
   // Stable across an inspector click, so the memoised Pebble rows that did
   // not change keep their render.
@@ -449,6 +516,52 @@ export function TransactionList({
     (tx: Transaction) =>
       !(jointPermissionsByAccount?.get(tx.accountId) && !jointPermissionsByAccount.get(tx.accountId)!.canDelete),
     [jointPermissionsByAccount],
+  );
+
+  // The row being edited in place, and whether it holds unsaved edits.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editingDirty = useRef(false);
+  const closeInlineEdit = useCallback(() => {
+    editingDirty.current = false;
+    setEditingId(null);
+  }, []);
+  const handleInlineDirty = useCallback((dirty: boolean) => {
+    editingDirty.current = dirty;
+  }, []);
+  // Stepping can turn the page, which would drop a row's unsaved edits.
+  const handleNextUnreconciled = () => {
+    if (editingDirty.current) {
+      toast.error(t('list.inline.unsaved'));
+      return;
+    }
+    closeInlineEdit();
+    onNextUnreconciled?.();
+  };
+  const hasInlineEdit = !!inlineEdit;
+  const handleRowClick = useCallback(
+    (transaction: Transaction) => {
+      if (openScheduled(transaction)) return;
+      if (!onEdit) return;
+      if (editingDirty.current) {
+        toast.error(t('list.inline.unsaved'));
+        return;
+      }
+      // Only a plain transaction edits in place; anything with a second leg,
+      // split lines, a trade or another owner's lists needs the full form.
+      const inPlace =
+        hasInlineEdit &&
+        !wrapped &&
+        !selectionMode &&
+        !transaction.isTransfer &&
+        !transaction.isSplit &&
+        !transaction.linkedInvestmentTransactionId &&
+        transaction.status !== TransactionStatus.VOID &&
+        transaction.account?.isClosed !== true &&
+        !jointPermissionsByAccount?.has(transaction.accountId);
+      setEditingId(inPlace ? transaction.id : null);
+      if (!inPlace) onEdit(transaction);
+    },
+    [onEdit, openScheduled, hasInlineEdit, wrapped, selectionMode, jointPermissionsByAccount, t],
   );
 
   const handleActionSheetClose = useCallback(() => {
@@ -583,6 +696,18 @@ export function TransactionList({
   // and for good after a reload that failed. A register with no sorting at all
   // passes neither and takes the server's own order.
   const dataSort = rowsSort ?? sort;
+  // The rows drawn: the posted page with the scheduled occurrences among it
+  // by date. Totals, selection and the posted rows' own figures still read
+  // `transactions` alone.
+  const rows = useMemo(
+    () =>
+      mergeScheduledRows(
+        transactions,
+        scheduledRows.map((row) => row.transaction),
+        dataSort?.direction ?? 'desc',
+      ),
+    [transactions, scheduledRows, dataSort?.direction],
+  );
   // Where the page crosses today, which is before the first non-future row
   // running newest-first and before the first future row running oldest-first.
   // A page that does not cross it -- and a register ordered by anything but
@@ -590,11 +715,11 @@ export function TransactionList({
   const todayDividerIndex = useMemo(() => {
     if (!isSortedByDate(dataSort)) return -1;
     const ascending = (dataSort?.direction ?? 'desc') === 'asc';
-    const boundary = transactions.findIndex((tx) =>
+    const boundary = rows.findIndex((tx) =>
       ascending ? tx.transactionDate > today : tx.transactionDate <= today,
     );
     return boundary > 0 ? boundary : -1;
-  }, [transactions, dataSort, today]);
+  }, [rows, dataSort, today]);
 
   // Two halves of one decision: the column is drawn where a balance was asked
   // for and supplied, AND where the register is in date order -- a running
@@ -726,14 +851,16 @@ export function TransactionList({
 
   // The running balance walks the page at its rows' money precision: one
   // account's register is one currency, and the widest keeps a coin's eight.
+  // The scheduled rows count too (they carry the account's currency): a page
+  // with nothing posted on it still projects at the account's places.
   const runningBalanceDecimals = useMemo(
     () =>
-      transactions.reduce(
+      [...transactions, ...scheduledRows.map((row) => row.transaction)].reduce(
         (widest, tx) => Math.max(widest, moneyDecimalsForCurrency(tx.currencyCode)),
         FIAT_MONEY_DECIMALS,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-runs the read
-    [transactions, registryVersion],
+    [transactions, scheduledRows, registryVersion],
   );
 
   // The running balance beside each row: the backend's starting balance run
@@ -744,17 +871,30 @@ export function TransactionList({
   // The walk lives in `lib/running-balance.ts` because it has to answer for
   // both directions: the seed is the balance after the page's NEWEST row, so
   // an oldest-first page is reversed before it is walked.
-  const runningBalances = useMemo(
-    () =>
-      walkRunningBalances(
-        transactions,
-        startingBalance,
-        dataSort?.direction ?? 'desc',
-        displayAmounts,
-        runningBalanceDecimals,
-      ),
-    [transactions, startingBalance, dataSort?.direction, displayAmounts, runningBalanceDecimals],
-  );
+  //
+  // With the scheduled occurrences listed (issue #3131), the balance after
+  // today is the projection: each occurrence counts from the day the
+  // forecast applied it, exactly as the Balance History line does.
+  const runningBalances = useMemo(() => {
+    const ledger = walkRunningBalances(
+      transactions,
+      startingBalance,
+      dataSort?.direction ?? 'desc',
+      displayAmounts,
+      runningBalanceDecimals,
+    );
+    if (scheduledOccurrences.length === 0) return ledger;
+    return projectScheduledBalances(
+      transactions,
+      ledger,
+      scheduledOccurrences,
+      dataSort?.direction ?? 'desc',
+      today,
+      runningBalanceDecimals,
+      displayAmounts,
+      scheduledForecastPoints,
+    );
+  }, [transactions, startingBalance, dataSort?.direction, displayAmounts, runningBalanceDecimals, scheduledOccurrences, scheduledForecastPoints, today]);
 
   // Figures the Folio and Pebble layouts draw around the rows. A page holding
   // more than one currency sums in the reporting currency, each row at the
@@ -765,8 +905,14 @@ export function TransactionList({
     () => {
       if (uiStyle === 'standard') return null;
       const reporting = pageReportingCurrency(transactions, defaultCurrency);
+      // A scheduled row listed on a day already come (overdue) moves the
+      // balance tomorrow, not on the day it is listed under, so neither that
+      // day's net nor its closing balance counts it.
+      const movesOwnDay = rows.filter((row) => !scheduledById.has(row.id) || row.transactionDate > today);
       return {
-        dayNet: netByDate(transactions, displayAmounts, reporting),
+        // A day's heading nets the projected rows that fall on it as well as
+        // the posted ones; the page totals below are what was posted.
+        dayNet: netByDate(movesOwnDay, displayAmounts, reporting),
         // A phone's day heading prints the balance the day ended on where the
         // register has one; the rows' own balance column is not drawn there.
         // An empty walk (no seed yet, or one withheld) has no balance to
@@ -774,7 +920,7 @@ export function TransactionList({
         dayBalance:
           showRunningBalance && runningBalances.size > 0
             ? balanceByDate(
-                transactions,
+                movesOwnDay,
                 runningBalances,
                 registerDirection,
                 hasNewerPage(registerDirection, currentPage, totalPages),
@@ -785,7 +931,7 @@ export function TransactionList({
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the registry version re-reads each currency's precision
-    [uiStyle, transactions, displayAmounts, defaultCurrency, runningBalances, showRunningBalance, registerDirection, currentPage, totalPages, registryVersion],
+    [uiStyle, transactions, rows, scheduledById, displayAmounts, defaultCurrency, runningBalances, showRunningBalance, registerDirection, currentPage, totalPages, registryVersion, today],
   );
 
   const formatAmount = useCallback((amount: number, currencyCode?: string) => {
@@ -809,7 +955,7 @@ export function TransactionList({
     );
   }, [formatCurrency]);
 
-  if (transactions.length === 0) {
+  if (rows.length === 0) {
     return (
       <div>
         {/* The switch survives an empty register: "there is nothing here" is
@@ -894,6 +1040,18 @@ export function TransactionList({
                   {t('list.sort.balanceHiddenHint')}
                 </span>
               )}
+              {onNextUnreconciled && (
+                <button
+                  type="button"
+                  onClick={handleNextUnreconciled}
+                  className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
+                  title={t('list.nextUnreconciled.title')}
+                  aria-label={t('list.nextUnreconciled.title')}
+                >
+                  <ArrowDownCircleIcon className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('list.nextUnreconciled.button')}</span>
+                </button>
+              )}
               {onExport && (
                 <button
                   onClick={onExport}
@@ -921,7 +1079,8 @@ export function TransactionList({
           viewport overstates this width by the page padding around it. */}
       {pebbleList ? (
         <PebbleRegister
-          transactions={transactions}
+          transactions={rows}
+          scheduledById={scheduledById}
           today={today}
           locale={locale}
           todayDividerIndex={todayDividerIndex}
@@ -1226,11 +1385,12 @@ export function TransactionList({
             )}
           </thead>
           <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-            {transactions.map((transaction, index) => {
+            {rows.map((transaction, index) => {
               const isFuture = transaction.transactionDate > today;
+              const scheduled = scheduledById.get(transaction.id);
               const startsGroup =
                 groupedByDate &&
-                (index === 0 || transactions[index - 1].transactionDate !== transaction.transactionDate);
+                (index === 0 || rows[index - 1].transactionDate !== transaction.transactionDate);
               return (
                 <React.Fragment key={transaction.id}>
                   {startsGroup && (
@@ -1285,6 +1445,18 @@ export function TransactionList({
                       </td>
                     </tr>
                   )}
+                  {inlineEdit && !wrapped && editingId === transaction.id ? (
+                    <InlineTransactionRow
+                      transaction={transaction}
+                      payees={inlineEdit.payees}
+                      categories={inlineEdit.categories}
+                      colSpan={colCount}
+                      onDirtyChange={handleInlineDirty}
+                      onClose={closeInlineEdit}
+                      onSaved={() => onRefresh?.()}
+                      onOpenFull={() => { closeInlineEdit(); onEdit?.(transaction); }}
+                    />
+                  ) : (
                   <TransactionRow
                     transaction={transaction}
                     index={index}
@@ -1324,7 +1496,7 @@ export function TransactionList({
                       !jointPermissionsByAccount.get(transaction.accountId)!.canDelete
                     }
                     selectionMode={selectionMode}
-                    isSelected={selectionMode ? (selectAllMatching ? !excludedIds?.has(transaction.id) : (selectedIds?.has(transaction.id) || false)) : undefined}
+                    isSelected={selectionMode && !scheduled ? (selectAllMatching ? !excludedIds?.has(transaction.id) : (selectedIds?.has(transaction.id) || false)) : undefined}
                     onToggleSelection={selectionMode ? () => onToggleSelection?.(transaction.id) : undefined}
                     categoryColorMap={categoryColorMap}
                     categoryIconMap={categoryIconMap}
@@ -1338,7 +1510,9 @@ export function TransactionList({
                     uiStyle={uiStyle}
                     groupedByDate={groupedByDate}
                     balanceRulePct={styleData?.rulePct.get(transaction.id)}
+                    scheduled={scheduled}
                   />
+                  )}
                 </React.Fragment>
               );
             })}

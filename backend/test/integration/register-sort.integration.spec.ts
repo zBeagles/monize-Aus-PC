@@ -658,6 +658,45 @@ describe("register sorting (integration)", () => {
     });
   });
 
+  describe("stepping through the unreconciled rows", () => {
+    it.each(TRANSACTION_SORT_FIELDS)(
+      "visits them in the order and on the pages the %s sort lists them",
+      async (sortBy) => {
+        const limit = 3;
+        const { rows } = await rowsInOrder({ sortBy, limit });
+        const expected = rows
+          .map((row, index) => ({
+            row,
+            page: Math.floor(index / limit) + 1,
+          }))
+          .filter(({ row }) => row.status !== TransactionStatus.VOID);
+        expect(expected.length).toBeGreaterThan(limit);
+
+        let afterTransactionId: string | undefined;
+        for (const { row, page } of expected) {
+          const next = await withUserContext(userId, () =>
+            service.findNextUnreconciled(
+              userId,
+              {
+                sortBy,
+                sortDirection: "DESC",
+                includeInvestmentBrokerage: false,
+                jointAccountIds: [],
+              },
+              { afterTransactionId, page: 1, limit },
+            ),
+          );
+          expect(next).toEqual({
+            transactionId: row.id,
+            page,
+            wrapped: false,
+          });
+          afterTransactionId = row.id;
+        }
+      },
+    );
+  });
+
   describe("the balance under a sort other than date", () => {
     it("is withheld, and the response says why", async () => {
       const result = await list({
