@@ -11,6 +11,8 @@ import { useReportData } from '@/hooks/useReportData';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { ReportError } from '@/components/reports/ReportError';
 import { PartialTotal } from '@/components/ui/PartialTotal';
+import { TaxStatementsSummary } from '@/components/reports/TaxStatementsSummary';
+import { STATEMENT_AMOUNT_FIELDS, STATEMENT_RETURN_LABELS } from '@/types/investment-tax-statement';
 import { isComplete, reportTotal } from '@/lib/currency-total';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -25,6 +27,7 @@ import {
 export function TaxSummaryReport() {
   const t = useTranslations('reports');
   const tCommon = useTranslations('common');
+  const tStatements = useTranslations('taxes.statements');
   const { formatCurrency, defaultCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const today = useFinancialToday();
@@ -76,6 +79,9 @@ export function TaxSummaryReport() {
   const deductibleExpenses = taxData?.deductibleExpenses ?? [];
   const nonDeductibleExpenses = taxData?.nonDeductibleExpenses ?? [];
   const allExpenses = taxData?.allExpenses ?? [];
+  // Holdings counted by their year-end tax statement instead of their recorded
+  // distributions (docs/specs/investment-tax-statements.md).
+  const statements = taxData?.taxStatements && taxData.taxStatements.count > 0 ? taxData.taxStatements : null;
   // The server withholds a total (`null`) when a row could not be converted and
   // sends the part that did as `known*`. What is shown is that part, marked as a
   // subtotal -- never the smaller figure under a caption saying "Total", and
@@ -121,6 +127,17 @@ export function TaxSummaryReport() {
     }
     for (const item of allExpenses) {
       rows.push([t('taxSummary.csvSectionExpenses'), item.name, item.total]);
+    }
+    if (statements) {
+      for (const field of STATEMENT_AMOUNT_FIELDS) {
+        const code = STATEMENT_RETURN_LABELS[field];
+        if (code === null) continue;
+        rows.push([
+          t('taxSummary.csvSectionStatements'),
+          t('taxSummary.statementsLabel', { code, label: tStatements(`fields.${field}`) }),
+          statements.figures[field],
+        ]);
+      }
     }
     return { headers, rows };
   };
@@ -253,7 +270,7 @@ export function TaxSummaryReport() {
           </h3>
         </div>
         <div className="divide-y divide-gray-200 dark:divide-gray-700">
-          {incomeBySource.length === 0 ? (
+          {incomeBySource.length === 0 && !statements ? (
             <p className="px-6 py-4 text-gray-500 dark:text-gray-400">{t('taxSummary.noIncome', { year: yearLabel(selectedYear) })}</p>
           ) : (
             incomeBySource.map((item, index) => (
@@ -265,8 +282,18 @@ export function TaxSummaryReport() {
               </div>
             ))
           )}
+          {statements && (
+            <div className="px-6 py-3 flex items-center justify-between">
+              <span className="text-gray-900 dark:text-gray-100">
+                {t('taxSummary.statementsIncomeRow', { count: statements.count })}
+              </span>
+              <span className="font-medium text-green-600 dark:text-green-400">
+                {formatCurrency(statements.knownAssessableIncome)}
+              </span>
+            </div>
+          )}
         </div>
-        {incomeBySource.length > 0 && (
+        {(incomeBySource.length > 0 || statements) && (
           <div className="px-6 py-3 bg-gray-50 dark:bg-gray-900/50 flex items-center justify-between font-semibold">
             <span className="text-gray-900 dark:text-gray-100">{t('taxSummary.totalIncomeLabel')}</span>
             <span className="text-green-600 dark:text-green-400">
@@ -275,6 +302,8 @@ export function TaxSummaryReport() {
           </div>
         )}
       </div>
+
+      {statements && <TaxStatementsSummary statements={statements} currency={reportingCurrency} />}
 
       {/* Potential Deductions */}
       <div className={`${CARD_CLASS} overflow-hidden`}>

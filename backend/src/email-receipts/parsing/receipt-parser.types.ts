@@ -501,9 +501,39 @@ export interface ParsedReceipt {
    * this field existed), the AI (`"ai"`, spec "AI extraction") or the email's
    * own structured data (`"schema_org"`, spec "Structured data"). It changes
    * nothing about the completeness rules or the proposal; it tells the reader
-   * where the figures came from.
+   * where the figures came from. `"paypal"` and `"amazon"` are a row of an
+   * uploaded PayPal activity or Amazon order export (spec
+   * `paypal-amazon-receipts.md`): no email and no parser behind it.
    */
-  source?: "parser" | "ai" | "schema_org";
+  source?: "parser" | "ai" | "schema_org" | ExportReceiptSource;
+  /**
+   * An export reading only: the currency of `total` and `paid` (the amount that
+   * reached the bank or card), so only a transaction in an account of that
+   * currency is matched. Absent on every email reading.
+   */
+  currency?: string;
+  /**
+   * An export reading that is listed and never matched (a refund, an order
+   * with nothing charged, a payment whose bank amount the file does not give):
+   * the state and reason it keeps on every pass. Absent on every other reading.
+   */
+  exportHold?: ExportReceiptHold;
+}
+
+/** The two exports a person can upload as receipts. */
+export const EXPORT_RECEIPT_SOURCES = ["paypal", "amazon"] as const;
+export type ExportReceiptSource = (typeof EXPORT_RECEIPT_SOURCES)[number];
+
+/** Why an export row is listed but never matched (the receipt's `status_reason`). */
+export type ExportHoldReason =
+  | "export_refund"
+  | "export_fx_missing"
+  | "export_zero_charged"
+  | "export_no_items";
+
+export interface ExportReceiptHold {
+  status: "ignored" | "unmatched";
+  reason: ExportHoldReason;
 }
 
 /** A line a trace points at: its 1-based number among the email's lines (0 is the subject) and its text. */

@@ -123,6 +123,7 @@ implied.
 | INV-LOAN-010 | A loan's interest category and its managed payment template's interest line change together | enforced |
 | INV-LOAN-011 | A mortgage fee line is priced from its own terms at the installment's date, and the bill is the loan portion plus its fee lines | partial |
 | INV-LOAN-012 | A loan's interest is charged on its debt less what its offset accounts hold on the same date; the repayment is unchanged | partial |
+| INV-LOAN-013 | A DAILY loan's interest is annual rate / 365 on each day's debt less offsets since the previous installment, rounded once | partial |
 | INV-LOAN-HISTORY-001 | Historical loan interest counted as paid is ledger-backed | partial |
 | INV-BOND-001 | A bond's published terms, period rates, instruments and programs are immutable | enforced |
 | INV-BOND-002 | A missing bond rate is unknown, never substituted | enforced |
@@ -4996,6 +4997,44 @@ Known gaps          The client projection holds today's offset constant to the
                     (rate-change-inference, loan-payment-detector) divides by
                     the whole debt, so it under-reads the rate of a loan with
                     an offset.
+Status              partial
+```
+
+### INV-LOAN-013 -- a daily loan accrues interest per day
+
+```text
+Statement           For an account with interest_accrual = 'DAILY' (the
+                    default) the interest of an installment dated d, with p the
+                    previous installment date, is
+                    roundMoney(SUM over days t in [p, d) of
+                    max(0, debt(t) - offset(t)) * rate(t) / 100 / 365),
+                    always a 365-day year. A payment lowers debt(t) from the
+                    day it is made, so the installment's own day belongs to the
+                    next period. 'MONTHLY' keeps INV-LOAN-012's single
+                    periodic-rate figure.
+Source of truth     accounts.interest_accrual; the ledger; the rate timeline.
+Enforcement         accruedInterestFromLedger (loan-installments/price-installment.ts)
+                    reads debt, offset and rate for every day through
+                    datedLoanDebts, datedOffsetBalances and annualRateOn and
+                    hands the sum to priceInstallment; interest-accrual.util.ts
+                    holds the day arithmetic. The projection and the
+                    settlement planner hold the balance over the period
+                    (constantBalanceDailyInterest); the client engine does the
+                    same (loan-interest.ts periodInterest).
+Concurrency scope   none beyond the installment's own (a read of the ledger).
+Retry semantics     Safe: a read.
+Crash semantics     n/a (no write of its own).
+Failure response    A window that is empty, over 400 days, or whose ledger or
+                    rate cannot be read falls back to the monthly figure.
+Required tests      Met: interest-accrual.util.spec.ts, price-installment.spec.ts
+                    (daily accrual and accruedInterestFromLedger), frontend
+                    loan-interest.test.ts.
+Known gaps          The first projected row, and the loan setup and rate-update
+                    previews, use the monthly-equivalent figure (no previous
+                    installment date). Projections hold the balance over a
+                    period, so mid-period offset movements are not seen until
+                    the installment is priced from the ledger. Canadian
+                    semi-annual compounding is not applied to a DAILY loan.
 Status              partial
 ```
 

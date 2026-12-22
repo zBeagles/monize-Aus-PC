@@ -268,6 +268,7 @@ export function InvestmentDetailView({ account, refreshKey = 0 }: InvestmentDeta
           accountIds={accountIds}
           displayCurrency={currency}
           refreshKey={writeKey}
+          onRatesChanged={handleRegisterWrite}
         />
       </div>
 

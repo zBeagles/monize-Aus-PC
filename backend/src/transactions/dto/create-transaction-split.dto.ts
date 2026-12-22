@@ -1,20 +1,24 @@
 import {
   ArrayMaxSize,
-  IsString,
-  IsOptional,
-  IsUUID,
   IsArray,
   IsEnum,
-  ValidateNested,
-  ValidateIf,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
   MaxLength,
   Min,
-  Max,
+  ValidateIf,
+  ValidateNested,
 } from "class-validator";
 import { Transform, Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
-import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
+import {
+  InvestmentAction,
+  USER_ENTERED_INVESTMENT_ACTIONS,
+} from "../../securities/entities/investment-transaction.entity";
 import { SplitKind } from "../entities/split-kind.enum";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 import { IsFxRate } from "../../common/validators/is-fx-rate.validator";
@@ -25,7 +29,7 @@ import { MAX_INVESTMENT_CHARGE_LINES } from "../../securities/investment-charges
 
 export class InvestmentSplitDto {
   @ApiProperty({ enum: InvestmentAction, description: "Investment action" })
-  @IsEnum(InvestmentAction)
+  @IsIn(USER_ENTERED_INVESTMENT_ACTIONS)
   action: InvestmentAction;
 
   @ApiPropertyOptional({ description: "Security ID for the action" })

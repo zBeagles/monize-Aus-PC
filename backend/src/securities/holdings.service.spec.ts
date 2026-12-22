@@ -528,6 +528,38 @@ describe("HoldingsService", () => {
       expect(result.averageCost).toBe(85);
     });
 
+    it("applies an AMIT cost base adjustment as of its date", async () => {
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          id: "tx-buy",
+          action: InvestmentAction.BUY,
+          quantity: 10,
+          price: 100,
+          transactionDate: "2025-01-01",
+          createdAt: new Date("2025-01-01"),
+        },
+        {
+          id: "tx-cba",
+          action: InvestmentAction.COST_BASE_ADJUSTMENT,
+          quantity: null,
+          price: null,
+          totalAmount: 20,
+          transactionDate: "2025-02-01",
+          createdAt: new Date("2025-02-01"),
+        },
+      ]);
+
+      const result = await service.getHoldingAt(
+        "11111111-1111-1111-1111-111111111111",
+        "acc-1",
+        "sec-1",
+        "2025-03-01",
+      );
+
+      expect(result.quantity).toBe(10);
+      expect(result.averageCost).toBe(102);
+    });
+
     it("requires the user to own the account", async () => {
       accountsService.findOne.mockRejectedValue(
         new NotFoundException("Account not found"),
@@ -1567,6 +1599,70 @@ describe("HoldingsService", () => {
           securityId: "sec-2",
           quantity: 10,
           averageCost: 0,
+        }),
+      );
+    });
+
+    it("moves the basis by an AMIT cost base adjustment, an increase and a decrease", async () => {
+      accountsRepository.find.mockResolvedValue([mockAccount]);
+      investmentTransactionsRepository.find.mockResolvedValue([
+        {
+          accountId: "acc-1",
+          securityId: "sec-1",
+          action: InvestmentAction.BUY,
+          quantity: 100,
+          price: 10,
+          transactionDate: "2025-01-01",
+          createdAt: new Date("2025-01-01"),
+        },
+        {
+          accountId: "acc-1",
+          securityId: "sec-1",
+          action: InvestmentAction.COST_BASE_ADJUSTMENT,
+          quantity: null,
+          price: null,
+          totalAmount: -150,
+          transactionDate: "2025-06-30",
+          createdAt: new Date("2025-06-30"),
+        },
+        {
+          accountId: "acc-1",
+          securityId: "sec-2",
+          action: InvestmentAction.BUY,
+          quantity: 10,
+          price: 5,
+          transactionDate: "2025-01-01",
+          createdAt: new Date("2025-01-01"),
+        },
+        {
+          accountId: "acc-1",
+          securityId: "sec-2",
+          action: InvestmentAction.COST_BASE_ADJUSTMENT,
+          quantity: null,
+          price: null,
+          totalAmount: 10,
+          transactionDate: "2025-06-30",
+          createdAt: new Date("2025-06-30"),
+        },
+      ]);
+
+      await service.rebuildFromTransactions(
+        "11111111-1111-1111-1111-111111111111",
+      );
+
+      // 1,000 - 150 = 850 over 100 shares; 50 + 10 = 60 over 10 shares.
+      expect(mockQrRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          securityId: "sec-1",
+          quantity: 100,
+          averageCost: 8.5,
+        }),
+      );
+      expect(mockQrRepo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          securityId: "sec-2",
+          quantity: 10,
+          averageCost: 6,
         }),
       );
     });

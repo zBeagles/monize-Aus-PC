@@ -134,6 +134,9 @@ describe('readParsedReceipt source', () => {
     expect(readParsedReceipt({ source: 'ai', items: [] })?.source).toBe('ai');
     expect(readParsedReceipt({ source: 'parser', items: [] })?.source).toBe('parser');
     expect(readParsedReceipt({ source: 'schema_org', items: [] })?.source).toBe('schema_org');
+    expect(readParsedReceipt({ source: 'paypal', items: [] })?.source).toBe('paypal');
+    expect(readParsedReceipt({ source: 'amazon', items: [] })?.source).toBe('amazon');
+    expect(readParsedReceipt({ source: 'csv', items: [] })).not.toHaveProperty('source');
     expect(readParsedReceipt({ items: [] })).not.toHaveProperty('source');
     expect(readParsedReceipt({ source: 'robot', items: [] })).not.toHaveProperty('source');
   });

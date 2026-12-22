@@ -86,6 +86,13 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "calendarDayNotes",
     scopeToUser: true,
   },
+  {
+    // Before `categories` and `accounts`, whose household_member_id
+    // references it.
+    table: "household_members",
+    countKey: "householdMembers",
+    scopeToUser: true,
+  },
   { table: "categories", countKey: "categories", scopeToUser: true },
   { table: "payees", countKey: "payees", scopeToUser: true },
   { table: "payee_aliases", countKey: "payeeAliases", scopeToUser: true },
@@ -107,12 +114,6 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
   {
     table: "shared_person_links",
     countKey: "sharedPersonLinks",
-    scopeToUser: true,
-  },
-  {
-    // Before `accounts`, whose household_member_id references it.
-    table: "household_members",
-    countKey: "householdMembers",
     scopeToUser: true,
   },
   { table: "accounts", countKey: "accounts", scopeToUser: true },
@@ -269,6 +270,14 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     // After `accounts`, which it references (NOT NULL, ON DELETE CASCADE).
     table: "superannuation_funds",
     countKey: "superannuationFunds",
+    scopeToUser: true,
+  },
+  {
+    // After `accounts` and `securities`, which it references (NOT NULL, ON
+    // DELETE CASCADE), and `investment_transactions`, its AMIT cost base
+    // adjustment row (nullable, ON DELETE SET NULL).
+    table: "investment_tax_statements",
+    countKey: "investmentTaxStatements",
     scopeToUser: true,
   },
   {

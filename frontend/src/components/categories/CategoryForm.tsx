@@ -16,6 +16,7 @@ import { useFormSubmitRef } from '@/hooks/useFormSubmitRef';
 import { useFormDirtyNotify } from '@/hooks/useFormDirtyNotify';
 import { FormActions } from '@/components/ui/FormActions';
 import { Category } from '@/types/category';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { CATEGORY_TYPES, type CategoryType, categoryTypeOf } from '@/lib/category-type';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 
@@ -30,6 +31,8 @@ const buildCategorySchema = (t: (key: string) => string) => z.object({
   autoSign: z.boolean().nullable(),
   taxDeductible: z.boolean(),
   taxExcluded: z.boolean(),
+  // '' = not assigned (the Tax Summary person, docs/specs/household-members.md).
+  householdMemberId: z.string().optional(),
 });
 
 type CategoryFormData = z.infer<ReturnType<typeof buildCategorySchema>>;
@@ -76,6 +79,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           autoSign: category.autoSign ?? null,
           taxDeductible: category.taxDeductible ?? false,
           taxExcluded: category.taxExcluded ?? false,
+          householdMemberId: category.householdMemberId ?? '',
         }
       : {
           parentId: '',
@@ -83,6 +87,7 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
           autoSign: null,
           taxDeductible: false,
           taxExcluded: false,
+          householdMemberId: '',
         },
   });
 
@@ -114,6 +119,42 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
   // Check if a parent is selected (type should be locked)
   const hasParent = !!watchedParentId;
   const parentCategory = hasParent ? categories.find(c => c.id === watchedParentId) : null;
+
+  // The Tax Summary counts a category as flagged when it or any ancestor is, so
+  // an ancestor's flag cannot be turned off from here: the switch is shown on and
+  // greyed out, and the form names the ancestor it takes the setting from.
+  const flaggedAncestor = (flag: 'taxDeductible' | 'taxExcluded'): Category | null => {
+    const seen = new Set<string>();
+    let current = parentCategory ?? null;
+    while (current && !seen.has(current.id)) {
+      if (current[flag]) return current;
+      seen.add(current.id);
+      current = current.parentId ? categories.find(c => c.id === current!.parentId) ?? null : null;
+    }
+    return null;
+  };
+  const deductibleFromParent = flaggedAncestor('taxDeductible');
+  const excludedFromParent = flaggedAncestor('taxExcluded');
+
+  // The Tax Summary person. Only a category the summary counts can have one,
+  // and the field appears once the household has people. A subcategory with
+  // none takes its nearest ancestor's.
+  const { members } = useHouseholdMembers();
+  const isExcluded = !!excludedFromParent || !!watchedTaxExcluded;
+  const memberFromParent = (() => {
+    const seen = new Set<string>();
+    let current = parentCategory ?? null;
+    while (current && !seen.has(current.id)) {
+      if (current.householdMemberId) {
+        const member = members.find(m => m.id === current!.householdMemberId);
+        return member ? { member, from: current } : null;
+      }
+      seen.add(current.id);
+      current = current.parentId ? categories.find(c => c.id === current!.parentId) ?? null : null;
+    }
+    return null;
+  })();
+  const watchedMemberId = useWatch({ control, name: 'householdMemberId' });
 
   // Filter out the current category and its children from parent options
   const getAvailableParents = () => {
@@ -328,18 +369,19 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         <div>
           <div className="flex items-center gap-2">
             <ToggleSwitch
-              checked={!!watchedTaxDeductible}
+              checked={deductibleFromParent ? true : !!watchedTaxDeductible}
               onChange={(next) => setValue('taxDeductible', next, { shouldDirty: true })}
+              disabled={!!deductibleFromParent}
               label={t('form.taxDeductibleLabel')}
             />
-            <span className="text-sm text-gray-900 dark:text-gray-100">
+            <span className={`text-sm ${deductibleFromParent ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-gray-100'}`}>
               {t('form.taxDeductibleLabel')}
             </span>
           </div>
           <p className="mt-1 text-xs text-gray-500">{t('form.taxDeductibleHelp')}</p>
-          {hasParent && !watchedTaxDeductible && parentCategory?.taxDeductible && (
+          {deductibleFromParent && (
             <p className="mt-1 text-xs text-gray-500">
-              {t('form.taxDeductibleInheritedFrom', { name: parentCategory.name })}
+              {t('form.taxDeductibleInheritedFrom', { name: deductibleFromParent.name })}
             </p>
           )}
         </div>
@@ -349,18 +391,42 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
         <div>
           <div className="flex items-center gap-2">
             <ToggleSwitch
-              checked={!!watchedTaxExcluded}
+              checked={excludedFromParent ? true : !!watchedTaxExcluded}
               onChange={(next) => setValue('taxExcluded', next, { shouldDirty: true })}
+              disabled={!!excludedFromParent}
               label={t('form.taxExcludedLabel')}
             />
-            <span className="text-sm text-gray-900 dark:text-gray-100">
+            <span className={`text-sm ${excludedFromParent ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-gray-100'}`}>
               {t('form.taxExcludedLabel')}
             </span>
           </div>
           <p className="mt-1 text-xs text-gray-500">{t('form.taxExcludedHelp')}</p>
-          {hasParent && !watchedTaxExcluded && parentCategory?.taxExcluded && (
+          {excludedFromParent && (
             <p className="mt-1 text-xs text-gray-500">
-              {t('form.taxExcludedInheritedFrom', { name: parentCategory.name })}
+              {t('form.taxExcludedInheritedFrom', { name: excludedFromParent.name })}
+            </p>
+          )}
+        </div>
+      )}
+
+      {watchedType !== 'transfer' && !isExcluded && members.length > 0 && (
+        <div>
+          <Select
+            id="category-household-member"
+            label={t('form.personLabel')}
+            options={[
+              { value: '', label: t('form.personNone') },
+              ...members.map(m => ({ value: m.id, label: m.name })),
+            ]}
+            {...register('householdMemberId')}
+          />
+          <p className="mt-1 text-xs text-gray-500">{t('form.personHelp')}</p>
+          {!watchedMemberId && memberFromParent && (
+            <p className="mt-1 text-xs text-gray-500">
+              {t('form.personInheritedFrom', {
+                person: memberFromParent.member.name,
+                name: memberFromParent.from.name,
+              })}
             </p>
           )}
         </div>

@@ -172,7 +172,7 @@ describe("importFiles", () => {
     ]);
     expect(result.files[0]).toMatchObject({ stored: 0, skipped: 1 });
     const [params] = inserts(h.manager);
-    expect(params.slice(13)).toEqual(["skipped", "too_large"]);
+    expect(params.slice(13, 15)).toEqual(["skipped", "too_large"]);
     expect(params[4]).toBeNull();
   });
 
@@ -322,7 +322,7 @@ describe("importFiles", () => {
       expect(result.files[0]).toMatchObject({ skipped: 1, stored: 0 });
       const [params] = inserts(h.manager);
       expect(params[3]).toBe(deriveImportedUid(null, big));
-      expect(params.slice(13)).toEqual(["skipped", "too_large"]);
+      expect(params.slice(13, 15)).toEqual(["skipped", "too_large"]);
     });
 
     it("says empty for an archive with nothing in it", async () => {
@@ -376,7 +376,7 @@ describe("importFiles", () => {
       expect(result.files[0]).toMatchObject({ skipped: 1, stored: 0 });
       const [params] = inserts(h.manager);
       expect(params[3]).toBe(deriveImportedUid(null, msgBytes));
-      expect(params.slice(13)).toEqual(["skipped", "undecodable"]);
+      expect(params.slice(13, 15)).toEqual(["skipped", "undecodable"]);
     });
   });
 });

@@ -8,6 +8,7 @@ import {
   JoinColumn,
 } from "typeorm";
 import { User } from "../../users/entities/user.entity";
+import { HouseholdMember } from "../../household-members/entities/household-member.entity";
 import { CategoryType } from "../category-type.util";
 
 @Entity("categories")
@@ -75,6 +76,18 @@ export class Category {
    */
   @Column({ name: "tax_excluded", type: "boolean", default: false })
   taxExcluded: boolean;
+
+  /**
+   * The household member whose income or expense this is in the Tax Summary,
+   * outside investment accounts (docs/specs/household-members.md section 3).
+   * Null is not assigned; a subcategory with none takes its parent's.
+   */
+  @Column({ name: "household_member_id", type: "uuid", nullable: true })
+  householdMemberId?: string | null;
+
+  @ManyToOne(() => HouseholdMember, { nullable: true, onDelete: "SET NULL" })
+  @JoinColumn({ name: "household_member_id" })
+  householdMember?: HouseholdMember | null;
 
   @Column({ name: "is_system", default: false })
   isSystem: boolean;

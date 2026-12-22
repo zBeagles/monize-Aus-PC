@@ -11,11 +11,12 @@ import {
   Put,
   Query,
   Request,
+  UploadedFile,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
-import { FilesInterceptor } from "@nestjs/platform-express";
+import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { AuthGuard } from "@nestjs/passport";
 import { memoryStorage } from "multer";
 import { Throttle } from "@nestjs/throttler";
@@ -32,6 +33,8 @@ import {
   UpsertEmailReceiptMailboxDto,
 } from "./dto/upsert-email-receipt-mailbox.dto";
 import { ImportEmailReceiptsQueryDto } from "./dto/import-email-receipts-query.dto";
+import { ImportExportReceiptsQueryDto } from "./dto/import-export-receipts-query.dto";
+import { EmailReceiptExportImportService } from "../exports/email-receipt-export-import.service";
 import { UpdateEmailReceiptMailboxSettingsDto } from "./dto/update-email-receipt-mailbox-settings.dto";
 import { EmailReceiptImportService } from "../import/email-receipt-import.service";
 import {
@@ -60,6 +63,7 @@ export class EmailReceiptMailboxController {
     private readonly mailbox: EmailReceiptMailboxService,
     private readonly poll: EmailReceiptPollService,
     private readonly importer: EmailReceiptImportService,
+    private readonly exportImporter: EmailReceiptExportImportService,
   ) {}
 
   @Get()
@@ -164,5 +168,42 @@ export class EmailReceiptMailboxController {
     return this.importer.importFiles(req.user.id, files, {
       process: query.process !== "false",
     });
+  }
+
+  @Post("import-export")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Import a PayPal activity or Amazon order export (CSV) as receipts, then process what is stored",
+  })
+  @ApiConsumes("multipart/form-data")
+  @Throttle({ default: { ttl: 60000, limit: 10 } })
+  @UseInterceptors(
+    // The archive import's interceptor: one import at a time per user, and
+    // multer's size error localized. The proxy in front bounds the body lower.
+    new EmailReceiptUploadErrorInterceptor(),
+    FileInterceptor("file", {
+      storage: memoryStorage(),
+      limits: { fileSize: EMAIL_IMPORT_FILE_LIMIT_BYTES, files: 1 },
+    }),
+  )
+  importExport(
+    @Request() req: { user: { id: string } },
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Query() query: ImportExportReceiptsQueryDto,
+  ) {
+    if (!file) {
+      throw new BadRequestException(
+        tr(
+          "errors.emailReceipts.exportNoFile",
+          "Choose a PayPal or Amazon export (.csv) to import.",
+        ),
+      );
+    }
+    return this.exportImporter.importExport(
+      req.user.id,
+      query.source,
+      file.buffer,
+    );
   }
 }

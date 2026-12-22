@@ -1,27 +1,31 @@
 import {
-  IsString,
-  IsNumber,
-  IsInt,
-  IsUUID,
-  IsOptional,
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsEnum,
-  IsArray,
-  ArrayMaxSize,
-  ValidateNested,
-  Min,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  IsUrl,
   Max,
   MaxLength,
-  IsUrl,
+  Min,
   ValidateIf,
+  ValidateNested,
 } from "class-validator";
 import { Transform, Type } from "class-transformer";
 import { CreateScheduledTransactionSplitDto } from "./create-scheduled-transaction-split.dto";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { normalizeWebsite } from "../../common/normalize-website";
 import { IsCurrencyCode } from "../../common/validators/is-currency-code.validator";
-import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
+import {
+  InvestmentAction,
+  USER_ENTERED_INVESTMENT_ACTIONS,
+} from "../../securities/entities/investment-transaction.entity";
 import { MAX_REMINDER_DAYS_BEFORE } from "../reminder-window";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
@@ -215,7 +219,7 @@ export class CreateScheduledTransactionDto {
   isInvestment?: boolean;
 
   @IsOptional()
-  @IsEnum(InvestmentAction)
+  @IsIn(USER_ENTERED_INVESTMENT_ACTIONS)
   investmentAction?: InvestmentAction;
 
   @IsOptional()

@@ -928,6 +928,7 @@
     "actionCapitalGainLong": "Long-Term Capital Gain",
     "actionRedeem": "Redeem CD/Bond",
     "actionReturnOfCapital": "Return of Capital",
+    "actionCostBaseAdjustment": "Cost Base Adjustment",
     "colCommission": "Fees/Taxes",
     "colPriceCurrency": "Price Currency",
     "colAmountCurrency": "Amount Currency",
@@ -1382,7 +1383,16 @@
     "incompleteDateRange": "{start} to {end}",
     "incompleteEntrySeparator": ": ",
     "incompleteUnknownSecurity": "Unknown security",
-    "incompleteUnknownAccount": "Unknown account"
+    "incompleteUnknownAccount": "Unknown account",
+    "rateGapIntro": "Internet access off or no provider has the rate? Type it in for each date below. Each rate also covers the 45 days after it.",
+    "rateGap": {
+      "label": "1 {from} in {to} on {date}",
+      "save": "Save rate",
+      "saved": "Rate saved.",
+      "alreadyStored": "A rate for this date is already stored, so it was kept.",
+      "failed": "The rate could not be saved.",
+      "moreDates": "{count, plural, one {# more date} other {# more dates}} will be asked for once these are saved."
+    }
   },
   "realizedGains": {
     "totalProceeds": "Total Proceeds",
@@ -1723,8 +1733,17 @@
     "pdfTotalsLabel": "Total Income / Expenses / Deductions",
     "person": "Person:",
     "everyone": "Everyone",
-    "personScope": "Showing {name}'s own accounts, plus an equal share (1 of {count}) of each joint or unassigned account. Set an account's owner on the account's edit form.",
-    "pdfTitleForPerson": "Tax Summary - {year} - {name}"
+    "personScope": "Showing {name}'s figures. Outside investment and super accounts, each transaction goes to the person set on its category, then to its account's owner. Investment and super accounts go to their owner. Anything with no person is split equally (1 of {count}).",
+    "pdfTitleForPerson": "Tax Summary - {year} - {name}",
+    "statementsIncomeRow": "Investment tax statements ({count, plural, one {# holding} other {# holdings}})",
+    "statementsTitle": "From Investment Tax Statements",
+    "statementsHelp": "Each holding with a tax statement for this year is counted by its statement, not by the distributions you recorded for it. Copy these totals to the matching labels on your tax return.",
+    "statementsLabel": "{code} {label}",
+    "statementsAssessable": "Added to income",
+    "statementsOffsets": "Tax offsets and credits",
+    "statementsManage": "Edit tax statements",
+    "statementsIncomplete": "Some statements could not be converted into {currency}; the figures shown leave them out.",
+    "csvSectionStatements": "Tax statements"
   },
   "payrollDeductions": {
     "year": "Year",

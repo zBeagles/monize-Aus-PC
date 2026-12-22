@@ -40,6 +40,11 @@ const accountLink = (column: string): RefRule => ({
 const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   categories: [
     { column: "parent_id", refTable: "categories", onMissing: "null" },
+    {
+      column: "household_member_id",
+      refTable: "household_members",
+      onMissing: "null",
+    },
   ],
   payees: [
     {
@@ -366,6 +371,16 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   // A fund cannot outlive its account (NOT NULL, CASCADE).
   superannuation_funds: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+  ],
+  investment_tax_statements: [
+    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+    { column: "security_id", refTable: "securities", onMissing: "dropRow" },
+    // Its AMIT cost base adjustment row is nullable, ON DELETE SET NULL.
+    {
+      column: "adjustment_transaction_id",
+      refTable: "investment_transactions",
+      onMissing: "null",
+    },
   ],
   // A role category is nullable, ON DELETE SET NULL: settings outlive it.
   superannuation_settings: [

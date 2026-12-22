@@ -26,6 +26,7 @@ interface CandidateRow {
   payee_name: string | null;
   description: string | null;
   reference_number: string | null;
+  account_currency: string;
   /** Present only when the query ran with `includeEnriched`. */
   enriched_by_receipt_id?: string | null;
 }
@@ -91,7 +92,8 @@ export async function loadReceiptCandidates(
             t.payee_id,
             t.payee_name,
             t.description,
-            t.reference_number${
+            t.reference_number,
+            a.currency_code AS account_currency${
               includeEnriched
                 ? ",\n            enriched.email_receipt_id AS enriched_by_receipt_id"
                 : ""
@@ -128,6 +130,7 @@ export async function loadReceiptCandidates(
     payeeName: row.payee_name,
     description: row.description,
     referenceNumber: row.reference_number,
+    accountCurrency: row.account_currency,
     ...(includeEnriched
       ? { enrichedByReceiptId: row.enriched_by_receipt_id ?? null }
       : {}),

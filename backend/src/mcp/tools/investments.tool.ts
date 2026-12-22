@@ -25,7 +25,10 @@ import {
   InvestmentCreateRowInput,
   InvestmentUpdateRowInput,
 } from "../../securities/investment-transactions.service";
-import { InvestmentAction } from "../../securities/entities/investment-transaction.entity";
+import {
+  InvestmentAction,
+  USER_ENTERED_INVESTMENT_ACTIONS,
+} from "../../securities/entities/investment-transaction.entity";
 import {
   SECURITY_ACTIVE_FILTERS,
   SECURITY_TYPES,
@@ -93,6 +96,14 @@ import {
   securityExchangeArg,
 } from "../../common/tool-schemas";
 import { TRANSACTION_NOTE_MAX_LENGTH } from "../../common/transaction-note";
+
+/**
+ * The actions MCP may name: every action but COST_BASE_ADJUSTMENT, which only
+ * an investment tax statement writes (docs/specs/amit-cost-base-adjustment.md).
+ */
+const userEnteredAction = z.enum(
+  USER_ENTERED_INVESTMENT_ACTIONS as [InvestmentAction, ...InvestmentAction[]],
+);
 
 type ManageInvOperation = "create" | "update" | "delete";
 
@@ -228,7 +239,8 @@ export class McpInvestmentsTools {
             .optional()
             .describe("Tickers, case-insensitive."),
           actions: z
-            .array(z.nativeEnum(InvestmentAction))
+            // A tax statement's cost base adjustment still lists, unfiltered.
+            .array(userEnteredAction)
             .max(18)
             .optional()
             .describe("Narrow to these actions."),
@@ -588,8 +600,7 @@ export class McpInvestmentsTools {
                 .describe(
                   "Ticker or name. Required for anything that moves shares.",
                 ),
-              action: z
-                .nativeEnum(InvestmentAction)
+              action: userEnteredAction
                 .optional()
                 .describe("The transaction type."),
               date: z.string().max(10).optional().describe("Transaction date."),

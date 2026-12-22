@@ -1,4 +1,5 @@
 import {
+  app,
   BrowserWindow,
   screen,
   Session,
@@ -12,6 +13,7 @@ import { closeDecision } from "./shell/quit-gate";
 import { decideNavigation, isPermissionAllowed } from "./shell/navigation";
 import { versionArgument } from "./shell/shell-flag";
 import { APP_NAME } from "./shell/strings";
+import { windowTitleWithVersion } from "./shell/window-title";
 import { mainWindowContentSize } from "./shell/window-size";
 
 /**
@@ -169,6 +171,11 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
   const contents = window.webContents;
   guardContents(contents, options);
   logLoads(contents, options.logger);
+  // Keep the page title in the title bar but add the app version after it.
+  window.on("page-title-updated", (event, pageTitle) => {
+    event.preventDefault();
+    window.setTitle(windowTitleWithVersion(pageTitle, app.getVersion()));
+  });
   window.once("ready-to-show", () => {
     if (options.showOnReady()) window.show();
   });

@@ -85,4 +85,5 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   superannuationFunds: { translationKey: 'restoreResult.counts.superannuationFunds' },
   superannuationSettings: { translationKey: 'restoreResult.counts.superannuationSettings' },
   householdMembers: { translationKey: 'restoreResult.counts.householdMembers' },
+  investmentTaxStatements: { translationKey: 'restoreResult.counts.investmentTaxStatements' },
 };

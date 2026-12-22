@@ -38,6 +38,12 @@ export interface Category {
    */
   taxExcluded?: boolean;
   /**
+   * The household member whose income or expense this is in the Tax Summary,
+   * outside investment accounts (docs/specs/household-members.md); null is
+   * not assigned, and a subcategory with none takes its parent's.
+   */
+  householdMemberId?: string | null;
+  /**
    * Income, expense or transfer; a Transfer category goes only on a transfer.
    * Read it through `@/lib/category-type`.
    */
@@ -125,6 +131,8 @@ export interface CreateCategoryData {
   autoSign?: boolean | null;
   taxDeductible?: boolean;
   taxExcluded?: boolean;
+  /** Empty or null is not assigned. */
+  householdMemberId?: string | null;
 }
 
 export interface UpdateCategoryData extends Partial<CreateCategoryData> {}
