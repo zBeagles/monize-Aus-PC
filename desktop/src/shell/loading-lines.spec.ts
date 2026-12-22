@@ -21,11 +21,11 @@ describe("loading lines", () => {
 
   it("alternates across launches through the file", () => {
     const dir = mkdtempSync(join(tmpdir(), "lines-"));
-    const file = join(dir, "shell", "loading-lines.json");
+    const profile = join(dir, "shell");
     try {
-      expect(takeLineSet(file)).toBe("features");
-      expect(takeLineSet(file)).toBe("aussie");
-      expect(takeLineSet(file)).toBe("features");
+      expect(takeLineSet(profile)).toBe("features");
+      expect(takeLineSet(profile)).toBe("aussie");
+      expect(takeLineSet(profile)).toBe("features");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -36,7 +36,7 @@ describe("loading lines", () => {
     const blocker = join(dir, "blocker");
     writeFileSync(blocker, "");
     try {
-      expect(takeLineSet(join(blocker, "loading-lines.json"))).toBe("features");
+      expect(takeLineSet(blocker)).toBe("features");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
