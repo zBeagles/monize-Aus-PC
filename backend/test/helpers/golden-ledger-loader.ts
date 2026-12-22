@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { DataSource } from "typeorm";
+import { Account } from "@/accounts/entities/account.entity";
 import { Currency } from "@/currencies/entities/currency.entity";
 import { UserPreference } from "@/users/entities/user-preference.entity";
 import { TransactionsService } from "@/transactions/transactions.service";
@@ -30,6 +31,8 @@ export interface LedgerAccount {
   currency: string;
   opening: number;
   openingDate: string;
+  /** The loan this account offsets, by account key. */
+  offsetLoan?: string;
 }
 
 export interface LedgerCategory {
@@ -59,8 +62,8 @@ export interface LedgerFile {
   asOf: string;
   baseCurrency: string;
   accounts: LedgerAccount[];
-  categories: LedgerCategory[];
-  transactions: LedgerTransaction[];
+  categories?: LedgerCategory[];
+  transactions?: LedgerTransaction[];
 }
 
 export function readFixture<T>(file: string): T {
@@ -148,7 +151,12 @@ export async function loadLedger(
     });
     loaded.accountIds.set(a.key, account.id);
   }
-  for (const c of ledger.categories) {
+  for (const a of ledger.accounts.filter((x) => x.offsetLoan)) {
+    await db.getRepository(Account).update(loaded.accountIds.get(a.key)!, {
+      offsetLoanAccountId: loaded.accountIds.get(a.offsetLoan!)!,
+    });
+  }
+  for (const c of ledger.categories ?? []) {
     const category = await createTestCategory(db, userId, {
       name: c.name,
       categoryType: c.type,
@@ -156,7 +164,7 @@ export async function loadLedger(
     loaded.categoryIds.set(c.key, category.id);
   }
   // Fixture order is date order, so each row sees the balance the one before left.
-  for (const tx of ledger.transactions) {
+  for (const tx of ledger.transactions ?? []) {
     const account = ledger.accounts.find((a) => a.key === tx.account)!;
     loaded.transactionIds.set(
       tx.key,
