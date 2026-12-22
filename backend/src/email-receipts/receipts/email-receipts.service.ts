@@ -1029,6 +1029,10 @@ export class EmailReceiptsService {
     );
     const row = rows[0];
     if (!row) return null;
+    const proposedChange = readProposedChange(
+      row.proposed_preview,
+      row.proposed_input,
+    );
     const sources = new ReceiptSourceLines({
       bodyText: row.body_text,
       bodyHtml: row.body_html,
@@ -1045,12 +1049,10 @@ export class EmailReceiptsService {
       trade: row.trade ?? null,
       tradeProposal: readTradeProposal(row.trade_proposal),
       tradeRequestSource: row.trade_request_source ?? null,
-      proposedChange: readProposedChange(
-        row.proposed_preview,
-        row.proposed_input,
-      ),
+      proposedChange,
+      // Read only beside a proposal: the detail shows the two together.
       currentTransaction:
-        row.transaction_id === null
+        proposedChange === null || row.transaction_id === null
           ? null
           : await readCurrentTransaction(m, userId, row.transaction_id),
       candidates: row.trade

@@ -236,7 +236,7 @@ export interface EmailReceiptDetail extends EmailReceiptListItem {
    * (not a trade, not expired); null when no such proposal waits.
    */
   proposedChange: EmailReceiptProposedChange | null;
-  /** The matched transaction as it is now; null when none is matched. */
+  /** The matched transaction as it is now; null when none is matched or no proposal waits. */
   currentTransaction: EmailReceiptCurrentTransaction | null;
   candidates: EmailReceiptCandidateSummary[];
   /** A settlement: the components its parts joined, by part; empty for every other email. */
