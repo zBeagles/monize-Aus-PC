@@ -2053,6 +2053,34 @@ describe('TransactionForm', () => {
     });
   });
 
+  describe('reversing a transfer', () => {
+    it('saves an existing transfer with its accounts exchanged', async () => {
+      mockUpdateTransfer.mockResolvedValue({});
+      render(
+        <TransactionForm
+          transaction={createTransferTransaction()}
+          onSuccess={mockOnSuccess}
+          onCancel={mockOnCancel}
+        />
+      );
+      await waitFor(() => {
+        expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('acc-2');
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reverse transfer direction' }));
+
+      expect((getSelectByLabel('From Account') as HTMLSelectElement).value).toBe('acc-2');
+      expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('acc-1');
+      fireEvent.click(screen.getByRole('button', { name: /Update Transfer/i }));
+      await waitFor(() => {
+        expect(mockUpdateTransfer).toHaveBeenCalledWith(
+          '123e4567-e89b-12d3-a456-426614174000',
+          expect.objectContaining({ fromAccountId: 'acc-2', toAccountId: 'acc-1', amount: 200 }),
+        );
+      });
+    });
+  });
+
   // =========================================================================
   // Cancel button
   // =========================================================================
@@ -5450,6 +5478,38 @@ describe('TransactionForm', () => {
 
       await categoryOffered('Groceries');
       fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Groceries' } });
+      fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '75' } });
+
+      fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+      expect(mockCreate.mock.calls[0][0].amount).toBe(75);
+    });
+
+    it('gives back the typed sign when the automatic sign is switched off for the entry', async () => {
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />);
+      await waitFor(() => expect(screen.getByTestId('combobox-Category')).toBeInTheDocument());
+
+      fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '50' } });
+      await categoryOffered('Groceries');
+      fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Groceries' } });
+
+      const toggle = screen.getByRole('switch', { name: 'Automatic sign' });
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+      fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
+      await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+      expect(mockCreate.mock.calls[0][0].amount).toBe(50);
+    });
+
+    it('keeps an amount typed after the automatic sign is switched off', async () => {
+      render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} defaultAccountId="acc-1" />);
+      await waitFor(() => expect(screen.getByTestId('combobox-Category')).toBeInTheDocument());
+      await categoryOffered('Groceries');
+      fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Groceries' } });
+
+      fireEvent.click(screen.getByRole('switch', { name: 'Automatic sign' }));
       fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '75' } });
 
       fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));

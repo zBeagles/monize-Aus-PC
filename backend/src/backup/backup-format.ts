@@ -440,6 +440,8 @@ export interface BackupData {
   fire_scenarios?: Record<string, unknown>[];
   /** Absent from an artifact written before FIRE progress was tracked. */
   fire_progress?: Record<string, unknown>[];
+  /** Absent from an artifact written before target allocations existed. */
+  asset_allocation_targets?: Record<string, unknown>[];
   ai_provider_configs: Record<string, unknown>[];
   payee_lookup_settings: Record<string, unknown>[];
   payee_lookup_usage: Record<string, unknown>[];

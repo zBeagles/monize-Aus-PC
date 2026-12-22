@@ -46,6 +46,12 @@ interface ComboboxProps {
    */
   openOnFocus?: boolean;
   /**
+   * Let an Enter that picks nothing (no option highlighted) reach the parent,
+   * after committing what is in the field, so a surface that saves on Enter
+   * still can while the list is open. Off by default: Enter is swallowed.
+   */
+  submitOnIdleEnter?: boolean;
+  /**
    * The `value` prop is an opaque id (e.g. a UUID), so it must never be
    * rendered as input text -- when it cannot be resolved to an option label
    * yet (options still loading), the field shows `initialDisplayValue` or
@@ -148,6 +154,7 @@ export function Combobox({
   alwaysShowSubtitle = false,
   priorityValues,
   openOnFocus = true,
+  submitOnIdleEnter = false,
   valueIsId = false,
   'aria-label': ariaLabel,
   onDeleteOption,
@@ -472,6 +479,27 @@ export function Combobox({
         );
         break;
       case 'Enter':
+        if (submitOnIdleEnter && highlightedIndex < 0) {
+          const typed = inputValue.trim().toLowerCase();
+          // Text naming no option, where only options count, is not a value:
+          // keep the key so the parent does not save without it.
+          const unusable =
+            isTyping && !!typed && !allowCustomValue &&
+            !options.some((opt) => opt.label.toLowerCase() === typed);
+          if (!unusable) {
+            if (isTyping) {
+              if (typed) {
+                commitTypedCustomValue();
+              } else if (selectedLabel) {
+                setSelectedLabel('');
+                onChange('', '');
+              }
+              setIsTyping(false);
+            }
+            setIsOpen(false);
+            return;
+          }
+        }
         e.preventDefault();
         if (highlightedIndex >= 0) {
           if (showCreateOption && highlightedIndex === 0) {

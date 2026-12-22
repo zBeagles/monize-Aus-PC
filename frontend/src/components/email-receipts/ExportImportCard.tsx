@@ -25,8 +25,7 @@ const ACCEPT = ".csv,text/csv";
  * Upload of a PayPal activity or Amazon order export (CSV). Each purchase in
  * the file becomes a receipt that is matched to a bank or card transaction by
  * amount within 3 days and proposed for review, exactly as an email receipt
- * is; nothing is applied without the person. Rendered only when a mailbox
- * exists: the server keeps the receipts in it and answers 404 without one.
+ * is; nothing is applied without the person. No mail server is needed.
  */
 export function ExportImportCard() {
   const t = useTranslations("emailReceipts.mailbox.exportImport");

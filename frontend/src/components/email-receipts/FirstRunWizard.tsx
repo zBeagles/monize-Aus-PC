@@ -20,8 +20,8 @@ interface Step {
 }
 
 /**
- * The four steps from nothing to the first proposal: connect a mailbox, let (or
- * make) it fetch emails, create and approve a profile for a sender, then review what
+ * The four steps from nothing to the first proposal: upload files or connect a
+ * mailbox, get emails in, create and approve a profile for a sender, then review what
  * it proposed. Which step is done is read from the overview (a connected mailbox, a
  * stored email, an approved profile); the last step has no state of its own and is a
  * pointer to the review inbox. It is drawn until the first three are done, then it
@@ -30,7 +30,8 @@ interface Step {
 export function FirstRunWizard({ overview, stored }: FirstRunWizardProps) {
   const t = useTranslations('emailReceipts.wizard');
   const steps: Step[] = [
-    { key: 'mailbox', done: overview.mailbox !== null && overview.mailbox.connected, href: '/email-receipts?tab=mailbox' },
+    // Something stored means it was uploaded or fetched: no mailbox is owed.
+    { key: 'mailbox', done: (overview.mailbox !== null && overview.mailbox.connected) || stored > 0, href: '/email-receipts?tab=mailbox' },
     { key: 'emails', done: stored > 0, href: '/email-receipts?tab=emails' },
     { key: 'profile', done: overview.parsers.approved > 0, href: '/email-receipts?tab=profiles' },
     { key: 'review', done: false, href: '/ai-reviews?kind=email_receipt' },

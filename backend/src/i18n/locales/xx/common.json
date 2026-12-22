@@ -45,5 +45,9 @@
       "loanRepayment": "[XX-Loan repayment-XX]",
       "creditCardRepayment": "[XX-Credit card repayment-XX]"
     }
+  },
+  "superannuation": {
+    "earningsCategoryName": "[XX-Super investment earnings-XX]",
+    "statementDescription": "[XX-Investment earnings to the statement balance-XX]"
   }
 }

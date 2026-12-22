@@ -755,6 +755,11 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM fire_progress WHERE user_id = $1 ORDER BY scenario_id, month",
     },
     {
+      // References only its owner (docs/specs/target-allocation.md).
+      key: "asset_allocation_targets",
+      sql: "SELECT * FROM asset_allocation_targets WHERE user_id = $1",
+    },
+    {
       key: "gem_strategies",
       sql: "SELECT * FROM gem_strategies WHERE user_id = $1",
     },

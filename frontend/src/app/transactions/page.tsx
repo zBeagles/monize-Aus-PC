@@ -199,6 +199,7 @@ function TransactionsContent() {
   const [categories, setCategories] = useState<Category[]>(staticSnapshot?.categories ?? []);
   const [payees, setPayees] = useState<Payee[]>(staticSnapshot?.payees ?? []);
   const [tags, setTags] = useState<Tag[]>(staticSnapshot?.tags ?? []);
+  const inlineEditLists = useMemo(() => ({ payees, categories }), [payees, categories]);
   const [dailyBalances, setDailyBalances] = useState<DailyAccountBalance[]>([]);
   const [monthlyTotals, setMonthlyTotals] = useState<MonthlyTotal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -745,6 +746,46 @@ function TransactionsContent() {
     },
     [view, leaveCalendar, landedOn, setView, calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.currentPage, targetTransactionIdRef, loadTransactions, t],
   );
+
+  // Steps down the register to the next row still to be reconciled, whatever
+  // it is sorted by, without filtering anything out. It carries on from the
+  // row it last landed on while that row is on screen; after the reader pages
+  // or re-sorts elsewhere it starts from the top of what they are looking at.
+  const { setHighlightTransactionId, setCurrentPage } = filters;
+  const unreconciledCursorRef = useRef<string | undefined>(undefined);
+  const handleNextUnreconciled = useCallback(() => {
+    const seq = ++calendarLandingSeqRef.current;
+    const keyAtPress = registerKeyRef.current;
+    const isStale = () => seq !== calendarLandingSeqRef.current || registerKeyRef.current !== keyAtPress;
+    const cursor = unreconciledCursorRef.current;
+    transactionsApi
+      .getNextUnreconciled({
+        ...calendarFilters,
+        startDate: filters.filterStartDate || undefined,
+        endDate: filters.filterEndDate || undefined,
+        sortBy: registerSortRef.current.field,
+        sortDirection: registerSortRef.current.direction,
+        afterTransactionId: transactions.some((tx) => tx.id === cursor) ? cursor : undefined,
+        page: filters.currentPage,
+        limit: PAGE_SIZE,
+      })
+      .then(({ transactionId, page, wrapped }) => {
+        if (isStale()) return;
+        if (transactionId === null || page === null) {
+          toast(t('toasts.noUnreconciled'));
+          return;
+        }
+        if (wrapped) toast(t('toasts.unreconciledWrapped'));
+        unreconciledCursorRef.current = transactionId;
+        setHighlightTransactionId(transactionId);
+        setCurrentPage(page);
+      })
+      .catch((error) => {
+        if (isStale()) return;
+        showErrorToast(error, t('toasts.loadFailed'));
+        logger.error(error);
+      });
+  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.currentPage, transactions, setHighlightTransactionId, setCurrentPage, t]);
 
   const loadData = useCallback(async (page: number = filters.currentPage) => {
     await loadTransactions(page);
@@ -2240,6 +2281,7 @@ function TransactionsContent() {
               transactions={transactions}
               jointPermissionsByAccount={jointPermissionsByAccount}
               onEdit={handleEdit}
+              inlineEdit={inlineEditLists}
               onDuplicate={handleDuplicate}
               onScheduleRecurring={handleScheduleRecurring}
               onConfirmAmount={handleConfirmAmount}
@@ -2254,6 +2296,7 @@ function TransactionsContent() {
               onPayeeFilterClick={filters.handlePayeeFilterClick}
               onExport={handleExport}
               isExporting={isExporting}
+              onNextUnreconciled={handleNextUnreconciled}
               viewToggle={<ViewModeToggle value={view} onChange={handleViewChange} />}
               isSingleAccountView={filters.filterAccountIds.length === 1}
               selectionMode={bulkSelectMode}

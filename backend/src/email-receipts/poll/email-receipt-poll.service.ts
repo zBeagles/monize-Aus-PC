@@ -187,7 +187,7 @@ export class EmailReceiptPollService {
    * is a 404.
    */
   async pollNow(userId: string): Promise<EmailReceiptPollNowResult> {
-    const view = await this.mailbox.getView(userId);
+    const view = await this.mailbox.getConnectedView(userId);
     if (!view) {
       throw new NotFoundException(
         tr(

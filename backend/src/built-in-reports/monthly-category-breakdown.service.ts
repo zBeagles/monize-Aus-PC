@@ -322,7 +322,7 @@ export class MonthlyCategoryBreakdownService {
         SUM(CASE WHEN p.amount < 0 THEN ABS(p.amount) ELSE 0 END) as withdrawals,
         ${TRADING_CHARGES_SQL}
       FROM ${investmentCategoryPostingsSql()} p
-      WHERE ${postingFilterSql("p", postingFilter)}
+      WHERE ${postingFilterSql("p", { ...postingFilter, excludeSuperFunds: true })}
       GROUP BY TO_CHAR(p.transaction_date, 'YYYY-MM'), p.category_id,
                p.currency_code, ${RATE_BASIS_GROUP_BY}
       ORDER BY month

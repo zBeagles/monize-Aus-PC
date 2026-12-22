@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import apiClient from './api';
-import { backupApi, isEncryptedBackupFile } from './backupApi';
+import { backupApi, isEncryptedBackupFile, RESTORE_REQUEST_TIMEOUT_MS } from './backupApi';
+import { getCached, setCache } from './apiCache';
 
 vi.mock('./api', () => ({
   default: {
@@ -207,10 +208,28 @@ describe('backupApi', () => {
           // Without this the upload is refused 401 before a byte is buffered.
           'x-restore-upload-ticket': 'ticket-value',
         }),
-        timeout: 300000,
+        // No client timeout: the server answers when the restore has committed
+        // or rolled back. A five-minute limit here told people a restore that
+        // was still running had been interrupted (issue #3057).
+        timeout: 0,
       }),
     );
     expect(result.message).toBe('ok');
+  });
+
+  it('waits for the restore however long it takes', () => {
+    expect(RESTORE_REQUEST_TIMEOUT_MS).toBe(0);
+  });
+
+  it('empties the cache when the upload fails on the way back, since the restore may have committed', async () => {
+    const file = new File(['data'], 'backup.json.gz');
+    setCache('accounts:all:false', [{ id: 'a-1' }]);
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: TICKET })
+      .mockRejectedValueOnce(new Error('timeout'));
+
+    await expect(backupApi.restoreBackup({ file })).rejects.toThrow('timeout');
+    expect(getCached('accounts:all:false')).toBeUndefined();
   });
 
   it('restoreBackup asks for a ticket before uploading', async () => {

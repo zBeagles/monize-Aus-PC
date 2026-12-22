@@ -1,8 +1,7 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { resolveUserDefaultCurrency } from "../../common/default-currency.util";
-import { tr } from "../../i18n/translate";
 import { IMPORTED_UID_VALIDITY } from "../import/email-receipt-import.service";
 import { EmailReceiptMailboxService } from "../mailbox/email-receipt-mailbox.service";
 import type { ExportReceiptSource } from "../parsing/receipt-parser.types";
@@ -37,7 +36,7 @@ export interface ExportImportResult {
 /**
  * The upload of a PayPal activity or Amazon order export (spec
  * `docs/specs/paypal-amazon-receipts.md`): each purchase is stored as a
- * receipt row of the person's mailbox with its reading already filled in, in
+ * receipt row of the person's receipt store (no mail server needed) with its reading already filled in, in
  * one transaction, then the stored part of a poll runs under the poll lease,
  * as after an email archive import. The rows go through the same matching,
  * proposal and review as an email; nothing here touches a transaction.
@@ -58,15 +57,7 @@ export class EmailReceiptExportImportService {
     source: ExportReceiptSource,
     bytes: Buffer,
   ): Promise<ExportImportResult> {
-    const view = await this.mailbox.getView(userId);
-    if (!view) {
-      throw new NotFoundException(
-        tr(
-          "errors.emailReceipts.mailboxNotFound",
-          "No mailbox is set up for this account.",
-        ),
-      );
-    }
+    const view = await this.mailbox.ensureStore(userId);
     const text = bytes.toString("utf8");
     const read: ExportReadResult | { error: ExportReadError } =
       source === "paypal"
