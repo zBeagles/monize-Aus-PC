@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT. Each figure names its source: SPREADSHEET (Beagle's own spreadsheet), HAND (worked from docs/specs/fire-projection.md) or SPEC (stated in the spec as engine output, not independent). Not yet compared with the app or reviewed by Beagle.",
+  "status": "Each figure names its source: SPREADSHEET (Beagle's own spreadsheet), HAND (worked from docs/specs/fire-projection.md) or SPEC (stated in the spec as engine output, not independent). Checked against the engine by golden-ledger-fire.integration.spec.ts; the run-out year differs, see DERIVATIONS.md. Not yet reviewed by Beagle.",
   "scenario": "spreadsheet-option-1",
   "realRates": {
     "accumulation": {

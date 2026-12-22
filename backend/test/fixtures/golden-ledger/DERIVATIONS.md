@@ -266,3 +266,9 @@ How the credit appears on the Tax Summary page (a separate offset line is assume
 
 - The `netWorthWithMissingRate.knownSubtotalAud` of 4,850.00 is the USD account at 1.54 (3,850.00) plus the AUD cash (1,000.00). It leaves out the travel card's -157.59, which the same ledger holds; with it the known subtotal is 4,692.41. Net worth is also valued as of today, and a stored rate older than 45 days reads unknown, so on any date after 29 August 2026 the USD account itself is unknown. The line is not asserted until the sheet states its valuation date and includes the card.
 - The loader works the card entry's account-currency amount out with `applyFxConversion` (-100.00 x 1.53 = -153.00, fee 3% = -4.59, amount -157.59), because the server stores the amount it is sent and does not derive it from the typed foreign amount.
+
+## Slice 4 review notes (found by checking the sheet against the engine)
+
+- The run-out year of 2056 at age 78 comes from the worked example in `docs/specs/fire-projection.md` section 6, which states the engine's own result when the spec was written. The engine now answers 2057 at 79 for the same inputs, after the per-person investment tax (#124) and the concessional and non-concessional split (#127). Either the spec example is stale or those changes moved the figure by a year; only a hand model of the retired years can say which. The golden check does not assert the run-out year until that model exists.
+- The fixture's `medicareLevySurcharge` and `division293` fields hold notes ("off", "default, not reached") rather than structured values; the golden check treats them as the planner's defaults.
+- The engine keeps four decimals; the sheet is worked in cents, so the check compares to the cent.
