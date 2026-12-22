@@ -383,20 +383,13 @@ describe("JointAccountsService", () => {
     });
 
     it("returns the OWNER's picker lists with the delegation capability flags", async () => {
-      categoriesRepo.find.mockResolvedValue([
-        { id: "c1", name: "Groceries", parentId: null, autoSign: false },
-        { id: "c2", name: "Fruit", parentId: "c1", autoSign: null },
-      ]);
+      categoriesRepo.find.mockResolvedValue([{ id: "c1", name: "Groceries" }]);
       payeesRepo.find.mockResolvedValue([{ id: "p1", name: "Metro" }]);
 
       const result = await service.jointReferenceData(GRANTEE, ACCOUNT_ID);
 
       // The owner's rows as read: no derived income flag beside the type.
-      // The grantee's form signs from these, so the owner's switch is resolved.
-      expect(result.categories).toEqual([
-        expect.objectContaining({ id: "c1", effectiveAutoSign: false }),
-        expect.objectContaining({ id: "c2", effectiveAutoSign: false }),
-      ]);
+      expect(result.categories).toEqual([{ id: "c1", name: "Groceries" }]);
       expect(result.payees).toEqual([{ id: "p1", name: "Metro" }]);
       expect(result.payeesCanCreate).toBe(true);
       expect(result.categoriesCanCreate).toBe(false);

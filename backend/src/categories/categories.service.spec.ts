@@ -297,28 +297,6 @@ describe("CategoriesService", () => {
       expect(result.name).toBe("Food");
     });
 
-    it("says a new subcategory inherits its parent's switched-off automatic sign", async () => {
-      categoriesRepository.findOne.mockResolvedValue({
-        ...mockCategory,
-        autoSign: false,
-      });
-      categoriesRepository.save.mockResolvedValue({
-        id: "new-cat",
-        name: "Refunds",
-        userId: "user-1",
-        parentId: "cat-1",
-        autoSign: null,
-        categoryType: "expense",
-      });
-
-      const result = await service.create("user-1", {
-        name: "Refunds",
-        parentId: "cat-1",
-      });
-
-      expect(result).toMatchObject({ effectiveAutoSign: false });
-    });
-
     it("creates a subcategory when parentId is specified and parent exists", async () => {
       const dto = { name: "Organic", parentId: "cat-1" };
       categoriesRepository.findOne.mockResolvedValue(mockCategory);

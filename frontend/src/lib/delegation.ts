@@ -84,8 +84,6 @@ export interface JointReferenceData {
     color: string | null;
     categoryType: CategoryType;
     isSystem: boolean;
-    /** Whether a typed amount takes the category's sign. */
-    effectiveAutoSign: boolean;
   }>;
   payees: Array<{
     id: string;

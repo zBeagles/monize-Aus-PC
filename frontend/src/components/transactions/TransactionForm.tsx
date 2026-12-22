@@ -1161,7 +1161,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       return;
     }
     const signingId = splitTotalSigningCategoryId(splits);
-    const category = signingId ? effectiveCategories.find((c) => c.id === signingId) : undefined;
+    const category = signingId ? categories.find((c) => c.id === signingId) : undefined;
     setValue('amount', signAmountByCategory(value, watchedAmount, category), {
       shouldValidate: true,
     });
@@ -1438,7 +1438,6 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
                       color: c.color,
                       categoryType: c.categoryType,
                       isSystem: c.isSystem,
-                      effectiveAutoSign: c.effectiveAutoSign,
                     })),
                   ],
                 },

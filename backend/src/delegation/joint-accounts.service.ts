@@ -16,7 +16,6 @@ import { todayYMD } from "../common/date-utils";
 import { tr } from "../i18n/translate";
 import { Account } from "../accounts/entities/account.entity";
 import { Category } from "../categories/entities/category.entity";
-import { withEffectiveAutoSign } from "../categories/category-auto-sign.util";
 import { Payee } from "../payees/entities/payee.entity";
 import { User } from "../users/entities/user.entity";
 import { AccountDelegate } from "./entities/account-delegate.entity";
@@ -477,8 +476,7 @@ export class JointAccountsService {
         | "color"
         | "categoryType"
         | "isSystem"
-        | "autoSign"
-      > & { effectiveAutoSign: boolean }
+      >
     >;
     payees: Array<Pick<Payee, "id" | "name" | "defaultCategoryId">>;
     payeesCanCreate: boolean;
@@ -511,7 +509,6 @@ export class JointAccountsService {
             "color",
             "categoryType",
             "isSystem",
-            "autoSign",
           ],
           order: { name: "ASC" },
         });
@@ -525,7 +522,7 @@ export class JointAccountsService {
     );
 
     return {
-      categories: withEffectiveAutoSign(categories),
+      categories,
       payees,
       payeesCanCreate: !!delegation?.payeesCanCreate,
       categoriesCanCreate: !!delegation?.categoriesCanCreate,

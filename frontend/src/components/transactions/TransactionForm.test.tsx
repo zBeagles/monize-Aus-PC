@@ -964,25 +964,6 @@ describe('TransactionForm', () => {
       );
     });
 
-    it("keeps the typed sign under an owner's category with automatic sign off", async () => {
-      mockGetJointReferenceData.mockResolvedValue({
-        categories: ownerCategories.map((c) => ({ ...c, effectiveAutoSign: false })),
-        payees: [],
-        payeesCanCreate: false,
-        categoriesCanCreate: false,
-      });
-      render(<TransactionForm defaultAccountId="acc-joint" onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
-      await waitFor(() => expect(mockGetJointReferenceData).toHaveBeenCalledWith('acc-joint'));
-
-      await categoryOffered('Owner Groceries');
-      fireEvent.change(screen.getByTestId('combobox-input-Category'), { target: { value: 'Owner Groceries' } });
-      fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '75' } });
-
-      fireEvent.click(screen.getByRole('button', { name: /Create Transaction/i }));
-      await waitFor(() => expect(mockCreate).toHaveBeenCalled());
-      expect(mockCreate.mock.calls[0][0].amount).toBe(75);
-    });
-
     it('offers no category creation from a joint split line without the capability', async () => {
       render(
         <TransactionForm
