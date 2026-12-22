@@ -145,6 +145,10 @@
     "attachmentsCount": "[XX-{count, plural, one {# attachment} other {# attachments}}-XX]",
     "warrantiesCount": "[XX-{count, plural, one {# warranty} other {# warranties}}-XX]",
     "today": "[XX-Today-XX]",
+    "nextUnreconciled": {
+      "button": "[XX-Next unreconciled-XX]",
+      "title": "[XX-Step to the next unreconciled transaction-XX]"
+    },
     "export": {
       "button": "[XX-Export-XX]",
       "exporting": "[XX-Exporting...-XX]",
@@ -411,6 +415,7 @@
     "modeTransfer": "[XX-Transfer-XX]",
     "transferBadge": "[XX-Transfer-XX]",
     "isLinkedTransfer": "[XX-This is a linked transfer transaction-XX]",
+    "autoSignToggle": "[XX-Automatic sign-XX]",
     "fields": {
       "account": "[XX-Account-XX]",
       "date": "[XX-Date-XX]",
@@ -704,6 +709,8 @@
     }
   },
   "toasts": {
+    "noUnreconciled": "[XX-No unreconciled transactions in this view-XX]",
+    "unreconciledWrapped": "[XX-Back to the first unreconciled transaction-XX]",
     "payeeUpdated": "[XX-Payee updated successfully-XX]",
     "deleted": "[XX-{count, plural, one {# transaction deleted} other {# transactions deleted}}-XX]",
     "noneToExport": "[XX-No transactions to export-XX]",

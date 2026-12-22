@@ -384,6 +384,12 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
   },
   // References only its owner (docs/specs/fire-projection.md).
   { table: "fire_scenarios", countKey: "fireScenarios", scopeToUser: true },
+  // References only its owner (docs/specs/target-allocation.md).
+  {
+    table: "asset_allocation_targets",
+    countKey: "assetAllocationTargets",
+    scopeToUser: true,
+  },
   // GEM strategies last: the children reference securities and accounts, both
   // already inserted above, and each other only through gem_strategies.
   { table: "gem_strategies", countKey: "gemStrategies", scopeToUser: true },

@@ -100,6 +100,7 @@ export const RULES: Record<string, TableRules> = {
     last_seen_version: keep,
     show_whats_new: keep,
     tour_progress: keep, // guided-tour completion state; opaque ids + status, no PII
+    tax_estimate_inputs: konst({}), // income and family answers
     default_quote_provider: keep,
     recent_transactions_limit: keep,
     ai_bubble_enabled: keep,
@@ -191,6 +192,7 @@ export const RULES: Record<string, TableRules> = {
     updated_at: keep,
   },
   accounts: {
+    asset_weightings: jsonb("assetWeightings"),
     managed_purpose: drop,
     shared_expense_group_id: drop,
     id: keep,

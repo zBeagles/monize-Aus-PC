@@ -95,6 +95,7 @@ export const DOCS_LINKS = {
   taxes: { page: 'taxes' },
   payrollDeductions: { page: 'taxes', section: 'payroll-deductions' },
   investmentTaxStatements: { page: 'taxes', section: 'investment-tax-statements' },
+  taxEstimate: { page: 'taxes', section: 'tax-estimate' },
   superannuation: { page: 'superannuation' },
   notifications: { page: 'settings-and-security', section: 'notifications' },
   adminUsers: { page: 'settings-and-security', section: 'user-management' },

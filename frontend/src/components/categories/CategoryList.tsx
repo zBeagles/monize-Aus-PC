@@ -9,6 +9,8 @@ import { CheckIcon, TagIcon } from '@heroicons/react/24/outline';
 import { Category } from '@/types/category';
 import { findTaxFlagSource } from '@/lib/category-tax';
 import { CategoryGlyph } from '@/components/categories/CategoryGlyph';
+import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
+import { categoryOwnerNames } from '@/lib/category-owner';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 import { categoriesApi } from '@/lib/categories';
 import toast from 'react-hot-toast';
@@ -63,7 +65,7 @@ function buildCategoryActions(
 
 export type { DensityLevel } from '@/hooks/useTableDensity';
 
-export type SortField = 'name' | 'type' | 'count';
+export type SortField = 'name' | 'type' | 'owner' | 'count';
 export type SortDirection = 'asc' | 'desc';
 
 /**
@@ -72,7 +74,7 @@ export type SortDirection = 'asc' | 'desc';
  * (`monize-categories-sort-field`, on the Categories page) and Type and Count
  * are hidden at phone width in the tier table, so a header offering fewer
  * would strand a phone on a sort order it can neither see nor undo. A `Record`
- * keyed by the union, so a fourth sort field is a type error until it is given
+ * keyed by the union, so a new sort field is a type error until it is given
  * a position here.
  *
  * Sorting orders SIBLINGS: the list is a parent/child tree, so each level is
@@ -82,7 +84,8 @@ export type SortDirection = 'asc' | 'desc';
 const SORT_FIELD_ORDER: Record<SortField, number> = {
   name: 0,
   type: 1,
-  count: 2,
+  owner: 2,
+  count: 3,
 };
 
 const TYPE_SORT_ORDER: Record<CategoryType, number> = { income: 0, expense: 1, transfer: 2 };
@@ -154,6 +157,11 @@ function TaxFlag({ category, source, label }: { category: Category; source: Cate
 
 interface CategoryRowProps {
   category: Category & { _level?: number };
+  /**
+   * The name in the Owner column: `null` when no person applies. Left
+   * `undefined` when the household has no people, so there is no column.
+   */
+  ownerName?: string | null;
   taxSources: CategoryTaxSources;
   density: DensityLevel;
   cellPadding: string;
@@ -177,6 +185,7 @@ interface CategoryRowProps {
 
 const CategoryRow = memo(function CategoryRow({
   category,
+  ownerName,
   taxSources,
   density,
   cellPadding,
@@ -261,7 +270,7 @@ const CategoryRow = memo(function CategoryRow({
                   {formatNumber(category.usageCount ?? category.transactionCount ?? 0, 0)}
                 </div>
               </div>
-              <div className="col-span-2 flex items-start gap-3 min-w-0">
+              <div className="col-span-2 flex flex-wrap items-start gap-3 min-w-0">
                 <CategoryTypePill category={category} density={density} />
                 {taxSources.deductible && (
                   <div className="whitespace-nowrap">
@@ -273,6 +282,12 @@ const CategoryRow = memo(function CategoryRow({
                   <div className="whitespace-nowrap">
                     <CellLabel>{t('list.colTaxExcluded')}</CellLabel>
                     <TaxFlag category={category} source={taxSources.excluded} label={t('list.colTaxExcluded')} />
+                  </div>
+                )}
+                {ownerName && (
+                  <div className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                    <CellLabel>{t('list.colOwner')}</CellLabel>
+                    {ownerName}
                   </div>
                 )}
                 {category.description && (
@@ -312,6 +327,11 @@ const CategoryRow = memo(function CategoryRow({
       <td className={`${cellPadding} whitespace-nowrap text-center hidden sm:table-cell`}>
         <TaxFlag category={category} source={taxSources.excluded} label={t('list.colTaxExcluded')} />
       </td>
+      {ownerName !== undefined && (
+        <td className={`${cellPadding} whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 hidden sm:table-cell`}>
+          {ownerName ?? '-'}
+        </td>
+      )}
       <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-600 dark:text-gray-400 hidden md:table-cell`}>
         {formatNumber(category.usageCount ?? category.transactionCount ?? 0, 0)}
       </td>
@@ -388,11 +408,21 @@ export function CategoryList({
   // table hides below `sm`/`md`; Compact and Dense keep the tier table.
   const isMobile = useIsMobile();
   const wrapped = isMobile && density === 'normal';
+  // The Owner column, like the Person field on the form, appears once the
+  // household has people.
+  const { members } = useHouseholdMembers();
+  const showOwner = members.length > 0;
+  const ownerNames = useMemo(
+    () => categoryOwnerNames(categories, members),
+    [categories, members],
+  );
+  const sortFields = SORT_FIELDS.filter((field) => field !== 'owner' || showOwner);
 
   // One label per sortable column, read by both headers.
   const sortFieldLabels: Record<SortField, string> = {
     name: t('list.colName'),
     type: t('list.colType'),
+    owner: t('list.colOwner'),
     count: t('list.colCount'),
   };
 
@@ -468,12 +498,14 @@ export function CategoryList({
       } else if (sortField === 'type') {
         // Income, then Expense, then Transfer when ascending
         comparison = TYPE_SORT_ORDER[categoryTypeOf(a)] - TYPE_SORT_ORDER[categoryTypeOf(b)];
+      } else if (sortField === 'owner') {
+        comparison = (ownerNames.get(a.id) ?? '').localeCompare(ownerNames.get(b.id) ?? '');
       } else if (sortField === 'count') {
         comparison = (a.usageCount ?? a.transactionCount ?? 0) - (b.usageCount ?? b.transactionCount ?? 0);
       }
       return sortDirection === 'asc' ? comparison : -comparison;
     });
-  }, [sortField, sortDirection]);
+  }, [sortField, sortDirection, ownerNames]);
 
   // Build tree structure with sorting
   const treeCategories = useMemo(() => {
@@ -555,7 +587,7 @@ export function CategoryList({
                 aria-sort={sortDirection === 'asc' ? 'ascending' : 'descending'}
               >
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {SORT_FIELDS.map((field) => (
+                  {sortFields.map((field) => (
                     <button
                       key={field}
                       type="button"
@@ -583,6 +615,11 @@ export function CategoryList({
               <Th align="center" className={`${headerPadding} hidden sm:table-cell`}>
                 {t('list.colTaxExcluded')}
               </Th>
+              {showOwner && (
+                <SortableTh {...sortProps} field="owner" className={`${headerPadding} hidden sm:table-cell`}>
+                  {sortFieldLabels.owner}
+                </SortableTh>
+              )}
               <SortableTh {...sortProps} field="count" align="right" className={`${headerPadding} hidden md:table-cell`}>
                 {sortFieldLabels.count}
               </SortableTh>
@@ -601,6 +638,7 @@ export function CategoryList({
                 key={category.id}
                 category={category}
                 taxSources={taxSourcesById.get(category.id)!}
+                ownerName={showOwner ? (ownerNames.get(category.id) ?? null) : undefined}
                 density={density}
                 cellPadding={cellPadding}
                 onEdit={onEdit}

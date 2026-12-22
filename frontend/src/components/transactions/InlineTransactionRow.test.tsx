@@ -34,6 +34,7 @@ const base = {
 describe('editing a register row in place', () => {
   const onEdit = vi.fn();
   const onRefresh = vi.fn();
+  const onNextUnreconciled = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -47,6 +48,7 @@ describe('editing a register row in place', () => {
           transactions={[{ ...base, ...overrides }]}
           onEdit={onEdit}
           onRefresh={onRefresh}
+          onNextUnreconciled={onNextUnreconciled}
           inlineEdit={{ payees: [], categories: [] }}
         />,
       );
@@ -163,5 +165,20 @@ describe('editing a register row in place', () => {
     await clickRow();
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  });
+
+  it('does not step to the next unreconciled row over unsaved edits', async () => {
+    await renderList();
+    await clickRow();
+    const next = screen.getByRole('button', { name: 'Step to the next unreconciled transaction' });
+
+    fireEvent.change(description(), { target: { value: 'Milk' } });
+    fireEvent.click(next);
+    expect(onNextUnreconciled).not.toHaveBeenCalled();
+    expect(description()).toHaveValue('Milk');
+
+    fireEvent.change(description(), { target: { value: 'Weekly groceries' } });
+    fireEvent.click(next);
+    expect(onNextUnreconciled).toHaveBeenCalledTimes(1);
   });
 });

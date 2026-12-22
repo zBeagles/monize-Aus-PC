@@ -100,6 +100,18 @@ When a holding has no price, or no exchange rate into your reporting currency, i
 - **By country** performs a **geographic look-through**: rather than grouping by an ETF's listing exchange, it looks *through* your funds to their underlying holdings and reports true country-level exposure -- the top 10 countries individually, with the rest collapsed into an **Other Countries** band.
 - **By asset class** splits funds into their stock, bond and cash components, with the rest collapsed into an **Other Asset Classes** band. A security's country and asset-class split come from its price provider where available, or from the **Geographical Allocation** and **Asset Allocation** sections of the security's form.
 
+### Target Asset Allocation
+
+Choose **Target mix** on the Asset Allocation chart to set the share you want in each asset class and see what to buy or sell to get back to it.
+
+1. Enter a percentage for each class under **Target mix**. They must add to 100. A class you hold but leave out has a target of zero.
+2. Choose **Save targets**. The table shows the current value and share of each class, its target, and how much to buy or sell.
+3. Use the account picker to limit the comparison to some accounts. The same targets apply to whichever accounts you pick.
+
+Holdings are split by the same asset classes as the chart, and anything with no class is counted as **Other**, with the securities named. Cash counts as **Cash** unless you say otherwise: under **Cash balances**, choose **Set what it is invested in** for a super option or another account you track by balance, for example 70% equities and 30% fixed income.
+
+Amounts are by asset class, before brokerage and tax. They are left blank, and the page names what is missing, while a holding has no price or a currency has no exchange rate.
+
 ### Portfolio Value Over Time
 
 The **Portfolio Value Over Time** chart plots the value of your investments with a range selector: **1D**, **1W**, **MTD**, **1M**, **3M**, **YTD**, **1Y**, **2Y**, **5Y**, and **All Time**. The 1D and 1W ranges use intraday prices where the price provider supplies them. Hover over the chart to read the value on any day.

@@ -252,6 +252,9 @@ CREATE TABLE accounts (
     payment_matching_rule_id UUID,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- What the cash balance is invested in, for the target asset allocation
+    -- (docs/specs/target-allocation.md); NULL means it is cash.
+    asset_weightings JSONB,
     CONSTRAINT chk_statement_due_day
       CHECK (statement_due_day IS NULL OR (statement_due_day >= 1 AND statement_due_day <= 31)),
     CONSTRAINT chk_statement_settlement_day
@@ -1785,6 +1788,7 @@ CREATE TABLE user_preferences (
     last_seen_version VARCHAR(50), -- version whose "What's New" notes the user acknowledged (Don't show this again)
     show_whats_new BOOLEAN DEFAULT true, -- settings kill-switch for the What's New auto-popup
     tour_progress JSONB NOT NULL DEFAULT '{}', -- guided-tour completion, keyed by opaque tour id: { status, version?, updatedAt }
+    tax_estimate_inputs JSONB NOT NULL DEFAULT '{}', -- tax estimate answers, keyed "<year>:<member id or self>"
     default_quote_provider VARCHAR(20) NOT NULL DEFAULT 'yahoo',
     recent_transactions_limit SMALLINT NOT NULL DEFAULT 5,
     ai_bubble_enabled BOOLEAN DEFAULT false, -- opt-in app-wide floating AI chat bubble
@@ -3471,6 +3475,19 @@ CREATE TRIGGER update_fire_scenarios_updated_at
   BEFORE UPDATE ON fire_scenarios
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+-- The owner's target asset mix (docs/specs/target-allocation.md): one row per
+-- owner; what to buy or sell is recomputed on every read.
+CREATE TABLE asset_allocation_targets (
+    user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    targets JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TRIGGER update_asset_allocation_targets_updated_at
+  BEFORE UPDATE ON asset_allocation_targets
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 -- Per-scenario cash-flow events (one-time or recurring) layered on top of
 -- the base contribution/withdrawal phases.
 CREATE TABLE monte_carlo_cash_flows (
@@ -4840,6 +4857,7 @@ DECLARE
         'email_receipt_mailboxes',
         'email_receipt_parsers',
         'email_receipts',
+        'asset_allocation_targets',
         'fire_scenarios',
         'gem_strategies',
         'gem_strategy_accounts',
