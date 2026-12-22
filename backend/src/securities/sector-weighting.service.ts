@@ -594,7 +594,9 @@ export class SectorWeightingService {
         const isStock =
           sec.securityType === "STOCK" || sec.securityType === "Equity";
         const isFund =
-          sec.securityType === "ETF" || sec.securityType === "MUTUAL_FUND";
+          sec.securityType === "ETF" ||
+          sec.securityType === "MUTUAL_FUND" ||
+          sec.securityType === "SUPER_FUND";
         if (isFund && sec.countryWeightings?.length) {
           return { slices: sec.countryWeightings };
         }
@@ -643,7 +645,9 @@ export class SectorWeightingService {
       securityIds,
       (sec) => {
         const isFund =
-          sec.securityType === "ETF" || sec.securityType === "MUTUAL_FUND";
+          sec.securityType === "ETF" ||
+          sec.securityType === "MUTUAL_FUND" ||
+          sec.securityType === "SUPER_FUND";
         if (isFund && sec.assetWeightings?.length) {
           return { slices: sec.assetWeightings };
         }
