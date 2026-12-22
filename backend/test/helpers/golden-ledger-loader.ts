@@ -37,12 +37,18 @@ export interface LedgerAccount {
   annualRatePercent?: number;
   /** How a loan's interest accrues; the app's own values. */
   interestAccrual?: string;
+  /** The household member who owns the account, by person key. */
+  owner?: string;
+  /** Marks an investment account as a super fund. */
+  superFund?: boolean;
 }
 
 export interface LedgerCategory {
   key: string;
   name: string;
   type: "income" | "expense";
+  /** The super role this category plays, where it plays one. */
+  superRole?: string;
 }
 
 export interface LedgerSplit {
@@ -68,6 +74,7 @@ export interface LedgerFile {
   accounts: LedgerAccount[];
   categories?: LedgerCategory[];
   transactions?: LedgerTransaction[];
+  people?: LedgerPerson[];
 }
 
 export function readFixture<T>(file: string): T {
@@ -76,10 +83,16 @@ export function readFixture<T>(file: string): T {
   ) as T;
 }
 
+export interface LedgerPerson {
+  key: string;
+  name: string;
+}
+
 export interface LoadedLedger {
   userId: string;
   accountIds: Map<string, string>;
   categoryIds: Map<string, string>;
+  personIds: Map<string, string>;
   transactionIds: Map<string, string>;
 }
 
@@ -124,6 +137,10 @@ export async function loadLedger(
   db: DataSource,
   service: TransactionsService,
   ledger: LedgerFile,
+  hooks: {
+    /** Runs once accounts and categories exist and before any transaction is entered. */
+    beforeTransactions?: (loaded: LoadedLedger) => Promise<void>;
+  } = {},
 ): Promise<LoadedLedger> {
   const currencies = db.getRepository(Currency);
   for (const code of new Set(ledger.accounts.map((a) => a.currency))) {
@@ -143,6 +160,7 @@ export async function loadLedger(
     userId,
     accountIds: new Map(),
     categoryIds: new Map(),
+    personIds: new Map(),
     transactionIds: new Map(),
   };
   for (const a of ledger.accounts) {
@@ -175,6 +193,7 @@ export async function loadLedger(
     });
     loaded.categoryIds.set(c.key, category.id);
   }
+  await hooks.beforeTransactions?.(loaded);
   // Fixture order is date order, so each row sees the balance the one before left.
   for (const tx of ledger.transactions ?? []) {
     const account = ledger.accounts.find((a) => a.key === tx.account)!;
