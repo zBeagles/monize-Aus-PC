@@ -1426,8 +1426,9 @@ Known and unresolved; none of these is a bug report waiting to be filed:
   before the insert** (`backend/src/backup/restore-budget-lines.ts`). The unique
   index would otherwise skip the second line and its period rows would fail
   their foreign key, aborting the restore. The oldest line is kept and the
-  dropped lines' period rows and notifications go with them, as the migration
-  does to live rows.
+  dropped lines' period rows and notifications go with them, and a reminder
+  made from such a notification keeps a null source, as the migration does to
+  live rows.
 - **A migration that changes what a stored value means is replayed on the
   restored rows (A26-S06-04).** The migration backfills the rows the database
   holds when it runs, once; a restore inserts rows as the file stores them, so an

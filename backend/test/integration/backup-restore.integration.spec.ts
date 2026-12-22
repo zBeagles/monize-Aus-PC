@@ -1108,6 +1108,37 @@ describe("Backup export/restore round-trip (integration)", () => {
       id: randomUUID(),
       budget_category_id: secondLineId,
     });
+    // An alert on the second line, and a repeating reminder made from it.
+    const alertId = randomUUID();
+    file.notifications = [
+      ...(file.notifications ?? []),
+      {
+        id: alertId,
+        user_id: userA.id,
+        budget_id: budgetId,
+        budget_category_id: secondLineId,
+        alert_type: "OVER_BUDGET",
+        severity: "warning",
+        title: "Over",
+        message: "Over budget",
+        period_start: "2026-01-01",
+      },
+    ];
+    file.notification_reminders = [
+      ...(file.notification_reminders ?? []),
+      {
+        id: randomUUID(),
+        user_id: userA.id,
+        source_notification_id: alertId,
+        alert_type: "OVER_BUDGET",
+        severity: "warning",
+        title: "Over",
+        message: "Over budget",
+        repeat_mode: "daily",
+        interval_minutes: 1440,
+        next_fire_at: "2026-02-02T00:00:00.000Z",
+      },
+    ];
 
     await withUserContext(userB.id, () =>
       service.restoreData(userB.id, {
@@ -1126,6 +1157,11 @@ describe("Backup export/restore round-trip (integration)", () => {
       [userB.id],
     );
     expect(restored).toEqual([{ amount: 100, months: 1 }]);
+    const reminders = await dataSource.query(
+      `SELECT source_notification_id FROM notification_reminders WHERE user_id = $1`,
+      [userB.id],
+    );
+    expect(reminders).toEqual([{ source_notification_id: null }]);
   });
 
   it("carries a calendar day note through an export and restore", async () => {

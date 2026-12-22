@@ -40,8 +40,21 @@ export function dropDuplicateBudgetLines(tables: BackupTables): BackupTables {
 
   const without = (rows: Row[] | undefined, column: string) =>
     rows?.filter((row) => !dropped.has(row[column]));
+  // `notification_reminders.source_notification_id` is ON DELETE SET NULL: a
+  // reminder outlives the notification it came from.
+  const droppedNotifications = new Set<unknown>(
+    (tables.notifications ?? [])
+      .filter((row) => dropped.has(row.budget_category_id))
+      .map((row) => row.id),
+  );
+
   return {
     ...tables,
+    notification_reminders: tables.notification_reminders?.map((row) =>
+      droppedNotifications.has(row.source_notification_id)
+        ? { ...row, source_notification_id: null }
+        : row,
+    ),
     budget_categories: without(lines, "id"),
     budget_period_categories: without(
       tables.budget_period_categories,
