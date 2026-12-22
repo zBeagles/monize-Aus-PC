@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
 import { payeePickerOptions } from '@/components/payees/withPayeeIcons';
-import { registerColumnClass } from '@/components/transactions/register-columns';
+import { registerColumnClass, registerColumnFallbackClass } from '@/components/transactions/register-columns';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { entryDecimalPlaces, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { createPayeeFromName } from '@/lib/payee-create';
@@ -234,6 +234,18 @@ export function InlineTransactionRow({
     />
   );
 
+  const refNumberField = (
+    <input
+      type="text"
+      aria-label={t('list.header.refNumber')}
+      placeholder={t('list.header.refNumber')}
+      value={draft.referenceNumber}
+      maxLength={100}
+      onChange={(e) => update({ referenceNumber: e.target.value })}
+      className={cn(inputBaseClasses, 'min-w-24')}
+    />
+  );
+
   return (
     <tr
       onKeyDown={handleKeyDown}
@@ -280,6 +292,14 @@ export function InlineTransactionRow({
             usePortal
           />
           {splitAmount && !hideMemo && descriptionField}
+          {/* Description and ref # are only columns on a very wide register;
+              below that they are edited here. */}
+          {isVisible('description') && (
+            <div className={registerColumnFallbackClass('description')}>{descriptionField}</div>
+          )}
+          {isVisible('refNumber') && (
+            <div className={registerColumnFallbackClass('refNumber')}>{refNumberField}</div>
+          )}
         </div>
       </td>
       <td className={`${cellPadding} ${registerColumnClass('category')}`}>
@@ -301,14 +321,7 @@ export function InlineTransactionRow({
       )}
       {isVisible('refNumber') && (
         <td className={`${cellPadding} ${registerColumnClass('refNumber')}`}>
-          <input
-            type="text"
-            aria-label={t('list.header.refNumber')}
-            value={draft.referenceNumber}
-            maxLength={100}
-            onChange={(e) => update({ referenceNumber: e.target.value })}
-            className={cn(inputBaseClasses, 'min-w-24')}
-          />
+          {refNumberField}
         </td>
       )}
       {isVisible('tags') && <td className={`${cellPadding} ${registerColumnClass('tags')}`} />}
