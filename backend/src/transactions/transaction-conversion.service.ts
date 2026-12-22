@@ -500,7 +500,7 @@ export class TransactionConversionService {
    * `isTransfer`; the undo path refuses it, because the counterpart it would
    * need cannot be replayed from the snapshot.
    */
-  private recordConversion(
+  recordConversion(
     userId: string,
     beforeData: Record<string, unknown>,
     after: Transaction,

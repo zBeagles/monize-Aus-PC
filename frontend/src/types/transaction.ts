@@ -685,3 +685,19 @@ export interface PaginatedDeletedTransactions {
     hasMore: boolean;
   };
 }
+
+export interface TransferMatchSide {
+  id: string;
+  accountId: string;
+  accountName: string;
+  transactionDate: string;
+  amount: number;
+  currencyCode: string;
+  payeeName: string | null;
+}
+
+/** Two existing transactions that look like the two sides of one transfer. */
+export interface TransferMatch {
+  from: TransferMatchSide;
+  to: TransferMatchSide;
+}
