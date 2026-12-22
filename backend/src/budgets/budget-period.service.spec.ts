@@ -1352,7 +1352,7 @@ describe("BudgetPeriodService", () => {
         },
       };
 
-      const result = service.computeRollover(pc, 300);
+      const result = service.computeRollover(pc, 300, "2026-02-01");
 
       expect(result).toBe(0);
     });
@@ -1368,7 +1368,7 @@ describe("BudgetPeriodService", () => {
         },
       };
 
-      const result = service.computeRollover(pc, 300);
+      const result = service.computeRollover(pc, 300, "2026-02-01");
 
       expect(result).toBe(200);
     });
@@ -1384,7 +1384,7 @@ describe("BudgetPeriodService", () => {
         },
       };
 
-      const result = service.computeRollover(pc, 300);
+      const result = service.computeRollover(pc, 300, "2026-02-01");
 
       expect(result).toBe(50);
     });
@@ -1406,7 +1406,7 @@ describe("BudgetPeriodService", () => {
             rolloverCap,
           },
         };
-        expect(service.computeRollover(pc, 600)).toBe(expected);
+        expect(service.computeRollover(pc, 600, "2026-02-01")).toBe(expected);
       },
     );
 
@@ -1420,7 +1420,7 @@ describe("BudgetPeriodService", () => {
         },
       };
 
-      const result = service.computeRollover(pc, 500);
+      const result = service.computeRollover(pc, 500, "2026-02-01");
 
       expect(result).toBe(0);
     });
@@ -1432,7 +1432,7 @@ describe("BudgetPeriodService", () => {
         budgetCategory: null as unknown as BudgetCategory,
       };
 
-      const result = service.computeRollover(pc, 300);
+      const result = service.computeRollover(pc, 300, "2026-02-01");
 
       expect(result).toBe(0);
     });
@@ -1448,7 +1448,7 @@ describe("BudgetPeriodService", () => {
         },
       };
 
-      const result = service.computeRollover(pc, 200);
+      const result = service.computeRollover(pc, 200, "2026-02-01");
 
       expect(result).toBe(800);
     });
@@ -1463,7 +1463,7 @@ describe("BudgetPeriodService", () => {
         },
       };
 
-      const result = service.computeRollover(pc, 0);
+      const result = service.computeRollover(pc, 0, "2026-02-01");
 
       expect(result).toBe(0);
     });
@@ -1479,9 +1479,29 @@ describe("BudgetPeriodService", () => {
         },
       };
 
-      const result = service.computeRollover(pc, 0.0001);
+      const result = service.computeRollover(pc, 0.0001, "2026-02-01");
 
       expect(result).toBe(100.1233);
+    });
+
+    it.each([
+      [RolloverType.MONTHLY, "2026-12-01", 40],
+      [RolloverType.QUARTERLY, "2026-02-01", 40],
+      [RolloverType.QUARTERLY, "2026-03-01", 0],
+      [RolloverType.ANNUAL, "2026-06-01", 40],
+      [RolloverType.ANNUAL, "2026-12-01", 0],
+    ])("carries %s from %s as %d", (rolloverType, periodStart, carried) => {
+      const pc = {
+        ...mockPeriodCategory,
+        effectiveBudget: 100,
+        budgetCategory: {
+          ...mockBudgetCategory,
+          rolloverType,
+          rolloverCap: null,
+        },
+      };
+
+      expect(service.computeRollover(pc, 60, periodStart)).toBe(carried);
     });
   });
 });

@@ -1971,7 +1971,7 @@ export class ReportsService {
             continue;
           }
           const amount = linked
-            ? resolveBudgetLineBudgeted(bc, true, linked.income)
+            ? resolveBudgetLineBudgeted(bc, budget, linked.income)
             : Number(bc.amount) * periodsInWindow;
           // Zero converts to zero at any rate, so it records no gap.
           const converted =
