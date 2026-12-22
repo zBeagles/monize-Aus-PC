@@ -385,7 +385,7 @@ describe('EmailReceiptDetailDialog', () => {
     api.get.mockResolvedValue(makeDetail({ transaction: { id: 'tx-1', date: '2026-09-11', amount: -25, currencyCode: 'USD', payeeName: 'Shop' } }));
     const { useRouter } = await import('next/navigation');
     const { push } = useRouter();
-    push.mockClear();
+    vi.mocked(push).mockClear();
     await renderDialog();
     fireEvent.click(screen.getByRole('link', { name: 'View transaction' }));
     expect(onClose).toHaveBeenCalled();
