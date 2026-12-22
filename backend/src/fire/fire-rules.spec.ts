@@ -1,0 +1,335 @@
+import { projectFire } from "./fire-projection";
+import {
+  defaultAgePension,
+  defaultCapitalGains,
+  defaultFireInputs,
+} from "./fire-defaults";
+import { FireInputs, FirePersonInputs } from "./fire-types";
+
+/**
+ * The super, capital gains and Age Pension rules inside the projection
+ * (docs/specs/fire-projection.md, sections 3 to 4c). Zero inflation and round
+ * rates, so each expected figure is worked by hand in the comment beside it.
+ */
+const NO_PENSION = { ...defaultAgePension(), applies: false };
+const ALL_UNREALISED = {
+  frankedDividends: 0,
+  unfrankedIncome: 0,
+  discountedGains: 0,
+  undiscountedGains: 0,
+  unrealisedGains: 1,
+};
+
+function household(
+  people: Partial<FirePersonInputs>[],
+  rest: Partial<FireInputs> = {},
+): FireInputs {
+  const base = defaultFireInputs();
+  return {
+    ...base,
+    inflationRate: 0,
+    growthRateAccumulation: 0.1,
+    growthRateBridge: 0.1,
+    growthRateRetirement: 0.1,
+    agePension: NO_PENSION,
+    returnMix: ALL_UNREALISED,
+    people: people.map((p) => ({ ...base.people[0], ...p })),
+    ...rest,
+  };
+}
+
+describe("tax on super earnings by phase", () => {
+  it("taxes accumulation at 15% and pension phase at nothing", () => {
+    const { years, summary } = projectFire(
+      household([
+        { birthDate: "1967-01-01", superBalance: 100000, nonSuperBalance: 0 },
+      ]),
+      2026,
+    );
+    // Nothing to fund, so retired at once; 59 in 2026, 60 in 2027.
+    expect(summary.fireYear).toBe(2026);
+    expect(years[0].superGrowthBeforeTax).toBeCloseTo(10000, 2);
+    expect(years[0].superEarningsTax).toBeCloseTo(1500, 2);
+    expect(years[1].superStart).toBeCloseTo(108500, 2);
+    expect(years[1].superEarningsTax).toBe(0);
+    expect(years[1].superGrowth).toBeCloseTo(10850, 2);
+  });
+
+  it("keeps taxing what the transfer balance cap holds out, tested once", () => {
+    const { years } = projectFire(
+      household([{ birthDate: "1966-01-01", superBalance: 1000000 }], {
+        transferBalanceCap: 600000,
+      }),
+      2026,
+    );
+    // 400,000 stays in accumulation: 40,000 of growth, 6,000 of tax.
+    expect(years[0].superEarningsTax).toBeCloseTo(6000, 2);
+    // Next year 434,000 is in accumulation; the pension part's growth to
+    // 660,000 is not tested against the cap again.
+    expect(years[1].superEarningsTax).toBeCloseTo(6510, 2);
+  });
+
+  it("draws on accumulation before pension phase", () => {
+    const { years } = projectFire(
+      household([{ birthDate: "1966-01-01", superBalance: 1000000 }], {
+        transferBalanceCap: 600000,
+        annualExpenses: 40000,
+        growthRateRetirement: 0,
+      }),
+      2026,
+    );
+    const later = projectFire(
+      household([{ birthDate: "1966-01-01", superBalance: 1000000 }], {
+        transferBalanceCap: 600000,
+        annualExpenses: 40000,
+      }),
+      2026,
+    ).years[0];
+    expect(years[0].superWithdrawals).toBe(40000);
+    // Average accumulation over the year 380,000: 38,000 x 15%.
+    expect(later.superEarningsTax).toBeCloseTo(5700, 2);
+  });
+
+  it("applies the current rules to a scenario saved before they existed", () => {
+    const old = household([{ birthDate: "1980-01-01", superBalance: 100000 }]);
+    delete old.superAccumulationTaxRate;
+    delete old.transferBalanceCap;
+    delete old.capitalGains;
+    delete old.agePension;
+    const { years, summary } = projectFire(old, 2026);
+    expect(years[0].superEarningsTax).toBeCloseTo(1500, 2);
+    expect(summary.agePensionFromYear).toBe(2047);
+  });
+
+  it("allows for the tax when testing whether super will be enough", () => {
+    const people = [
+      { birthDate: "1968-01-01", superBalance: 100000, nonSuperBalance: 0 },
+    ];
+    const [row] = projectFire(household(people), 2026).years;
+    // Two years to 60 at 10% less 15% of it: 100,000 x 1.085^2.
+    expect(row.superAtPreservation).toBeCloseTo(117722.5, 2);
+  });
+});
+
+describe("super reached at each person's own age", () => {
+  const couple = (nonSuper: number, older: number, younger: number) =>
+    household(
+      [
+        {
+          birthDate: "1966-01-01",
+          superBalance: older,
+          nonSuperBalance: nonSuper,
+        },
+        { birthDate: "1976-01-01", superBalance: younger },
+      ],
+      {
+        annualExpenses: 50000,
+        growthRateAccumulation: 0,
+        growthRateBridge: 0,
+        growthRateRetirement: 0,
+        superMustLastToAge: 80,
+        withdrawalGainShare: 0,
+      },
+    );
+
+  it("will not retire a couple on super only the younger holds", () => {
+    // 1,000,000 covers all 20 years, but it cannot be reached until 2036.
+    const { summary, years } = projectFire(couple(0, 0, 1000000), 2026);
+    expect(summary.superAccessYears).toEqual([2026, 2036]);
+    expect(years[0].bridgeRequired).toBeCloseTo(500000, 2);
+    expect(years[0].bridgeOk).toBe(false);
+    expect(summary.fireYear).toBe(2036);
+    expect(
+      years.filter((r) => r.year < 2036).every((r) => r.superWithdrawals === 0),
+    ).toBe(true);
+  });
+
+  it("retires them when the older person's super covers the wait", () => {
+    const { summary, years } = projectFire(
+      couple(100000, 400000, 500000),
+      2026,
+    );
+    expect(years[0].bridgeRequired).toBeCloseTo(100000, 2);
+    expect(summary.fireYear).toBe(2026);
+    expect(summary.fundsRunOutYear).toBe(2046);
+    const second = years.map((r) => r.people[1].superWithdrawals);
+    expect(second.slice(0, 10).every((v) => v === 0)).toBe(true);
+    expect(second[10]).toBe(50000);
+  });
+
+  it("reaches super through whoever gets there first", () => {
+    const { summary } = projectFire(
+      household([
+        { birthDate: "1970-01-01", preservationAgeOverride: 70 },
+        { birthDate: "1975-01-01" },
+      ]),
+      2026,
+    );
+    expect(summary.preservationYear).toBe(2035);
+    expect(summary.preservationAge).toBe(60);
+  });
+});
+
+describe("capital gains from 1 July 2027", () => {
+  const seller = (rest: Partial<FireInputs> = {}) =>
+    household([{ birthDate: "1980-01-01", nonSuperBalance: 4000000 }], {
+      annualExpenses: 200000,
+      growthRateAccumulation: 0,
+      growthRateBridge: 0,
+      growthRateRetirement: 0,
+      superMustLastToAge: 60,
+      medicareLevyRate: 0,
+      withdrawalGainShare: 0.5,
+      ...rest,
+    });
+
+  it("halves the gain on a withdrawal before the changeover", () => {
+    const [row] = projectFire(seller(), 2026).years;
+    // 200,000 sold, half of it gain, half of that taxable.
+    expect(row.investmentIncomeTaxable).toBeCloseTo(50000, 2);
+  });
+
+  it("keeps the discount on earlier gains when nothing has grown since", () => {
+    const { years } = projectFire(seller(), 2026);
+    const later = years.find((r) => r.year === 2030)!;
+    expect(later.investmentIncomeTaxable).toBeCloseTo(50000, 0);
+  });
+
+  it("taxes real growth since the changeover in full", () => {
+    const [row] = projectFire(
+      seller({ withdrawalGainShare: 0, growthRateBridge: 0.1 }),
+      2026,
+    ).years;
+    expect(row.investmentIncomeTaxable).toBe(0);
+    const reform = projectFire(
+      seller({ withdrawalGainShare: 0, growthRateBridge: 0.1 }),
+      2026,
+    ).years.find((r) => r.year === 2029)!;
+    const always = projectFire(
+      seller({
+        withdrawalGainShare: 0,
+        growthRateBridge: 0.1,
+        capitalGains: { ...defaultCapitalGains(), indexationFrom2027: false },
+      }),
+      2026,
+    ).years.find((r) => r.year === 2029)!;
+    expect(reform.investmentIncomeTaxable).toBeGreaterThan(0);
+    // Without indexation the share stays where the owner set it: none.
+    expect(always.investmentIncomeTaxable).toBe(0);
+  });
+
+  it("taxes realised gains in the return in full once indexed, half in 2027's first half", () => {
+    const inputs = household(
+      [{ birthDate: "1990-01-01", nonSuperBalance: 100000 }],
+      {
+        withdrawalGainShare: 0,
+        returnMix: {
+          ...ALL_UNREALISED,
+          discountedGains: 1,
+          unrealisedGains: 0,
+        },
+        capitalGains: { indexationFrom2027: true, minimumTaxRate: 0 },
+      },
+    );
+    const { years } = projectFire(inputs, 2026);
+    const share = (i: number) =>
+      years[i].investmentIncomeTaxable / years[i].investmentGrowth;
+    expect(share(0)).toBeCloseTo(0.5, 6);
+    expect(share(1)).toBeCloseTo(0.75, 6);
+    expect(share(2)).toBeCloseTo(1, 6);
+  });
+
+  it("charges the minimum tax on a low income's indexed gain", () => {
+    const inputs = household(
+      [{ birthDate: "1990-01-01", nonSuperBalance: 100000 }],
+      {
+        withdrawalGainShare: 0,
+        returnMix: {
+          ...ALL_UNREALISED,
+          discountedGains: 1,
+          unrealisedGains: 0,
+        },
+      },
+    );
+    const row = projectFire(inputs, 2026).years[2];
+    // About 11,900 of gain, under the tax-free threshold: 30% all the same.
+    expect(row.investmentTax).toBeCloseTo(row.investmentGrowth * 0.3, 2);
+  });
+
+  it("spares someone paid the Age Pension from the minimum tax", () => {
+    const inputs = household(
+      [{ birthDate: "1950-01-01", nonSuperBalance: 100000 }],
+      {
+        withdrawalGainShare: 0,
+        returnMix: {
+          ...ALL_UNREALISED,
+          discountedGains: 1,
+          unrealisedGains: 0,
+        },
+        agePension: defaultAgePension(),
+      },
+    );
+    const row = projectFire(inputs, 2028).years[0];
+    expect(row.agePension).toBeGreaterThan(0);
+    expect(row.investmentTax).toBe(0);
+  });
+});
+
+describe("the Age Pension in the projection", () => {
+  const pensioner = (applies: boolean) =>
+    household(
+      [
+        {
+          birthDate: "1962-01-01",
+          preservationAgeOverride: 60,
+          superBalance: 200000,
+        },
+      ],
+      {
+        annualExpenses: 40000,
+        growthRateAccumulation: 0,
+        growthRateBridge: 0,
+        growthRateRetirement: 0,
+        superMustLastToAge: 90,
+        agePension: { ...defaultAgePension(), applies },
+      },
+    );
+
+  it("is paid from the qualifying age and not before", () => {
+    const { summary, years } = projectFire(pensioner(true), 2026);
+    expect(years.find((r) => r.year === 2028)!.agePension).toBe(0);
+    expect(summary.agePensionFromYear).toBe(2029);
+    expect(projectFire(pensioner(false), 2026).summary.agePensionFromYear).toBe(
+      null,
+    );
+  });
+
+  it("counts the pension towards the years it is paid", () => {
+    const inputs = pensioner(true);
+    const enough = {
+      ...inputs,
+      people: [{ ...inputs.people[0], superBalance: 310000 }],
+    };
+    const { summary, years } = projectFire(enough, 2026);
+    // Needs 120,000 to 67 and 7,819.80 a year for the 23 after: 299,855.40.
+    expect(years[0].superRequired).toBeCloseTo(299855.4, 1);
+    expect(summary.fireYear).toBe(2026);
+    // Without it the same household needs 1,120,000 and never gets there.
+    const without = { ...enough, agePension: NO_PENSION };
+    expect(projectFire(without, 2026).summary.fireYear).toBeNull();
+    expect(years.find((r) => r.year === 2029)!.superWithdrawals).toBeCloseTo(
+      7819.8,
+      2,
+    );
+    expect(years.filter((r) => r.year < 2052).every((r) => !r.shortfall)).toBe(
+      true,
+    );
+  });
+
+  it("does not tax the pension", () => {
+    const { years } = projectFire(pensioner(true), 2030);
+    // 200,000 deemed at 6,164: 288 over the free area, half of it lost.
+    expect(years[0].agePension).toBeCloseTo(32180.2 - 144, 2);
+    expect(years[0].incomeTax).toBe(0);
+  });
+});

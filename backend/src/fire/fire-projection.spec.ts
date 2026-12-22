@@ -1,7 +1,17 @@
 import { projectFire } from "./fire-projection";
-import { defaultFireInputs } from "./fire-defaults";
+import { defaultAgePension, defaultFireInputs } from "./fire-defaults";
 import { incomeTax } from "./fire-tax";
 import { FireInputs } from "./fire-types";
+
+/**
+ * The rules the source spreadsheet worked under: untaxed super earnings, the
+ * 50% discount on every gain and no Age Pension.
+ */
+const SPREADSHEET_RULES: Partial<FireInputs> = {
+  superAccumulationTaxRate: 0,
+  capitalGains: { indexationFrom2027: false, minimumTaxRate: 0 },
+  agePension: { ...defaultAgePension(), applies: false },
+};
 
 /**
  * The worked example from the source spreadsheet's "Option 1" (a single
@@ -12,6 +22,7 @@ function spreadsheetExample(): FireInputs {
   const base = defaultFireInputs();
   return {
     ...base,
+    ...SPREADSHEET_RULES,
     people: [
       {
         ...base.people[0],
@@ -318,6 +329,8 @@ describe("projectFire", () => {
     const inputs = single(
       { salary: 100000, otherIncome: 5000, salarySacrificeRate: 0.1 },
       {
+        // Spending this low would retire on the Age Pension straight away.
+        ...SPREADSHEET_RULES,
         annualExpenses: 10000,
         adjustments: [
           {
@@ -501,7 +514,11 @@ describe("projectFire", () => {
   });
 
   it("splits super growth into growth before tax, the earnings tax and growth after it", () => {
-    const inputs = { ...spreadsheetExample(), superEarningsTaxRate: 0.15 };
+    const inputs = {
+      ...spreadsheetExample(),
+      superAccumulationTaxRate: 0.15,
+      superEarningsTaxRate: 0.15,
+    };
     const { years } = projectFire(inputs, 2024);
     for (const row of [years[0], years[12]]) {
       expect(row.superGrowthBeforeTax).toBeGreaterThan(0);

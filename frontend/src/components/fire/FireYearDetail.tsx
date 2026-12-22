@@ -115,6 +115,7 @@ export function FireYearDetail({ row, names = [], scale = 1 }: FireYearDetailPro
     -sumMoney([p.investmentTax, p.medicareLevySurcharge, p.division293Tax]);
   const other = [
     personal('salarySacrifice', (p) => p.salarySacrifice, row.salarySacrifice),
+    personal('agePension', (p) => p.agePension, row.agePension),
     personal('nonSuperStart', (p) => p.nonSuperStart, row.nonSuperStart),
     personal('nonSuperInvested', (p) => p.nonSuperInvested, row.nonSuperInvested),
     personal('investmentGrowth', (p) => p.investmentGrowth, row.investmentGrowth),
