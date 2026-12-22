@@ -26,6 +26,7 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { TagForm } from '@/components/tags/TagForm';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows, toCreateSplitData } from '@/components/transactions/SplitEditor';
+import { SwapTransferDirectionButton } from '@/components/transactions/SwapTransferDirectionButton';
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
 import { CurrencyPickerButton } from '@/components/transactions/CurrencyPickerButton';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
@@ -2262,7 +2263,7 @@ export function ScheduledTransactionForm({
           </div>
 
           {/* Row 3: From Account, To Account */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4">
             <AccountSelect
               label={t('form.fromAccountLabel')}
               error={errors.accountId?.message}
@@ -2272,6 +2273,13 @@ export function ScheduledTransactionForm({
                 ...accountOptions,
               ]}
               {...register('accountId')}
+            />
+            <SwapTransferDirectionButton
+              disabled={!watchedAccountId && !transferToAccountId}
+              onClick={() => {
+                setValue('accountId', transferToAccountId, { shouldDirty: true });
+                setTransferToAccountId(watchedAccountId || '');
+              }}
             />
             <AccountSelect
               label={t('form.toAccountLabel')}

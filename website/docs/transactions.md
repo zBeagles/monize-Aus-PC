@@ -394,7 +394,7 @@ Transfers move money between your accounts (e.g., from your transaction account 
 ### Creating a Transfer
 
 1. In the transaction form, click **Transfer**
-2. Choose the **From Account** and the **To Account**
+2. Choose the **From Account** and the **To Account**. The arrows button between them reverses the direction: the two accounts change places, and between two currencies each amount stays with its account
 3. Enter the **Transfer Amount** (always positive)
 4. Optionally choose a **Payee** and a **Category** (see the note below)
 5. Click **Create Transfer**
