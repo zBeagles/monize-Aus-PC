@@ -1511,7 +1511,7 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
     expect(result.current.duplicateReview?.map((file) => file.fileName)).toEqual(['a.qif', 'b.qif']);
   });
 
-  it('does not check an investment file, whose rows are not compared', async () => {
+  it('checks an investment file too, for its cash rows', async () => {
     mockGetAllAccounts.mockResolvedValue([baseAccount()]);
     mockParseQif.mockResolvedValue(baseParsedQif({ categories: [], accountType: 'INVESTMENT' }));
     mockImportQif.mockResolvedValue(importResult({ imported: 1 }));
@@ -1524,7 +1524,7 @@ describe('useImportWizard - possible duplicates (docs/specs/import-duplicate-rev
     await act(async () => {
       await result.current.handleImport();
     });
-    expect(mockFindQifDuplicates).not.toHaveBeenCalled();
+    expect(mockFindQifDuplicates).toHaveBeenCalledTimes(1);
   });
 });
 

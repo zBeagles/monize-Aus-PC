@@ -2916,6 +2916,28 @@ describe("ImportInvestmentProcessorService", () => {
       expect(ctx.importResult.imported).toBe(1);
     });
 
+    it.each([
+      [1, 0],
+      [0, 1],
+    ])(
+      "with %s identical trade already held, imports %s of an investment CSV row",
+      async (held, imported) => {
+        const ctx = makeContext({ skipHeldTrades: true });
+        managerOf(ctx).count = jest.fn().mockResolvedValue(held);
+        ctx.securityMap.set("SHG", "sec-1");
+
+        await service.processTransaction(ctx, {
+          action: "intinc",
+          security: "SHG",
+          amount: 100,
+          date: "2026-02-05",
+        });
+
+        expect(ctx.importResult.imported).toBe(imported);
+        expect(ctx.importResult.skipped).toBe(held);
+      },
+    );
+
     it("puts the category mapped for a CSV cash row on its transaction", async () => {
       const ctx = makeContext({
         categoryMap: new Map([["Contribution", "cat-employer"]]),

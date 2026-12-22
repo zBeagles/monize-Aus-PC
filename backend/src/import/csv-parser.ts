@@ -1788,6 +1788,13 @@ export function parseCsv(
     transactions.push(transaction);
   }
 
+  // A figure the file itself calls an estimate ("Estimated investment returns
+  // since ...") is superseded by a later row of a different amount and date,
+  // which no duplicate check can pair, so the preview says it is there.
+  const estimatedRowCount = transactions.filter((t) =>
+    [t.payee, t.memo].some((text) => /^estimated\b/i.test(text || "")),
+  ).length;
+
   // Sample dates: first 3 unique raw date strings
   const sampleDates = [...new Set(rawDates)].slice(0, 3);
 
@@ -1800,6 +1807,7 @@ export function parseCsv(
     securities: Array.from(securitiesSet).sort(),
     detectedDateFormat: config.dateFormat,
     sampleDates,
+    ...(estimatedRowCount > 0 ? { estimatedRowCount } : {}),
     openingBalance: null,
     openingBalanceDate: null,
     unreadableDateRows,

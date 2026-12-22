@@ -137,6 +137,8 @@ export interface QifParseResult {
    * The preview counts them and the import records each as a skipped row.
    */
   unreadableAmountRows?: import("./csv-parser").CsvUnreadableAmountRow[];
+  /** CSV only: rows the file itself describes as an estimate. */
+  estimatedRowCount?: number;
   /**
    * Investment-mode CSV parses only: every row left out because its action
    * needs data the row does not carry, in file order. The preview counts them

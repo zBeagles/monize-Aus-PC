@@ -7,6 +7,7 @@ import {
   loanCategoryNames,
   mergeFileRow,
   pairFileRows,
+  investmentCashRows,
 } from "./import-duplicates";
 import type { HeldBankRow } from "./ofx-external-id";
 import type { QifTransaction } from "./qif-parser";
@@ -258,5 +259,34 @@ describe("mergeFileRow", () => {
     }
     expect(query.mock.calls.map((call) => call[1][6])).toEqual([null, null]);
     expect(held.size).toBe(0);
+  });
+});
+
+describe("investmentCashRows", () => {
+  const row = (action: string, amount: number, extra = {}) =>
+    ({
+      action,
+      amount,
+      date: "2026-01-01",
+      isTransfer: false,
+      void: false,
+      ...extra,
+    }) as unknown as QifTransaction;
+
+  it("compares cash rows only, signed as they are posted, in place", () => {
+    const rows = investmentCashRows([
+      row("intinc", 10),
+      row("xout", 25),
+      row("xout", -8),
+      row("xin", 500),
+      row("xin", 500, { isTransfer: true }),
+    ]);
+    expect(rows.map((r) => [r.amount, r.void])).toEqual([
+      [10, true],
+      [-25, false],
+      [-8, false],
+      [500, false],
+      [500, true],
+    ]);
   });
 });

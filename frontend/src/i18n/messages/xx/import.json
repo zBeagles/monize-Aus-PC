@@ -264,6 +264,7 @@
   },
   "review": {
     "heading": "[XX-Review Import-XX]",
+    "estimatedRows": "[XX-{count, plural, one {# row is described as an estimate. When the final figure arrives in a later export, delete the estimate so it is not counted twice.} other {# rows are described as estimates. When the final figures arrive in a later export, delete the estimates so they are not counted twice.}}-XX]",
     "reconcileAll": "[XX-Reconcile all-XX]",
     "reconcileAllHelp": "[XX-Import every transaction as reconciled, whatever status the file gives it. A void transaction stays void.-XX]",
     "filesHeading": "[XX-Files to Import-XX]",
@@ -348,6 +349,7 @@
     "skippedRowNoPayee": "[XX-{date}: {amount} ({reason})-XX]",
     "skipReasonAlreadyImported": "[XX-already imported-XX]",
     "skipReasonDuplicateTransfer": "[XX-transfer already recorded-XX]",
+    "skipReasonDuplicateTrade": "[XX-this trade is already in the account-XX]",
     "skipReasonUnreadableDate": "[XX-date could not be read-XX]",
     "skipReasonNoDate": "[XX-no date-XX]",
     "skipReasonUnreadableAmount": "[XX-amount could not be read-XX]",

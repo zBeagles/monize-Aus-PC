@@ -231,7 +231,7 @@ When there are possible duplicates, a **Possible duplicates** step lists them im
 
 A **Reconciled** transaction can only be kept or imported beside, and a transfer or a split cannot be deleted from here. Click **Import** to import the file with your choices, or **Back** to return to the review. If the account changed in the meantime (someone entered a closer match, say), nothing is imported and you are asked to check again.
 
-When no row looks like an existing transaction, the import runs straight away. Investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
+When no row looks like an existing transaction, the import runs straight away. Trades in QIF investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
 
 ### Step 7: Import Complete
 
@@ -279,7 +279,7 @@ In investment mode the column mapping asks for:
 
 Rows are classified by an exact (case-insensitive) match of the action column against keyword lists for **Buy**, **Sell**, **Dividend**, **Interest**, **Capital gain**, **Reinvest**, **Stock split**, **Shares transferred in**, **Shares transferred out**, **Add shares**, **Remove shares**, **Cash deposit** and **Cash withdrawal**. The step lists the action values found in the file and any it does not recognize; click **Customize action keywords** to add your broker's wording to a list. A value that matches nothing is imported as a cash deposit or withdrawal on the account's linked cash account, by the sign of its amount. A dividend, interest or capital gain row with a negative amount is imported as a cash withdrawal.
 
-Investment imports are not checked against what is already in the account, so importing a later export that covers the same dates adds those rows a second time.
+Cash rows of an investment import (deposits, withdrawals, fees) are checked for [possible duplicates](#possible-duplicates) in the linked cash account. A trade in a CSV file that the account already holds (same date, action, security, total and quantity) is skipped and listed.
 
 Choose the investment account as the destination; the wizard then continues with [Map Securities](importing-from-quicken.md#step-4-map-securities). The review step adds an **Investment Transactions** box counting each action and warning about rows that will import as cash, purchases without a price, and rows that cannot be imported at all (for example a sell with no price or proceeds), so you can go back and adjust the mapping. If you import anyway, the completed import lists each of those rows among the skipped rows, by row number, date and what it was missing. Transfer detection rules do not apply in investment mode.
 

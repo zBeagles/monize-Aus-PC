@@ -2447,6 +2447,15 @@ describe("CSV Parser investment mode: super fund statement", () => {
     ]);
   });
 
+  it("counts the rows the file calls an estimate", () => {
+    const estimate = content.replace(
+      "Investment Returns - Growth,-250.50",
+      "Estimated investment returns since 01 Jul 2026,-250.50",
+    );
+    expect(parseCsv(estimate, config).estimatedRowCount).toBe(1);
+    expect(parseCsv(content, config).estimatedRowCount).toBeUndefined();
+  });
+
   it("ignores the default where a security column is mapped", () => {
     const result = parseCsv(content, { ...config, securityColumn: 6 });
     expect(result.securities).toEqual([]);

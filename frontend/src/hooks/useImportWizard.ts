@@ -1101,7 +1101,7 @@ export function useImportWizard() {
 
   /**
    * Ask the server which rows of each file look like transactions already in
-   * its account. An investment file is not compared. A failed check throws:
+   * its account (an investment file's cash rows). A failed check throws:
    * the import must not run as if there were none.
    */
   const findDuplicateReview = async (): Promise<ImportDuplicateReviewFile[]> => {
@@ -1111,7 +1111,6 @@ export function useImportWizard() {
       [...importFiles.entries()],
       DUPLICATE_CHECK_CONCURRENCY,
       async ([fileIndex, fileData]): Promise<ImportDuplicateReviewFile | null> => {
-        if (fileData.parsedData?.accountType === 'INVESTMENT') return null;
         const body = importRequestFor(fileData, categoryMappings, accountMappings, securityMappings);
         const answer =
           fileType === 'csv'
