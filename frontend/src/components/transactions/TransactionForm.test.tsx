@@ -1479,45 +1479,40 @@ describe('TransactionForm', () => {
       expect(screen.getByTestId('combobox-value-Category').textContent).toBe(kept);
     });
 
-    describe("a payee whose default is a Transfer category (issue 147)", () => {
-      const savings = {
-        ...mockCategories[0],
-        id: 'cat-t',
-        name: 'Savings moves',
-        categoryType: 'transfer' as const,
+    describe('a payee with a default destination account (issue 147)', () => {
+      const card = {
+        ...mockPayees[0],
+        id: 'payee-card',
+        name: 'Card Company',
+        defaultCategoryId: null,
+        defaultTransferAccountId: 'acc-2',
       };
-      const broker = { ...mockPayees[0], id: 'payee-t', name: 'Broker', defaultCategoryId: 'cat-t' };
 
-      beforeEach(() => {
-        mockCategoriesGetAll.mockResolvedValue([...mockCategories, savings]);
-        mockPayeesGetAll.mockResolvedValue([...mockPayees, broker]);
-      });
+      beforeEach(() => mockPayeesGetAll.mockResolvedValue([...mockPayees, card]));
+      afterEach(() => mockPayeesGetAll.mockResolvedValue(mockPayees));
 
-      afterEach(() => {
-        mockCategoriesGetAll.mockResolvedValue(mockCategories);
-        mockPayeesGetAll.mockResolvedValue(mockPayees);
-      });
-
-      async function expectTransferTabFilled() {
+      async function expectDestinationFilled() {
         await waitFor(() =>
-          expect(screen.getByTestId('combobox-value-Category (optional)').textContent).toBe('cat-t'),
+          expect((getSelectByLabel('To Account') as HTMLSelectElement).value).toBe('acc-2'),
         );
       }
 
-      it('moves a new entry to the Transfer tab with the category', async () => {
-        render(<TransactionForm onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
-        await waitFor(() =>
-          expect(screen.getByTestId('combobox-Payee').dataset.options?.split('\n')).toContain('Broker'),
+      it('moves a new entry to the Transfer tab with the destination', async () => {
+        render(
+          <TransactionForm defaultAccountId="acc-1" onSuccess={mockOnSuccess} onCancel={mockOnCancel} />,
         );
-        fireEvent.change(screen.getByTestId('combobox-input-Payee'), { target: { value: 'Broker' } });
-        await expectTransferTabFilled();
+        await waitFor(() =>
+          expect(screen.getByTestId('combobox-Payee').dataset.options?.split('\n')).toContain('Card Company'),
+        );
+        fireEvent.change(screen.getByTestId('combobox-input-Payee'), { target: { value: 'Card Company' } });
+        await expectDestinationFilled();
       });
 
       it('opens on the Transfer tab when the form opens with that payee', async () => {
         render(
-          <TransactionForm defaultPayee={broker} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />,
+          <TransactionForm defaultAccountId="acc-1" defaultPayee={card} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />,
         );
-        await expectTransferTabFilled();
+        await expectDestinationFilled();
       });
     });
 

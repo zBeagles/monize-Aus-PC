@@ -69,7 +69,7 @@ that builds its mechanism moves it.
 | A split's category line | refused | fits | fits |
 | A scheduled transfer, a scheduled split's transfer line, an override of either | fits | fits | fits |
 | A scheduled ordinary transaction, a scheduled split's category line, an override of either | refused | fits | fits |
-| A payee's default category | fits (issue 147): filled in on a transfer, skipped on a category row | fits | fits |
+| A payee's default category | refused (PR 2) | fits | fits |
 | A loan's interest category and its fee categories | refused (PR 2) | fits | fits |
 | An asset account's asset category (the QIF, OFX and CSV importer writes it on the account's ordinary rows) | refused (PR 2) | fits | fits |
 | A payroll deduction rule's category (it names a category line of a scheduled paycheck) | refused (PR 2) | fits | fits |
@@ -172,7 +172,7 @@ it lands on; on a transfer, a Transfer category of that path is preferred.
 | Bank sync | `backend/src/bank-sync/bank-sync-writer.service.ts` | -- | ordinary rows take the payee default, as today | -- |
 | Email receipts | `backend/src/ai-review/ai-review-work.service.ts` | category lines only: refused | as today | as today |
 | Shared expenses posting | `backend/src/shared-expenses/shared-finance-write.ts` | category lines: refused | as today | the bank row and its counterpart hold none, as today |
-| Payee default: create, update, backfill, apply to all | `backend/src/payees/payee-backfill.util.ts` | stored (issue 147); skipped when applied to a category row; the transaction and schedule forms fill it in on a transfer | as today; never applied to a transfer (backfill and apply to all already exclude them) | as today |
+| Payee default: create, update, backfill, apply to all | `backend/src/payees/payee-backfill.util.ts` | refused at create and update (PR 2); a stored default that does not fit is skipped when applied, on any row | as today; never applied to a transfer (backfill and apply to all already exclude them) | as today |
 | Account create and update: an asset account's asset category | `AccountsService.update` in `backend/src/accounts/accounts.service.ts` | refused (PR 2); a stored one that does not fit is skipped by the importer, the row imported uncategorized and counted in the result | as today | as today |
 | Payroll deduction rule create and update | `backend/src/payroll-deductions/` | refused (PR 2) | as today | -- |
 | Loan setup: interest and fee categories | `assertLoanInterestCategory` (`backend/src/accounts/loan-interest-category.ts`), `assertLoanFeeCategories` (`backend/src/loan-fees/loan-fee-terms.ts`) | refused (PR 2; today: ownership only) | as today | as today |
@@ -183,7 +183,7 @@ it lands on; on a transfer, a Transfer category of that path is preferred.
 
 | Change | Outcome |
 |---|---|
-| A category, or a parent and its subtree, becomes Transfer | refused while a category row, a scheduled category row, an override line on one, an asset account's asset category, a payroll deduction rule or a loan's interest or fee category holds it or a descendant |
+| A category, or a parent and its subtree, becomes Transfer | refused while a category row, a scheduled category row, an override line on one, a payee default, an asset account's asset category, a payroll deduction rule or a loan's interest or fee category holds it or a descendant |
 | A Transfer category becomes Income or Expense | allowed: every holder is a transfer row, and a transfer accepts any type |
 | Which overrides count as holders | only those that can still post (`original_date` on or after the schedule's `next_due_date`), as the account-delete count reads them: a spent override never posts and is not shown, so counting it would refuse the change with no way out |
 | Moving a category under a parent of another type | the moved category and its whole subtree take the parent's type (INV-CATEGORY-003), under the same refusal as a type change (today: `CategoriesService.update` re-types the moved category only, and its children keep their flag) |

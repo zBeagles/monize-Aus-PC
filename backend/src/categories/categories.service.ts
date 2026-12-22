@@ -715,8 +715,8 @@ export class CategoriesService {
    * Refuse turning a category, or a subtree, into Transfer categories while a
    * category row holds one of them (`category_held_by_category_row`: an
    * ordinary row, a split's category line, a scheduled category row, an
-   * override that can still post, an asset category, a payroll rule, a
-   * loan's interest or fee category). A Transfer category
+   * override that can still post, a payee default, an asset category, a
+   * payroll rule, a loan's interest or fee category). A Transfer category
    * becoming Income or Expense is always allowed: every holder is a transfer
    * row and a transfer takes any type.
    */

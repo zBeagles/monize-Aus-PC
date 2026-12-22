@@ -20,7 +20,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
 import { buildCategoryColorMap, buildCategoryIconMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
-import { isTransferCategory } from '@/lib/category-type';
 import { MergePayeeDialog } from '@/components/payees/MergePayeeDialog';
 import { Payee, PayeeStatusFilter, PayeeCategoryFilter } from '@/types/payee';
 import { Category } from '@/types/category';
@@ -115,6 +114,7 @@ function PayeesContent() {
           ? null
           : formData.defaultCategoryId,
         notes: formData.notes || null,
+        defaultTransferAccountId: formData.defaultTransferAccountId || null,
       };
 
       if (editingItem) {
@@ -172,16 +172,10 @@ function PayeesContent() {
 
   // Payees that have a default category set but still have uncategorized
   // transactions -- the scope of the bulk "apply default categories" action.
-  // A Transfer default is left out: the backlog is ordinary rows.
-  const backfillTargets = useMemo(() => {
-    const transferIds = new Set(categories.filter(isTransferCategory).map((c) => c.id));
-    return payees.filter(
-      (p) =>
-        p.defaultCategoryId &&
-        !transferIds.has(p.defaultCategoryId) &&
-        (p.uncategorizedCount ?? 0) > 0,
-    );
-  }, [payees, categories]);
+  const backfillTargets = useMemo(
+    () => payees.filter((p) => p.defaultCategoryId && (p.uncategorizedCount ?? 0) > 0),
+    [payees],
+  );
   const backfillTotals = useMemo(
     () => ({
       payees: backfillTargets.length,
@@ -224,7 +218,7 @@ function PayeesContent() {
   // still have transactions with no category at all.
   const categoryFilteredPayees = useMemo(() => {
     if (categoryFilter === 'noDefaultCategory') {
-      return statusFilteredPayees.filter(p => !p.defaultCategoryId);
+      return statusFilteredPayees.filter(p => !p.defaultCategoryId && !p.defaultTransferAccountId);
     }
     if (categoryFilter === 'uncategorizedTransactions') {
       return statusFilteredPayees.filter(p => (p.uncategorizedCount ?? 0) > 0);
@@ -317,7 +311,9 @@ function PayeesContent() {
   // Summary counts
   const activeCount = payees.filter(p => p.isActive).length;
   const inactiveCount = payees.filter(p => !p.isActive).length;
-  const payeesWithCategory = payees.filter((p) => p.defaultCategoryId).length;
+  const payeesWithCategory = payees.filter(
+    (p) => p.defaultCategoryId || p.defaultTransferAccountId,
+  ).length;
   const payeesWithoutCategory = payees.length - payeesWithCategory;
   const payeesWithUncategorizedTx = payees.filter((p) => (p.uncategorizedCount ?? 0) > 0).length;
 

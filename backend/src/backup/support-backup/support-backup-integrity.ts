@@ -52,6 +52,11 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       refTable: "categories",
       onMissing: "null",
     },
+    {
+      column: "default_transfer_account_id",
+      refTable: "accounts",
+      onMissing: "null",
+    },
   ],
   payee_aliases: [
     { column: "payee_id", refTable: "payees", onMissing: "dropRow" },

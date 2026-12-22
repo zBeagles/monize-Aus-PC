@@ -62,7 +62,6 @@ import { Account } from '@/types/account';
 import { Tag } from '@/types/tag';
 import { useTagPickerOptions } from '@/hooks/useTagPickerOptions';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
-import { isTransferCategory } from '@/lib/category-type';
 import {
   roundToCents,
   roundMoney,
@@ -1208,16 +1207,21 @@ export function ScheduledTransactionForm({
     if (payeeId) {
       setValue('payeeId', payeeId, { shouldDirty: true });
 
-      // Auto-fill category from payee's default category. A Transfer default
-      // goes only on a transfer (INV-CATEGORY-001): a new schedule moves to the
-      // Transfer tab with it. Any other default stays off transfers.
+      // A payee's default destination account starts a new schedule as a
+      // transfer to it, and fills an empty "To" on the Transfer tab. Otherwise
+      // auto-fill its default category (not for transfers).
       const payee = payees.find((p) => p.id === payeeId);
-      const defaultCategory = categories.find((c) => c.id === payee?.defaultCategoryId);
-      if (defaultCategory && isTransferCategory(defaultCategory)) {
-        const opensTransfer = mode === 'transaction' && !scheduledTransaction;
-        if ((mode === 'transfer' || opensTransfer) && !selectedCategoryId) {
-          setSelectedCategoryId(defaultCategory.id);
-          setValue('categoryId', defaultCategory.id, { shouldDirty: true });
+      if (payee?.defaultTransferAccountId) {
+        const destination = accounts.find(
+          (a) =>
+            a.id === payee.defaultTransferAccountId &&
+            !a.isClosed &&
+            a.id !== watchedAccountId,
+        );
+        const opensTransfer =
+          mode === 'transaction' && !scheduledTransaction && !selectedCategoryId;
+        if (destination && (opensTransfer || (mode === 'transfer' && !transferToAccountId))) {
+          setTransferToAccountId(destination.id);
           if (opensTransfer) handleModeChange('transfer');
         }
       } else if (mode !== 'transfer') {

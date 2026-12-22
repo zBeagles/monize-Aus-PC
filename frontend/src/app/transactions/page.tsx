@@ -1095,6 +1095,7 @@ function TransactionsContent() {
       const cleanedData = {
         ...data,
         defaultCategoryId: data.defaultCategoryId || null,
+        defaultTransferAccountId: data.defaultTransferAccountId || null,
         notes: data.notes || null,
       };
       const updated = await payeesApi.update(editingPayee.id, cleanedData);

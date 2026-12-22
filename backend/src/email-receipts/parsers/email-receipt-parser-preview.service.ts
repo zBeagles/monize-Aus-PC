@@ -1,4 +1,3 @@
-import { categoryIdForCategoryRow } from "../../categories/category-row-gate";
 import {
   BadRequestException,
   Injectable,
@@ -191,22 +190,12 @@ export class EmailReceiptParserPreviewService {
       const validation = validateReceiptParserDefinition(parser.definition);
       if (!validation.ok) throw invalidDefinitionError(validation.errors);
       const definition = validation.definition;
-      const stored = parser.payeeId
+      const payee: DryRunPayee | null = parser.payeeId
         ? await m.getRepository(Payee).findOne({
             where: { id: parser.payeeId, userId },
             select: { id: true, defaultCategoryId: true },
           })
         : null;
-      // The preview computes what the commit will do: a Transfer default is
-      // skipped on a receipt's category lines.
-      const payee: DryRunPayee | null = stored && {
-        id: stored.id,
-        defaultCategoryId: await categoryIdForCategoryRow(
-          m,
-          userId,
-          stored.defaultCategoryId,
-        ),
-      };
 
       const selectedRows = await this.readRows(m, userId, parser.fromDomains, {
         ids: selectedIds,

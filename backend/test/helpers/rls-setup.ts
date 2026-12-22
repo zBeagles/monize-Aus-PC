@@ -116,31 +116,6 @@ export function findTriggerMigrations(): string[] {
   return files.map((f) => path.join(MIGRATIONS_DIR, f));
 }
 
-/** The function names a migration creates, lower-cased. */
-function createdFunctions(file: string): string[] {
-  return [
-    ...stripSqlComments(fs.readFileSync(file, "utf8")).matchAll(
-      /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?(\w+)/gi,
-    ),
-  ].map((m) => m[1].toLowerCase());
-}
-
-/** `triggers` plus every file of `others` redefining one of their functions. */
-export function withLaterRedefinitions(
-  triggers: readonly string[],
-  others: readonly string[],
-): string[] {
-  const defined = new Set(triggers.flatMap(createdFunctions));
-  const redefining = others.filter(
-    (file) =>
-      !triggers.includes(file) &&
-      createdFunctions(file).some((name) => defined.has(name)),
-  );
-  return [...triggers, ...redefining].sort((a, b) =>
-    compareMigrationFilenames(path.basename(a), path.basename(b)),
-  );
-}
-
 export function findRlsMigrations(includeEnable = false): string[] {
   if (!fs.existsSync(MIGRATIONS_DIR)) {
     throw new Error(`Migrations directory not found at ${MIGRATIONS_DIR}`);
@@ -478,13 +453,7 @@ export async function applyRlsPolicies(
   //    the policies because one of them (136's tombstone recorder) is SECURITY
   //    DEFINER and its own migration is already in the set above; re-applying is a
   //    no-op by the idempotency rule every migration follows.
-  //    A later migration may redefine a function one of those files creates
-  //    without defining a trigger itself; it replays with them, in filename
-  //    order, so the replay does not put the older definition back.
-  for (const file of withLaterRedefinitions(
-    findTriggerMigrations(),
-    migrations,
-  )) {
+  for (const file of findTriggerMigrations()) {
     try {
       await dataSource.query(fs.readFileSync(file, "utf8"));
     } catch (err) {

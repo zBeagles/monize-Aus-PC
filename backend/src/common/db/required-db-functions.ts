@@ -115,7 +115,7 @@ export const REQUIRED_DB_FUNCTIONS: readonly RequiredDbFunction[] = [
   {
     name: "category_held_by_category_row",
     identity: "public.category_held_by_category_row(uuid)",
-    migration: "20261222012000_payee_default_transfer_category.sql",
+    migration: "20261126214741_category_type_transfer.sql",
     usedBy:
       "the category type change and move, which refuse while a category row, a schedule or a setting that takes only an Income or Expense category holds the category (INV-CATEGORY-001)",
   },

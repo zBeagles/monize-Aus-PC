@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@/test/render';
 import { PayeeForm } from './PayeeForm';
 import { payeesApi } from '@/lib/payees';
+import { accountsApi } from '@/lib/accounts';
 
 // Pass the form's current values straight through so submit handlers receive
 // the real field values (name, defaultCategoryId, notes) rather than an empty
@@ -28,6 +29,13 @@ vi.mock('@/lib/categoryUtils', () => ({
       .filter((c: any) => holder === 'transfer' || c.categoryType !== 'transfer')
       .map((c: any) => ({ value: c.id, label: c.name })),
   buildCategoryTree: (cats: any[]) => cats.map((c: any) => ({ category: c, level: 0 })),
+}));
+
+vi.mock('@/lib/accounts', () => ({
+  accountsApi: {
+    // Unsettled unless a test says otherwise, so no update lands after it.
+    getAll: vi.fn(() => new Promise(() => {})),
+  },
 }));
 
 vi.mock('@/lib/payees', () => ({
@@ -87,14 +95,24 @@ describe('PayeeForm', () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
-  it('offers no backfill for a Transfer default, which ordinary rows skip', async () => {
-    const payee = { id: 'p1', name: 'Broker', defaultCategoryId: 't1', transactionCount: 4 } as any;
-    const withTransfer = [...categories, { id: 't1', name: 'Savings moves', parentId: null, categoryType: 'transfer' }];
+  it('offers accounts in the default picker and submits one in place of a category', async () => {
+    const payee = { id: 'p1', name: 'Card', defaultTransferAccountId: 'a1', transactionCount: 4 } as any;
+    vi.mocked(accountsApi.getAll).mockResolvedValueOnce([
+      { id: 'a1', name: 'Visa', isClosed: false } as any,
+    ]);
     await act(async () => {
-      render(<PayeeForm payee={payee} categories={withTransfer} onSubmit={onSubmit} onCancel={onCancel} />);
+      render(<PayeeForm payee={payee} categories={categories} onSubmit={onSubmit} onCancel={onCancel} />);
     });
-    expect(screen.getByText(/Fills in on transfers with this payee/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Transfer to: Visa')).toBeInTheDocument();
     expect(screen.queryByText('Apply this category to existing transactions')).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByText('Update Payee'));
+    });
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ defaultTransferAccountId: 'a1', defaultCategoryId: '' }),
+      ),
+    );
   });
 
   it('renders notes field', () => {

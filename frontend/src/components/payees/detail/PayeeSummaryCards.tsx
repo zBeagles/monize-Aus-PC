@@ -39,7 +39,6 @@ interface PayeeSummaryCardsProps {
   isMultiCurrency: boolean;
   /** Apply-default-category flow for the Uncategorized card. */
   onUncategorizedClick: () => void;
-  hasTransferDefault?: boolean;
 }
 
 /**
@@ -56,7 +55,6 @@ export function PayeeSummaryCards({
   currencyStrategy,
   isMultiCurrency,
   onUncategorizedClick,
-  hasTransferDefault = false,
 }: PayeeSummaryCardsProps) {
   const t = useTranslations('payeeDetail');
   const { formatCurrency, formatSignedPercent, formatNumber } = useNumberFormat();
@@ -149,7 +147,7 @@ export function PayeeSummaryCards({
       label: t('summary.uncategorized'),
       value: formatNumber(stats.uncategorizedCount, 0),
       valueClass: 'text-yellow-600 dark:text-yellow-400',
-      note: payee.defaultCategoryId && !hasTransferDefault
+      note: payee.defaultCategoryId
         ? t('summary.uncategorizedApply')
         : t('summary.uncategorizedSetDefault'),
       onClick: onUncategorizedClick,

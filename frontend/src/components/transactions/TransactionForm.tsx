@@ -71,7 +71,6 @@ import { useContactLookupAvailable } from '@/hooks/useContactLookupAvailable';
 import { usePayeeContactLookup } from '@/hooks/usePayeeContactLookup';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
-import { isTransferCategory } from '@/lib/category-type';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -234,7 +233,12 @@ interface TransactionFormProps {
    * A new transaction starts with this payee selected and its default category
    * filled in (the command palette's action). Ignored when editing or duplicating.
    */
-  defaultPayee?: { id: string; name: string; defaultCategoryId?: string | null };
+  defaultPayee?: {
+    id: string;
+    name: string;
+    defaultCategoryId?: string | null;
+    defaultTransferAccountId?: string | null;
+  };
   /**
    * A new entry started somewhere else (Quick Add's Full Form): its mode,
    * accounts, signed amount, date, payee, category and description. Read only
@@ -360,7 +364,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   const draftPayeeName = newEntryDraft?.mode === 'normal' ? newEntryDraft.payeeName || '' : '';
   const newEntryPayee = initSource || newEntryDraft ? undefined : defaultPayee;
   const payeeCategoryId = newEntryPayee?.defaultCategoryId || undefined;
-  const presetPayeeRef = useRef(newEntryPayee);
+  const presetPayeeRef = useRef({ payee: newEntryPayee, accountId: defaultAccountId });
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
     initSource?.tags?.map(t => t.id) || []
   );
@@ -906,13 +910,16 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         setTransferCandidates(candidatesData);
         setCategories(categoriesData);
         setTags(tagsData);
-        // A payee the form opened with can hold a Transfer default, known only
-        // now: that entry opens on the Transfer tab (INV-CATEGORY-001).
-        const preset = presetPayeeRef.current;
-        const presetCategory = categoriesData.find(c => c.id === preset?.defaultCategoryId);
-        if (preset && presetCategory && isTransferCategory(presetCategory)) {
+        // A payee the form opened with can name a destination account, which
+        // can only be checked now: that entry opens on the Transfer tab.
+        const { payee: preset, accountId: presetAccountId } = presetPayeeRef.current;
+        const destination = accountsData.find(
+          a => a.id === preset?.defaultTransferAccountId && !a.isClosed,
+        );
+        if (preset && destination && destination.id !== presetAccountId) {
           setTransferPayeeId(preset.id);
           setTransferPayeeName(preset.name);
+          setTransferToAccountId(destination.id);
           setMode('transfer');
         }
 
@@ -996,32 +1003,36 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     }
   };
 
-  // A payee's Transfer default goes only on a transfer (INV-CATEGORY-001).
-  const transferDefaultOf = (payee?: { defaultCategoryId?: string | null }) => {
-    const category = effectiveCategories.find(c => c.id === payee?.defaultCategoryId);
-    return category && isTransferCategory(category) ? category : undefined;
-  };
+  // A payee's default destination account, when it can still receive a
+  // transfer from the account the entry is on.
+  const destinationOf = (payee?: { defaultTransferAccountId?: string | null }) =>
+    accounts.find(
+      a =>
+        a.id === payee?.defaultTransferAccountId &&
+        !a.isClosed &&
+        a.id !== watchedAccountId,
+    )?.id;
 
-  const fillTransferDefault = (categoryId: string) => {
-    setSelectedCategoryId(categoryId);
-    setValue('categoryId', categoryId, { shouldDirty: true });
-    categoryWasAutoSetRef.current = false;
-  };
-
-  // A new ordinary entry moves to the Transfer tab, carrying the payee and its
-  // category; a stored row or a split is left as it is.
-  const openTransferForDefault = (payeeId: string, payeeName: string, categoryId: string) => {
-    if (mode !== 'normal' || transaction || selectedIsJoint) return;
-    setTransferPayeeId(payeeId);
+  // A new ordinary entry for such a payee moves to the Transfer tab; a stored
+  // row, a split or a category the reader already chose is left as it is.
+  const openDefaultTransfer = (
+    payee: { id: string; defaultTransferAccountId?: string | null },
+    payeeName: string,
+  ) => {
+    const destinationId = destinationOf(payee);
+    if (!destinationId || mode !== 'normal' || transaction || selectedIsJoint || selectedCategoryId) {
+      return;
+    }
+    setTransferPayeeId(payee.id);
     setTransferPayeeName(payeeName);
-    fillTransferDefault(categoryId);
     handleModeChange('transfer');
+    setTransferToAccountId(destinationId);
   };
 
   const handleTransferPayeeIdChange = (payeeId: string) => {
     setTransferPayeeId(payeeId);
-    const category = transferDefaultOf(effectivePayees.find(p => p.id === payeeId));
-    if (category && !selectedCategoryId) fillTransferDefault(category.id);
+    const destinationId = destinationOf(effectivePayees.find(p => p.id === payeeId));
+    if (destinationId && !transferToAccountId) setTransferToAccountId(destinationId);
   };
 
   // Handle payee selection
@@ -1034,9 +1045,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
 
       // Auto-fill category from payee's default category
       const payee = payees.find(p => p.id === payeeId);
-      const transferDefault = transferDefaultOf(payee);
-      if (transferDefault) {
-        if (!selectedCategoryId) openTransferForDefault(payeeId, payeeName, transferDefault.id);
+      if (payee?.defaultTransferAccountId) {
+        openDefaultTransfer(payee, payeeName);
       } else if (payee?.defaultCategoryId && !selectedCategoryId) {
         setSelectedCategoryId(payee.defaultCategoryId);
         setValue('categoryId', payee.defaultCategoryId, { shouldDirty: true });
@@ -1107,11 +1117,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
       setValue('payeeName', reactivated.name, { shouldDirty: true, shouldValidate: true });
 
       // Auto-fill category from reactivated payee's default category
-      const transferDefault = transferDefaultOf(reactivated);
-      if (transferDefault) {
-        if (!selectedCategoryId) {
-          openTransferForDefault(reactivated.id, reactivated.name, transferDefault.id);
-        }
+      if (reactivated.defaultTransferAccountId) {
+        openDefaultTransfer(reactivated, reactivated.name);
       } else if (reactivated.defaultCategoryId && !selectedCategoryId) {
         setSelectedCategoryId(reactivated.defaultCategoryId);
         setValue('categoryId', reactivated.defaultCategoryId, { shouldDirty: true });
@@ -1327,7 +1334,9 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // A payee the form opened with (a register filtered by payee) asks once the
   // categories it would be looked up in have loaded.
   const presetPayeeId =
-    newEntryPayee && !payeeCategoryId && !defaultCategoryId ? newEntryPayee.id : null;
+    newEntryPayee && !newEntryPayee.defaultTransferAccountId && !payeeCategoryId && !defaultCategoryId
+      ? newEntryPayee.id
+      : null;
   const categoriesLoaded = categories.length > 0;
   useEffect(() => {
     if (presetPayeeId && categoriesLoaded) fillLastUsedCategory(presetPayeeId);

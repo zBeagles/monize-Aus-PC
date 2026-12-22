@@ -112,7 +112,7 @@ Each category has one of three types:
 - **Expense categories** -- Groceries, rent, utilities, entertainment, etc.
 - **Transfer categories** -- what a movement between your own accounts was for: Investment Contributions, Credit Card Payments, Savings Contributions and the like.
 
-Income and Expense determine how transactions are counted in reports (income vs. expenses charts). A Transfer category is neither: a transfer is not income or spending, so it never enters those totals. A Transfer category goes **only on a transfer**; Monize does not offer it on an ordinary transaction or on a split's category line, and refuses it there. You can also set one as a [payee's default category](#default-categories). The **Import Default Categories** set includes a short **Transfers** group (it applies only while you have no categories; nothing is added to an existing set); you can rename, recolour or delete it like any other, and **Create Your Own** works for Transfer categories too. A subcategory takes its parent's type, so a Transfer category's children are Transfer categories.
+Income and Expense determine how transactions are counted in reports (income vs. expenses charts). A Transfer category is neither: a transfer is not income or spending, so it never enters those totals. A Transfer category goes **only on a transfer**; Monize does not offer it on an ordinary transaction or on a split's category line, and refuses it there. The **Import Default Categories** set includes a short **Transfers** group (it applies only while you have no categories; nothing is added to an existing set); you can rename, recolour or delete it like any other, and **Create Your Own** works for Transfer categories too. A subcategory takes its parent's type, so a Transfer category's children are Transfer categories.
 
 An Expense category is also what a fee or a tax on an [investment transaction](investments.md#fees-and-taxes) takes, and an Income category is what a dividend, interest or other distribution takes. A category an investment transaction uses keeps that type: change its type only after moving those fees, taxes or distributions elsewhere. Deleting a category leaves the fees, taxes and distributions that used it uncategorized, with their amounts unchanged; choosing another category under **Reassign to:** moves them to it, provided it is an Expense category for fees and taxes and an Income category for distributions (otherwise nothing is moved and the dialog says why). The dialog counts them with the transactions it moves.
 
@@ -143,8 +143,7 @@ Transfers move money between your own accounts, so they are never counted as inc
 - **One category per transfer.** The category belongs to the transfer as a whole: set, change or remove it on either side and both sides follow. A transfer to another person's account, shared with you, keeps one category for each of you: your change affects your side only.
 - **A split's transfer line can carry a category too**, in the split editor, the same as a transfer entered on its own. Its category line counterpart rules do not change: an ordinary row or a split's category line takes only Income or Expense.
 - **Where it shows.** In the [Monthly & Yearly Breakdown](reports.md#spending-reports) a transfer with a Transfer category appears in the **Transfers** group under that category, as an outgoing and an incoming row; every other transfer stays in its per-account row. A budget line can name a Transfer category (see [Budgets](budgets.md#a-budget-line-on-a-transfer-category)). The category's detail page and the Transactions page filter treat it as a transfer category, and its detail page shows **Outgoing This Year**, **Incoming This Year** and **Net This Year**.
-- **Rules** can set a category of any type on a transfer.
-- **Payees.** A payee whose default is a Transfer category fills it in on transfers. An Income or Expense default is never applied to a transfer.
+- **Rules** can set a category of any type on a transfer. A payee's default category is never applied to a transfer.
 
 A transfer that holds an Income or Expense category keeps counting wherever it counted before; Monize does not warn about it or change it.
 
@@ -182,7 +181,7 @@ The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Mer
 | Field | Description |
 |-------|-------------|
 | **Payee Name** | Payee name (e.g., "Amazon", "City Hydro") |
-| **Default Category** | Auto-assigned category for new transactions with this payee |
+| **Default Category** | Auto-assigned category for new transactions with this payee, or a **Transfer to:** account |
 | **Website** | The payee's website (see [Payee Contact Details](#payee-contact-details)) |
 | **Address** | The payee's address |
 | **Email** | The payee's email address |
@@ -235,7 +234,9 @@ One of the most powerful features of payees is the **default category**. When yo
 
 For example, if you set "Loblaws" with a default category of "Groceries," every new transaction to Loblaws will automatically be categorized as Groceries.
 
-The default can also be a [Transfer category](#categories-on-transfers), for a payee you move money to, such as a broker or a savings plan. Picking that payee on a new transaction opens the **Transfer** tab with the payee and category filled in, ready for you to choose the destination account. It works the same way for a new scheduled transaction. A Transfer default is used only on transfers: imports, bank sync and existing transactions leave it off.
+#### A default destination account
+
+The same **Default Category** list ends with **Transfer to:** each of your open accounts. Choose one for a payee you pay by moving money, such as a credit card you pay off from a transaction account. Then picking that payee on a new transaction opens the **Transfer** tab with the payee and the **To Account** filled in; the money comes from the account you are entering it in. A new scheduled transaction works the same way, and picking the payee on the Transfer tab fills an empty **To Account**. A payee has either a category or a destination account, not both. Imports and bank sync do not turn their rows into transfers.
 
 A payee without a default category is not left blank: a new transaction for it starts with the category of the payee's most recent transaction, which you can change before saving. A default category, once set, always takes precedence.
 

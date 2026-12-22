@@ -1,4 +1,3 @@
-import { isTransferCategory } from "../../categories/category-type.util";
 import {
   BadRequestException,
   ConflictException,
@@ -1162,13 +1161,9 @@ export class EmailReceiptPipelineService {
     userId: string,
     sources: ReceiptSourceLines,
   ): Promise<ParsedReceipt | null> {
-    return readSchemaOrgReceipt(sources, async (name) => {
-      const payee = await this.payees.resolveByName(userId, name);
-      // A receipt's lines are category lines: a Transfer default is skipped.
-      return payee?.defaultCategory && isTransferCategory(payee.defaultCategory)
-        ? { ...payee, defaultCategoryId: null }
-        : payee;
-    });
+    return readSchemaOrgReceipt(sources, (name) =>
+      this.payees.resolveByName(userId, name),
+    );
   }
 
   /**

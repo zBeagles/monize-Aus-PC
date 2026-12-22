@@ -55,6 +55,7 @@ describe("PayeesService", () => {
     userId,
     name: "Starbucks",
     defaultCategoryId: "cat-1",
+    defaultTransferAccountId: null,
     notes: "Coffee shop",
     website: null,
     logoData: null,
@@ -76,6 +77,7 @@ describe("PayeesService", () => {
     userId,
     name: "Amazon",
     defaultCategoryId: null,
+    defaultTransferAccountId: null,
     notes: "" as any,
     website: null,
     logoData: null,
@@ -216,6 +218,14 @@ describe("PayeesService", () => {
       [ScheduledTransaction, scheduledTransactionsRepository],
       [Category, categoriesRepository],
       [UserPreference, preferencesRepository],
+      [
+        Account,
+        {
+          findOne: jest
+            .fn()
+            .mockResolvedValue({ id: "acc-card", accountSubType: null }),
+        },
+      ],
     ]);
     mockDataSource = dataSource;
     txManager = manager;
@@ -1454,32 +1464,38 @@ describe("PayeesService", () => {
       );
     });
 
-    it("stores a Transfer category as the payee's default and leaves ordinary rows alone", async () => {
-      const existingPayee = { ...mockPayee, defaultCategoryId: "cat-1" };
-      payeesRepository.findOne
-        .mockResolvedValueOnce(existingPayee)
-        .mockResolvedValueOnce({ ...mockPayee, defaultCategoryId: "cat-9" });
+    it("refuses a Transfer category as the payee's default, and writes nothing", async () => {
+      payeesRepository.findOne.mockResolvedValueOnce({
+        ...mockPayee,
+        defaultCategoryId: "cat-1",
+      });
       categoriesRepository.findOne.mockResolvedValue({
         id: "cat-9",
         name: "Savings",
         categoryType: "transfer",
       });
 
-      const result = await service.update(userId, "payee-1", {
-        defaultCategoryId: "cat-9",
-        applyCategoryToTransactions: "all",
+      await expect(
+        service.update(userId, "payee-1", { defaultCategoryId: "cat-9" }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockQueryRunner.manager.update).not.toHaveBeenCalled();
+    });
+
+    it("stores a default destination account in place of the category", async () => {
+      payeesRepository.findOne
+        .mockResolvedValueOnce({ ...mockPayee, defaultCategoryId: "cat-1" })
+        .mockResolvedValueOnce({ ...mockPayee });
+      await service.update(userId, "payee-1", {
+        defaultTransferAccountId: "acc-card",
       });
 
-      expect(result.transactionsCategorized).toBe(0);
       expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
         Payee,
         { id: "payee-1", userId },
-        expect.objectContaining({ defaultCategoryId: "cat-9" }),
-      );
-      expect(mockQueryRunner.manager.update).not.toHaveBeenCalledWith(
-        Transaction,
-        expect.anything(),
-        expect.anything(),
+        expect.objectContaining({
+          defaultTransferAccountId: "acc-card",
+          defaultCategoryId: null,
+        }),
       );
     });
 

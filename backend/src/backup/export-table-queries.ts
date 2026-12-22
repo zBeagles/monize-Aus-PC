@@ -384,7 +384,8 @@ export function buildExportTableQueries(
       // 'base64'). Base64-encoding it here is what makes the round trip work,
       // exactly as for institutions below.
       key: "payees",
-      sql: `SELECT id, user_id, name, default_category_id, notes, website,
+      sql: `SELECT id, user_id, name, default_category_id,
+                   default_transfer_account_id, notes, website,
                    address, email, phone,
                    contact_lookup_at, contact_lookup_source,
                    encode(logo_data, 'base64') AS logo_data,

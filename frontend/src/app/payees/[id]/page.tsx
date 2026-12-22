@@ -36,7 +36,6 @@ import { categoriesApi } from '@/lib/categories';
 import { getNextScheduled } from '@/lib/scheduled-utils';
 import { buildCategoryColorMap,
   buildCategoryIconMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
-import { isTransferCategory } from '@/lib/category-type';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import {
@@ -486,6 +485,7 @@ function PayeeDetailContent() {
               ? null
               : formData.defaultCategoryId,
           notes: formData.notes || null,
+          defaultTransferAccountId: formData.defaultTransferAccountId || null,
         } as UpdatePayeeData;
         const updated = await payeesApi.update(payeeId, cleaned);
         toast.success(tp('page.toasts.updated'));
@@ -534,22 +534,17 @@ function PayeeDetailContent() {
     }
   }, [detail, loadData, t]);
 
-  // The backlog is ordinary rows, which a Transfer default is skipped on.
-  const hasTransferDefault = categories.some(
-    (c) => c.id === detail?.payee.defaultCategoryId && isTransferCategory(c),
-  );
-
   // The Uncategorized card: with a default category, one confirm applies it to
   // the uncategorized backlog (the update endpoint's backfill); without one,
   // the edit form opens to pick a category first.
   const handleUncategorizedClick = useCallback(() => {
     if (!detail) return;
-    if (detail.payee.defaultCategoryId && !hasTransferDefault) {
+    if (detail.payee.defaultCategoryId) {
       setIsApplyingDefault(true);
     } else {
       openEdit(detail.payee);
     }
-  }, [detail, hasTransferDefault, openEdit]);
+  }, [detail, openEdit]);
 
   const handleApplyDefault = useCallback(async () => {
     if (!detail?.payee.defaultCategoryId) return;
@@ -625,7 +620,6 @@ function PayeeDetailContent() {
 
         <div className="space-y-6">
           <PayeeSummaryCards
-            hasTransferDefault={hasTransferDefault}
             detail={detail}
             lifetimeTotals={lifetimeTotals}
             thisYearTotals={thisYearTotals}
