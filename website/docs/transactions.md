@@ -212,7 +212,7 @@ The transaction list displays your transactions in a table with the following co
 | **Status** | Reconciliation status; click to change it |
 | **Actions** | **Edit**, **Copy**, and **Delete** |
 
-Click a row to edit it in place: the date, payee, category, description, ref number and amount turn into fields. Press **Enter** or choose **Save** to keep your changes, or press **Escape** or choose **Cancel** to drop them. **More** opens the full form, as does the row's **Edit** button. Transfers, splits, investment and void transactions, rows in closed or joint accounts, the Pebble style and narrow windows open the full form straight away. When the window is too narrow for the Description and Ref # columns, their fields appear under the payee. Columns you have hidden cannot be edited in the row.
+Click a row to edit it in place: the date, payee, category, description, ref number and amount turn into fields. Press **Enter** or choose **Save** to keep your changes, or press **Escape** or choose **Cancel** to drop them. **More** opens the full form, as does the row's **Edit** button. Transfers, splits, investment and void transactions, rows in closed or joint accounts, the Pebble style and narrow windows open the full form straight away. The fields take two lines, so all of them are there at any window width, including columns you have hidden.
 
 Click a payee, category, account, date, or tag in a row to filter the list by it. Right-click a row to open its actions. In a narrow window, each transaction is a card.
 
