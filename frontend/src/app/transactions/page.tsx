@@ -135,7 +135,6 @@ import { ViewModeToggle } from '@/components/ui/ViewModeToggle';
 import { useViewMode, type ViewMode } from '@/store/viewModeStore';
 import { useRegisterCalendarMonth } from '@/hooks/useRegisterCalendarMonth';
 import { firstRegisterRowInMonth } from '@/lib/register-month-landing';
-import { oldestUnreconciledRegisterRow } from '@/lib/register-unreconciled-landing';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 
 const logger = createLogger('Transactions');
@@ -747,35 +746,45 @@ function TransactionsContent() {
     [view, leaveCalendar, landedOn, setView, calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.currentPage, targetTransactionIdRef, loadTransactions, t],
   );
 
-  // Lands on the oldest row still to be reconciled, the way a deep link lands
-  // on a row: its page, scrolled to and flashed. It shares the calendar
-  // landing's sequence, so the later of the two wins.
-  const { setHighlightTransactionId } = filters;
-  const handleJumpToUnreconciled = useCallback(() => {
+  // Steps down the register to the next row still to be reconciled, whatever
+  // it is sorted by, without filtering anything out. It carries on from the
+  // row it last landed on while that row is on screen; after the reader pages
+  // or re-sorts elsewhere it starts from the top of what they are looking at.
+  const { setHighlightTransactionId, setCurrentPage } = filters;
+  const unreconciledCursorRef = useRef<string | undefined>(undefined);
+  const handleNextUnreconciled = useCallback(() => {
     const seq = ++calendarLandingSeqRef.current;
     const keyAtPress = registerKeyRef.current;
     const isStale = () => seq !== calendarLandingSeqRef.current || registerKeyRef.current !== keyAtPress;
-    oldestUnreconciledRegisterRow({
-      ...calendarFilters,
-      startDate: filters.filterStartDate || undefined,
-      endDate: filters.filterEndDate || undefined,
-    })
-      .then((transactionId) => {
+    const cursor = unreconciledCursorRef.current;
+    transactionsApi
+      .getNextUnreconciled({
+        ...calendarFilters,
+        startDate: filters.filterStartDate || undefined,
+        endDate: filters.filterEndDate || undefined,
+        sortBy: registerSortRef.current.field,
+        sortDirection: registerSortRef.current.direction,
+        afterTransactionId: transactions.some((tx) => tx.id === cursor) ? cursor : undefined,
+        page: filters.currentPage,
+        limit: PAGE_SIZE,
+      })
+      .then(({ transactionId, page, wrapped }) => {
         if (isStale()) return;
-        if (transactionId === null) {
+        if (transactionId === null || page === null) {
           toast(t('toasts.noUnreconciled'));
           return;
         }
-        targetTransactionIdRef.current = transactionId;
+        if (wrapped) toast(t('toasts.unreconciledWrapped'));
+        unreconciledCursorRef.current = transactionId;
         setHighlightTransactionId(transactionId);
-        void loadTransactions(filters.currentPage);
+        setCurrentPage(page);
       })
       .catch((error) => {
         if (isStale()) return;
         showErrorToast(error, t('toasts.loadFailed'));
         logger.error(error);
       });
-  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.currentPage, setHighlightTransactionId, targetTransactionIdRef, loadTransactions, t]);
+  }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.currentPage, transactions, setHighlightTransactionId, setCurrentPage, t]);
 
   const loadData = useCallback(async (page: number = filters.currentPage) => {
     await loadTransactions(page);
@@ -2285,7 +2294,7 @@ function TransactionsContent() {
               onPayeeFilterClick={filters.handlePayeeFilterClick}
               onExport={handleExport}
               isExporting={isExporting}
-              onJumpToUnreconciled={handleJumpToUnreconciled}
+              onNextUnreconciled={handleNextUnreconciled}
               viewToggle={<ViewModeToggle value={view} onChange={handleViewChange} />}
               isSingleAccountView={filters.filterAccountIds.length === 1}
               selectionMode={bulkSelectMode}

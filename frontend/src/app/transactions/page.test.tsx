@@ -282,6 +282,7 @@ vi.mock('@/lib/auth', () => ({
 
 // Mock API libs
 const mockGetAll = vi.fn();
+const mockGetNextUnreconciled = vi.fn();
 const mockGetAllForExport = vi.fn();
 const mockGetSummary = vi.fn();
 const mockGetById = vi.fn();
@@ -293,6 +294,7 @@ const mockConfirmAmount = vi.fn();
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
+    getNextUnreconciled: (...args: any[]) => mockGetNextUnreconciled(...args),
     getAllForExport: (...args: any[]) => mockGetAllForExport(...args),
     getSummary: (...args: any[]) => mockGetSummary(...args),
     getById: (...args: any[]) => mockGetById(...args),
@@ -388,8 +390,8 @@ vi.mock('@/components/transactions/TransactionList', () => ({
           page: a mock that dropped it would hide the only control this suite
           uses to change the view. */}
       {props.viewToggle}
-      {props.onJumpToUnreconciled && (
-        <button data-testid="jump-unreconciled" onClick={props.onJumpToUnreconciled}>Jump</button>
+      {props.onNextUnreconciled && (
+        <button data-testid="jump-unreconciled" onClick={props.onNextUnreconciled}>Jump</button>
       )}
       <span data-testid="tx-count">{props.transactions?.length ?? 0} transactions</span>
       {props.transactions?.map((t: any) => (
@@ -809,12 +811,10 @@ describe('TransactionsPage', () => {
     });
   });
 
-  describe('Jump to unreconciled', () => {
-    it('finds the oldest outstanding row and asks for its page', async () => {
-      mockGetAll.mockImplementation(async (params: Record<string, unknown> = {}) => ({
-        data: params.limit === 1 ? [{ ...mockTransactions[0], id: 'tx-old' }] : mockTransactions,
-        pagination: { page: 1, totalPages: 1, total: 2 },
-      }));
+  describe('Next unreconciled', () => {
+    it('steps on from the row it last landed on, in the sort on screen', async () => {
+      mockGetNextUnreconciled.mockResolvedValue({ transactionId: 'tx-1', page: 1, wrapped: false });
+      mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: 3 } });
       await act(async () => {
         render(<TransactionsPage />);
       });
@@ -823,15 +823,17 @@ describe('TransactionsPage', () => {
       await act(async () => {
         fireEvent.click(screen.getByTestId('jump-unreconciled'));
       });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId('jump-unreconciled'));
+      });
 
-      await waitFor(() =>
-        expect(mockGetAll).toHaveBeenCalledWith(
-          expect.objectContaining({ targetTransactionId: 'tx-old' }),
-        ),
-      );
-      expect(mockGetAll).toHaveBeenCalledWith(
-        expect.objectContaining({ statuses: ['UNRECONCILED', 'CLEARED'], sortDirection: 'asc', limit: 1 }),
-      );
+      expect(mockGetNextUnreconciled.mock.calls[0][0]).toMatchObject({
+        sortBy: 'date',
+        sortDirection: 'desc',
+        page: 1,
+        afterTransactionId: undefined,
+      });
+      expect(mockGetNextUnreconciled.mock.calls[1][0]).toMatchObject({ afterTransactionId: 'tx-1' });
     });
   });
 

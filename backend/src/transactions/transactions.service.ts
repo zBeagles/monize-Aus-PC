@@ -101,6 +101,11 @@ import {
   type RegisterSortDirection,
   type TransactionSortField,
 } from "./register-order";
+import {
+  NextUnreconciled,
+  pickNextUnreconciled,
+  RegisterStatusRow,
+} from "./register-next-unreconciled";
 import { ownSplitCounterpartsOnly } from "./split-received-amount.util";
 import {
   brokerageExclusionForEntity,
@@ -2530,6 +2535,33 @@ export class TransactionsService {
     return withScopedDb(this.dataSource, async (m) => {
       const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
       return queryBuilder.getMany();
+    });
+  }
+
+  /**
+   * The next unreconciled row down the register, under its filters and in
+   * whatever order it is sorted, without filtering the listing.
+   */
+  async findNextUnreconciled(
+    userId: string,
+    listing: RegisterExportListing,
+    options: { afterTransactionId?: string; page?: number; limit?: number },
+  ): Promise<NextUnreconciled> {
+    const { page: fromPage, limit } = clampPagination(
+      options.page ?? 1,
+      options.limit ?? 50,
+    );
+    return withScopedDb(this.dataSource, async (m) => {
+      const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
+      const rows = await queryBuilder
+        .select("transaction.id", "id")
+        .addSelect("transaction.status", "status")
+        .getRawMany<RegisterStatusRow>();
+      return pickNextUnreconciled(rows, {
+        afterTransactionId: options.afterTransactionId,
+        fromPage,
+        limit,
+      });
     });
   }
 

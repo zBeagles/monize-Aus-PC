@@ -171,8 +171,8 @@ interface TransactionListProps {
    */
   viewToggle?: React.ReactNode;
   showToolbar?: boolean;
-  /** Jump to the oldest unreconciled row; omitted where the page offers none. */
-  onJumpToUnreconciled?: () => void;
+  /** Step to the next unreconciled row; omitted where the page offers none. */
+  onNextUnreconciled?: () => void;
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
   /**
@@ -343,7 +343,7 @@ export function TransactionList({
   viewToggle,
   showToolbar = true,
   highlightTransactionId,
-  onJumpToUnreconciled,
+  onNextUnreconciled,
   showFxColumns = false,
   jointPermissionsByAccount,
 }: TransactionListProps) {
@@ -897,16 +897,16 @@ export function TransactionList({
                   {t('list.sort.balanceHiddenHint')}
                 </span>
               )}
-              {onJumpToUnreconciled && (
+              {onNextUnreconciled && (
                 <button
                   type="button"
-                  onClick={onJumpToUnreconciled}
+                  onClick={onNextUnreconciled}
                   className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
-                  title={t('list.jumpToUnreconciled.title')}
-                  aria-label={t('list.jumpToUnreconciled.title')}
+                  title={t('list.nextUnreconciled.title')}
+                  aria-label={t('list.nextUnreconciled.title')}
                 >
                   <ArrowDownCircleIcon className="w-4 h-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">{t('list.jumpToUnreconciled.button')}</span>
+                  <span className="hidden sm:inline">{t('list.nextUnreconciled.button')}</span>
                 </button>
               )}
               {onExport && (
