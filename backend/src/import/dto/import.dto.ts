@@ -1232,6 +1232,16 @@ export class CsvColumnMappingConfigDto {
   @Max(100)
   securityColumn?: number;
 
+  @ApiPropertyOptional({
+    description:
+      "Symbol of the security every row belongs to, used when no security column is mapped",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  @SanitizeHtml()
+  defaultSecurity?: string;
+
   @ApiPropertyOptional({ description: "Column index for share quantity" })
   @IsOptional()
   @IsInt()

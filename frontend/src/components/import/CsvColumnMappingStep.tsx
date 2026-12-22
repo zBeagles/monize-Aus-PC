@@ -16,6 +16,7 @@ import {
   CanonicalInvestmentAction,
   classifyCsvActionValue,
 } from '@/lib/import';
+import { Security } from '@/types/investment';
 import { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
 
@@ -30,6 +31,7 @@ interface CsvColumnMappingStepProps {
   transferRules: CsvTransferRule[];
   onTransferRulesChange: (rules: CsvTransferRule[]) => void;
   accounts: Account[];
+  securities: Security[];
   savedMappings: SavedColumnMapping[];
   onSaveMapping: (name: string) => void;
   onLoadMapping: (mapping: SavedColumnMapping) => void;
@@ -61,6 +63,7 @@ export function CsvColumnMappingStep({
   transferRules,
   onTransferRulesChange,
   accounts,
+  securities,
   savedMappings,
   onSaveMapping,
   onLoadMapping,
@@ -146,7 +149,7 @@ export function CsvColumnMappingStep({
       setValidationError(t('csvMapping.validationActionRequired'));
       return;
     }
-    if (investmentMode && columnMapping.securityColumn === undefined) {
+    if (investmentMode && columnMapping.securityColumn === undefined && !columnMapping.defaultSecurity) {
       setValidationError(t('csvMapping.validationSecurityRequired'));
       return;
     }
@@ -545,7 +548,12 @@ export function CsvColumnMappingStep({
                   <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t('csvMapping.securityField')}</label>
                   <select
                     value={columnMapping.securityColumn !== undefined ? String(columnMapping.securityColumn) : ''}
-                    onChange={(e) => updateMapping('securityColumn', e.target.value)}
+                    onChange={(e) => onColumnMappingChange({
+                      ...columnMapping,
+                      securityColumn: e.target.value === '' ? undefined : parseInt(e.target.value, 10),
+                      // A mapped column names each row's security, so the whole-file choice goes.
+                      defaultSecurity: e.target.value === '' ? columnMapping.defaultSecurity : undefined,
+                    })}
                     className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
                   >
                     {columnOptions.map((o) => (
@@ -554,6 +562,28 @@ export function CsvColumnMappingStep({
                   </select>
                 </div>
               </div>
+
+              {columnMapping.securityColumn === undefined && (
+                <div>
+                  <label htmlFor="csv-default-security" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+                    {t('csvMapping.defaultSecurityField')}
+                  </label>
+                  <select
+                    id="csv-default-security"
+                    value={columnMapping.defaultSecurity ?? ''}
+                    onChange={(e) => onColumnMappingChange({ ...columnMapping, defaultSecurity: e.target.value || undefined })}
+                    className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                  >
+                    <option value="">{t('csvMapping.defaultSecurityNone')}</option>
+                    {securities.filter((s) => s.isActive).map((s) => (
+                      <option key={s.id} value={s.symbol}>{`${s.symbol} - ${s.name}`}</option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {t('csvMapping.defaultSecurityHint')}
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
@@ -665,7 +695,6 @@ export function CsvColumnMappingStep({
             </select>
           </div>
 
-          {!investmentMode && (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">{t('csvMapping.categoryField')}</label>
@@ -692,7 +721,6 @@ export function CsvColumnMappingStep({
               </select>
             </div>
           </div>
-          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

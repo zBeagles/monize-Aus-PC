@@ -699,6 +699,7 @@ export function useImportWizard() {
         investmentMode: false,
         actionColumn: undefined,
         securityColumn: undefined,
+        defaultSecurity: undefined,
         quantityColumn: undefined,
         priceColumn: undefined,
         commissionColumn: undefined,

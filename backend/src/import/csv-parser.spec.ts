@@ -2386,3 +2386,69 @@ describe("CSV Parser investment mode", () => {
     });
   });
 });
+
+describe("CSV Parser investment mode: super fund statement", () => {
+  // Extra title cells on the header line, four columns per row, no security,
+  // quantity or price. Names and figures are invented.
+  const content = [
+    "Date,Transaction type,Description,Amount,export.csv,01/01/2020 - 01/01/2027,Total Number of Records: 4",
+    "22/12/2026,InvestmentEarnings,Investment Returns - Growth,-250.50",
+    "17/12/2026,InvestmentEarnings,Investment Returns - Growth,900.00",
+    "17/12/2026,ContributionTaxes,Contribution Tax Adjustment,5.53",
+    "16/12/2026,Contribution,Employer Contribution,775.36",
+  ].join("\n");
+  const config: CsvColumnMappingConfig = {
+    date: 0,
+    amount: 3,
+    payee: 2,
+    category: 1,
+    dateFormat: "DD/MM/YYYY",
+    hasHeader: true,
+    delimiter: ",",
+    investmentMode: true,
+    actionColumn: 1,
+    defaultSecurity: "GROWTH",
+    actionKeywords: {
+      interest: ["InvestmentEarnings"],
+      cashOut: ["ContributionFees"],
+    },
+  };
+
+  it("applies the chosen security to the rows that take one", () => {
+    const result = parseCsv(content, config);
+    const income = result.transactions.filter((t) => t.action === "intinc");
+    expect(income.map((t) => [t.security, t.amount])).toEqual([
+      ["GROWTH", 900],
+    ]);
+    expect(result.securities).toEqual(["GROWTH"]);
+    expect(
+      result.transactions
+        .filter((t) => t.action !== "intinc")
+        .every((t) => t.security === ""),
+    ).toBe(true);
+  });
+
+  it("books a negative income row as cash out rather than flipping its sign", () => {
+    const [loss] = parseCsv(content, config).transactions;
+    expect([loss.action, loss.amount]).toEqual(["xout", -250.5]);
+  });
+
+  it("keeps the sign of an unmatched type and carries the mapped category", () => {
+    const result = parseCsv(content, config);
+    expect(result.transactions[2]).toMatchObject({
+      action: "xin",
+      amount: 5.53,
+      category: "ContributionTaxes",
+    });
+    expect(result.categories).toEqual([
+      "Contribution",
+      "ContributionTaxes",
+      "InvestmentEarnings",
+    ]);
+  });
+
+  it("ignores the default where a security column is mapped", () => {
+    const result = parseCsv(content, { ...config, securityColumn: 6 });
+    expect(result.securities).toEqual([]);
+  });
+});

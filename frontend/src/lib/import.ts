@@ -282,6 +282,8 @@ export interface CsvColumnMappingConfig {
   investmentMode?: boolean;
   actionColumn?: number;
   securityColumn?: number;
+  /** Symbol of the security every row belongs to, when no column names one. */
+  defaultSecurity?: string;
   quantityColumn?: number;
   priceColumn?: number;
   commissionColumn?: number;

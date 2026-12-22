@@ -82,6 +82,8 @@ export interface CsvColumnMappingConfig {
   investmentMode?: boolean;
   actionColumn?: number;
   securityColumn?: number;
+  /** Symbol of the security every row belongs to, when no column names one. */
+  defaultSecurity?: string;
   quantityColumn?: number;
   priceColumn?: number;
   commissionColumn?: number;
@@ -1028,6 +1030,7 @@ function buildInvestmentRow(params: {
   payee: string;
   memo: string;
   referenceNumber: string;
+  category: string;
   tagNames: string[];
   normalizedStatus: NormalizedReconciliationStatus | null;
 }): InvestmentRowOutcome {
@@ -1059,7 +1062,15 @@ function buildInvestmentRow(params: {
   const rawAction = getField(row, config.actionColumn).trim();
   let canonical = normalizeCsvAction(rawAction, config);
   let cashFallbackValue: string | undefined;
-  if (canonical === null) {
+  // An income row with a negative amount is money going back out (a reversal,
+  // or a fund's loss for the period). Booking it as income would flip its sign.
+  const negativeIncome =
+    (canonical === "dividend" ||
+      canonical === "interest" ||
+      canonical === "capitalGain") &&
+    amountKnown &&
+    parsedAmount! < 0;
+  if (canonical === null || negativeIncome) {
     // Unknown action: import as a cash movement by amount sign (user
     // decision). With no amount there is nothing truthful to book.
     if (!amountKnown) {
@@ -1117,8 +1128,12 @@ function buildInvestmentRow(params: {
           ],
         }
       : {};
+  // The default applies only to a file with no security column: a blank cell
+  // in a mapped column stays blank.
   const security = truncate(
-    getField(row, config.securityColumn),
+    config.securityColumn === undefined
+      ? (config.defaultSecurity ?? "")
+      : getField(row, config.securityColumn),
     FIELD_LIMITS.SECURITY,
   );
 
@@ -1303,7 +1318,10 @@ function buildInvestmentRow(params: {
       // Explicit keyword rows force the direction; fallback rows already
       // chose the action from the sign, so both land signed correctly.
       const amount = canonical === "cashIn" ? absAmount : -absAmount;
-      return emit({ amount }, canonical, { cashFallbackValue });
+      // Only a cash row takes the file's category; a trade has none.
+      return emit({ amount, category: params.category }, canonical, {
+        cashFallbackValue,
+      });
     }
   }
 }
@@ -1615,6 +1633,7 @@ export function parseCsv(
         payee,
         memo,
         referenceNumber,
+        category,
         tagNames,
         normalizedStatus,
       });
@@ -1653,6 +1672,9 @@ export function parseCsv(
       const investmentTx = outcome.transaction!;
       if (investmentTx.security) {
         securitiesSet.add(investmentTx.security);
+      }
+      if (investmentTx.category) {
+        categoriesSet.add(investmentTx.category);
       }
       transactions.push(investmentTx);
       continue;

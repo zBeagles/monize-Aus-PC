@@ -1202,6 +1202,7 @@ export class ImportService {
       investmentMode: dto.columnMapping.investmentMode,
       actionColumn: dto.columnMapping.actionColumn,
       securityColumn: dto.columnMapping.securityColumn,
+      defaultSecurity: dto.columnMapping.defaultSecurity,
       quantityColumn: dto.columnMapping.quantityColumn,
       priceColumn: dto.columnMapping.priceColumn,
       commissionColumn: dto.columnMapping.commissionColumn,

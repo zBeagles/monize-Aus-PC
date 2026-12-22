@@ -2916,6 +2916,22 @@ describe("ImportInvestmentProcessorService", () => {
       expect(ctx.importResult.imported).toBe(1);
     });
 
+    it("puts the category mapped for a CSV cash row on its transaction", async () => {
+      const ctx = makeContext({
+        categoryMap: new Map([["Contribution", "cat-employer"]]),
+      });
+
+      await service.processTransaction(ctx, {
+        action: "xin",
+        category: "Contribution",
+        amount: 500,
+        date: "2026-02-05",
+      });
+
+      const created = managerOf(ctx).create.mock.calls[0][1];
+      expect(created.categoryId).toBe("cat-employer");
+    });
+
     it("books xout with a positive file amount as a negative cash movement", async () => {
       const ctx = makeContext({
         account: {

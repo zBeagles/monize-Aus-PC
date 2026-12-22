@@ -148,7 +148,16 @@ export class ImportInvestmentProcessorService {
       } else if (qifActionRaw === "contribx" || qifActionRaw === "contrib") {
         qifTx.action = "xin";
       }
-      await this.processCashTransfer(ctx, qifTx);
+      // A CSV cash row carries the category mapped for it (a QIF transfer's
+      // category field names an account, so none is applied to it).
+      await this.processCashTransfer(
+        ctx,
+        qifTx,
+        (!qifTx.isTransfer &&
+          qifTx.category &&
+          ctx.categoryMap.get(qifTx.category)) ||
+          null,
+      );
       return;
     }
 
