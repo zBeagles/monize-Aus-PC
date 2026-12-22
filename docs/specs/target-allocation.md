@@ -13,7 +13,7 @@ The canonical asset classes (`ASSET_CLASS_KEYS`), any custom class the owner typ
 ## 3. Current value
 
 - Holdings: the same look-through as the asset-class chart (`SectorWeightingService.getAssetClassWeightings`).
-- Cash: the selected accounts' cash balances (the portfolio valuation's cash), counted as `cash`.
+- Cash: the balances of the selected accounts (and the other half of each linked pair), counted as `cash`. Holdings and cash are converted at the same rates, live where available, as the Investments page does. A fund split over 100% is scaled back to 100%.
 - Balance mix: an investment account may say what its cash balance is invested in (`accounts.asset_weightings`, weights 0 to 1, same shape as `securities.asset_weightings`). That share of a positive balance counts in those classes; the rest, and any negative balance, stays cash. This is how a super option or other balance-only investment is classed. A linked pair is described on its brokerage half.
 
 ## 4. Targets

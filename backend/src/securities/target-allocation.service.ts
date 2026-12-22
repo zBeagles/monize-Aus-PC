@@ -3,9 +3,15 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource, In } from "typeorm";
+import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
-import { Account, AccountType } from "../accounts/entities/account.entity";
+import {
+  Account,
+  AccountSubType,
+  AccountType,
+} from "../accounts/entities/account.entity";
+import { stripBrokerageSuffix } from "../accounts/account-name.util";
+import { FxAggregate } from "../common/fx-aggregate";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { reportPlacesOf } from "../common/report-figure";
 import { tr } from "../i18n/translate";
@@ -17,7 +23,6 @@ import {
   FxRateCache,
   PortfolioCalculationService,
 } from "./portfolio-calculation.service";
-import { AccountHoldings, PortfolioService } from "./portfolio.service";
 import { SectorWeightingService } from "./sector-weighting.service";
 import {
   AllocationHolding,
@@ -55,11 +60,13 @@ export interface TargetAllocationResult {
   unclassifiedSymbols: string[];
 }
 
+// Matches no account.
+const NO_ACCOUNT = "00000000-0000-0000-0000-000000000000";
+
 @Injectable()
 export class TargetAllocationService {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly portfolioService: PortfolioService,
     private readonly sectorWeightingService: SectorWeightingService,
     private readonly calculationService: PortfolioCalculationService,
   ) {}
@@ -135,8 +142,21 @@ export class TargetAllocationService {
       targetPercent: s.targetPercent,
     }));
     await withScopedDb(this.dataSource, async (m) => {
-      const result = await m.getRepository(Account).update(
-        { id: accountId, userId, accountType: AccountType.INVESTMENT },
+      const account = await m.getRepository(Account).findOne({
+        where: { id: accountId, userId, accountType: AccountType.INVESTMENT },
+      });
+      // A pair's mix lives on its brokerage half; the cash half's is not read.
+      if (
+        !account ||
+        (account.accountSubType === AccountSubType.INVESTMENT_CASH &&
+          account.linkedAccountId)
+      ) {
+        throw new NotFoundException(
+          tr("errors.securities.accountNotFound", "Account not found"),
+        );
+      }
+      await m.getRepository(Account).update(
+        { id: accountId, userId },
         {
           assetWeightings:
             stored.length > 0
@@ -147,103 +167,134 @@ export class TargetAllocationService {
               : null,
         },
       );
-      if (!result.affected) {
-        throw new NotFoundException(
-          tr("errors.securities.accountNotFound", "Account not found"),
-        );
-      }
     });
     return stored;
   }
 
-  /**
-   * Each account's cash and the mix saved on it. A linked pair is described on
-   * its brokerage half, which is how the accounts are picked everywhere else.
-   */
-  private async loadBalances(
+  /** The selected investment accounts, with the other half of each pair. */
+  private async loadAccounts(
     userId: string,
-    holdingsByAccount: AccountHoldings[],
-    reportingCurrency: string,
-  ): Promise<{ balances: AllocationBalance[]; mixes: BalanceMix[] }> {
-    const ids = holdingsByAccount.map((a) => a.accountId);
-    const accounts =
-      ids.length > 0
-        ? await withScopedDb(this.dataSource, (m) =>
-            m.getRepository(Account).find({ where: { id: In(ids) } }),
-          )
-        : [];
-    const byId = new Map(accounts.map((a) => [a.id, a]));
-    const rateCache: FxRateCache = new Map();
-    await this.calculationService.primeLiveRates(
-      rateCache,
-      accounts,
-      [],
-      reportingCurrency,
+    accountIds?: string[],
+  ): Promise<Account[]> {
+    const all = await withScopedDb(this.dataSource, (m) =>
+      m
+        .getRepository(Account)
+        .find({ where: { userId, accountType: AccountType.INVESTMENT } }),
     );
+    if (!accountIds || accountIds.length === 0) return all;
+    const chosen = new Set(accountIds);
+    for (const account of all) {
+      if (chosen.has(account.id) && account.linkedAccountId) {
+        chosen.add(account.linkedAccountId);
+      }
+    }
+    return all.filter((a) => chosen.has(a.id));
+  }
 
+  /**
+   * The accounts' cash in the reporting currency, and the mix saved on each
+   * balance. A linked pair is described on its brokerage half, which is how
+   * the accounts are picked everywhere else.
+   */
+  private async loadCash(
+    accounts: Account[],
+    reportingCurrency: string,
+    rateCache: FxRateCache,
+  ): Promise<{
+    total: FxAggregate;
+    balances: AllocationBalance[];
+    mixes: BalanceMix[];
+  }> {
+    const { cashAccounts, standaloneAccounts } =
+      this.calculationService.categoriseAccounts(accounts);
+    const holders = [...cashAccounts, ...standaloneAccounts];
+    const effective = await this.calculationService.computeEffectiveBalances(
+      holders.map((a) => a.id),
+    );
+    const byId = new Map(accounts.map((a) => [a.id, a]));
+
+    const total = new FxAggregate();
     const balances: AllocationBalance[] = [];
     const mixes: BalanceMix[] = [];
-    for (const held of holdingsByAccount) {
-      // A joint account shared with this reader carries its owner's mix.
-      const weightings = byId.get(held.accountId)?.assetWeightings ?? [];
-      if (held.cashBalance === 0 && weightings.length === 0) continue;
+    for (const holder of holders) {
+      const balance = effective.get(holder.id) ?? Number(holder.currentBalance);
+      const described =
+        (holder.linkedAccountId && byId.get(holder.linkedAccountId)) || holder;
+      const weightings = described.assetWeightings ?? [];
+      if (balance === 0 && weightings.length === 0) continue;
+      // An unconvertible balance is recorded as a missing pair, which
+      // withholds every amount. Zero needs no rate.
+      const value =
+        balance === 0
+          ? 0
+          : await this.calculationService.convertToDefault(
+              balance,
+              holder.currencyCode,
+              reportingCurrency,
+              rateCache,
+            );
+      total.add(value, holder.currencyCode, reportingCurrency);
       balances.push({
-        accountId: held.accountId,
-        accountName: held.accountName,
-        currencyCode: held.currencyCode,
-        cashBalance: held.cashBalance,
+        accountId: described.id,
+        accountName: stripBrokerageSuffix(described.name),
+        currencyCode: holder.currencyCode,
+        cashBalance: balance,
         slices: weightings.map((w) => ({
           assetClass: w.name,
           targetPercent: Math.round(w.weight * 10000) / 100,
         })),
       });
-      if (weightings.length === 0 || held.cashBalance <= 0) continue;
-      // An unconvertible balance is already reported through the valuation's
-      // missing pairs, which withholds every amount.
-      const value = await this.calculationService.convertToDefault(
-        held.cashBalance,
-        held.currencyCode,
-        reportingCurrency,
-        rateCache,
-      );
       if (value !== null) mixes.push({ value, weightings });
     }
-    return { balances, mixes };
+    return { total, balances, mixes };
   }
 
   /**
    * The mix of the selected accounts against the saved targets: holdings by
-   * the same look-through as the asset-class chart, plus the accounts' cash.
+   * the same look-through as the asset-class chart, plus the accounts' cash,
+   * all at one set of rates.
    */
   async getTargetAllocation(
     userId: string,
     accountIds?: string[],
   ): Promise<TargetAllocationResult> {
     const targets = await this.loadTargets(userId);
-    const [lookThrough, valuation, currencyCode] = await Promise.all([
-      this.sectorWeightingService.getAssetClassWeightings(userId, accountIds),
-      this.portfolioService.getPortfolioValuation(userId, accountIds),
-      resolveUserDefaultCurrency(this.dataSource, userId),
-    ]);
-    const places = await reportPlacesOf(this.dataSource, currencyCode);
-
-    const { balances, mixes } = await this.loadBalances(
+    const accounts = await this.loadAccounts(userId, accountIds);
+    // An empty list means "all" to the look-through, so no match must not be
+    // passed on as one.
+    const ids = accounts.length > 0 ? accounts.map((a) => a.id) : [NO_ACCOUNT];
+    const currencyCode = await resolveUserDefaultCurrency(
+      this.dataSource,
       userId,
-      valuation.holdingsByAccount,
+    );
+    const rateCache: FxRateCache = new Map();
+    await this.calculationService.primeLiveRates(
+      rateCache,
+      accounts,
+      this.calculationService.categoriseAccounts(accounts).holdingsAccountIds,
       currencyCode,
     );
+    const lookThrough =
+      await this.sectorWeightingService.getAssetClassWeightings(
+        userId,
+        ids,
+        undefined,
+        rateCache,
+      );
+    const places = await reportPlacesOf(this.dataSource, currencyCode);
+    const cash = await this.loadCash(accounts, currencyCode, rateCache);
 
     const holdings: AllocationHolding[] = [
       ...lookThrough.items.map((i) => ({
         assetClass: i.assetClassKey ?? i.assetClass,
         value: i.totalValue,
       })),
-      ...splitCash(valuation.knownCashValueSubtotal, mixes, places),
+      ...splitCash(cash.total.knownSubtotalAt(places), cash.mixes, places),
       { assetClass: OTHER_CLASS, value: lookThrough.unclassifiedValue },
     ].filter((h) => h.value !== 0);
 
     const valuationComplete =
-      lookThrough.valuationComplete && valuation.totalCashValue !== null;
+      lookThrough.valuationComplete && cash.total.isComplete;
     const { rows, knownSubtotal } = buildTargetRows(
       holdings,
       targets,
@@ -254,7 +305,7 @@ export class TargetAllocationService {
     return {
       currencyCode,
       targets,
-      balances,
+      balances: cash.balances,
       rows,
       totalValue: valuationComplete ? knownSubtotal : null,
       knownSubtotal,
@@ -263,7 +314,7 @@ export class TargetAllocationService {
       missingRatePairs: [
         ...new Set([
           ...lookThrough.missingRatePairs,
-          ...valuation.cashMissingRatePairs,
+          ...cash.total.missingPairs,
         ]),
       ].sort(),
       unclassifiedSymbols: lookThrough.unclassifiedSymbols ?? [],

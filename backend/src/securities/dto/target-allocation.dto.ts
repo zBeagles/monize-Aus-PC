@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import {
   ArrayMaxSize,
   IsArray,
@@ -15,6 +15,7 @@ import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 
 export class AllocationTargetDto {
   @ApiProperty({ description: 'Asset-class key, "other" or a custom name' })
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)

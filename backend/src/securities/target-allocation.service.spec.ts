@@ -15,9 +15,10 @@ jest.mock("../common/default-currency.util", () => ({
 describe("TargetAllocationService", () => {
   const userId = "user-1";
   let targetsRepo: { findOne: jest.Mock; upsert: jest.Mock };
-  let accountsRepo: { find: jest.Mock; update: jest.Mock };
+  let accountsRepo: Record<string, jest.Mock>;
   let lookThrough: Record<string, unknown>;
-  let valuation: Record<string, unknown>;
+  let account: Record<string, unknown>;
+  let calculation: Record<string, jest.Mock>;
   let service: TargetAllocationService;
 
   beforeEach(() => {
@@ -25,14 +26,19 @@ describe("TargetAllocationService", () => {
       findOne: jest.fn().mockResolvedValue(null),
       upsert: jest.fn(),
     };
+    account = {
+      id: "super",
+      name: "Super",
+      currencyCode: "AUD",
+      currentBalance: 1000,
+      linkedAccountId: null,
+      accountSubType: null,
+      assetWeightings: [{ name: "equity", weight: 0.5 }],
+    };
     accountsRepo = {
-      find: jest.fn().mockResolvedValue([
-        {
-          id: "super",
-          assetWeightings: [{ name: "equity", weight: 0.5 }],
-        },
-      ]),
-      update: jest.fn().mockResolvedValue({ affected: 1 }),
+      find: jest.fn().mockResolvedValue([account]),
+      findOne: jest.fn().mockResolvedValue(account),
+      update: jest.fn(),
     };
     lookThrough = {
       items: [
@@ -48,18 +54,15 @@ describe("TargetAllocationService", () => {
       unpricedSymbols: [],
       missingRatePairs: [],
     };
-    valuation = {
-      knownCashValueSubtotal: 1000,
-      totalCashValue: 1000,
-      cashMissingRatePairs: [],
-      holdingsByAccount: [
-        {
-          accountId: "super",
-          accountName: "Super",
-          currencyCode: "AUD",
-          cashBalance: 1000,
-        },
-      ],
+    calculation = {
+      categoriseAccounts: jest.fn(() => ({
+        cashAccounts: [],
+        standaloneAccounts: [account],
+        holdingsAccountIds: ["super"],
+      })),
+      computeEffectiveBalances: jest.fn(async () => new Map()),
+      primeLiveRates: jest.fn(),
+      convertToDefault: jest.fn(async (v: number) => v),
     };
     const { dataSource } = createScopedDbMocks([
       [AssetAllocationTarget, targetsRepo],
@@ -68,15 +71,9 @@ describe("TargetAllocationService", () => {
     service = new TargetAllocationService(
       dataSource as unknown as DataSource,
       {
-        getPortfolioValuation: jest.fn(async () => valuation),
-      } as never,
-      {
         getAssetClassWeightings: jest.fn(async () => lookThrough),
       } as never,
-      {
-        primeLiveRates: jest.fn(),
-        convertToDefault: jest.fn(async (v: number) => v),
-      } as never,
+      calculation as never,
     );
   });
 
@@ -97,8 +94,8 @@ describe("TargetAllocationService", () => {
   });
 
   it("withholds the total while a cash balance is unconverted", async () => {
-    valuation.totalCashValue = null;
-    valuation.cashMissingRatePairs = ["USD->AUD"];
+    account.currencyCode = "USD";
+    calculation.convertToDefault.mockResolvedValue(null);
     const result = await service.getTargetAllocation(userId);
     expect(result.totalValue).toBeNull();
     expect(result.valuationComplete).toBe(false);
@@ -134,10 +131,10 @@ describe("TargetAllocationService", () => {
       { assetClass: "equity", targetPercent: 70 },
     ]);
     expect(accountsRepo.update).toHaveBeenCalledWith(
-      { id: "super", userId, accountType: "INVESTMENT" },
+      { id: "super", userId },
       { assetWeightings: [{ name: "equity", weight: 0.7 }] },
     );
-    accountsRepo.update.mockResolvedValue({ affected: 0 });
+    accountsRepo.findOne.mockResolvedValue(null);
     await expect(service.setBalanceMix(userId, "x", [])).rejects.toThrow(
       NotFoundException,
     );

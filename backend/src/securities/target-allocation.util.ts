@@ -84,10 +84,15 @@ export function buildTargetRows(
   }
   const wanted = new Map(targets.map((t) => [matchKey(t.assetClass), t]));
 
-  const knownSubtotal = roundMoney(
-    sumMoney(holdings.map((h) => h.value)),
-    places,
+  // Each class is rounded once and the total is their sum, so the column adds
+  // up and the trades cancel.
+  const heldValue = new Map(
+    [...current].map(([key, entry]) => [
+      key,
+      roundMoney(sumMoney(entry.values), places),
+    ]),
   );
+  const knownSubtotal = roundMoney(sumMoney([...heldValue.values()]), places);
   const hasShare = knownSubtotal > 0;
   const canTrade = valuationComplete && hasShare && targets.length > 0;
 
@@ -98,7 +103,7 @@ export function buildTargetRows(
     const name = target
       ? targetClassName(target.assetClass)
       : (held?.name ?? key);
-    const currentValue = roundMoney(sumMoney(held?.values ?? []), places);
+    const currentValue = heldValue.get(key) ?? 0;
     const targetPercent =
       targets.length > 0 ? (target?.targetPercent ?? 0) : null;
     return {
@@ -168,12 +173,23 @@ export function splitCash(
 ): AllocationHolding[] {
   const moved = balances
     .filter((b) => b.value > 0)
-    .flatMap((b) =>
-      b.weightings.map((w) => ({
+    .flatMap((b) => {
+      const parts = b.weightings.map((w) => ({
         assetClass: w.name,
         value: roundMoney(b.value * w.weight, places),
-      })),
-    );
+      }));
+      // A fully described balance leaves no rounding behind as cash.
+      const share = b.weightings.reduce(
+        (sum, w) => sum + Math.round(w.weight * 10000),
+        0,
+      );
+      if (share !== 10000) return parts;
+      const last = parts.length - 1;
+      const others = sumMoney(parts.slice(0, last).map((p) => p.value));
+      return parts.map((p, i) =>
+        i === last ? { ...p, value: roundMoney(b.value - others, places) } : p,
+      );
+    });
   const cash = roundMoney(
     totalCash - sumMoney(moved.map((m) => m.value)),
     places,

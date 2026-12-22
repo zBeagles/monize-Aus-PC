@@ -54,7 +54,7 @@ export function TargetAllocationView() {
 
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selected, setSelected] = useLocalStorage<string[]>('monize-target-allocation-accounts', []);
-  const [data, setData] = useState<TargetAllocation | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; value: TargetAllocation } | null>(null);
   const [failed, setFailed] = useState(false);
   const [rows, setRows] = useState<AllocationRow[]>([]);
   const [saving, setSaving] = useState(false);
@@ -65,6 +65,8 @@ export function TargetAllocationView() {
   const request = useRef(0);
   const editorFilled = useRef(false);
   const selectedKey = [...selected].sort().join(',');
+  // Figures for another selection are never shown under this one.
+  const data = loaded?.key === selectedKey ? loaded.value : null;
 
   useEffect(() => {
     const current = ++request.current;
@@ -72,7 +74,7 @@ export function TargetAllocationView() {
       .getTargetAllocation(selectedKey ? selectedKey.split(',') : undefined)
       .then((next) => {
         if (current !== request.current) return;
-        setData(next);
+        setLoaded({ key: selectedKey, value: next });
         setFailed(false);
         if (!editorFilled.current) {
           editorFilled.current = true;
@@ -82,7 +84,7 @@ export function TargetAllocationView() {
       .catch((error) => {
         if (current !== request.current) return;
         logger.error('Failed to load target allocation:', error);
-        setData(null);
+        setLoaded(null);
         setFailed(true);
       });
   }, [selectedKey, reloads]);
@@ -90,9 +92,20 @@ export function TargetAllocationView() {
   useEffect(() => {
     investmentsApi
       .getInvestmentAccounts()
-      .then(setAccounts)
+      .then((list) => {
+        setAccounts(list);
+        // A saved choice of an account that is gone would show nothing held.
+        const selectable = new Set(
+          list
+            .filter((a) => a.accountSubType === 'INVESTMENT_BROKERAGE' || !a.accountSubType)
+            .map((a) => a.id),
+        );
+        setSelected((ids) =>
+          ids.every((id) => selectable.has(id)) ? ids : ids.filter((id) => selectable.has(id)),
+        );
+      })
       .catch((error) => logger.error('Failed to load accounts:', error));
-  }, []);
+  }, [setSelected]);
 
   const accountOptions = useMemo(
     () =>
@@ -229,6 +242,9 @@ export function TargetAllocationView() {
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   {t('targetAllocation.noTargets')}
                 </p>
+              )}
+              {data.targets.length > 0 && data.valuationComplete && data.knownSubtotal <= 0 && (
+                <p className={NOTICE}>{t('targetAllocation.nothingToShare')}</p>
               )}
               {data.rows.length === 0 ? (
                 <p className="text-sm text-gray-600 dark:text-gray-400">

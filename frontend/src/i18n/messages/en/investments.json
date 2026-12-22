@@ -538,6 +538,7 @@
     "balanceSave": "Save",
     "balanceCancel": "Cancel",
     "balanceSaved": "Balance mix saved",
-    "balanceOver": "The asset classes add to more than 100%."
+    "balanceOver": "The asset classes add to more than 100%.",
+    "nothingToShare": "Buy and sell amounts cannot be worked out because the selected accounts are worth nothing or owe more than they hold."
   }
 }

@@ -90,6 +90,17 @@ describe("buildTargetRows", () => {
     expect(net).toBe(0);
   });
 
+  it("adds up and cancels on half-cent values", () => {
+    const { rows, knownSubtotal } = buildTargetRows(
+      [holding("equity", 10.005), holding("cash", 10.005)],
+      [target("equity", 50), target("cash", 50)],
+      true,
+      2,
+    );
+    expect(knownSubtotal).toBe(20.02);
+    expect(rows.map((r) => r.tradeValue)).toEqual([0, 0]);
+  });
+
   it("merges spellings of a held class", () => {
     const { rows } = buildTargetRows(
       [holding("Real Estate", 10), holding("real estate", 5)],
@@ -143,6 +154,18 @@ describe("splitCash", () => {
       holding("equity", 700),
       holding("fixedIncome", 200),
       holding("cash", 600),
+    ]);
+  });
+
+  it("leaves no rounding behind on a fully described balance", () => {
+    const weightings = [
+      { name: "equity", weight: 0.5 },
+      { name: "fixedIncome", weight: 0.5 },
+    ];
+    expect(splitCash(100.05, [{ value: 100.05, weightings }], 2)).toEqual([
+      holding("equity", 50.03),
+      holding("fixedIncome", 50.02),
+      holding("cash", 0),
     ]);
   });
 
