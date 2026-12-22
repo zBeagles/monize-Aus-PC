@@ -11,6 +11,7 @@ import {
   PaginatedTransactions,
   CreateTransferData,
   TransferResult,
+  TransferMatch,
   ReconciliationData,
   BulkReconcileResult,
   BulkUpdateData,
@@ -657,6 +658,34 @@ export const transactionsApi = {
     );
     invalidateBalanceCaches();
     return response.data;
+  },
+
+  // ==================== Transfer Matching ====================
+
+  // Pairs of existing transactions that look like the two sides of one transfer.
+  getTransferMatches: async (params?: {
+    transactionId?: string;
+    otherAccountId?: string;
+  }): Promise<TransferMatch[]> => {
+    const response = await apiClient.get<TransferMatch[]>(
+      '/transactions/transfer-matches',
+      { params },
+    );
+    return response.data;
+  },
+
+  linkTransferMatch: async (match: TransferMatch): Promise<void> => {
+    await apiClient.post('/transactions/transfer-matches/link', {
+      fromTransactionId: match.from.id,
+      toTransactionId: match.to.id,
+    });
+    invalidateBalanceCaches();
+  },
+
+  // Keep both sides of a transfer as two ordinary transactions.
+  unlinkTransfer: async (transactionId: string): Promise<void> => {
+    await apiClient.post(`/transactions/${transactionId}/unlink-transfer`);
+    invalidateBalanceCaches();
   },
 
   // ==================== Reconciliation Methods ====================
