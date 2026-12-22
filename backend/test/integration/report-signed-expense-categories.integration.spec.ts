@@ -383,6 +383,28 @@ describe("signed expenses in Spending by Category (integration)", () => {
     },
   );
 
+  it("does not net an uncategorized inflow into Uncategorized's spending spike", async () => {
+    const now = new Date();
+    const thisMonth = formatDateYMD(
+      new Date(now.getFullYear(), now.getMonth(), 1),
+    );
+    const lastMonth = formatDateYMD(
+      new Date(now.getFullYear(), now.getMonth() - 1, 15),
+    );
+    for (let i = 0; i < 10; i++) {
+      await post(-20, { categoryId: null, transactionDate: lastMonth });
+    }
+    await post(-900, { categoryId: null, transactionDate: thisMonth });
+    await post(600, { categoryId: null, transactionDate: thisMonth });
+
+    const report = await withUserContext(userId, () =>
+      anomalies.getSpendingAnomalies(userId),
+    );
+    expect(
+      report.anomalies.filter((row) => row.type === "category_spike"),
+    ).toEqual([expect.objectContaining({ currentPeriodAmount: 900 })]);
+  });
+
   it("counts an uncategorized inflow as income, never as a refund of Uncategorized (#2710 L-22)", async () => {
     // 700 went out and 200 came in, neither with a category.
     await post(-500, { categoryId: null });
