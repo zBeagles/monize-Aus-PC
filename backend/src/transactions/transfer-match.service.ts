@@ -5,18 +5,17 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
-import { ActionHistoryService } from "../action-history/action-history.service";
 import { fitCategory } from "../categories/category-fit";
 import { lockTransactionRows } from "../common/db/locks";
 import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
-import { formatCurrency } from "../common/format-currency.util";
 import { tr } from "../i18n/translate";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { TransactionTag } from "../tags/entities/transaction-tag.entity";
 import { TagsService } from "../tags/tags.service";
 import { Transaction } from "./entities/transaction.entity";
 import { assertReconciledRowsMutable } from "./reconciled-lock.util";
+import { TransactionConversionService } from "./transaction-conversion.service";
 import { TransactionsService } from "./transactions.service";
 
 /** How many calendar days apart, either side, a pair's two dates may be. */
@@ -93,7 +92,7 @@ export class TransferMatchService {
     private dataSource: DataSource,
     private transactionsService: TransactionsService,
     private tagsService: TagsService,
-    private actionHistoryService: ActionHistoryService,
+    private conversionService: TransactionConversionService,
     @Inject(forwardRef(() => NetWorthService))
     private netWorthService: NetWorthService,
   ) {}
@@ -253,7 +252,13 @@ export class TransferMatchService {
       userId,
       toTransactionId,
     );
-    this.record(userId, beforeSnapshot, fromTransaction);
+    // Recorded as a conversion, which the undo path refuses.
+    this.conversionService.recordConversion(
+      userId,
+      beforeSnapshot,
+      fromTransaction,
+      "convertedToTransfer",
+    );
     return { fromTransaction, toTransaction };
   }
 
@@ -279,30 +284,6 @@ export class TransferMatchService {
       ),
     );
     if (found.length !== 1) throw notAPair();
-  }
-
-  /** The undo path refuses it: before and after disagree on `isTransfer`. */
-  private record(
-    userId: string,
-    beforeData: Record<string, unknown>,
-    after: Transaction,
-  ): void {
-    const amount = formatCurrency(Number(after.amount), after.currencyCode);
-    this.actionHistoryService.record(userId, {
-      entityType: "transaction",
-      entityId: after.id,
-      action: "update",
-      beforeData,
-      afterData: this.transactionsService.snapshotTransaction(after),
-      description: `Converted transaction ${after.payeeName || ""} ${amount} to a transfer`,
-      descriptionKey: "convertedToTransfer",
-      descriptionParams: {
-        payee: after.payeeName || "",
-        amount,
-        amountValue: Number(after.amount),
-        amountCurrency: after.currencyCode,
-      },
-    });
   }
 }
 

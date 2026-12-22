@@ -43,13 +43,13 @@ describe("TransferMatchService", () => {
     snapshotTransaction: jest.fn(() => ({})),
   };
   const tags = { addTransactionTags: jest.fn() };
-  const history = { record: jest.fn() };
+  const conversion = { recordConversion: jest.fn() };
   const netWorth = { triggerDebouncedRecalc: jest.fn() };
   const service = new TransferMatchService(
     {} as never,
     transactions as never,
     tags as never,
-    history as never,
+    conversion as never,
     netWorth as never,
   );
 
@@ -118,7 +118,7 @@ describe("TransferMatchService", () => {
       ["t1"],
     );
     expect(netWorth.triggerDebouncedRecalc).toHaveBeenCalledTimes(2);
-    expect(history.record).toHaveBeenCalled();
+    expect(conversion.recordConversion).toHaveBeenCalled();
   });
 
   it("refuses a pair that no longer matches, writing nothing", async () => {
