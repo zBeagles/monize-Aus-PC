@@ -3,6 +3,7 @@ import * as path from "path";
 import { DataSource } from "typeorm";
 import { Account } from "@/accounts/entities/account.entity";
 import { Category } from "@/categories/entities/category.entity";
+import { applyFxConversion } from "@/common/fx-entry.util";
 import { Currency } from "@/currencies/entities/currency.entity";
 import { UserPreference } from "@/users/entities/user-preference.entity";
 import { TransactionsService } from "@/transactions/transactions.service";
@@ -36,6 +37,8 @@ export interface LedgerAccount {
   offsetLoan?: string;
   /** A loan's stated annual rate, as a percentage. */
   annualRatePercent?: number;
+  /** A card's foreign-currency fee, as a percentage. */
+  fxFeePercent?: number;
   /** How a loan's interest accrues; the app's own values. */
   interestAccrual?: string;
   /** The household member who owns the account, by person key. */
@@ -63,11 +66,16 @@ export interface LedgerTransaction {
   key: string;
   date: string;
   account: string;
-  amount: number;
+  /** Omitted for a foreign entry: the account-currency amount is worked out from it. */
+  amount?: number;
   category?: string;
   transferTo?: string;
-  status: string;
+  status?: string;
   splits?: LedgerSplit[];
+  /** A foreign-currency entry: the amount and currency typed, and the rate used. */
+  originalAmount?: number;
+  originalCurrency?: string;
+  exchangeRate?: number;
 }
 
 export interface LedgerFile {
@@ -99,6 +107,15 @@ export interface LoadedLedger {
   transactionIds: Map<string, string>;
 }
 
+/**
+ * The account-currency amount of a foreign entry, as the app's own helper
+ * works it out from the typed amount, the rate and the account's fee.
+ */
+function foreignAmount(tx: LedgerTransaction, feePercent?: number): number {
+  return applyFxConversion(tx.originalAmount!, tx.exchangeRate!, feePercent)
+    .amount;
+}
+
 /** A transaction as the service takes it, so a scenario can enter one more. */
 export async function enterTransaction(
   db: DataSource,
@@ -106,6 +123,7 @@ export async function enterTransaction(
   loaded: LoadedLedger,
   tx: LedgerTransaction,
   currency: string,
+  feePercent?: number,
 ): Promise<string> {
   const accountId = loaded.accountIds.get(tx.account)!;
   const categoryId = (key?: string) =>
@@ -116,14 +134,17 @@ export async function enterTransaction(
         fromAccountId: accountId,
         toAccountId: loaded.accountIds.get(tx.transferTo)!,
         transactionDate: tx.date,
-        amount: Math.abs(tx.amount),
+        amount: Math.abs(tx.amount!),
       } as never);
       return (legs as { fromTransaction: { id: string } }).fromTransaction.id;
     }
     const created = await service.create(loaded.userId, {
       accountId,
       transactionDate: tx.date,
-      amount: tx.amount,
+      amount: tx.amount ?? foreignAmount(tx, feePercent),
+      originalAmount: tx.originalAmount,
+      originalCurrencyCode: tx.originalCurrency,
+      exchangeRate: tx.exchangeRate,
       currencyCode: currency,
       categoryId: categoryId(tx.category),
       status: tx.status,
@@ -176,6 +197,11 @@ export async function loadLedger(
     });
     loaded.accountIds.set(a.key, account.id);
   }
+  for (const a of ledger.accounts.filter((x) => x.fxFeePercent)) {
+    await db
+      .getRepository(Account)
+      .update(loaded.accountIds.get(a.key)!, { fxFeePercent: a.fxFeePercent });
+  }
   for (const a of ledger.accounts.filter((x) => x.annualRatePercent)) {
     await db.getRepository(Account).update(loaded.accountIds.get(a.key)!, {
       interestRate: a.annualRatePercent,
@@ -208,7 +234,14 @@ export async function loadLedger(
     const account = ledger.accounts.find((a) => a.key === tx.account)!;
     loaded.transactionIds.set(
       tx.key,
-      await enterTransaction(db, service, loaded, tx, account.currency),
+      await enterTransaction(
+        db,
+        service,
+        loaded,
+        tx,
+        account.currency,
+        account.fxFeePercent,
+      ),
     );
   }
   return loaded;
