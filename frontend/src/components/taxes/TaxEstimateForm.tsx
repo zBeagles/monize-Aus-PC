@@ -86,12 +86,15 @@ export function TaxEstimateForm({ inputs, categories, isSaving, onSubmit }: TaxE
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{INCOME_FIELDS.map(amount)}</div>
         {toggle('earnsWages')}
         {values.earnsWages && (
-          <CurrencyInput
-            label={t('workRelatedDeductions')}
-            allowNegative={false}
-            value={values.workRelatedDeductions ?? undefined}
-            onChange={(v) => set('workRelatedDeductions', v ?? null)}
-          />
+          <>
+            <CurrencyInput
+              label={t('workRelatedDeductions')}
+              allowNegative={false}
+              value={values.workRelatedDeductions ?? undefined}
+              onChange={(v) => set('workRelatedDeductions', v ?? null)}
+            />
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('workRelatedHelp')}</p>
+          </>
         )}
         {toggle('projectToFullYear')}
       </section>

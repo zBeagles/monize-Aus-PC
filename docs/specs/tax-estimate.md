@@ -21,23 +21,25 @@ The estimate is withheld, with the reason and the repair, and never partly shown
 
 ## 3. Answers the owner gives
 
-Stored per year and person in `user_preferences.tax_estimate_inputs`, keyed `<year>:<member id or self>`; the column is written only by `PUT /tax-estimate/inputs`, under a row lock. A year with no answers is prefilled from the year before (the typed amounts reset to zero) and nothing is written until saved.
+Stored per year and person in `user_preferences.tax_estimate_inputs`, keyed `<year>:<member id or self>` with the year and person also held as values (a restore rewrites ids in values, not keys); the column is written only by `PUT /tax-estimate/inputs`, under a row lock. A year with no answers is prefilled from the year before (the typed amounts reset to zero) and nothing is written until saved.
 
 - Categories that hold tax withheld from pay. Their rows (and their children's) are tax already paid, not an expense or a deduction. They count even when the category is Tax excluded.
 - Full-year amounts the ledger does not hold: other tax withheld, PAYG instalments, other assessable income, net capital gain from sales, other deductions, reportable super contributions, reportable fringe benefits, net investment loss.
 - Private hospital cover, spouse and their income, dependent children, study loan and optionally its balance.
-- Whether the person earns wages, and how much of the recorded deductions are work-related (blank means all of them).
+- Whether the person earns wages, and the full-year work-related deductions (blank means every recorded and typed deduction).
+
+A withholding category that no longer exists is dropped from the answers. A withheld line whose category names no person belongs to the one person the income lines of the same pay split name.
 
 ## 4. Projection
 
-For the year in progress, unless switched off: recorded category income, recorded deductions and recorded tax withheld are multiplied by (days in year / days elapsed, today included). Tax statement figures and typed amounts are already full-year and are not scaled. The page shows the factor's basis (days elapsed) and says that a lumpy receipt, such as a dividend or bonus, is scaled too. A finished year is never scaled.
+For the year in progress, unless switched off: only ledger rows dated up to today are counted, and recorded category income, recorded deductions and recorded tax withheld are multiplied by (days in year / days elapsed, today included). Tax statement figures and typed amounts are already full-year and are not scaled. The page shows the factor's basis (days elapsed) and says that a lumpy receipt, such as a dividend or bonus, is scaled too. A finished year is never scaled.
 
 ## 5. Arithmetic
 
 Each step is rounded to cents; taxable income is cut to whole dollars.
 
 1. income = category income + statement assessable income + other income + net capital gain.
-2. standard deduction top-up (2026-27 on, wage earners): `max(0, min(1000, income) - work-related)`.
+2. standard deduction top-up (2026-27 on, wage earners): `max(0, min(1000, category income + other income) - work-related)`.
 3. taxable = max(0, floor(income - recorded deductions - other deductions - top-up)).
 4. tax on taxable at the resident rates (2025-26: 16% from $18,200; 2026-27: 15%; then 30% from $45,000, 37% from $135,000, 45% from $190,000).
 5. low income offset: $700 to $37,500, less 5c per dollar to $45,000, then $325 less 1.5c per dollar; no more than step 4.

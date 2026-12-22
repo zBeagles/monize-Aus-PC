@@ -91,6 +91,7 @@ describe("estimateTax", () => {
     expect(run({})).toBe(600);
     expect(run({ workRelatedDeductions: 0 })).toBe(1000);
     expect(run({}, 1500)).toBe(0);
+    expect(run({ extraDeductions: 800 }, 0)).toBe(200);
     expect(run({ earnsWages: false })).toBe(0);
   });
 

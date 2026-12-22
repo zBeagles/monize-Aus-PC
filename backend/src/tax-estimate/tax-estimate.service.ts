@@ -25,8 +25,30 @@ function inclusiveDays(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1;
 }
 
+/**
+ * One stored answer set. The person and year are values, not only the key: a
+ * restore gives members and categories new ids and rewrites values, never keys.
+ */
+interface StoredAnswers {
+  year: number;
+  memberId: string | null;
+  inputs: Partial<TaxEstimateInputs>;
+}
+
 const answerKey = (year: number, memberId: string | null): string =>
   `${year}:${memberId ?? "self"}`;
+
+/** The year's answers for a person: the current key's, else one naming them. */
+function findAnswers(
+  stored: Record<string, StoredAnswers>,
+  year: number,
+  memberId: string | null,
+): Partial<TaxEstimateInputs> | undefined {
+  const names = (entry?: StoredAnswers) =>
+    entry?.year === year && entry.memberId === memberId;
+  const current = stored[answerKey(year, memberId)];
+  return (names(current) ? current : Object.values(stored).find(names))?.inputs;
+}
 
 @Injectable()
 export class TaxEstimateService {
@@ -51,14 +73,21 @@ export class TaxEstimateService {
       first.financialYear,
       member,
     );
+    const today = todayYMD();
+    const projecting = inputs.projectToFullYear && today < first.endDate;
+    // A projection scales what has happened: a row already entered for a later
+    // date must not be scaled up again.
     const summary =
-      inputs.withheldCategoryIds.length === 0
+      inputs.withheldCategoryIds.length === 0 && !projecting
         ? first
         : await this.taxReports.getTaxSummary(
             userId,
             first.financialYear,
             memberId,
-            { withheldCategoryIds: inputs.withheldCategoryIds },
+            {
+              withheldCategoryIds: inputs.withheldCategoryIds,
+              ...(projecting ? { through: today } : {}),
+            },
           );
 
     const base = {
@@ -74,15 +103,12 @@ export class TaxEstimateService {
       return { ...base, estimate: null, projection: null, unavailable };
     }
 
-    const today = todayYMD();
-    const inProgress = today < summary.endDate;
-    const projection =
-      inProgress && inputs.projectToFullYear
-        ? {
-            daysElapsed: inclusiveDays(summary.startDate, today),
-            daysInYear: inclusiveDays(summary.startDate, summary.endDate),
-          }
-        : null;
+    const projection = projecting
+      ? {
+          daysElapsed: inclusiveDays(summary.startDate, today),
+          daysInYear: inclusiveDays(summary.startDate, summary.endDate),
+        }
+      : null;
 
     const statements = summary.taxStatements;
     const figures = statements.figures;
@@ -126,7 +152,13 @@ export class TaxEstimateService {
              user_preferences.tax_estimate_inputs || EXCLUDED.tax_estimate_inputs`,
         [
           userId,
-          JSON.stringify({ [answerKey(year, memberId ?? null)]: inputs }),
+          JSON.stringify({
+            [answerKey(year, memberId ?? null)]: {
+              year,
+              memberId: memberId ?? null,
+              inputs,
+            },
+          }),
         ],
       );
     });
@@ -159,7 +191,7 @@ export class TaxEstimateService {
   }> {
     return withScopedDb(this.dataSource, async (m) => {
       const rows: Array<{
-        tax_estimate_inputs: Record<string, Partial<TaxEstimateInputs>>;
+        tax_estimate_inputs: Record<string, StoredAnswers>;
       }> = await m.query(
         "SELECT tax_estimate_inputs FROM user_preferences WHERE user_id = $1",
         [userId],
@@ -168,24 +200,46 @@ export class TaxEstimateService {
         .getRepository(HouseholdMember)
         .count({ where: { userId } });
       const stored = rows[0]?.tax_estimate_inputs ?? {};
-      const own = stored[answerKey(year, memberId)];
-      if (own) {
-        return {
-          inputs: { ...defaultTaxEstimateInputs(), ...own },
-          saved: true,
-          memberCount,
+      const own = findAnswers(stored, year, memberId);
+      let inputs: TaxEstimateInputs = {
+        ...defaultTaxEstimateInputs(),
+        ...own,
+      };
+      if (!own) {
+        // The year before's answers, without its dollar amounts for the year.
+        inputs = {
+          ...inputs,
+          ...findAnswers(stored, year - 1, memberId),
+          workRelatedDeductions: null,
         };
+        for (const field of TAX_ESTIMATE_AMOUNT_FIELDS) inputs[field] = 0;
       }
-      // The year before's answers, without its dollar amounts for the year.
-      const previous = stored[answerKey(year - 1, memberId)];
-      const inputs = { ...defaultTaxEstimateInputs(), ...previous };
-      for (const field of TAX_ESTIMATE_AMOUNT_FIELDS) inputs[field] = 0;
       return {
-        inputs: { ...inputs, workRelatedDeductions: null },
-        saved: false,
+        inputs: {
+          ...inputs,
+          withheldCategoryIds: await this.existingCategories(
+            m,
+            userId,
+            inputs.withheldCategoryIds,
+          ),
+        },
+        saved: !!own,
         memberCount,
       };
     });
+  }
+
+  /** The ids that still name a category: a deleted one must not block a save. */
+  private async existingCategories(
+    m: EntityManager,
+    userId: string,
+    ids: string[],
+  ): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const found = await m
+      .getRepository(Category)
+      .find({ where: { userId, id: In(ids) }, select: { id: true } });
+    return found.map((category) => category.id);
   }
 
   private unavailableFor(

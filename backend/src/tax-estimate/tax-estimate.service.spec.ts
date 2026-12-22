@@ -33,14 +33,17 @@ describe("TaxEstimateService", () => {
   let manager: ManagerMock;
   let taxReports: { getTaxSummary: jest.Mock };
   let members: { count: jest.Mock };
-  let categories: { count: jest.Mock };
+  let categories: { count: jest.Mock; find: jest.Mock };
   let stored: Record<string, unknown>;
   let service: TaxEstimateService;
 
   beforeEach(() => {
     stored = {};
     members = { count: jest.fn().mockResolvedValue(0) };
-    categories = { count: jest.fn().mockResolvedValue(1) };
+    categories = {
+      count: jest.fn().mockResolvedValue(1),
+      find: jest.fn().mockResolvedValue([{ id: "c1" }]),
+    };
     const mocks = createScopedDbMocks([
       [HouseholdMember, members],
       [Category, categories],
@@ -74,22 +77,56 @@ describe("TaxEstimateService", () => {
   });
 
   it("re-reads the summary with the saved withheld categories", async () => {
-    stored = { "2027:self": { withheldCategoryIds: ["c1"] } };
+    stored = {
+      "2027:self": {
+        year: 2027,
+        memberId: null,
+        inputs: { withheldCategoryIds: ["c1", "deleted"] },
+      },
+    };
     taxReports.getTaxSummary.mockResolvedValue(summary({ taxWithheld: 1000 }));
     const result = await service.getEstimate("u1");
     expect(taxReports.getTaxSummary).toHaveBeenLastCalledWith(
       "u1",
       2027,
       undefined,
-      { withheldCategoryIds: ["c1"] },
+      { withheldCategoryIds: ["c1"], through: "2026-12-31" },
     );
     expect(result.saved).toBe(true);
     expect(result.estimate?.taxWithheld).toBe(1983.7);
   });
 
+  it("finds a person's answers after a restore gave them a new id", async () => {
+    members.count.mockResolvedValue(1);
+    stored = {
+      "2027:old-id": {
+        year: 2027,
+        memberId: "new-id",
+        inputs: { studyLoan: true },
+      },
+    };
+    const result = await service.getEstimate("u1", 2027, "new-id");
+    expect(result.saved).toBe(true);
+    expect(result.inputs.studyLoan).toBe(true);
+  });
+
+  it("counts only rows up to today when projecting", async () => {
+    await service.getEstimate("u1");
+    expect(taxReports.getTaxSummary).toHaveBeenLastCalledWith(
+      "u1",
+      2027,
+      undefined,
+      { withheldCategoryIds: [], through: "2026-12-31" },
+    );
+  });
+
   it("copies last year's answers without its amounts", async () => {
     stored = {
-      "2026:self": { studyLoan: true, extraIncome: 500, hasSpouse: true },
+      "2026:self": {
+        year: 2026,
+        memberId: null,
+        inputs: { studyLoan: true, extraIncome: 500, hasSpouse: true },
+      },
     };
     const result = await service.getEstimate("u1");
     expect(result.saved).toBe(false);

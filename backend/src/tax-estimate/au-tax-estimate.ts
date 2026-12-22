@@ -121,13 +121,16 @@ export function estimateTax(
     inputs.extraIncome,
     inputs.netCapitalGain,
   );
-  const workRelated = inputs.workRelatedDeductions ?? recordedDeductions;
+  // A typed figure is for the full year; blank counts every deduction.
+  const workRelated =
+    inputs.workRelatedDeductions ??
+    add(recordedDeductions, inputs.extraDeductions);
+  // Capped at labour income: statements and capital gains are not labour.
+  const labourIncome = Math.max(0, add(categoryIncome, inputs.extraIncome));
   const standardDeductionTopUp = inputs.earnsWages
     ? Math.max(
         0,
-        money(
-          Math.min(rates.standardDeduction, Math.max(0, income)) - workRelated,
-        ),
+        money(Math.min(rates.standardDeduction, labourIncome) - workRelated),
       )
     : 0;
   const taxableIncome = Math.max(

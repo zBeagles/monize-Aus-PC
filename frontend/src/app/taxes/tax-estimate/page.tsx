@@ -47,7 +47,12 @@ function TaxEstimateContent() {
   );
   const currentYear = financialYearOf(today, startMonth);
   const [year, setYear] = useState(currentYear);
-  const { members, loaded: membersLoaded } = useHouseholdMembers();
+  const {
+    members,
+    loaded: membersLoaded,
+    error: membersError,
+    reload: reloadMembers,
+  } = useHouseholdMembers();
   const [pickedMember, setPickedMember] = useState('');
   // Tax is per person: with a household, the first person until another is picked.
   const memberId = members.find((m) => m.id === pickedMember)?.id ?? members[0]?.id ?? null;
@@ -125,8 +130,8 @@ function TaxEstimateContent() {
           )}
         </div>
 
-        {error ? (
-          <ReportError onRetry={reload} />
+        {error || membersError ? (
+          <ReportError onRetry={membersError ? reloadMembers : reload} />
         ) : isLoading || !membersLoaded || !result ? (
           <LoadingSpinner text={t('loading')} />
         ) : (

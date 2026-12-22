@@ -291,7 +291,7 @@
       "square": "Nothing to pay or refund",
       "projected": "A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.",
       "recorded": "Based on the amounts recorded, with no projection.",
-      "notModelled": "Not included: the seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets, part-year residency, and capital gains from share sales unless you enter them.",
+      "notModelled": "Not included: the seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.",
       "sections": {
         "income": "Taxable income",
         "tax": "Tax",
@@ -335,7 +335,8 @@
       "netCapitalGain": "Net capital gain (after discount and losses)",
       "extraDeductions": "Other deductions",
       "earnsWages": "Earns salary or wages",
-      "workRelatedDeductions": "Work-related part of recorded deductions (blank means all)",
+      "workRelatedDeductions": "Work-related deductions for the full year",
+      "workRelatedHelp": "Leave blank to count every deduction as work-related. Gifts, union fees, income protection and tax agent fees are not, so enter the work-related amount if your deductions include any of them.",
       "projectToFullYear": "Project the current year to a full year",
       "privateHospitalCover": "Has private hospital cover",
       "hasSpouse": "Has a partner",
