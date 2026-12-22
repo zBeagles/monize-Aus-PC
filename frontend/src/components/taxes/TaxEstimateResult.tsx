@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { TaxEstimate, TaxEstimateLines } from '@/types/tax-estimate';
 
@@ -102,7 +103,7 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
           <h2 className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 text-lg font-semibold text-gray-900 dark:text-gray-100">
             {t(`result.sections.${section.key}`)}
           </h2>
-          <dl className="divide-y divide-gray-200 dark:divide-gray-700">
+          <dl className={TABLE_BODY_CLASS}>
             {[...section.lines.filter((line) => estimate[line] !== 0), section.total].map((line) => (
               <div
                 key={line}
