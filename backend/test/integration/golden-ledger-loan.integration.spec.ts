@@ -7,6 +7,9 @@ import {
 } from "@/accounts/dated-offset-balance.util";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
+import { accruedInterestFromLedger } from "@/loan-installments/price-installment";
+import { Account } from "@/accounts/entities/account.entity";
+import { roundMoney } from "@/common/round.util";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import {
@@ -22,16 +25,13 @@ import {
 } from "../helpers/golden-ledger-loader";
 
 /**
- * Golden ledger, slice 2 (home loan with offset accounts): the part of the
- * answer sheet the app already computes, which is the money sitting in the
- * offset accounts on each date and the debt that interest is charged on.
- *
- * The interest figures themselves (828.49, 1,779.43 and the rest) assume daily
- * accrual, which the app does not do yet: it prices one installment at annual
- * rate / 12. Those figures stay in expected-loan.json as the target and are
- * not asserted here, because no function exists to ask. When daily accrual is
- * built, this suite gains its checks (task G3 in
- * docs/future-plans/golden-ledger-regression-tasks.md).
+ * Golden ledger, slice 2 (home loan with offset accounts, daily accrual): the
+ * offset on each date, the debt interest is charged on, and the interest the
+ * app accrues one day at a time (INV-LOAN-013) against the answer sheet
+ * worked by hand. Each installment is entered as the principal moved from
+ * Offset B to the loan plus the interest paid out of Offset B, dated the day
+ * it falls due, so the sheet's debt after each installment is what the ledger
+ * holds.
  */
 
 interface ExpectedLoan {
@@ -40,6 +40,13 @@ interface ExpectedLoan {
     debtBefore: number;
     offset: number;
     offsetBAfterPayment: number;
+    interest: number;
+    principal: number;
+  }[];
+  scenarios: {
+    expect: {
+      installments: { date: string; interest: number; principal: number }[];
+    };
   }[];
   cap: { debt: number; offsetOver: number; interestForAnyDay: number };
 }
@@ -49,7 +56,6 @@ describe("golden ledger, slice 2: loan offsets (integration)", () => {
 
   const ledger = readFixture<LedgerFile>("ledger-loan.json");
   const expected = readFixture<ExpectedLoan>("expected-loan.json");
-  const PAYMENT = 2500;
 
   let module: TestingModule;
   let db: DataSource;
@@ -79,23 +85,58 @@ describe("golden ledger, slice 2: loan offsets (integration)", () => {
       "users",
     ]);
     loaded = await loadLedger(db, transactions, ledger);
-    // Each installment is paid from Offset B, dated the day it falls due.
-    for (const i of expected.installments) {
-      await enterTransaction(
-        db,
-        transactions,
-        loaded,
-        {
-          key: `pay-${i.date}`,
-          date: i.date,
-          account: "offsetB",
-          amount: -PAYMENT,
-          status: "CLEARED",
-        },
-        "AUD",
-      );
-    }
+    for (const i of expected.installments) await postInstallment(i);
   });
+
+  const postInstallment = async (i: {
+    date: string;
+    interest: number;
+    principal: number;
+  }) => {
+    await enterTransaction(
+      db,
+      transactions,
+      loaded,
+      {
+        key: `principal-${i.date}`,
+        date: i.date,
+        account: "offsetB",
+        amount: -i.principal,
+        transferTo: "loan",
+        status: "CLEARED",
+      },
+      "AUD",
+    );
+    await enterTransaction(
+      db,
+      transactions,
+      loaded,
+      {
+        key: `interest-${i.date}`,
+        date: i.date,
+        account: "offsetB",
+        amount: -i.interest,
+        status: "CLEARED",
+      },
+      "AUD",
+    );
+  };
+
+  /**
+   * The interest the app accrues for [from, to), from the ledger, at the
+   * currency's own places: the accrual keeps four decimals and the installment
+   * that posts it rounds to the cent.
+   */
+  const accrued = (from: string, to: string) =>
+    withUserContext(loaded.userId, () =>
+      withScopedDb(db, async (m) => {
+        const loan = await m.getRepository(Account).findOneByOrFail({
+          id: loaded.accountIds.get("loan")!,
+        });
+        const raw = await accruedInterestFromLedger(m, loan, [], from, to);
+        return raw === undefined ? raw : roundMoney(raw, 2);
+      }),
+    );
 
   const offsetOn = (date: string) =>
     withUserContext(loaded.userId, () =>
@@ -138,6 +179,41 @@ describe("golden ledger, slice 2: loan offsets (integration)", () => {
     expect(
       interestBearingDebt(expected.cap.debt, expected.cap.offsetOver),
     ).toBe(expected.cap.interestForAnyDay);
+  });
+
+  it("the interest accrued for each installment's period is the sheet's figure", async () => {
+    const periods = [
+      ["2026-06-01", "2026-06-15"],
+      ["2026-06-15", "2026-07-15"],
+    ];
+    for (const [idx, i] of expected.installments.entries()) {
+      const [from, to] = periods[idx];
+      expect({ date: i.date, interest: await accrued(from, to) }).toEqual({
+        date: i.date,
+        interest: i.interest,
+      });
+    }
+  });
+
+  it("a 20,000.00 deposit into Offset A on 20 June lowers the July interest", async () => {
+    await enterTransaction(
+      db,
+      transactions,
+      loaded,
+      {
+        key: "deposit",
+        date: "2026-06-20",
+        account: "offsetA",
+        amount: 20000,
+        status: "CLEARED",
+      },
+      "AUD",
+    );
+    const want = expected.scenarios[0].expect.installments[0];
+    expect({
+      date: want.date,
+      interest: await accrued("2026-06-15", "2026-07-15"),
+    }).toEqual({ date: want.date, interest: want.interest });
   });
 
   it("a 20,000.00 deposit into Offset A on 20 June raises the offset from that day", async () => {

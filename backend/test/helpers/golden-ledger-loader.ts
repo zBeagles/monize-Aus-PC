@@ -33,6 +33,10 @@ export interface LedgerAccount {
   openingDate: string;
   /** The loan this account offsets, by account key. */
   offsetLoan?: string;
+  /** A loan's stated annual rate, as a percentage. */
+  annualRatePercent?: number;
+  /** How a loan's interest accrues; the app's own values. */
+  interestAccrual?: string;
 }
 
 export interface LedgerCategory {
@@ -150,6 +154,14 @@ export async function loadLedger(
       currentBalance: a.opening,
     });
     loaded.accountIds.set(a.key, account.id);
+  }
+  for (const a of ledger.accounts.filter((x) => x.annualRatePercent)) {
+    await db.getRepository(Account).update(loaded.accountIds.get(a.key)!, {
+      interestRate: a.annualRatePercent,
+      interestAccrual: (a.interestAccrual === "MONTHLY"
+        ? "MONTHLY"
+        : "DAILY") as never,
+    });
   }
   for (const a of ledger.accounts.filter((x) => x.offsetLoan)) {
     await db.getRepository(Account).update(loaded.accountIds.get(a.key)!, {

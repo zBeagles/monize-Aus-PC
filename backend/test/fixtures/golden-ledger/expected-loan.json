@@ -1,7 +1,7 @@
 {
   "asOf": "2026-07-15",
-  "status": "DRAFT: daily-accrual TARGET derived by hand. The app does not accrue daily yet (known gap), so a check against this file is expected to fail until it does. Not reviewed by Beagle.",
-  "knownGap": "App prices interest once per installment: annual rate / 12 on the debt less offsets at the installment date. Target is daily: annual rate / 365 on each day's debt less offsets.",
+  "status": "Derived by hand for daily accrual (INV-LOAN-013, merged to main 2026-12-20) and checked against the app by golden-ledger-loan.integration.spec.ts. Not yet reviewed by Beagle.",
+  "accrual": "Daily: annual rate / 365 on each day's debt less offsets since the previous installment, rounded once. A payment lowers the balance from the day it is made.",
   "installments": [
     { "date": "2026-06-15", "days": 14, "debtBefore": 400000.0, "offset": 40000.0, "interest": 828.49, "principal": 1671.51, "debtAfter": 398328.49, "offsetBAfterPayment": 7500.0 },
     { "date": "2026-07-15", "days": 30, "debtBefore": 398328.49, "offset": 37500.0, "interest": 1779.43, "principal": 720.57, "debtAfter": 397607.92, "offsetBAfterPayment": 5000.0 }
