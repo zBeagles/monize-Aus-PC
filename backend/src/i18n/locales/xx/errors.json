@@ -890,6 +890,7 @@
     "runUndoLaterSettlement": "[XX-A later installment of this loan was settled after this run, so the run cannot be undone. Undo the later settlement first-XX]"
   },
   "transactions": {
+    "transferMatchStale": "[XX-These two transactions can no longer be linked as a transfer. Reload and check them again.-XX]",
     "amountPrecisionExceeded": "[XX-The amount in \"{{ field }}\" has more decimal places than {{ code }} carries ({{ places }}). Enter it with at most {{ places }} decimal places; a currency's decimal places are set on the Currencies page.-XX]",
     "invalidStatus": "[XX-Invalid transaction status: {{ status }}-XX]",
     "reconciledLocked": "[XX-This transaction is reconciled and locked. Turn off 'Lock reconciled transactions' in Settings to change it.-XX]",

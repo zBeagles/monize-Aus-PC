@@ -185,6 +185,8 @@ const mockUpdate = vi.fn().mockResolvedValue({});
 const mockCreateTransfer = vi.fn().mockResolvedValue({});
 const mockUpdateTransfer = vi.fn().mockResolvedValue({});
 const mockConvertToTransfer = vi.fn().mockResolvedValue({});
+const mockGetTransferMatches = vi.fn().mockResolvedValue({});
+const mockLinkTransferMatch = vi.fn().mockResolvedValue({});
 const mockConvertToTransaction = vi.fn().mockResolvedValue({});
 const mockGetRecent = vi.fn().mockResolvedValue([]);
 
@@ -242,6 +244,8 @@ vi.mock('@/lib/transactions', () => ({
     createTransfer: (...args: any[]) => mockCreateTransfer(...args),
     updateTransfer: (...args: any[]) => mockUpdateTransfer(...args),
     convertToTransfer: (...args: any[]) => mockConvertToTransfer(...args),
+    getTransferMatches: (...args: any[]) => mockGetTransferMatches(...args),
+    linkTransferMatch: (...args: any[]) => mockLinkTransferMatch(...args),
     convertToTransaction: (...args: any[]) => mockConvertToTransaction(...args),
     getRecent: (...args: any[]) => mockGetRecent(...args),
   },
@@ -3001,6 +3005,43 @@ describe('TransactionForm', () => {
     // family converts the row in place through its own route; the create and
     // update routes are never what a conversion calls, because creating a
     // transfer beside the edited row booked the money twice (A26-H14).
+    it('offers to link the row already in the destination account instead', async () => {
+      const existingTransaction = createExistingTransaction({ amount: -50, accountId: 'acc-1' });
+      const side = (id: string, accountName: string, amount: number) => ({
+        id,
+        accountId: id,
+        accountName,
+        transactionDate: existingTransaction.transactionDate,
+        amount,
+        currencyCode: 'CAD',
+        payeeName: null,
+      });
+      const match = {
+        from: side(existingTransaction.id, 'Chequing', -50),
+        to: side('other-row', 'Savings', 50),
+      };
+      mockGetTransferMatches.mockResolvedValueOnce([match]);
+      mockLinkTransferMatch.mockResolvedValueOnce(undefined);
+
+      await act(async () => {
+        render(<TransactionForm transaction={existingTransaction} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+      });
+      fireEvent.click(await screen.findByRole('button', { name: /^Transfer$/ }));
+      await waitFor(() => expect(getSelectByLabel('To Account')).toBeInTheDocument());
+      fireEvent.change(getSelectByLabel('To Account'), { target: { value: 'acc-2' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Convert to Transfer/i }));
+      });
+
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Link existing' }));
+      });
+
+      expect(mockLinkTransferMatch).toHaveBeenCalledWith(match);
+      expect(mockConvertToTransfer).not.toHaveBeenCalled();
+      expect(mockOnSuccess).toHaveBeenCalledTimes(1);
+    });
+
     it('converts an existing expense to a transfer through the conversion route', async () => {
       const existingTransaction = createExistingTransaction({ amount: -50, accountId: 'acc-1' });
 

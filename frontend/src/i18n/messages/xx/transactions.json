@@ -942,5 +942,21 @@
     "accountCategoryCaption": "[XX-{account} · {category}-XX]",
     "amountWithCode": "[XX-{amount} {code}-XX]",
     "viewLink": "[XX-View deleted transactions-XX]"
+  },
+  "transferMatch": {
+    "title": "[XX-Possible transfers-XX]",
+    "subtitle": "[XX-These look like one transfer recorded in two accounts. Linking keeps both transactions and changes no balance.-XX]",
+    "pair": "[XX-{amount} from {from} ({fromDate}) to {to} ({toDate})-XX]",
+    "link": "[XX-Link as transfer-XX]",
+    "linking": "[XX-Linking...-XX]",
+    "dismiss": "[XX-Not a transfer-XX]",
+    "showAll": "[XX-Show all {count}-XX]",
+    "showFewer": "[XX-Show fewer-XX]",
+    "linked": "[XX-Linked as a transfer-XX]",
+    "linkFailed": "[XX-Could not link these transactions-XX]",
+    "dialogTitle": "[XX-Matching transaction found-XX]",
+    "dialogMessage": "[XX-{to} already has a transaction of {amount} on {date}. Link to it instead of creating another one? Linking does not save your other edits.-XX]",
+    "linkExisting": "[XX-Link existing-XX]",
+    "createNew": "[XX-Create a new one-XX]"
   }
 }

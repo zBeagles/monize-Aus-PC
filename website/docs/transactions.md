@@ -410,6 +410,12 @@ You can also turn an existing transaction into a transfer, or a transfer back in
 
 Accounts other people share with you as [joint accounts](shared-access.md#transfers-between-two-peoples-accounts) can be a transfer's destination too.
 
+### Matching Transfers Already Recorded
+
+If you import both accounts, one transfer can arrive as two separate transactions. When the Transactions page finds two with exactly opposite amounts, in the same currency, in different accounts and no more than three days apart, it lists them under **Possible transfers**. Choose **Link as transfer** to make them the two sides of one transfer. Both transactions are kept and no balance changes. **Not a transfer** hides the suggestion until the page is reloaded.
+
+The same check runs when you change an existing transaction into a transfer without changing its account, date or amount. If the destination account already holds the other side, you are asked whether to link it or create a new one. Choosing to link does not save your other edits.
+
 ### Cross-Currency Transfers
 
 If the source and destination accounts are in different currencies, the form asks for the **Amount Received** in the destination's currency as well, filled in from the current exchange rate. Both amounts are recorded, so the effective rate is the one your bank actually used. See [Currency Management](currency-management.md) for details.

@@ -13,6 +13,7 @@ import { TransactionFilterPanel } from '@/components/transactions/TransactionFil
 import { TagKeyBreakdownChart } from '@/components/transactions/TagKeyBreakdownChart';
 import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { TransactionList } from '@/components/transactions/TransactionList';
+import { TransferMatchesCard } from '@/components/transactions/TransferMatchesCard';
 import dynamic from 'next/dynamic';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
 import { QuickAddDialogPlaceholder } from '@/components/transactions/quick-add/QuickAddDialogPlaceholder';
@@ -2226,6 +2227,8 @@ function TransactionsContent() {
           />
         ) : (
           <>
+        <TransferMatchesCard reloadKey={transactions} onLinked={() => void loadAllData()} />
+
         {/* Transactions List */}
         {/* `ui-register-card`: Pebble clips this card rather than hiding its
             overflow (ui-styles-register.css), because `hidden` makes it a
