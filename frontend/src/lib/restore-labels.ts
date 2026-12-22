@@ -57,6 +57,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   payeeLookupSettings: 'Payee lookup settings',
   payeeLookupUsage: 'Payee lookup usage',
   fireScenarios: 'FIRE Scenarios',
+  fireProgress: 'FIRE Progress',
   monteCarloScenarios: 'Monte Carlo Scenarios',
   monteCarloCashFlows: 'Monte Carlo Cash Flows',
   institutions: 'Institutions',

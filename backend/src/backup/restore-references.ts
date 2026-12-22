@@ -229,6 +229,7 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   notification_reminders: { source_notification_id: "notifications" },
   monthly_account_balances: { account_id: "accounts" },
   payee_lookup_settings: { ai_provider_config_id: "ai_provider_configs" },
+  fire_progress: { scenario_id: "fire_scenarios" },
   monte_carlo_cash_flows: { scenario_id: "monte_carlo_scenarios" },
   gem_strategy_accounts: {
     strategy_id: "gem_strategies",

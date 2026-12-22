@@ -70,6 +70,18 @@ export const PLANNING_RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
+  // The digest covers the owner's real figures, so it goes too.
+  fire_progress: {
+    id: keep,
+    user_id: keep,
+    scenario_id: keep,
+    month: keep,
+    fire_year: keep,
+    funds_run_out_year: keep,
+    inputs_hash: konst(""),
+    created_at: keep,
+    updated_at: keep,
+  },
   gem_strategies: {
     id: keep,
     user_id: keep,

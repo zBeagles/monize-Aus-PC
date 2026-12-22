@@ -330,5 +330,43 @@
       "unrealisedGains": "Unrealised growth"
     },
     "mixIncomplete": "The parts add up to {total}, not 100%."
+  },
+  "progress": {
+    "title": "Your FIRE year over time",
+    "loading": "Recording this month...",
+    "failed": "This month could not be recorded. Reload the page to try again.",
+    "started": "Recording started this month. Open the planner in later months to see how your FIRE year moves.",
+    "unchanged": "Your FIRE year is still {year}, the same as in {since}.",
+    "sooner": "Your FIRE year has moved from {from} to {to} since {since}: {count, plural, one {# year} other {# years}} sooner.",
+    "later": "Your FIRE year has moved from {from} to {to} since {since}: {count, plural, one {# year} other {# years}} later.",
+    "stillNotReached": "FIRE has not been reached since {since}.",
+    "nowNotReached": "FIRE is no longer reached. It was {from} in {since}.",
+    "nowReached": "FIRE is now reached in {to}. It was not reached in {since}.",
+    "notRecorded": "This month was not recorded for this scenario: {reason}",
+    "notRecordedFault": "This month was not recorded for this scenario because of a server error. Reload the page to try again.",
+    "show": "Show history",
+    "hide": "Hide history",
+    "ariaLabel": "Chart of your FIRE year by month",
+    "columns": {
+      "month": "Month",
+      "fireYear": "FIRE year",
+      "fundsRunOut": "Money runs out",
+      "note": "Note"
+    },
+    "notReached": "Not reached",
+    "lasts": "Lasts",
+    "assumptionsChanged": "Assumptions changed"
+  },
+  "spendingFill": {
+    "open": "Work it out from my spending",
+    "failed": "Your spending could not be loaded. Try again.",
+    "noMonths": "There is no whole month of transactions to work from yet.",
+    "close": "Close",
+    "title": "Spending from {from} to {to} ({count, plural, one {# month} other {# months}})",
+    "help": "From the Spending by Category report. Transfers are not counted, which includes loan repayments recorded as transfers. Untick anything you will not spend each year.",
+    "helpMortgage": "From the Spending by Category report. Transfers are not counted, which includes loan repayments recorded as transfers. Untick anything you will not spend each year, and home loan interest, because you have entered the home loan below.",
+    "missingRates": "Spending in {currencies} is left out because there is no exchange rate to {currency}. Add one on the Currencies page.",
+    "nothingSpent": "No spending was recorded in these months.",
+    "use": "Use {amount} a year"
   }
 }

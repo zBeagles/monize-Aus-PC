@@ -104,9 +104,13 @@ There is no missing data at projection time: every input is required and validat
 
 Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 180,000, SG 12%, salary sacrifice 15%, spending 80,000, inflation 4%, growth 8 / 5 / 3.5%, super to last to 80, cap 30,000, other income 35,000 from 2033 and 40,000 from 2045, spending 70,000 from 2048, super earnings untaxed, the 50% discount throughout and no Age Pension. Result: preservation age 60 (2038), FIRE 2034 at 56, bridge covered and super alone short (`additionalSuperHelps`), super closes 2056 with 12,383 and funds run out in 2057 at 79, 21,905 short. (Before each person's investment income went through their own brackets, the flat marginal rate made it 2056 at 78.)
 
+## 8a. Actual spending (`GET /fire/spending`)
+
+Fills yearly spending from the owner's records. The window is whole months only: up to 12, ending last month, starting no earlier than the first month recorded from its first day; no such month answers `window: null`. The categories are the Spending by Category report's, not rolled up to parents, so the planner and the report agree on what spending is (transfers and void rows are out). A currency with no rate is named in `missingCurrencies` and the form says its spending is left out. The reader unticks what will not recur; the year's figure is the sum of the rest times 12 over the months, to the whole dollar. Nothing is written until the reader uses the figure and saves.
+
 ## 8. Test matrix
 
-`backend/src/fire/fire-projection.spec.ts`, `fire-rules.spec.ts`, `fire-cgt.spec.ts`, `fire-age-pension.spec.ts`, `fire-tax.spec.ts`, `fire.service.spec.ts`, `dto/fire-inputs.dto.spec.ts`:
+`backend/src/fire/fire-projection.spec.ts`, `fire-rules.spec.ts`, `fire-cgt.spec.ts`, `fire-age-pension.spec.ts`, `fire-tax.spec.ts`, `fire.service.spec.ts`, `dto/fire-inputs.dto.spec.ts`, `fire-tracking.service.spec.ts` and `backend/test/integration/fire-tracking.integration.spec.ts`:
 
 | Case | Asserts |
 |---|---|
@@ -124,5 +128,11 @@ Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 1
 | Super by age | the younger person's super waits, and bridges only with the older's |
 | Capital gains | halved before 1 July 2027, split in 2027, indexed after, minimum tax and its exemption |
 | Age Pension | each test by hand, the published cut-offs, half rate for one partner, need net of it |
+| Spending window | whole months only, twelve at most, none yet is `null`; transfers and voids out (integration) |
+| Progress | one row a month updated in place, changed assumptions marked, refusals named, removed with its scenario (integration) |
 | Tax helpers | brackets, levy, franking credits, taxable share, preservation table boundaries, PMT |
 | Validation | nullable fields required, bounds, at most two people, unknown fields refused |
+
+## 9. FIRE year over time (`POST /fire/progress`)
+
+`fire_progress` holds one row per saved scenario per calendar month: the FIRE year, the year the money runs out, and a hash of the assumptions. The unique index on `(scenario_id, month)` is what keeps it to one; recording again in the month updates that row, so a month ends on its last answer. Opening the planner records, as does saving a scenario; a month in which the planner is not opened has no row and none is made up. A month whose hash differs from the one before is marked, because its movement is then partly the reader's own change. A scenario that cannot be projected (an account that cannot be valued) is not recorded and is named with the reason. Rows go with their scenario, and are in the backup.

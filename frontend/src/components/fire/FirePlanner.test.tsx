@@ -15,6 +15,7 @@ vi.mock("@/hooks/useFinancialToday", () => ({
 const getDefaults = vi.fn();
 const listScenarios = vi.fn();
 const project = vi.fn();
+const recordProgress = vi.fn();
 const createScenario = vi.fn();
 const updateScenario = vi.fn();
 const deleteScenario = vi.fn();
@@ -24,6 +25,7 @@ vi.mock("@/lib/fire", async (importOriginal) => ({
     getDefaults: (...a: unknown[]) => getDefaults(...a),
     listScenarios: (...a: unknown[]) => listScenarios(...a),
     project: (...a: unknown[]) => project(...a),
+    recordProgress: (...a: unknown[]) => recordProgress(...a),
     createScenario: (...a: unknown[]) => createScenario(...a),
     updateScenario: (...a: unknown[]) => updateScenario(...a),
     deleteScenario: (...a: unknown[]) => deleteScenario(...a),
@@ -43,6 +45,7 @@ describe("FirePlanner", () => {
     listScenarios.mockResolvedValue([]);
     project.mockResolvedValue(fireProjectionFixture());
     getAllAccounts.mockResolvedValue([]);
+    recordProgress.mockResolvedValue({ scenarios: [], notRecorded: [] });
   });
 
   it("projects the defaults and shows the FIRE year", async () => {

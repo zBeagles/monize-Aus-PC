@@ -254,3 +254,35 @@ export interface FireScenario {
   createdAt: string;
   updatedAt: string;
 }
+
+/** What the owner actually spent lately; `window` null before a whole month. */
+export type FireActualSpending =
+  | { window: null }
+  | {
+      window: { from: string; to: string; months: number };
+      currency: string;
+      /** Net spending over the window, largest first; not a year's figure. */
+      categories: { id: string | null; name: string; total: number }[];
+      /** Currencies with no rate, whose spending is in no category's total. */
+      missingCurrencies: string[];
+    };
+
+/** Where one scenario stood in one month (yyyy-MM). */
+export interface FireProgressPoint {
+  month: string;
+  /** null when FIRE was not reached. */
+  fireYear: number | null;
+  fundsRunOutYear: number | null;
+  /** Whether the assumptions differ from the point before. */
+  assumptionsChanged: boolean;
+}
+
+export interface FireProgressReport {
+  scenarios: {
+    scenarioId: string;
+    name: string;
+    points: FireProgressPoint[];
+  }[];
+  /** Scenarios with nothing recorded this time; `reason` null for a fault. */
+  notRecorded: { scenarioId: string; name: string; reason: string | null }[];
+}
