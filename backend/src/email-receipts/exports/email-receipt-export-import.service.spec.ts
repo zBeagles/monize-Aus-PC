@@ -1,4 +1,3 @@
-import { NotFoundException } from "@nestjs/common";
 import { createScopedDbMocks } from "../../test-helpers/scoped-db-testing";
 import { resolveUserDefaultCurrency } from "../../common/default-currency.util";
 import type { EmailReceiptMailboxService } from "../mailbox/email-receipt-mailbox.service";
@@ -40,6 +39,9 @@ function setup(answers: Array<Array<{ id: string }>> = []) {
   const mailbox = {
     getView: jest.fn(
       async () => ({ id: MAILBOX }) as EmailReceiptMailboxView | null,
+    ),
+    ensureStore: jest.fn(
+      async () => ({ id: MAILBOX }) as EmailReceiptMailboxView,
     ),
   } as unknown as jest.Mocked<EmailReceiptMailboxService>;
   const poll = {
@@ -118,12 +120,15 @@ describe("EmailReceiptExportImportService", () => {
     expect(h.poll.processStoredNow).not.toHaveBeenCalled();
   });
 
-  it("refuses an account with no mailbox before reading the file", async () => {
+  it("needs no mail server: stores into the store ensureStore returns", async () => {
     const h = setup();
-    h.mailbox.getView.mockResolvedValue(null);
-    await expect(
-      h.service.importExport(USER, "paypal", Buffer.from(PAYPAL)),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(h.manager.query).not.toHaveBeenCalled();
+    h.mailbox.ensureStore.mockResolvedValue({
+      id: "file-store",
+    } as EmailReceiptMailboxView);
+    await h.service.importExport(USER, "paypal", Buffer.from(PAYPAL));
+    expect(h.mailbox.ensureStore).toHaveBeenCalledWith(USER);
+    expect((h.manager.query.mock.calls[0][1] as unknown[])[1]).toBe(
+      "file-store",
+    );
   });
 });

@@ -5,8 +5,9 @@ import { useState, useMemo, useCallback, memo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useRouter } from 'next/navigation';
-import { TagIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, TagIcon } from '@heroicons/react/24/outline';
 import { Category } from '@/types/category';
+import { findTaxFlagSource } from '@/lib/category-tax';
 import { CategoryGlyph } from '@/components/categories/CategoryGlyph';
 import { DeleteCategoryDialog } from './DeleteCategoryDialog';
 import { categoriesApi } from '@/lib/categories';
@@ -115,8 +116,45 @@ function CategoryTypePill({ category, density }: { category: Category; density: 
   );
 }
 
+/** The category each tax setting comes from (itself or a parent), or null when off. */
+interface CategoryTaxSources {
+  deductible: Category | null;
+  excluded: Category | null;
+}
+
+/**
+ * The sources as the category form offers them: only an expense category can be
+ * deductible, and a transfer category has neither setting.
+ */
+function taxSourcesFor(categories: readonly Category[], category: Category): CategoryTaxSources {
+  const type = categoryTypeOf(category);
+  return {
+    deductible: type === 'expense' ? findTaxFlagSource(categories, category, 'taxDeductible') : null,
+    excluded: type === 'transfer' ? null : findTaxFlagSource(categories, category, 'taxExcluded'),
+  };
+}
+
+/** One tax column's value: a tick, greyed when a parent category sets it. */
+function TaxFlag({ category, source, label }: { category: Category; source: Category | null; label: string }) {
+  const t = useTranslations('categories');
+  if (!source) {
+    return <span className="text-sm text-gray-400 dark:text-gray-500">-</span>;
+  }
+  const inherited = source.id !== category.id;
+  const description = inherited ? t('list.taxFlagInherited', { label, name: source.name }) : label;
+  return (
+    <span role="img" aria-label={description} title={description} className="inline-flex align-middle">
+      <CheckIcon
+        aria-hidden="true"
+        className={`h-4 w-4 ${inherited ? 'text-gray-400 dark:text-gray-500' : 'text-green-600 dark:text-green-400'}`}
+      />
+    </span>
+  );
+}
+
 interface CategoryRowProps {
   category: Category & { _level?: number };
+  taxSources: CategoryTaxSources;
   density: DensityLevel;
   cellPadding: string;
   onEdit: (category: Category) => void;
@@ -130,7 +168,7 @@ interface CategoryRowProps {
    * list sets it for phones at Normal density only (on a phone the density
    * toggle picks the layout); every other width and density renders the tier
    * row, unchanged. The card carries every value the tier row shows (name,
-   * system marker, type, count, description), indented by its tree level;
+   * system marker, type, count, tax settings, description), indented by its tree level;
    * only the Actions column is left out, because Edit and Delete are what the
    * right-click sheet these same row handlers open carries.
    */
@@ -139,6 +177,7 @@ interface CategoryRowProps {
 
 const CategoryRow = memo(function CategoryRow({
   category,
+  taxSources,
   density,
   cellPadding,
   onEdit,
@@ -224,6 +263,18 @@ const CategoryRow = memo(function CategoryRow({
               </div>
               <div className="col-span-2 flex items-start gap-3 min-w-0">
                 <CategoryTypePill category={category} density={density} />
+                {taxSources.deductible && (
+                  <div className="whitespace-nowrap">
+                    <CellLabel>{t('list.colTaxDeductible')}</CellLabel>
+                    <TaxFlag category={category} source={taxSources.deductible} label={t('list.colTaxDeductible')} />
+                  </div>
+                )}
+                {taxSources.excluded && (
+                  <div className="whitespace-nowrap">
+                    <CellLabel>{t('list.colTaxExcluded')}</CellLabel>
+                    <TaxFlag category={category} source={taxSources.excluded} label={t('list.colTaxExcluded')} />
+                  </div>
+                )}
                 {category.description && (
                   <div className="min-w-0 text-sm text-gray-500 dark:text-gray-400 break-words">
                     {category.description}
@@ -254,6 +305,12 @@ const CategoryRow = memo(function CategoryRow({
       </td>
       <td className={`${cellPadding} whitespace-nowrap hidden sm:table-cell`}>
         <CategoryTypePill category={category} density={density} />
+      </td>
+      <td className={`${cellPadding} whitespace-nowrap text-center hidden sm:table-cell`}>
+        <TaxFlag category={category} source={taxSources.deductible} label={t('list.colTaxDeductible')} />
+      </td>
+      <td className={`${cellPadding} whitespace-nowrap text-center hidden sm:table-cell`}>
+        <TaxFlag category={category} source={taxSources.excluded} label={t('list.colTaxExcluded')} />
       </td>
       <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-600 dark:text-gray-400 hidden md:table-cell`}>
         {formatNumber(category.usageCount ?? category.transactionCount ?? 0, 0)}
@@ -431,6 +488,11 @@ export function CategoryList({
     return buildTree();
   }, [categories, sortCategories]);
 
+  const taxSourcesById = useMemo(
+    () => new Map(categories.map((c) => [c.id, taxSourcesFor(categories, c)])),
+    [categories],
+  );
+
   if (categories.length === 0) {
     const icon = <TagIcon />;
     if (isFiltered) {
@@ -515,6 +577,12 @@ export function CategoryList({
               <SortableTh {...sortProps} field="type" className={`${headerPadding} hidden sm:table-cell`}>
                 {sortFieldLabels.type}
               </SortableTh>
+              <Th align="center" className={`${headerPadding} hidden sm:table-cell`}>
+                {t('list.colTaxDeductible')}
+              </Th>
+              <Th align="center" className={`${headerPadding} hidden sm:table-cell`}>
+                {t('list.colTaxExcluded')}
+              </Th>
               <SortableTh {...sortProps} field="count" align="right" className={`${headerPadding} hidden md:table-cell`}>
                 {sortFieldLabels.count}
               </SortableTh>
@@ -532,6 +600,7 @@ export function CategoryList({
               <CategoryRow
                 key={category.id}
                 category={category}
+                taxSources={taxSourcesById.get(category.id)!}
                 density={density}
                 cellPadding={cellPadding}
                 onEdit={onEdit}

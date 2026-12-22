@@ -1376,12 +1376,12 @@ function readRowAmount(
 
 /**
  * The formats date detection chooses between, in the order a tie goes:
- * MM/DD/YYYY first, because a file whose every day is the 12th or earlier
- * reads either way and the import has always read it month first.
+ * DD/MM/YYYY first, because a file whose every day is the 12th or earlier
+ * reads either way and Australian files are written day first.
  */
 const DETECTABLE_DATE_FORMATS = [
-  "MM/DD/YYYY",
   "DD/MM/YYYY",
+  "MM/DD/YYYY",
   "YYYY-MM-DD",
   "YYYY-DD-MM",
   "DD-MMM-YYYY",

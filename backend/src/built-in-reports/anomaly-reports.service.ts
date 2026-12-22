@@ -155,7 +155,7 @@ export class AnomalyReportsService {
         true AS is_posting
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+      WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3", excludeSuperFunds: true })}
         AND p.amount <> 0
         AND ${categoryTypeIs("c", "expense")}
       ORDER BY transaction_date

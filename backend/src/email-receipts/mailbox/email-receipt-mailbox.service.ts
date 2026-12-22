@@ -72,6 +72,9 @@ export interface MailboxCursorUpdate {
   readonly lastUid: string | null;
 }
 
+/** The `host` of a `files` row: the column is required, and no server is dialled. */
+const FILE_STORE_HOST = "files.invalid";
+
 /**
  * The user's one IMAP mailbox: its settings, its connection test and the
  * bookkeeping a poll writes back (design sections 3, 4 and 8).
@@ -100,6 +103,39 @@ export class EmailReceiptMailboxService {
     private readonly imap: ImapMailboxClient,
     private readonly oauthAccess: OAuthAccessTokenService,
   ) {}
+
+  /**
+   * The row that uploaded emails and export purchases are stored in: the
+   * user's mailbox when there is one, else a `files` row created now. It holds
+   * no server or credential, so nothing needs to be connected to upload.
+   * Its AI mode is `on_demand`, so "Recognize with AI" works and nothing is
+   * asked on its own.
+   * `ON CONFLICT DO NOTHING` on the one-mailbox-per-user key settles a race.
+   */
+  async ensureStore(userId: string): Promise<EmailReceiptMailboxView> {
+    const existing = await this.getView(userId);
+    if (existing) return existing;
+    await withScopedDb(this.dataSource, (m) =>
+      m.query(
+        `INSERT INTO email_receipt_mailboxes
+           (user_id, host, username, auth_method, enabled, ai_mode)
+         VALUES ($1, $2, '', 'files', false, 'on_demand')
+         ON CONFLICT (user_id) DO NOTHING`,
+        [userId, FILE_STORE_HOST],
+      ),
+    );
+    const view = await this.getView(userId);
+    if (!view) throw mailboxNotFound();
+    return view;
+  }
+
+  /** The user's mail server settings, or null when only files are uploaded. */
+  async getConnectedView(
+    userId: string,
+  ): Promise<EmailReceiptMailboxView | null> {
+    const view = await this.getView(userId);
+    return view && view.authMethod !== "files" ? view : null;
+  }
 
   /** The user's mailbox as a client sees it, or null when none is set up. */
   async getView(userId: string): Promise<EmailReceiptMailboxView | null> {
@@ -165,7 +201,9 @@ export class EmailReceiptMailboxService {
         }
 
         const wasOAuth = existing.authMethod === "oauth2";
-        if (wasOAuth && passwordEnc === undefined) throw passwordRequired();
+        // A `files` row becomes a password mailbox: it holds no password yet.
+        const switching = wasOAuth || existing.authMethod === "files";
+        if (switching && passwordEnc === undefined) throw passwordRequired();
         const targetChanged =
           existing.host !== host || existing.username !== username;
         if (targetChanged && passwordEnc === undefined) {
@@ -191,7 +229,7 @@ export class EmailReceiptMailboxService {
                     dto.profileProposalsCountTowardAiLimit,
                 }),
             ...(passwordEnc === undefined ? {} : { passwordEnc }),
-            ...(wasOAuth
+            ...(switching
               ? {
                   authMethod: "password" as const,
                   oauthProvider: null,
@@ -255,7 +293,9 @@ export class EmailReceiptMailboxService {
         where: { userId },
         lock: { mode: "pessimistic_write" },
       });
-      if (!existing) throw mailboxNotFound();
+      if (!existing || existing.authMethod === "files") {
+        throw mailboxNotFound();
+      }
       const folderChanged = folder !== undefined && folder !== existing.folder;
       await repo.update(
         { id: existing.id, userId },
@@ -296,9 +336,11 @@ export class EmailReceiptMailboxService {
   async remove(userId: string): Promise<void> {
     await withScopedDb(this.dataSource, async (m) => {
       // The refusal comes first: nothing is written for a mailbox that is not there.
+      // A `files` row is not a mailbox the person set up, and deleting it
+      // would take their uploaded emails with it.
       const deleted = await m
         .getRepository(EmailReceiptMailbox)
-        .delete({ userId });
+        .delete({ userId, authMethod: Not("files") });
       if (!deleted.affected) throw mailboxNotFound();
       await m.query(
         `UPDATE ai_review_requests
@@ -325,7 +367,8 @@ export class EmailReceiptMailboxService {
     userId: string,
     dto?: TestEmailReceiptMailboxDto,
   ): Promise<EmailReceiptMailboxTestResult> {
-    const stored = await this.readStored(userId);
+    const read = await this.readStored(userId);
+    const stored = read?.authMethod === "files" ? null : read;
     if (stored?.authMethod === "oauth2" && !dto?.password) {
       return this.testOAuthConnection(
         userId,
@@ -442,7 +485,7 @@ export class EmailReceiptMailboxService {
     userId: string,
   ): Promise<LoadedEmailReceiptMailbox | null> {
     const row = await this.readStored(userId);
-    if (!row) return null;
+    if (!row || row.authMethod === "files") return null;
     if (row.authMethod === "oauth2") {
       const { connection, secrets } = await this.oauthConnection(
         userId,
