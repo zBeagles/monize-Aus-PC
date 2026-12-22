@@ -1,7 +1,8 @@
 # Spec: PayPal and Amazon exports enrich bank transactions
 
-Status: **proposed, awaiting maintainer approval.** Requested in the project
-thread by the maintainer, who also chose the decisions in section 2.
+Status: **approved; implemented.** Requested in the project thread by the
+maintainer, who also chose the decisions in section 2. Section 6 says where
+the code is.
 
 A bank or card line says how much and when, not what was bought or from whom: a
 card statement shows `PAYPAL *APPLE SERVICES` or `AMAZON AU`. A PayPal activity
@@ -71,3 +72,25 @@ external reference is already stored (the unique key of the receipt store).
 ## 5. Open questions for the maintainer
 
 None. Status moves to "approved" when the maintainer approves the pull request.
+
+## 6. Where it is implemented
+
+- The readers are `backend/src/email-receipts/exports/paypal-export.ts` and
+  `backend/src/email-receipts/exports/amazon-export.ts` (`foldIntoItems` is the
+  section 2 rule for tax, shipping and discounts). Each purchase becomes an
+  `email_receipts` row of the person's mailbox with its reading already in
+  `parsed` (`source` `paypal` or `amazon`, the matching `currency`), built by
+  `exportReceiptRow` in `exports/export-receipt.ts`. Its uid is keyed on the
+  transaction or order ID, so a re-upload stores nothing twice (INV-RECEIPT-002).
+- The upload is `POST /email-receipts/mailbox/import-export?source=paypal|amazon`
+  (`EmailReceiptExportImportService`), which then processes what is stored, as
+  the email archive import does.
+- In the pipeline an export row skips parser selection, schema.org and the
+  forwarded-identity heal, matches with `EXPORT_MATCH_CONFIG`
+  (`exports/export-match.ts`: exact amount, 3 days either side) against
+  transactions in accounts of the reading's currency only, takes the nearest
+  date with `preferNearestCandidate` and keeps the others as candidates, and is
+  never auto-applied. A held row (`exportHold`: a refund, nothing charged, no
+  items, no bank amount) keeps its state and reason on every pass.
+- Nothing here writes a transaction: the proposal is the email pipeline's
+  (INV-RECEIPT-003).

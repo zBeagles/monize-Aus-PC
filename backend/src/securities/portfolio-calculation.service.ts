@@ -1414,8 +1414,12 @@ export class PortfolioCalculationService {
         continue;
       }
 
+      // An AMIT cost base decrease is the same: only its excess is a gain.
       const isReturnOfCapital =
-        baseInvestmentAction(tx.action) === InvestmentAction.RETURN_OF_CAPITAL;
+        baseInvestmentAction(tx.action) ===
+          InvestmentAction.RETURN_OF_CAPITAL ||
+        baseInvestmentAction(tx.action) ===
+          InvestmentAction.COST_BASE_ADJUSTMENT;
       // A return of capital is a realized gain only for what the basis could
       // not absorb, on the distribution's date with no shares sold. One whose
       // amount cannot be stated (no usable rate) is skipped, as before.
@@ -2031,6 +2035,37 @@ export class PortfolioCalculationService {
                   : absorbedReturn
                     ? 0
                     : disposalInReporting(disposal, reported).realizedGain;
+              if (gain === null) {
+                flowsRep.realizedKnown = false;
+                if (disposal.realizedGain !== null) lacksReplayRate();
+              } else {
+                flowsRep.realized += gain;
+                flowsRep.knownRealized += gain;
+              }
+              break;
+            }
+            case InvestmentAction.COST_BASE_ADJUSTMENT: {
+              // No cash and no shares, so not a flow (docs/specs/
+              // amit-cost-base-adjustment.md); a decrease's excess over the
+              // basis is a realized gain on the row's date.
+              const disposal = step.disposal;
+              if (!disposal) break;
+              const reported = stepRep?.disposal;
+              const excess =
+                disposal.proceeds !== null &&
+                disposal.proceeds - disposal.basisRelieved > 0;
+              if (disposal.realizedGain === null) {
+                flows.realizedKnown = false;
+              } else if (excess) {
+                flows.realized += disposal.realizedGain;
+                flows.knownRealized += disposal.realizedGain;
+              }
+              const gain =
+                disposal.realizedGain === null
+                  ? null
+                  : excess
+                    ? disposalInReporting(disposal, reported).realizedGain
+                    : 0;
               if (gain === null) {
                 flowsRep.realizedKnown = false;
                 if (disposal.realizedGain !== null) lacksReplayRate();

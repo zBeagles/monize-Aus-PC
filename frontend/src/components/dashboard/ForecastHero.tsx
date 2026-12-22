@@ -16,6 +16,8 @@ import { HeroCaption, HeroLayout, HeroMessage, HeroSkeleton } from './hero-parts
 const NO_FUTURE_TRANSACTIONS: FutureTransaction[] = [];
 /** The plot's own empty list of accounts: every account of the chosen types. */
 const NO_ACCOUNT_IDS: string[] = [];
+/** The share of the forecast's range the hero's Y axis extends beyond it, each side. */
+const HERO_Y_AXIS_PADDING = 0.1;
 
 interface ForecastHeroProps {
   config: DashboardHeroConfig;
@@ -106,6 +108,10 @@ export function ForecastHero({
         accounts={accounts}
         scheduledTransactions={scheduledTransactions}
         chartClassName="h-56"
+        // The hero shows the total alone, over an axis padded by a tenth of the
+        // forecast's range either side of it, so a flat forecast is not a ruler.
+        totalOnly
+        yAxisPadding={HERO_Y_AXIS_PADDING}
       />
     );
   }

@@ -56,6 +56,11 @@ const numericTransformer = {
  * pays back part of what the shares cost, so it reduces the position's cost
  * basis (`applyReturnOfCapital`), and only what exceeds the basis is a gain.
  * `docs/specs/return-of-capital.md` is the definition.
+ *
+ * COST_BASE_ADJUSTMENT is a base action of its own too: no cash and no shares,
+ * a signed `total_amount` that moves the position's cost basis
+ * (`applyCostBaseAdjustment`), written only by an investment tax statement's
+ * AMIT figures. `docs/specs/amit-cost-base-adjustment.md` is the definition.
  */
 export enum InvestmentAction {
   BUY = "BUY",
@@ -76,7 +81,18 @@ export enum InvestmentAction {
   CAPITAL_GAIN_LONG = "CAPITAL_GAIN_LONG",
   REDEEM = "REDEEM",
   RETURN_OF_CAPITAL = "RETURN_OF_CAPITAL",
+  COST_BASE_ADJUSTMENT = "COST_BASE_ADJUSTMENT",
 }
+
+/**
+ * The actions a person (or an import, the assistant or a schedule) may write.
+ * COST_BASE_ADJUSTMENT is written only by its investment tax statement
+ * (`docs/specs/amit-cost-base-adjustment.md`, CBA-2).
+ */
+export const USER_ENTERED_INVESTMENT_ACTIONS: readonly InvestmentAction[] =
+  Object.values(InvestmentAction).filter(
+    (action) => action !== InvestmentAction.COST_BASE_ADJUSTMENT,
+  );
 
 @Entity("investment_transactions")
 export class InvestmentTransaction {

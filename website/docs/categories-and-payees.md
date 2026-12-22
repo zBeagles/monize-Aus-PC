@@ -124,13 +124,17 @@ With **Automatic sign** on, an amount you type for a transaction in the category
 
 ### Tax Deductible Categories
 
-Turn on **Tax deductible** for each expense category whose spending you can claim, such as work-related expenses, donations or a tax agent's fee. The [Tax Summary](reports.md#tax-reports) report lists those categories under **Potentially Tax-Deductible Expenses** and adds them up. A subcategory of a deductible category counts too, and its form says so; you can also turn the setting on for a single subcategory. Nothing is deductible until you mark it: Monize never guesses from a category's name.
+Turn on **Tax deductible** for each expense category whose spending you can claim, such as work-related expenses, donations or a tax agent's fee. The [Tax Summary](reports.md#tax-reports) report lists those categories under **Potentially Tax-Deductible Expenses** and adds them up. A subcategory of a deductible category counts too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent; you can also turn the setting on for a single subcategory. Nothing is deductible until you mark it: Monize never guesses from a category's name.
 
 ### Tax Excluded Categories
 
-Turn on **Tax excluded** for a category that has nothing to do with your tax, such as gifts or an inheritance you receive, or personal spending you track but never claim. The [Tax Summary](reports.md#tax-reports) report then leaves the category out altogether: its income is not counted in taxable income, and its spending is not counted as an expense or a deduction, even when the category is also marked **Tax deductible**. A subcategory of an excluded category is left out too, and its form says so. The setting changes only the Tax Summary; every other report still counts the category as usual.
+Turn on **Tax excluded** for a category that has nothing to do with your tax, such as gifts or an inheritance you receive, or personal spending you track but never claim. The [Tax Summary](reports.md#tax-reports) report then leaves the category out altogether: its income is not counted in taxable income, and its spending is not counted as an expense or a deduction, even when the category is also marked **Tax deductible**. A subcategory of an excluded category is left out too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent. You can still exclude a single subcategory of a category that is counted. The setting changes only the Tax Summary; every other report still counts the category as usual.
 
 When you import the default categories, **Tax deductible** starts on for Business, Charitable Donations, Franking Credits, Investment Property Expenses and Other Tax Deductions. **Tax excluded** starts on for every other expense category except Taxes, and for Retirement Income. Every other income category, including Investment Property Income, starts counted. Change any of them on its category form. Categories you already have are not changed.
+
+### Person on Categories
+
+Once you have added people under **Household** in [Settings](settings-and-security.md), a category the Tax Summary counts (not **Tax excluded**) has a **Person** field. It says whose income or expense the category is on the [Tax Summary](reports.md#tax-reports) when you pick one person there. Use it to split a joint account: for example, make **Salary - Alex** and **Salary - Sam** subcategories, set each one's person, and categorise each pay into its own. A subcategory left on **Not assigned** takes its parent's person. The person on a category does not apply to investment and super accounts: their transactions always belong to the account's owner.
 
 ### Categories on Transfers
 

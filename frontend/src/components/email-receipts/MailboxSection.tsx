@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { MailboxForm } from '@/components/email-receipts/MailboxForm';
 import { MailboxImportCard } from '@/components/email-receipts/MailboxImportCard';
+import { ExportImportCard } from '@/components/email-receipts/ExportImportCard';
 import { MailboxStatus } from '@/components/email-receipts/MailboxStatus';
 import { OAuthConnectButtons } from '@/components/email-receipts/OAuthConnectButtons';
 import { OAuthMailboxPanel } from '@/components/email-receipts/OAuthMailboxPanel';
@@ -140,6 +141,11 @@ export function MailboxSection() {
       {hasMailbox && (
         <div className="mt-6">
           <MailboxImportCard />
+        </div>
+      )}
+      {hasMailbox && (
+        <div className="mt-6">
+          <ExportImportCard />
         </div>
       )}
     </section>

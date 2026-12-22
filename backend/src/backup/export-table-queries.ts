@@ -368,6 +368,12 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM calendar_day_notes WHERE user_id = $1 ORDER BY note_date",
     },
     {
+      // Before categories and accounts: both have a household_member_id
+      // referencing it (docs/specs/household-members.md).
+      key: "household_members",
+      sql: "SELECT * FROM household_members WHERE user_id = $1 ORDER BY sort_order, name, id",
+    },
+    {
       key: "categories",
       sql: "SELECT * FROM categories WHERE user_id = $1 ORDER BY parent_id NULLS FIRST, name",
     },
@@ -401,12 +407,6 @@ export function buildExportTableQueries(
                    logo_content_type, has_logo, logo_fetched_at,
                    created_at, updated_at
             FROM institutions WHERE user_id = $1 ORDER BY name`,
-    },
-    {
-      // Before accounts: accounts.household_member_id references it
-      // (docs/specs/household-members.md).
-      key: "household_members",
-      sql: "SELECT * FROM household_members WHERE user_id = $1 ORDER BY sort_order, name, id",
     },
     {
       key: "accounts",
@@ -615,6 +615,12 @@ export function buildExportTableQueries(
       // After the accounts it references (docs/specs/superannuation.md).
       key: "superannuation_funds",
       sql: "SELECT * FROM superannuation_funds WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
+      // After the accounts and securities it references
+      // (docs/specs/investment-tax-statements.md).
+      key: "investment_tax_statements",
+      sql: "SELECT * FROM investment_tax_statements WHERE user_id = $1 ORDER BY financial_year, account_id, security_id, id",
     },
     {
       // After the categories and currencies it references.

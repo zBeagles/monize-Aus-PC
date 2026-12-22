@@ -45,6 +45,16 @@ describe('emailReceiptsApi', () => {
       expect(client.post.mock.calls.at(-1)?.[2]).toMatchObject({ params: { process: 'false' } });
     });
 
+    it('uploads one export to /import-export with its source', async () => {
+      client.post.mockResolvedValue({ data: { source: 'amazon', receipts: 1 } });
+      const file = new File(['x'], 'orders.csv');
+      expect(await emailReceiptsApi.mailbox.importExport('amazon', file)).toEqual({ source: 'amazon', receipts: 1 });
+      const [url, body, config] = client.post.mock.calls.at(-1) ?? [];
+      expect(url).toBe('/email-receipts/mailbox/import-export');
+      expect((body as FormData).get('file')).toBe(file);
+      expect(config).toMatchObject({ params: { source: 'amazon' } });
+    });
+
     it('changes settings with a PATCH to /settings', async () => {
       client.patch.mockResolvedValue({ data: { id: 'mb-1', enabled: false } });
       await emailReceiptsApi.mailbox.updateSettings({ enabled: false });

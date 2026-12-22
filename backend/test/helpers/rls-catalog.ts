@@ -269,6 +269,8 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   // bounds these CHECKs hold.
   monte_carlo_cash_flows: { flow_type: "ONE_TIME", start_year: 1 },
   monte_carlo_scenarios: { years_to_retirement: 30 },
+  // investment_tax_statements_financial_year_check: a year from 1900 to 9999.
+  investment_tax_statements: { financial_year: 2026 },
   // chk_warranty_expiry: a warranty is lifetime or has an expiry date.
   warranties: { is_lifetime: true },
   // chk_loan_fees_calculation / chk_loan_fees_value: a fixed fee carries an

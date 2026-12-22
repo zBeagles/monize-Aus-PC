@@ -33,6 +33,16 @@ import {
   periodsPerYearForStoredFrequency,
 } from "../accounts/payment-frequency.util";
 import { precedingSlotDate, SlotCalendarSchedule } from "./occurrence-slots";
+import {
+  AccrualDay,
+  accrueDailyInterest,
+  constantBalanceDailyInterest,
+  datesInRange,
+  previousInstalmentDate,
+  daysBetween,
+} from "./interest-accrual.util";
+import { datedLoanDebts } from "../accounts/dated-loan-debt.util";
+import { datedOffsetBalances } from "../accounts/dated-offset-balance.util";
 import { LoanFeeTerms } from "./loan-fees";
 import {
   LoanFeeLine,
@@ -623,6 +633,18 @@ export interface PriceInstallmentInput {
   offsetBalance: number;
   /** The annual rate in percent that applies on `asOfDate`. */
   annualRate: number;
+  /**
+   * The interest already accrued day by day over the period from the ledger
+   * (`accruedInterestFromLedger`), rounded once. Wins over everything else.
+   */
+  accruedInterest?: number;
+  /**
+   * Days from the previous instalment date to `asOfDate`. On a DAILY loan
+   * without `accruedInterest` the interest is the bearing balance held for
+   * these days at annual rate / 365 (a projection holds the balance); absent
+   * it falls back to the monthly formula, which equals a 365/periods day year.
+   */
+  periodDays?: number;
   loanAccount: Account;
   /** The template's managed lines (`identifyLoanTemplate`, `managed: true`). */
   template: LoanTemplateSplits;
@@ -666,6 +688,8 @@ export function priceInstallment(
     debt,
     offsetBalance,
     annualRate,
+    accruedInterest,
+    periodDays,
     loanAccount,
     template,
     templateAmount,
@@ -746,7 +770,12 @@ export function priceInstallment(
   // the payment stays as configured, so what it no longer pays in interest
   // goes to principal and the loan finishes sooner (spec section 4).
   const interestDebt = interestBearingDebt(debt, offsetBalance);
-  const newInterest = roundMoney(interestDebt * periodicRate);
+  const newInterest =
+    accruedInterest !== undefined
+      ? accruedInterest
+      : loanAccount.interestAccrual === "DAILY" && periodDays !== undefined
+        ? constantBalanceDailyInterest(interestDebt, annualRate, periodDays)
+        : roundMoney(interestDebt * periodicRate);
 
   // A LINEAR or INTEREST_ONLY installment is derived, not configured: its
   // principal comes from table 4.3 on this date's debt and calendar, so the
@@ -764,6 +793,7 @@ export function priceInstallment(
           debt,
           periodicRate,
           offsetBalance,
+          newInterest,
         )
       : null;
 
@@ -966,10 +996,30 @@ export async function resolveInstallmentCore(
   // is going to be priced.
   const offsetBalance = await datedOffsetBalance(m, loanAccount, asOfDate);
 
+  // A DAILY loan charges the days since the previous instalment, read from
+  // the ledger one day at a time; without a known previous date it falls back
+  // to the monthly equivalent.
+  const previousDate =
+    precedingSlotDate(slotCalendarOf(scheduledTransaction), asOfDate) ??
+    previousInstalmentDate(frequency, asOfDate);
+  const accruedInterest =
+    loanAccount.interestAccrual === "DAILY" && previousDate !== null
+      ? await accruedInterestFromLedger(
+          m,
+          loanAccount,
+          timeline,
+          previousDate,
+          asOfDate,
+        )
+      : undefined;
+
   return priceInstallment({
     debt,
     offsetBalance,
     annualRate: recordedRate,
+    accruedInterest,
+    periodDays:
+      previousDate !== null ? daysBetween(previousDate, asOfDate) : undefined,
     loanAccount,
     template: {
       principalSplit: identified.principalSplit,
@@ -1005,4 +1055,36 @@ function slotCalendarOf(
     endDate: scheduledTransaction.endDate ?? null,
     occurrencesRemaining: scheduledTransaction.occurrencesRemaining ?? null,
   };
+}
+
+/** The longest accrual window read day by day; beyond it the monthly equivalent applies. */
+const MAX_ACCRUAL_DAYS = 400;
+
+/**
+ * Interest for `[fromDate, toDate)` accrued one day at a time from the ledger:
+ * each day's debt and offset through that day (a payment lowers the balance
+ * from the day it is made) at the rate dated to that day, rounded once.
+ * Undefined when the window is empty, too long, or the ledger cannot be read,
+ * so the caller falls back rather than pricing a guess.
+ */
+export async function accruedInterestFromLedger(
+  m: EntityManager,
+  loanAccount: Account,
+  timeline: readonly RateTimelineRow[],
+  fromDate: string,
+  toDate: string,
+): Promise<number | undefined> {
+  const dates = datesInRange(fromDate, toDate);
+  if (dates.length === 0 || dates.length > MAX_ACCRUAL_DAYS) return undefined;
+  const debts = await datedLoanDebts(m, loanAccount, dates);
+  if (debts === null) return undefined;
+  const offsets = await datedOffsetBalances(m, loanAccount, dates);
+  const days: AccrualDay[] = [];
+  for (const date of dates) {
+    const annualRate = annualRateOn(timeline, loanAccount, date);
+    const debt = debts.get(date);
+    if (annualRate === null || debt === undefined) return undefined;
+    days.push({ debt, offset: offsets.get(date) ?? 0, annualRate });
+  }
+  return accrueDailyInterest(days);
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { RateGapEntry } from './RateGapEntry';
 import {
   hasIncompleteData,
   type IncompleteDataCauses,
@@ -28,12 +29,19 @@ export interface IncompleteDataDetailsProps {
   securityLabel: (securityId: string) => string;
   /** Name for a cash account id. */
   accountLabel: (accountId: string) => string;
+  /**
+   * When given, each run of missing rates offers boxes to type the rates in
+   * (`RateGapEntry`), and this is called after one is saved so the caller can
+   * ask for its figures again.
+   */
+  onRatesChanged?: () => void;
 }
 
 export function IncompleteDataDetails({
   causes,
   securityLabel,
   accountLabel,
+  onRatesChanged,
 }: IncompleteDataDetailsProps) {
   const t = useTranslations('reports');
   const { formatDate } = useDateFormat();
@@ -88,12 +96,14 @@ export function IncompleteDataDetails({
             <h5 className="font-medium">
               {t('portfolioValue.incompleteMissingRates')}
             </h5>
+            {onRatesChanged && <p className="mt-1">{t('portfolioValue.rateGapIntro')}</p>}
             <ul className="mt-1 space-y-1">
               {causes.rates.map((range) => (
                 <li key={rangeKey(range)}>
                   <span className="font-medium">{range.key}</span>
                   {t('portfolioValue.incompleteEntrySeparator')}
                   {dates(range)}
+                  {onRatesChanged && <RateGapEntry range={range} onSaved={onRatesChanged} />}
                 </li>
               ))}
             </ul>

@@ -182,6 +182,48 @@
         },
         "tip": "Tip: forwarding emails with a script loses the sender and the date of the shop. Importing files keeps them."
       }
+    },
+    "exportImport": {
+      "title": "Import PayPal and Amazon exports",
+      "description": "A card or bank line says only PAYPAL or AMAZON. Upload your PayPal activity or Amazon order history to see what each payment bought. Each purchase is matched to a transaction of the same amount within 3 days and proposed for your review. Nothing changes until you approve it.",
+      "sourceLabel": "Export",
+      "sources": {
+        "paypal": "PayPal",
+        "amazon": "Amazon"
+      },
+      "fileLabel": "{source} export (.csv)",
+      "chooseFile": "Choose file",
+      "noFileChosen": "No file chosen",
+      "button": "Import {source} export",
+      "failed": "The import failed",
+      "errors": {
+        "not_recognised": "This file is not a {source} export. Check that you chose the right export above and uploaded the CSV file.",
+        "empty": "The file holds no rows."
+      },
+      "result": {
+        "summary": "Read {receipts} purchases: {stored} stored, {duplicates} already imported.",
+        "held": "{count, plural, one {# purchase is listed only (a refund, an order with nothing charged, or a payment with no bank amount). Its reason is shown in the receipts list.} other {# purchases are listed only (refunds, orders with nothing charged, or payments with no bank amount). Their reasons are shown in the receipts list.}}",
+        "unreadable": "{count, plural, one {# row could not be read (its date or amount is not valid) and was skipped.} other {# rows could not be read (their date or amount is not valid) and were skipped.}}",
+        "processed": "{count, plural, one {Processed # purchase. Review what was matched in the receipts list below.} other {Processed # purchases. Review what was matched in the receipts list below.}}",
+        "busy": "The purchases are stored. Monize matches them at the next mailbox read."
+      },
+      "guide": {
+        "toggle": "How to download the export",
+        "paypal": {
+          "title": "PayPal",
+          "step1": "Sign in at paypal.com and open Activity.",
+          "step2": "Choose Statements, then Activity report (or Download).",
+          "step3": "Choose All transactions, pick the dates and choose CSV.",
+          "step4": "Download the file when it is ready and upload it here."
+        },
+        "amazon": {
+          "title": "Amazon",
+          "step1": "Export your Amazon order history to CSV with an order history exporter for your browser.",
+          "step2": "The file needs one row per item, with the columns Order ID, Order Date, Item Title, Item Quantity, Item Price and Charged Amount.",
+          "step3": "Upload the CSV file here."
+        },
+        "tip": "Uploading the same file again is safe: a purchase already imported is not stored twice."
+      }
     }
   },
   "parsers": {
@@ -704,6 +746,8 @@
     },
     "readByAi": "Read by the AI",
     "readFromStructuredData": "Read from structured data",
+    "readFromPaypalExport": "Read from a PayPal export",
+    "readFromAmazonExport": "Read from an Amazon export",
     "paid": "Paid",
     "payee": "Merchant",
     "reference": "Reference",
@@ -985,6 +1029,8 @@
     "parser": "Profile",
     "noParser": "None",
     "structuredSource": "Structured data",
+    "paypalExportSource": "PayPal export",
+    "amazonExportSource": "Amazon export",
     "matchedBy": "Matched by",
     "matchKinds": {
       "order_id": "Order number",
@@ -1032,7 +1078,11 @@
       "instalment": "Purchase email stored. Repayments paid part of it; the rest is still to be paid.",
       "partially_linked": "Some parts of this repayment have no purchase email yet. They are shown as one line each.",
       "enriched_by_other": "The matched transaction was already enriched by another email. Open it and use Link to replace that enrichment, or ignore this email.",
-      "no_link_key": "This purchase email holds no link key, so no repayment can find it."
+      "no_link_key": "This purchase email holds no link key, so no repayment can find it.",
+      "export_refund": "A refund in the PayPal export. It is listed only and never changes a transaction.",
+      "export_fx_missing": "The PayPal export gives no amount in the currency of your bank or card for this payment, so it cannot be matched. Link it to its transaction yourself.",
+      "export_zero_charged": "Nothing was charged to a card for this Amazon order (a gift card or promotion paid it), so there is no transaction to match.",
+      "export_no_items": "This Amazon order has no item rows in the export, so there is nothing to propose."
     },
     "reasonUnknown": "Reason: {reason}",
     "requestNote": "Review request ({state}): {note}",

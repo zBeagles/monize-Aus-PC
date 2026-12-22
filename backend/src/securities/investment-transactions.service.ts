@@ -5211,6 +5211,9 @@ export class InvestmentTransactionsService {
         );
       }
 
+      // A statement's cost base adjustment changes only with its statement.
+      this.assertNotStatementOwned(locked);
+
       // A closed account's rows keep their status (issue #2681). After the
       // split refusal, so an embedded row is told where its status lives. A
       // VOID crossing that reaches a closed funding account is also refused
@@ -5403,6 +5406,7 @@ export class InvestmentTransactionsService {
     updateDto: UpdateInvestmentTransactionDto,
   ): Promise<InvestmentTransaction> {
     const transaction = await this.findOne(userId, id);
+    this.assertNotStatementOwned(transaction);
 
     // A security transfer is two linked legs. Editing one keeps the pair in
     // sync (shared security/quantity/cost/date) so cost basis stays balanced.
@@ -6185,9 +6189,25 @@ export class InvestmentTransactionsService {
     );
   }
 
+  /**
+   * A COST_BASE_ADJUSTMENT row belongs to its investment tax statement
+   * (docs/specs/amit-cost-base-adjustment.md, CBA-2): it changes only when the
+   * statement is saved or deleted.
+   */
+  private assertNotStatementOwned(transaction: { action: string }): void {
+    if (transaction.action !== InvestmentAction.COST_BASE_ADJUSTMENT) return;
+    throw new BadRequestException(
+      tr(
+        "errors.securities.costBaseAdjustmentLocked",
+        "This cost base adjustment comes from an investment tax statement. Change or delete the statement on the Investment Tax Statements page instead.",
+      ),
+    );
+  }
+
   async remove(userId: string, id: string): Promise<void> {
     const transaction = await this.findOne(userId, id);
     this.assertNotEmbedded(transaction);
+    this.assertNotStatementOwned(transaction);
     const beforeData: Record<string, unknown> = { ...transaction };
     const { accountId } = transaction;
 

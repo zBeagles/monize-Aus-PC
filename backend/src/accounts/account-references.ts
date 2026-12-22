@@ -134,6 +134,8 @@ export const ACCOUNT_REFERENCES = {
   "loan_rate_changes.account_id": { policy: "part" },
   "loan_fees.account_id": { policy: "part" },
   "superannuation_funds.account_id": { policy: "part" },
+  // A holding's yearly tax statements go with its account (ON DELETE CASCADE).
+  "investment_tax_statements.account_id": { policy: "part" },
 } as const satisfies Record<
   string,
   | { policy: "refuse"; kind: AccountReferenceKind; sql: string }

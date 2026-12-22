@@ -5,6 +5,7 @@ import {
   resolveForwardedIdentity,
   type ReceiptIdentity,
 } from "../imap/forwarded-receipt";
+import type { ParsedReceipt } from "../parsing/receipt-parser.types";
 import {
   extractMailText,
   type ExtractedMailText,
@@ -24,8 +25,13 @@ export interface ReceiptRow {
   forwardedBy: string | null;
   originalSentAt: Date | null;
   uid: string;
-  status: "pending" | "skipped";
-  statusReason: "too_large" | "undecodable" | null;
+  status: "pending" | "skipped" | "ignored" | "unmatched";
+  statusReason: string | null;
+  /**
+   * The reading stored with the row: an export row's (`exports/`) is known on
+   * upload, so no parser reads it. Absent (null) for every email.
+   */
+  parsed?: ParsedReceipt | null;
 }
 
 /** What one insert pass did. `duplicates` are rows `ON CONFLICT` refused. */
@@ -156,9 +162,9 @@ export async function insertReceiptRows(
         `INSERT INTO email_receipts
            (user_id, mailbox_id, uid_validity, uid, message_id, from_address,
             from_domain, subject, received_at, body_text, body_html,
-            forwarded_by, original_sent_at, status, status_reason)
+            forwarded_by, original_sent_at, status, status_reason, parsed)
          VALUES ($1, $2, $3::bigint, $4::bigint, $5, $6, $7, $8, $9, $10, $11,
-                 $12, $13, $14, $15)
+                 $12, $13, $14, $15, $16::jsonb)
          ON CONFLICT (mailbox_id, uid_validity, uid) DO NOTHING
          RETURNING id`,
         [
@@ -177,6 +183,7 @@ export async function insertReceiptRows(
           row.originalSentAt,
           row.status,
           row.statusReason,
+          row.parsed ? JSON.stringify(row.parsed) : null,
         ],
       ),
     );

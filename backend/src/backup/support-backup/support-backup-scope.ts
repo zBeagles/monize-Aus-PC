@@ -361,6 +361,9 @@ export function scopeToAccounts(
   out.superannuation_funds = (tables.superannuation_funds ?? []).filter((f) =>
     inScope(f.account_id),
   );
+  out.investment_tax_statements = (
+    tables.investment_tax_statements ?? []
+  ).filter((s) => inScope(s.account_id));
   out.monthly_account_balances = (tables.monthly_account_balances ?? []).filter(
     (m) => inScope(m.account_id),
   );

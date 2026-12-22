@@ -1,6 +1,6 @@
 # Taxes
 
-**Tools > Taxes** collects the tools for the deductions and taxes that shape your pay. Its first tool, **Payroll Deductions**, puts a yearly maximum on the deductions your paycheque takes, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow.
+**Tools > Taxes** collects the tools for the deductions and taxes that shape your pay and your tax return. **Payroll Deductions** puts a yearly maximum on the deductions your paycheque takes, so that your scheduled paycheque stops collecting a deduction once the year's maximum is reached and starts again when the year resets, and your cash flow forecast shows the larger paycheques that follow. **Investment Tax Statements** records each holding's end-of-year tax statement (franking credits, capital gains, foreign income and the AMIT cost base adjustment), so the Tax Summary counts what the statement says rather than the cash you received.
 
 ---
 
@@ -17,6 +17,7 @@ Tax shows up in several places in Monize. Each one is set by you; Monize does no
 | **Super contributions against the caps** | [Superannuation](superannuation.md), its own entry in the Tools menu. The super year is always 1 July to 30 June |
 | **Tax in a retirement projection** | The income tax brackets, Medicare levy, Medicare levy surcharge, Division 293 tax and the tax on super, under **Tax and super** in the [FIRE Planner](fire-planner.md#tax-and-super) |
 | **Deductions that stop at a yearly maximum** | **Payroll Deductions**, below |
+| **Franking credits, AMIT and other figures from a year-end tax statement** | **Investment Tax Statements**, below |
 
 ---
 
@@ -29,6 +30,7 @@ Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is avai
 | Tool | What it does |
 |------|--------------|
 | **Payroll Deductions** | Yearly maximums on the deduction lines of your payroll bill, what each deduction has collected this year and in earlier years, and a paycheque that stops collecting a deduction once its maximum is reached |
+| **Investment Tax Statements** | The figures from each holding's end-of-financial-year tax statement, which the Tax Summary uses in place of the distributions you recorded for that holding |
 
 ---
 
@@ -146,3 +148,63 @@ The rules list shows the next period's maximum under the current one when they d
 
 > [!TIP]
 > Set the rules up early in the year, before any maximum is reached. Rules created later still work: the paid figure always comes from the transactions already in the category, so the next paycheque is capped correctly from the day you save.
+
+---
+
+## Investment Tax Statements
+
+After each financial year ends, the share registry or fund manager sends you a tax statement for every holding: an annual dividend statement for a listed company, or an AMIT member annual (AMMA) statement for an ETF or managed fund. It says what the year's distributions are for tax, which is often not the cash you received: a June distribution is paid in July, a fund can attribute income it never paid out, and franking credits are never paid as cash at all.
+
+**Investment Tax Statements** holds those figures, one statement per security per investment account per financial year. An investment account stands for one HIN, so if you hold the same ETF on two HINs, enter a statement for each.
+
+### Entering a Statement
+
+1. Open **Tools > Taxes** and click **Investment Tax Statements**.
+2. Choose the **Financial year** the statement is for. The page opens on last financial year, since statements arrive after the year ends.
+3. Click **New Statement**.
+4. Choose the **Investment account (HIN)** and the **Security**. Only investment accounts that hold securities are offered, not the cash half of an investment pair.
+5. Copy each figure from the statement into the matching field. Each field shows the tax return label it belongs to, as the statement's summary does. Leave a field empty when the statement shows nothing for it.
+6. Click **Save**.
+
+| Field | Tax return label |
+|-------|------------------|
+| **Share of net income from trusts (non-primary production)** | 13U |
+| **Franked distributions** | 13C (for a company's dividend statement, the franked amount) |
+| **Franking credits** | 13Q |
+| **TFN amounts withheld** | 13R |
+| **Net capital gain** | 18A |
+| **Total current year capital gains** | 18H |
+| **Assessable foreign source income** | 20E |
+| **Other net foreign source income** | 20M (part of 20E) |
+| **Foreign income tax offset** | 20O |
+| **Cost base increase (shortfall)** and **Cost base decrease (excess)** | Not on the return: the AMIT cost base net amount |
+
+For a company's annual dividend statement, put the franked amount in **Franked distributions**, the franking credit in **Franking credits** and any unfranked amount in **Share of net income from trusts**.
+
+To change a statement, click its pencil icon; the account, security and year stay as they are. To remove one, click its bin icon.
+
+### What the Tax Summary Does With It
+
+In the [Tax Summary](reports.md#tax-reports) for that financial year:
+
+- The holding's distributions you recorded as investment transactions (dividends, distributions, reinvestments) are left out, and the statement is counted instead. Fees and taxes on those transactions still count.
+- Income goes up by 13U + 13C + 13Q + 18A + 20E. Franking credits are counted as income (the gross-up) and also listed as a tax offset.
+- A **From Investment Tax Statements** card shows the total for each label, ready to copy to your return, and the tax offsets and credits: franking credits, the foreign income tax offset and TFN amounts withheld.
+- With a **Person** chosen, a statement belongs to the owner of its investment account, and a joint account's statement is shared equally, as every other figure is.
+
+Until a holding has a statement for the year, the Tax Summary counts the distributions you recorded for it, so the figures for the current year are provisional. A distribution recorded as an ordinary deposit, rather than as an investment transaction, is not replaced by a statement.
+
+### What the AMIT Cost Base Adjustment Does
+
+When a statement has a cost base increase or decrease, saving it adds a **Cost Base Adjustment** transaction to that holding on the last day of the financial year (30 June with a July start). It moves no cash and no shares. It changes the holding's cost base by the net amount (increase less decrease), so the average cost on the Holdings page and the gain when you later sell both use the adjusted figure.
+
+- A decrease lowers the cost base, but never below zero. Any amount beyond the cost base is a capital gain on 30 June, shown in [Realized Gains](reports.md).
+- An increase raises the cost base of the units you hold on that date. If you held none, it is not applied.
+- The transaction is shown in the holding's register but can't be edited, copied or deleted there. Clicking it opens **Investment Tax Statements**. Changing the statement updates the transaction, setting both figures to zero removes it, and deleting the statement removes it.
+
+> [!WARNING]
+> The AMIT excess already includes any tax-deferred amount. If you also recorded a **Return of Capital** for that holding in the same year, the cost base is reduced twice. The statements list flags this so you can delete one of them.
+
+> [!NOTE]
+> The figures must be in the same currency as the holding. A statement whose security and account use different currencies can't carry AMIT figures.
+

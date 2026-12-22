@@ -74,6 +74,8 @@ In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-th
 
 When a holding has no current price, or an exchange rate is missing, the card says the figures are incomplete, names what is missing, and shows **Portfolio Value (partial)** instead of a total. When an exchange rate is missing, for example because internet access is off in Settings, the card also offers a box for each currency pair: type today's rate (how many of the second currency one of the first buys) and click **Save rate**. The rate is stored for today and the totals are worked out again with it. A rate already stored for today is kept, and a rate fetched later for the same day replaces yours. Like any stored rate it is used for up to 45 days, so enter it again if internet access stays off longer.
 
+Past days can be missing a rate too, which leaves gaps in the portfolio value chart and holds back the returns. Where the chart, the Portfolio Summary card or the Portfolio Value report lists **missing exchange rates** with their dates, each run of days offers a box per date it needs, such as "1 USD in AUD on 1 Mar 2025": the first day of the run and every 45 days after it, since one rate covers the 45 days that follow. Type each rate and click **Save rate**; the figures are worked out again and the list shrinks to what is still missing. Up to six dates are offered at a time. You can also enter a rate for any date on the currency's own page (see [Currency Management](currency-management.md#entering-a-rate-yourself)).
+
 ### Asset Allocation
 
 The **Asset Allocation** donut chart has a grouping toggle:
@@ -216,6 +218,7 @@ For the biggest daily moves across your holdings at a glance, add the [Top Mover
 | **Reinvest Short-Term Cap Gain** / **Reinvest Long-Term Cap Gain** | A capital gain distribution reinvested as additional shares | No cash change |
 | **Stock Split** | Changes the number of shares (for example 2 new shares for every 1 old) | No cash change |
 | **Add Shares** / **Remove Shares** | Add or remove shares without a purchase or sale (for example a gift or a correction) | No cash change |
+| **Cost Base Adjustment** | Added by an [investment tax statement](taxes.md#investment-tax-statements)'s AMIT figures on the last day of the financial year; it raises or lowers your cost basis. Change it on the statement, not in the register | No cash change |
 | **Redeem CD/Bond** | A bond or certificate of deposit paying back its principal, with any accrued interest | Cash increases |
 | **Transfer** | Move shares to another investment account, keeping their cost basis. The register shows the two sides as **Transfer Out** and **Transfer In** | No cash change |
 
@@ -483,6 +486,7 @@ Monize tracks your cost basis using the **average cost method**.
 3. When you **sell** shares, the cost basis for the sold shares is calculated using the average cost
 4. **Reinvested dividends** add to both quantity and cost basis
 5. A **return of capital** lowers the cost basis
+6. A **cost base adjustment** from an AMIT statement raises or lowers the cost basis by its net amount
 
 ### Example
 

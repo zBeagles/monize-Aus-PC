@@ -396,6 +396,9 @@ export const INVESTED_FLOW_KIND_BY_BASE_ACTION: ReadonlyMap<
   [InvestmentAction.CAPITAL_GAIN, "income" as const],
   [InvestmentAction.REINVEST, "reinvestedIncome" as const],
   [InvestmentAction.SPLIT, "none" as const],
+  // An AMIT cost base adjustment moves no cash and no shares
+  // (docs/specs/amit-cost-base-adjustment.md): nothing crosses the boundary.
+  [InvestmentAction.COST_BASE_ADJUSTMENT, "none" as const],
 ]);
 
 /** What `action` does to the invested part; `none` for anything that moves no value. */
@@ -508,6 +511,83 @@ export function basisAfterReturnOfCapital(
   return amount === null
     ? costBasis
     : applyReturnOfCapital(costBasis, amount).costBasis;
+}
+
+/**
+ * The signed amount a COST_BASE_ADJUSTMENT row moves the basis by: positive
+ * raises it, negative lowers it. Stored in the security's currency; given an
+ * `exchangeRate` it is converted the way `returnOfCapitalAmount` converts, and
+ * a stored zero or negative rate makes it unknown (null).
+ */
+export function costBaseAdjustmentAmount(tx: {
+  totalAmount?: number | string | null;
+  exchangeRate?: number | string | null;
+}): number | null {
+  const total = Number(tx.totalAmount);
+  if (!Number.isFinite(total)) return null;
+  const rate = tx.exchangeRate == null ? 1 : Number(tx.exchangeRate);
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  return total * rate;
+}
+
+/** A position's basis after an AMIT cost base adjustment. */
+export interface CostBaseAdjustmentEffect {
+  /** The basis left, never below zero. */
+  costBasis: number;
+  /** What a decrease paid beyond the basis: a gain realized on its date. */
+  realizedGain: number;
+  /** False when an increase found no units to carry it. */
+  applied: boolean;
+}
+
+/**
+ * Apply an AMIT cost base adjustment (`docs/specs/amit-cost-base-adjustment.md`)
+ * to a position's total cost basis. `amount` is signed: a positive amount (the
+ * statement's shortfall) raises the basis of the units held, a negative one
+ * (its excess) lowers it exactly as a return of capital does, never below zero,
+ * with what the basis cannot absorb realized as a gain (CGT event E10). An
+ * increase when no units are held has nothing to attach to and is not applied.
+ */
+export function applyCostBaseAdjustment(
+  costBasis: number,
+  quantityHeld: number,
+  amount: number,
+): CostBaseAdjustmentEffect {
+  if (!Number.isFinite(amount) || amount === 0) {
+    return { costBasis, realizedGain: 0, applied: true };
+  }
+  if (amount < 0) {
+    const effect = applyReturnOfCapital(costBasis, -amount);
+    return {
+      costBasis: effect.costBasis,
+      realizedGain: effect.realizedGain,
+      applied: true,
+    };
+  }
+  if (quantityHeld <= HOLDING_QUANTITY_EPSILON) {
+    return { costBasis, realizedGain: 0, applied: false };
+  }
+  return {
+    costBasis: Math.max(costBasis, 0) + amount,
+    realizedGain: 0,
+    applied: true,
+  };
+}
+
+/**
+ * The basis a security-currency replay keeps after a COST_BASE_ADJUSTMENT row:
+ * `applyCostBaseAdjustment` over the row's stored signed total, the row's rate
+ * not applied. A row that cannot say its amount leaves the basis as it was.
+ */
+export function basisAfterCostBaseAdjustment(
+  costBasis: number,
+  quantityHeld: number,
+  tx: { totalAmount?: number | string | null },
+): number {
+  const amount = costBaseAdjustmentAmount({ totalAmount: tx.totalAmount });
+  return amount === null
+    ? costBasis
+    : applyCostBaseAdjustment(costBasis, quantityHeld, amount).costBasis;
 }
 
 /**

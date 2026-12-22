@@ -206,6 +206,7 @@ export function FirePlanner() {
               scenarios={scenarios}
               selectedId={selectedId}
               inputs={draft}
+              accounts={accounts}
               onSelect={selectScenario}
               onImported={onImported}
               onSaved={onSaved}
