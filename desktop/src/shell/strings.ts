@@ -34,24 +34,32 @@ export const STATUS_TEXT: Readonly<Record<SupervisorStatus, string>> = {
 };
 
 /**
- * Light-hearted lines the splash shows under the step while it boots. The
- * first group names features that exist in the app; the second is made-up
- * Australian silliness. None claims to be doing work the boot does not do.
+ * Light-hearted lines the splash shows under the step while it boots. One
+ * start-up draws from the feature lines, the next from the made-up Australian
+ * ones (`loading-lines.ts`). A feature line names something the app really
+ * has, and no line claims to be doing work the boot does not do.
  */
-export const LOADING_QUIPS: readonly string[] = [
+export const FEATURE_LINES: readonly string[] = [
   "Balancing the books...",
   "Reconciling your accounts...",
   "Counting up your superannuation...",
+  "Checking your contribution caps...",
+  "Plotting your path to FIRE...",
+  "Stress testing your early retirement...",
   "Checking your budgets...",
   "Lining up your bills and deposits...",
   "Sorting your categories...",
   "Matching up your payees...",
+  "Pairing up your transfers...",
   "Tidying your transactions...",
   "Adding up your net worth...",
   "Applying your rules...",
   "Polishing your reports...",
-  "Working out your tax summary...",
-  // Australian and made up: playful, not real app steps.
+  "Estimating your tax bill...",
+  "Tallying your franking credits...",
+];
+
+export const AUSSIE_LINES: readonly string[] = [
   "Rounding up the kangaroos...",
   "Teaching the wombats to count...",
   "Asking a koala for a second opinion...",
@@ -62,6 +70,14 @@ export const LOADING_QUIPS: readonly string[] = [
   "Training the emus to file receipts...",
   "Sending a dingo to fetch your statements...",
   "Packing the esky for the long weekend...",
+  "Helping a wombat FIRE early...",
+  "Teaching a platypus the 4% rule...",
+  "Asking an emu about its super fund...",
+  "Rolling over a drop bear's super...",
+  "Checking if the cockatoo has reached preservation age...",
+  "Planning a kangaroo's retirement barbie...",
+  "Salary sacrificing a lamington...",
+  "Looking for lost super behind the Big Banana...",
 ];
 
 export const TEXT = {

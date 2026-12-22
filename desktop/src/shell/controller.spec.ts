@@ -8,7 +8,7 @@ import {
 } from "../test-support/fake-runtime";
 import { createShellController, ShellUi } from "./controller";
 import { SplashView } from "./splash-view";
-import { LOADING_QUIPS, STATUS_TEXT, TEXT } from "./strings";
+import { FEATURE_LINES, STATUS_TEXT, TEXT } from "./strings";
 
 interface Recorder extends ShellUi {
   readonly events: string[];
@@ -58,6 +58,7 @@ function setup(runtime: FakeRuntime | Error = fakeRuntime()) {
         ? Promise.reject(runtime)
         : Promise.resolve(runtime),
     ui,
+    loadingLine: () => FEATURE_LINES[0],
     reportStartupError: (error) => reported.push(error),
   });
   return { ui, reported, controller };
@@ -77,7 +78,7 @@ describe("createShellController", () => {
       title: STATUS_TEXT.backend,
       detail: expect.stringMatching(/\.\.\.$/),
     });
-    expect(LOADING_QUIPS).toContain(ui.views.at(-1)?.detail);
+    expect(FEATURE_LINES).toContain(ui.views.at(-1)?.detail);
     runtime.emitSlowStart("backend");
     expect(ui.views.at(-1)).toMatchObject({
       title: STATUS_TEXT.backend,
@@ -89,7 +90,7 @@ describe("createShellController", () => {
       title: STATUS_TEXT.frontend,
       detail: expect.stringMatching(/\.\.\.$/),
     });
-    expect(LOADING_QUIPS).toContain(ui.views.at(-1)?.detail);
+    expect(FEATURE_LINES).toContain(ui.views.at(-1)?.detail);
     await runtime.settleStart({ outcome: "ready" });
     await booted;
     const shown = ui.views.length;
@@ -290,6 +291,7 @@ describe("createShellController", () => {
           create = resolve;
         }),
       ui,
+      loadingLine: () => "",
       reportStartupError: () => undefined,
     });
     const booted = controller.boot();
@@ -359,6 +361,7 @@ describe("createShellController", () => {
       const second = createShellController({
         createRuntime: () => Promise.resolve(failing),
         ui: withoutHook,
+        loadingLine: () => "",
         reportStartupError: () => undefined,
       });
       const secondBoot = second.boot();

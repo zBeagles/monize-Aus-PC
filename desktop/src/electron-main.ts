@@ -41,6 +41,12 @@ import { LaunchPaths } from "./move/launch";
 import { createRuntime, Runtime, stopLeftoverPostgres } from "./runtime";
 import { APP_ID } from "./shell/app-id";
 import { createShellController } from "./shell/controller";
+import {
+  createLinePicker,
+  linesFor,
+  LOADING_LINES_FILE,
+} from "./shell/loading-lines";
+import { takeLineSet } from "./shell/loading-lines-file";
 import { DEEP_LINK_SCHEME } from "./shell/deep-link";
 import { iconPathFor } from "./shell/icon";
 import {
@@ -215,7 +221,13 @@ function run(located: LaunchPaths): void {
   });
   let notifications: NotificationBridgeHandle | null = null;
 
+  // A login launch shows no splash, so it does not use up a turn.
+  const lineSet = atLogin
+    ? "features"
+    : takeLineSet(join(app.getPath("userData"), LOADING_LINES_FILE));
+
   const controller = createShellController({
+    loadingLine: createLinePicker(linesFor(lineSet)),
     createRuntime: () =>
       createRuntime({
         paths,
