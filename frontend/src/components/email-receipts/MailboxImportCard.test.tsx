@@ -318,7 +318,7 @@ describe("MailboxImportCard", () => {
     await importNow();
     expect(
       screen.getByText(
-        "5 emails still wait to be processed. Monize processes them at the next mailbox read.",
+        "5 emails still wait to be processed. Monize processes them at the next import or mailbox read.",
       ),
     ).toBeInTheDocument();
   });
