@@ -957,6 +957,10 @@
     "dialogTitle": "Matching transaction found",
     "dialogMessage": "{to} already has a transaction of {amount} on {date}. Link to it instead of creating another one? Linking does not save your other edits.",
     "linkExisting": "Link existing",
-    "createNew": "Create a new one"
+    "createNew": "Create a new one",
+    "unlink": "Unlink, keep both",
+    "unlinked": "Unlinked into two transactions",
+    "unlinkHint": "Unlinking keeps both transactions and changes no balance. Your other edits are not saved.",
+    "removesOther": "Saving as a transaction removes the other side from the other account. To keep both, unlink instead."
   }
 }

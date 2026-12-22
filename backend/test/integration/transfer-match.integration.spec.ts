@@ -3,7 +3,11 @@ import { DataSource } from "typeorm";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransferMatchService } from "@/transactions/transfer-match.service";
 import { Account } from "@/accounts/entities/account.entity";
-import { Transaction } from "@/transactions/entities/transaction.entity";
+import {
+  Transaction,
+  TransactionStatus,
+} from "@/transactions/entities/transaction.entity";
+import { TransactionsService } from "@/transactions/transactions.service";
 import { withUserContext } from "@/common/db/with-context";
 import {
   createIntegrationModule,
@@ -94,6 +98,51 @@ describe("TransferMatchService (integration)", () => {
     });
     expect(accounts.map((a) => Number(a.currentBalance))).toEqual([100, 200]);
 
+    await expect(
+      withUserContext(userId, () => service.linkPair(userId, out.id, into.id)),
+    ).rejects.toThrow();
+
+    // Editing one side writes only what changed, and keeps the other's own.
+    await dataSource.manager.update(Transaction, into.id, {
+      description: "their memo",
+    });
+    await withUserContext(userId, () =>
+      module.get(TransactionsService).updateTransfer(userId, out.id, {
+        transactionDate: "2026-01-10",
+        description: "rent share",
+        amount: 50,
+      }),
+    );
+    const other = await dataSource.manager.findOneByOrFail(Transaction, {
+      id: into.id,
+    });
+    expect(other.transactionDate).toBe("2026-01-12");
+    expect(other.description).toBe("their memo");
+
+    await withUserContext(userId, () => service.unlink(userId, into.id));
+    const rows = await dataSource.manager.find(Transaction, {
+      where: { userId, isTransfer: false },
+    });
+    expect(rows.map((r) => r.id)).toEqual(
+      expect.arrayContaining([out.id, into.id]),
+    );
+    expect(rows.every((r) => r.linkedTransactionId === null)).toBe(true);
+    const after = await dataSource.manager.find(Account, {
+      where: { userId },
+      order: { name: "ASC" },
+    });
+    expect(after.map((a) => Number(a.currentBalance))).toEqual([100, 200]);
+  });
+
+  it("neither suggests nor links a reconciled row", async () => {
+    const out = await row(everyday, -50, "2026-01-10");
+    const into = await row(savings, 50, "2026-01-10");
+    await dataSource.manager.update(Transaction, into.id, {
+      status: TransactionStatus.RECONCILED,
+    });
+    await expect(
+      withUserContext(userId, () => service.findMatches(userId)),
+    ).resolves.toEqual([]);
     await expect(
       withUserContext(userId, () => service.linkPair(userId, out.id, into.id)),
     ).rejects.toThrow();

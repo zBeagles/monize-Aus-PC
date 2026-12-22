@@ -2171,6 +2171,17 @@ export class TransactionsController {
   // or removes its counterpart in one transaction, and neither the acting
   // delegate nor the joint register has a path for that pair of writes.
 
+  // Not `@AllowDelegate`: it writes to two accounts.
+  @Post(":id/unlink-transfer")
+  @ApiOperation({
+    summary: "Keep both sides of a transfer as two ordinary transactions",
+  })
+  @ApiResponse({ status: 201, description: "The two rows are unlinked" })
+  @ApiResponse({ status: 400, description: "This transfer cannot be unlinked" })
+  unlinkTransfer(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
+    return this.transferMatches.unlink(req.user.id, id);
+  }
+
   @Post(":id/convert-to-transfer")
   @ApiOperation({
     summary:

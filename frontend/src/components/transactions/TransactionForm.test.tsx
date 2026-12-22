@@ -187,6 +187,7 @@ const mockUpdateTransfer = vi.fn().mockResolvedValue({});
 const mockConvertToTransfer = vi.fn().mockResolvedValue({});
 const mockGetTransferMatches = vi.fn().mockResolvedValue({});
 const mockLinkTransferMatch = vi.fn().mockResolvedValue({});
+const mockUnlinkTransfer = vi.fn().mockResolvedValue(undefined);
 const mockConvertToTransaction = vi.fn().mockResolvedValue({});
 const mockGetRecent = vi.fn().mockResolvedValue([]);
 
@@ -246,6 +247,7 @@ vi.mock('@/lib/transactions', () => ({
     convertToTransfer: (...args: any[]) => mockConvertToTransfer(...args),
     getTransferMatches: (...args: any[]) => mockGetTransferMatches(...args),
     linkTransferMatch: (...args: any[]) => mockLinkTransferMatch(...args),
+    unlinkTransfer: (...args: any[]) => mockUnlinkTransfer(...args),
     convertToTransaction: (...args: any[]) => mockConvertToTransaction(...args),
     getRecent: (...args: any[]) => mockGetRecent(...args),
   },
@@ -3229,6 +3231,20 @@ describe('TransactionForm', () => {
         fireEvent.click(screen.getByRole('button', { name: /Convert anyway/i }));
       });
       await waitFor(() => expect(mockConvertToTransaction).toHaveBeenCalledTimes(1));
+    });
+
+    it('unlinks a transfer, keeping both sides', async () => {
+      const transferTx = createTransferTransaction();
+      await act(async () => {
+        render(<TransactionForm transaction={transferTx} onSuccess={mockOnSuccess} onCancel={mockOnCancel} />);
+      });
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Unlink, keep both' }));
+      });
+
+      expect(mockUnlinkTransfer).toHaveBeenCalledWith(transferTx.id);
+      expect(mockConvertToTransaction).not.toHaveBeenCalled();
+      expect(mockOnSuccess).toHaveBeenCalledTimes(1);
     });
 
     it('does not warn when the other leg is unreconciled', async () => {

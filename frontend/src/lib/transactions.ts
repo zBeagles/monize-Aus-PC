@@ -653,6 +653,12 @@ export const transactionsApi = {
     invalidateBalanceCaches();
   },
 
+  // Keep both sides of a transfer as two ordinary transactions.
+  unlinkTransfer: async (transactionId: string): Promise<void> => {
+    await apiClient.post(`/transactions/${transactionId}/unlink-transfer`);
+    invalidateBalanceCaches();
+  },
+
   // ==================== Reconciliation Methods ====================
 
   // Get reconciliation data for an account

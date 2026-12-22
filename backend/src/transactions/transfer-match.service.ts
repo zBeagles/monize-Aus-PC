@@ -5,18 +5,24 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
-import { fitCategory } from "../categories/category-fit";
-import { lockTransactionRows } from "../common/db/locks";
+import { categoryFits, fitCategory } from "../categories/category-fit";
+import { Category } from "../categories/entities/category.entity";
+import {
+  lockCategoryOwnerShared,
+  lockTransactionRows,
+} from "../common/db/locks";
 import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
 import { NetWorthService } from "../net-worth/net-worth.service";
 import { TransactionTag } from "../tags/entities/transaction-tag.entity";
 import { TagsService } from "../tags/tags.service";
+import { TransactionSplit } from "./entities/transaction-split.entity";
 import { Transaction } from "./entities/transaction.entity";
 import { assertReconciledRowsMutable } from "./reconciled-lock.util";
 import { TransactionConversionService } from "./transaction-conversion.service";
 import { TransactionsService } from "./transactions.service";
+import { isInvestmentCashLeg } from "./void-status-transition.util";
 
 /** How many calendar days apart, either side, a pair's two dates may be. */
 export const TRANSFER_MATCH_WINDOW_DAYS = 3;
@@ -47,9 +53,11 @@ export interface FindTransferMatchesFilter {
 }
 
 /**
- * The rows a pair can be built from: a plain, single-account, non-VOID row with
- * money on it that nothing else owns (a transfer, a split, a split child, a
- * trade's cash leg or a foreign-currency entry is already something else).
+ * The rows a pair can be built from: a plain, single-account row with money on
+ * it that nothing else owns (a transfer, a split, a split child, a trade's cash
+ * leg or a foreign-currency entry is already something else). A VOID row moved
+ * nothing and a RECONCILED one is settled against a statement: neither is
+ * offered or linked.
  */
 const eligible = (alias: string): string => `
   COALESCE(${alias}.is_transfer, false) = false
@@ -57,7 +65,7 @@ const eligible = (alias: string): string => `
   AND ${alias}.parent_transaction_id IS NULL
   AND COALESCE(${alias}.is_split, false) = false
   AND ${alias}.original_amount IS NULL
-  AND (${alias}.status IS NULL OR ${alias}.status <> 'VOID')
+  AND (${alias}.status IS NULL OR ${alias}.status NOT IN ('VOID', 'RECONCILED'))
   AND ${alias}.amount <> 0
   -- includes VOID: records read -- a trade's cash leg is the trade's.
   AND NOT EXISTS (
@@ -262,6 +270,82 @@ export class TransferMatchService {
     return { fromTransaction, toTransaction };
   }
 
+  /**
+   * Make the two legs of a transfer two ordinary transactions again, keeping
+   * both: the way back from a link that was wrong. No amount changes, so no
+   * balance moves. A Transfer-type category is cleared, since an ordinary row
+   * cannot hold one (INV-CATEGORY-001).
+   */
+  async unlink(userId: string, transactionId: string): Promise<void> {
+    const before = await this.transactionsService.findOne(
+      userId,
+      transactionId,
+    );
+    const otherId = before.linkedTransactionId;
+    if (!before.isTransfer || !otherId) throw notUnlinkable();
+    const beforeSnapshot = this.transactionsService.snapshotTransaction(before);
+
+    const accountIds = await withScopedDb(this.dataSource, async (m) => {
+      await lockCategoryOwnerShared(m, userId);
+      const ids = [transactionId, otherId];
+      const locked = await lockTransactionRows(m, ids, userId);
+      // A counterpart owned by somebody else is not found, and is refused.
+      if (locked.size !== 2) throw notUnlinkable();
+      await assertReconciledRowsMutable(m, userId, [...locked.values()]);
+
+      const repo = m.getRepository(Transaction);
+      const legs: Transaction[] = [];
+      for (const id of ids) {
+        const leg = await repo.findOne({ where: { id, userId } });
+        const other = ids.find((candidate) => candidate !== id);
+        if (
+          !leg ||
+          !leg.isTransfer ||
+          leg.linkedTransactionId !== other ||
+          leg.isSplit ||
+          leg.amountIsProvisional ||
+          (await isInvestmentCashLeg(m, id)) ||
+          (await m
+            .getRepository(TransactionSplit)
+            .findOne({ where: { linkedTransactionId: id } }))
+        ) {
+          throw notUnlinkable();
+        }
+        legs.push(leg);
+      }
+
+      for (const leg of legs) {
+        const category = leg.categoryId
+          ? await m
+              .getRepository(Category)
+              .findOne({ where: { id: leg.categoryId, userId } })
+          : null;
+        await repo.update(
+          { id: leg.id, userId },
+          {
+            isTransfer: false,
+            linkedTransactionId: null,
+            exchangeRate: 1,
+            ...(category && !categoryFits(category, "category")
+              ? { categoryId: null }
+              : {}),
+          },
+        );
+      }
+      return legs.map((leg) => leg.accountId);
+    });
+
+    for (const accountId of accountIds) {
+      this.netWorthService.triggerDebouncedRecalc(accountId, userId);
+    }
+    this.conversionService.recordConversion(
+      userId,
+      beforeSnapshot,
+      await this.transactionsService.findOne(userId, transactionId),
+      "convertedToTransaction",
+    );
+  }
+
   private async assertStillPairable(
     m: EntityManager,
     userId: string,
@@ -285,6 +369,15 @@ export class TransferMatchService {
     );
     if (found.length !== 1) throw notAPair();
   }
+}
+
+function notUnlinkable(): BadRequestException {
+  return new BadRequestException(
+    tr(
+      "errors.transactions.transferNotUnlinkable",
+      "This transfer cannot be unlinked. Only a plain transfer between two of your own accounts can be.",
+    ),
+  );
 }
 
 function notAPair(): BadRequestException {

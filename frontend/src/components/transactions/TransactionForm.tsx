@@ -19,6 +19,7 @@ import { receivedAmountToSend } from './split-transfer-currency';
 import { NormalTransactionFields } from './NormalTransactionFields';
 import { SplitTransactionFields } from './SplitTransactionFields';
 import { CurrencyPickerButton } from './CurrencyPickerButton';
+import { Button } from '@/components/ui/Button';
 import { HelpLink } from '@/components/help/HelpLink';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { useDisableTransactionSplit } from '@/store/tourStore';
@@ -1685,6 +1686,20 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     }
   };
 
+  const unlinkTransfer = async (transactionId: string) => {
+    setIsLoading(true);
+    try {
+      await transactionsApi.unlinkTransfer(transactionId);
+      toast.success(t('transferMatch.unlinked'));
+      onSuccess?.();
+    } catch (error) {
+      logger.error('Unlink error:', error);
+      toast.error(getErrorMessage(error, t('form.toasts.saveFailed')));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // The side of the suggested pair that is not the row being edited.
   const matchedSide = transferMatch
     ? transferMatch.match.from.id === transferMatch.transactionId
@@ -2444,6 +2459,27 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         onCancel={handleCancelReactivation}
         isReactivating={isReactivating}
       />
+
+      {transaction?.isTransfer &&
+        transaction.linkedTransaction &&
+        !transaction.linkedTransaction.isSplit &&
+        !actingAsDelegate && (
+          <div className="mt-4 rounded-md bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-700/40 dark:text-gray-300">
+            <p>
+              {mode === 'transfer' ? t('transferMatch.unlinkHint') : t('transferMatch.removesOther')}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              disabled={isLoading}
+              onClick={() => void unlinkTransfer(transaction.id)}
+            >
+              {t('transferMatch.unlink')}
+            </Button>
+          </div>
+        )}
 
       <TransferMatchDialog
         message={
