@@ -41,7 +41,7 @@ The three buttons at the top of the form choose what you are entering: a **Trans
 
 The Payee and Category lists show each payee's logo and each category's icon, and the one you pick keeps its mark in the field. Every account list in Monize, and the account, payee and category filters, are marked the same way.
 
-Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off.
+Picking a payee fills in its default category, if you have not chosen one yet. A payee without a default category fills in the category of its most recent transaction instead (transfers, split and void transactions are passed over); this applies to new transactions only, and you can change the category before saving. When the Amount is an expense or income, its sign follows the category you choose, unless that category has automatic sign turned off. The **Automatic sign** switch under the Amount shows which applies. Turn it off to keep the sign as you enter it, or on to take the category's sign, for this transaction only; the category's own setting is not changed. Switching it off also gives back the sign you typed if it was just changed for you. In a split transaction, lines whose sign already changed stay as they are, and you flip them with their own sign button.
 
 ### Date Field Keyboard Shortcuts
 
