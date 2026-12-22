@@ -34,6 +34,29 @@ export type SuperannuationSettings = SuperannuationSettingsData & {
   saved: boolean;
 };
 
+export type SuperTrackingMethod = 'units' | 'balance';
+
+/** A balance-tracked investment's year (docs/specs/superannuation.md 5d). */
+export interface SuperInvestmentYear {
+  opening: number;
+  earnings: number | null;
+  closing: number;
+  lastStatementDate: string | null;
+  returnPercent: number | null;
+}
+
+/** One fund: the investments sharing a name and an owner (section 5b). */
+export interface SuperFundGroup {
+  key: string;
+  name: string;
+  householdMemberId: string | null;
+  fundIds: string[];
+  currencyCode: string | null;
+  opening: number | null;
+  earnings: number | null;
+  closing: number | null;
+}
+
 export interface SuperannuationFund {
   id: string;
   accountId: string;
@@ -43,6 +66,8 @@ export interface SuperannuationFund {
   preservationDate: string | null;
   /** The household member who owns the fund's account; `null` when not assigned. */
   householdMemberId: string | null;
+  fundName: string | null;
+  trackingMethod: SuperTrackingMethod;
 }
 
 export interface SuperFundYear {
@@ -53,6 +78,10 @@ export interface SuperFundYear {
   preservationDate: string | null;
   householdMemberId: string | null;
   preserved: boolean | null;
+  fundName: string | null;
+  trackingMethod: SuperTrackingMethod;
+  /** `null` for a unit-tracked investment. */
+  balances: SuperInvestmentYear | null;
   amounts: Record<SuperRole, number>;
   concessionalTotal: number;
   nonConcessionalTotal: number;
@@ -88,6 +117,7 @@ export interface SuperannuationSummary {
   currencyCode: string;
   unconfiguredRoles: SuperRole[];
   funds: SuperFundYear[];
+  groups: SuperFundGroup[];
   /** Members who own a fund, in display order, then the unassigned funds. Never empty. */
   people: SuperPersonYear[];
 }

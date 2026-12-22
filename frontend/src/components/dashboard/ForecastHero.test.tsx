@@ -101,6 +101,12 @@ describe('ForecastHero', () => {
     expect(domain).toEqual([1350, 1650]);
   });
 
+  it('lets the chart slot grow with the plot and its summary, so nothing below is overlapped', async () => {
+    await renderHero();
+    // A fixed height here let the forecast spill over Getting Started (issue #138).
+    expect(screen.getByTestId('dashboard-hero-chart').className).not.toMatch(/(^|\s)h-\d/);
+  });
+
   it('holds a skeleton while the dashboard is loading', async () => {
     await renderHero({ isLoading: true });
     expect(screen.getByRole('region', { name: 'Cash flow forecast', busy: true })).toBeInTheDocument();

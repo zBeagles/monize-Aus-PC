@@ -170,6 +170,16 @@ export const builtInReports: Report[] = [
     ),
   },
   {
+    id: 'debt-payoff-planner',
+    category: 'debt',
+    color: 'bg-orange-600',
+    icon: (
+      <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 12h10M4 18h5" />
+      </svg>
+    ),
+  },
+  {
     id: 'loan-amortization',
     category: 'debt',
     color: 'bg-amber-500',

@@ -50,17 +50,13 @@ test.describe('Transactions', () => {
     await page.goto('/transactions');
 
     const dialog = page.getByRole('dialog');
-    // Clicking the row opens the edit modal; the amount cell doesn't stop
-    // propagation (unlike the payee/category/action cells). first() since the
-    // running-balance cell shows the same value for a single transaction.
-    // The list is client-rendered, so a click that lands before the row's
-    // handler hydrates is a no-op -- retry the click until the dialog opens
-    // rather than clicking once into the void.
+    // A plain row click edits in place, so the modal is opened by the row's
+    // Edit button. The list is client-rendered, so a click that lands before
+    // the handler hydrates is a no-op -- retry until the dialog opens.
     await expect(async () => {
       await page
         .locator('tr', { hasText: payeeName })
-        .getByText(/73\.19/)
-        .first()
+        .getByRole('button', { name: 'Edit', exact: true })
         .click();
       await expect(dialog).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
@@ -71,6 +67,28 @@ test.describe('Transactions', () => {
     await expect(page.locator('tr', { hasText: payeeName })).toContainText('88.88');
     await page.reload();
     await expect(page.locator('tr', { hasText: payeeName })).toContainText('88.88');
+  });
+
+  test('edits a transaction in its row', async ({ authedPage: page, api }) => {
+    const account = await createAccount(api);
+    const payeeName = `Inline Me ${uniqueId()}`;
+    await createTransaction(api, { accountId: account.id, amount: 73.19, payeeName });
+
+    await page.goto('/transactions');
+
+    const row = page.locator('tr', { hasText: payeeName });
+    const description = page.getByRole('textbox', { name: 'Description' });
+    await expect(async () => {
+      await row.getByText(/73\.19/).first().click();
+      await expect(description).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30000 });
+
+    await description.fill('Changed in the row');
+    await description.press('Enter');
+
+    await expect(row).toContainText('Changed in the row');
+    await page.reload();
+    await expect(row).toContainText('Changed in the row');
   });
 
   test('deletes a transaction through the UI', async ({ authedPage: page, api }) => {

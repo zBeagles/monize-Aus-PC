@@ -6,6 +6,23 @@ Australian superannuation funds are investment accounts with three extra rules: 
 
 Create an investment account for each fund the usual way (see [Accounts](accounts.md)), then turn it on under **Super funds**. Its cash and holdings stay where they are: the page only adds the fund. Give it an **Access date**, the day you expect to meet a condition of release (usually reaching your preservation age, 60 for anyone born after 30 June 1964, and retiring). The fund then shows **Preserved until** that date, or **Accessible since** it once it has passed. Leave the date empty if you would rather not say; the fund then shows **Access date not set**.
 
+### Funds With Several Investments
+
+A fund can hold more than one investment, such as two investment options and a direct share account. Create one investment account for each, turn each on under **Super funds**, give them the same **Fund name**, and choose how each is **Tracked by**:
+
+- **Units and prices**: you record the holdings, and the [Investments](investments.md) page shows their performance.
+- **Statement balance**: for options where your fund shows only an amount, as UniSuper and AustralianSuper pooled options do. The account must have no investment transactions; untick the linked cash and brokerage pair when you create it.
+
+Press **Save details** after changing either. Moving money between two investments of a fund is a transfer between their accounts.
+
+### Statement Balances
+
+For an investment tracked by statement balance, record contributions and deductions as below, then enter the **Statement date** and **Statement balance** from your statement or app and press **Record balance**. Monize adds the difference as one investment earnings transaction (negative for a loss) in the category **Super investment earnings**, which it creates the first time. Entering the same balance again adds nothing. Do not split an earnings transaction: a split one is no longer counted as earnings. Before your first statement, set the account's **Opening balance** to what the investment held before your first recorded transaction; otherwise that money is counted as earnings. Enter statements oldest first: to add an older one, delete the later earnings transactions, then re-enter them.
+
+**Balances and earnings** then shows each investment's opening balance, earnings, closing balance and an estimated return for the year, grouped by fund. A fund total appears only when every investment in it states a balance in one currency.
+
+UniSuper's Defined Benefit Division works out your benefit by formula. You can enter the stated benefit as a balance, but its changes are not investment returns.
+
 ### More Than One Person
 
 Contribution caps belong to each person, not to the household. If you keep super for more than one person, such as you and your partner, add each person under **Settings > Household** (see [Settings and Security](settings-and-security.md#household)). Then choose the **Owner** of each fund under **Super funds**, or in the fund account's own settings.
@@ -38,8 +55,8 @@ Monize does not come with super categories, so create one for each kind you want
 
 Contributions are counted in the year of the transaction's date, so date each one when the fund received it.
 
-> [!TIP]
-> A deposit with a category in a fund's cash counts in the [Tax Summary](reports.md#tax-reports) report like any other income or expense. Employer and salary sacrifice contributions are taxed inside the fund, not as your income, so turn on **Tax excluded** for your super categories (see [Tax Excluded Categories](categories-and-payees.md#tax-excluded-categories)). The Tax Summary does not count a personal deductible contribution as a deduction: allow for it yourself when you do your return.
+> [!NOTE]
+> What happens inside a marked fund is not your income or spending: its contributions, earnings, fees and tax are left out of the built-in income and spending reports and the [Tax Summary](reports.md#tax-reports). They still count in your balances, net worth, caps and the FIRE Planner. The Tax Summary does not count a personal deductible contribution as a deduction: allow for it yourself when you do your return. Budgets, custom reports, category pages and capital gains reports still include a fund's transactions.
 
 ### Reading the Page
 

@@ -182,7 +182,7 @@ export class IncomeReportsService {
         SUM(p.amount) AS total
       FROM ${investmentCategoryPostingsSql()} p
       INNER JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-      WHERE ${postingFilterSql("p", postingFilter)}
+      WHERE ${postingFilterSql("p", { ...postingFilter, excludeSuperFunds: true })}
         AND ${categoryTypeIs("c", "income")}
       GROUP BY p.category_id, p.currency_code, ${RATE_BASIS_GROUP_BY}`;
 
@@ -476,7 +476,7 @@ export class IncomeReportsService {
         ${TRADING_CHARGES_SQL}
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-      WHERE ${postingFilterSql("p", postingFilter)}
+      WHERE ${postingFilterSql("p", { ...postingFilter, excludeSuperFunds: true })}
       GROUP BY ${postingBucket}, p.currency_code, ${RATE_BASIS_GROUP_BY}
       ORDER BY period_start
     `;
@@ -795,7 +795,7 @@ export class IncomeReportsService {
           NULL::text[] as tag_values
         FROM ${investmentCategoryPostingsSql()} p
         JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-        WHERE ${postingFilterSql("p", valuePostingFilter)}
+        WHERE ${postingFilterSql("p", { ...valuePostingFilter, excludeSuperFunds: true })}
       )
       SELECT
         tb.period_start,

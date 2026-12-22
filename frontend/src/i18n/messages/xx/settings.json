@@ -666,6 +666,8 @@
     "enableLabel": "[XX-Enable automatic backups-XX]",
     "backupFolderLabel": "[XX-Backup Folder-XX]",
     "backupFolderPlaceholder": "[XX-/data/backups-XX]",
+    "drivesHeading": "[XX-Drives on this computer-XX]",
+    "networkFolderHelp": "[XX-For a network folder such as a NAS, type its path (for example \\\\nas\\backups) into the Backup Folder box, then choose Browse.-XX]",
     "perUserFolderHelp": "[XX-Each account's backups go in their own folder inside this one, named for their account ID.-XX]",
     "perUserFolderHelpWithPath": "[XX-Each account's backups go in their own folder inside this one, named for their account ID. Example: {path}-XX]",
     "browseButton": "[XX-Browse...-XX]",
