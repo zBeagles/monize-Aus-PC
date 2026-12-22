@@ -34,6 +34,10 @@ import { describeFailure } from "../pipeline/receipt-failure";
 import { RECEIPT_TRADE_CHAT_INSTRUCTIONS } from "../pipeline/receipt-instructions";
 import { TRADE_ROW_AMOUNT_SQL } from "../../ai-review/trade-ledger";
 import { readTradeProposal } from "./email-receipt-trade-proposal";
+import {
+  readCurrentTransaction,
+  readProposedChange,
+} from "./email-receipt-proposed-change";
 import { bulkActOnReceipts, refuseTooManyIds } from "./receipt-bulk";
 import {
   approvableRequests,
@@ -185,6 +189,8 @@ interface DetailRow extends ItemRow {
   trade: Record<string, unknown> | null;
   trade_proposal: unknown;
   trade_request_source: "profile" | "ai" | null;
+  proposed_preview: unknown;
+  proposed_input: unknown;
   candidate_transaction_ids: string[];
 }
 
@@ -1004,7 +1010,17 @@ export class EmailReceiptsService {
                 -- the AI (told apart by its fixed instruction).
                 CASE WHEN rq.kind = 'email_trade'
                      THEN CASE WHEN rq.instruction = ANY($3::text[]) THEN 'ai' ELSE 'profile' END
-                END AS trade_request_source
+                END AS trade_request_source,
+                -- What an open, unexpired proposal of an email (not a trade) would
+                -- change on its matched transaction, read by the detail's before and after.
+                CASE WHEN rq.kind <> 'email_trade'
+                      AND rq.status = 'proposed'
+                      AND rq.expires_at > CURRENT_TIMESTAMP
+                     THEN rq.proposal #> '{action,preview}' END AS proposed_preview,
+                CASE WHEN rq.kind <> 'email_trade'
+                      AND rq.status = 'proposed'
+                      AND rq.expires_at > CURRENT_TIMESTAMP
+                     THEN rq.proposal #> '{input}' END AS proposed_input
            ${ITEM_JOINS}
           WHERE r.user_id = $1
             AND r.id = $2`,
@@ -1013,6 +1029,10 @@ export class EmailReceiptsService {
     );
     const row = rows[0];
     if (!row) return null;
+    const proposedChange = readProposedChange(
+      row.proposed_preview,
+      row.proposed_input,
+    );
     const sources = new ReceiptSourceLines({
       bodyText: row.body_text,
       bodyHtml: row.body_html,
@@ -1029,6 +1049,12 @@ export class EmailReceiptsService {
       trade: row.trade ?? null,
       tradeProposal: readTradeProposal(row.trade_proposal),
       tradeRequestSource: row.trade_request_source ?? null,
+      proposedChange,
+      // Read only beside a proposal: the detail shows the two together.
+      currentTransaction:
+        proposedChange === null || row.transaction_id === null
+          ? null
+          : await readCurrentTransaction(m, userId, row.transaction_id),
       candidates: row.trade
         ? await this.tradeLinks.candidates(
             m,
