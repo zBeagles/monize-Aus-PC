@@ -54,6 +54,12 @@ export interface InvestmentTaxStatementView extends StatementAmounts {
   returnOfCapitalInYear: boolean;
 }
 
+export interface SecurityCostBaseView {
+  statements: InvestmentTaxStatementView[];
+  /** Signed, in the security's currency: negative lowered the cost base. */
+  accounts: { accountId: string; amitEffect: number }[];
+}
+
 interface RawStatementRow {
   id: string;
   account_id: string;
@@ -96,6 +102,33 @@ export class InvestmentTaxStatementsService {
     return withScopedDb(this.dataSource, (m) =>
       this.read(m, userId, { financialYear }, startMonth),
     );
+  }
+
+  /**
+   * One security's statements (every year) and how much their AMIT figures
+   * have moved each account's current cost base.
+   */
+  async securityCostBase(
+    userId: string,
+    securityId: string,
+  ): Promise<SecurityCostBaseView> {
+    const startMonth =
+      await this.currencyService.getFinancialYearStartMonth(userId);
+    return withScopedDb(this.dataSource, async (m) => {
+      const statements = await this.read(m, userId, { securityId }, startMonth);
+      const effects = await this.holdingsService.costBaseAdjustmentEffects(
+        userId,
+        securityId,
+        m,
+      );
+      return {
+        statements,
+        accounts: [...effects].map(([accountId, amitEffect]) => ({
+          accountId,
+          amitEffect,
+        })),
+      };
+    });
   }
 
   async create(
@@ -365,7 +398,7 @@ export class InvestmentTaxStatementsService {
   private async read(
     m: EntityManager,
     userId: string,
-    filter: { id?: string; financialYear?: number },
+    filter: { id?: string; financialYear?: number; securityId?: string },
     startMonth: number,
   ): Promise<InvestmentTaxStatementView[]> {
     const params: unknown[] = [userId, startMonth];
@@ -373,6 +406,10 @@ export class InvestmentTaxStatementsService {
     if (filter.id) {
       params.push(filter.id);
       clauses.push(`s.id = $${params.length}`);
+    }
+    if (filter.securityId) {
+      params.push(filter.securityId);
+      clauses.push(`s.security_id = $${params.length}`);
     }
     if (filter.financialYear !== undefined) {
       params.push(filter.financialYear);
