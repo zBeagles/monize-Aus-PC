@@ -84,6 +84,7 @@ import { InvestmentChargesEditor } from './InvestmentChargesEditor';
 import { useInvestmentChargeLines } from './useInvestmentChargeLines';
 import { useInvestmentCategories } from './useInvestmentCategories';
 import { buildCategoryPickerOptions } from '@/lib/categoryUtils';
+import { splitRatioFor } from '@/lib/split-ratio';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import {
   chargeTotals,
@@ -586,8 +587,7 @@ function InvestmentTransactionFormFields({
   const watchedTransactionDate = useWatch({ control, name: 'transactionDate' });
   const watchedSplitNewShares = Number(useWatch({ control, name: 'splitNewShares' })) || 0;
   const watchedSplitOldShares = Number(useWatch({ control, name: 'splitOldShares' })) || 0;
-  const splitRatio =
-    watchedSplitOldShares > 0 ? watchedSplitNewShares / watchedSplitOldShares : 0;
+  const splitRatio = splitRatioFor(watchedSplitNewShares, watchedSplitOldShares);
 
   const allAccountsSource = allAccounts || accounts;
   const accountsById = useMemo(
@@ -1502,10 +1502,7 @@ function InvestmentTransactionFormFields({
       // here so a stale or skipped effect can't post a wrong ratio.
       const splitNew = Number(data.splitNewShares);
       const splitOld = Number(data.splitOldShares);
-      const ratio =
-        Number.isFinite(splitNew) && Number.isFinite(splitOld) && splitOld > 0
-          ? splitNew / splitOld
-          : 0;
+      const ratio = splitRatioFor(splitNew, splitOld);
       if (isSplit && ratio <= 0) {
         toast.error(t('transactionForm.toastSplitRatioRequired'));
         setIsLoading(false);
