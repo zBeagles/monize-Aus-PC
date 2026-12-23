@@ -8,7 +8,7 @@ At the end of a financial year a share registry or fund manager sends each holde
 
 An **investment tax statement** records those figures once a year, for one security in one investment account (one HIN), for one financial year. The Tax Summary uses it instead of the cash distributions recorded for that holding in that year.
 
-Before this, the app had no field for franking credits, and the default "Franking Credits" category is a deductible expense, so a credit recorded there lowered deductions instead of adding to income (found by the golden ledger, `backend/test/fixtures/golden-ledger/DERIVATIONS.md` slice 5).
+Before this, the app had no field for franking credits, and the default "Franking Credits" category was a deductible expense, so a credit recorded there lowered taxable income instead of adding to it (found by the golden ledger, `backend/test/fixtures/golden-ledger/DERIVATIONS.md` slice 5). The category now starts Tax excluded, so a credit recorded there is not counted twice beside its statement; a migration applies the same to categories still in the old seeded state.
 
 ## 2. The record
 
