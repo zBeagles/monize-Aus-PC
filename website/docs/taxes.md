@@ -202,6 +202,8 @@ When a statement has a cost base increase or decrease, saving it adds a **Cost B
 - An increase raises the cost base of the units you hold on that date. If you held none, it is not applied.
 - The transaction is shown in the holding's register but can't be edited, copied or deleted there. Clicking it opens **Investment Tax Statements**. Changing the statement updates the transaction, setting both figures to zero removes it, and deleting the statement removes it.
 
+To see what AMIT has done to a holding before you sell, open the security (**Investments**, then click it). The **Tax statements and AMIT cost base** card shows, for each account, the cost base before AMIT, the AMIT change, the cost base now, the value today and the gain if you sold. It also lists each financial year's increase and decrease. The gain is at average cost and before any capital gains discount, because each parcel's holding period isn't tracked.
+
 > [!WARNING]
 > The AMIT excess already includes any tax-deferred amount. If you also recorded a **Return of Capital** for that holding in the same year, the cost base is reduced twice. The statements list flags this so you can delete one of them.
 

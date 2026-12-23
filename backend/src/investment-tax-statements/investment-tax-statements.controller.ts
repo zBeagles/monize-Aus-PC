@@ -28,6 +28,7 @@ import {
 import {
   InvestmentTaxStatementsService,
   InvestmentTaxStatementView,
+  SecurityCostBaseView,
 } from "./investment-tax-statements.service";
 
 /**
@@ -52,6 +53,21 @@ export class InvestmentTaxStatementsController {
     @Query("year", new ParseIntPipe({ optional: true })) year?: number,
   ): Promise<InvestmentTaxStatementView[]> {
     return this.service.list(req.user.id, year);
+  }
+
+  @Get("securities/:securityId/cost-base")
+  @ApiOperation({
+    summary: "A security's statements and their effect on its cost base",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Statements and per-account effect",
+  })
+  securityCostBase(
+    @Request() req,
+    @Param("securityId", ParseUUIDPipe) securityId: string,
+  ): Promise<SecurityCostBaseView> {
+    return this.service.securityCostBase(req.user.id, securityId);
   }
 
   @Post()
