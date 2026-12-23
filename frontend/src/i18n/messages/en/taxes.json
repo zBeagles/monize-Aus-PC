@@ -310,7 +310,7 @@
     },
     "unavailable": {
       "title": "No estimate yet",
-      "unsupportedYear": "Tax rates for FY{year, number, ::group-off} are not included in this version.",
+      "unsupportedYear": "Tax rates for FY{year, number, ::group-off} are not included in this version. Rates are held for FY2000 to FY2027.",
       "financialYearNotJuly": "Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.",
       "currencyNotAud": "The estimate needs Australian dollars. Set your default currency to AUD under Settings, Preferences.",
       "choosePerson": "Choose a person. Tax is worked out for each person separately.",
@@ -340,7 +340,7 @@
         "standardDeductionTopUp": "Standard work deduction",
         "taxableIncome": "Taxable income",
         "incomeTax": "Income tax",
-        "lowIncomeOffset": "Low income tax offset",
+        "lowIncomeOffset": "Low income tax offsets",
         "medicareLevy": "Medicare levy",
         "medicareSurcharge": "Medicare levy surcharge",
         "foreignTaxOffset": "Foreign income tax offset",
@@ -350,8 +350,10 @@
         "tfnWithheld": "TFN amounts withheld",
         "paygInstalments": "PAYG instalments",
         "frankingCredits": "Franking credits",
-        "totalPaid": "Total paid"
-      }
+        "totalPaid": "Total paid",
+        "otherLevies": "Temporary levies"
+      },
+      "studyLoanNotIncluded": "Study loan repayments are not worked out for years before FY2026."
     },
     "form": {
       "paidHeading": "Tax already paid",
@@ -380,6 +382,19 @@
       "reportableFringeBenefits": "Reportable fringe benefits",
       "netInvestmentLoss": "Net investment loss (negative gearing)",
       "submit": "Save and recalculate"
+    },
+    "brackets": {
+      "title": "Tax brackets for FY{year, number, ::group-off}",
+      "legislated": "The resident brackets for this year. Change them if yours differ, then save.",
+      "custom": "You have changed this year's brackets. They apply to everyone in the household.",
+      "threshold": "Bracket {number} from",
+      "rate": "Bracket {number} rate",
+      "remove": "Remove",
+      "removeBracket": "Remove bracket {number}",
+      "add": "Add bracket",
+      "medicareLevyRate": "Medicare levy rate",
+      "save": "Save brackets",
+      "reset": "Use the standard brackets"
     }
   }
 }

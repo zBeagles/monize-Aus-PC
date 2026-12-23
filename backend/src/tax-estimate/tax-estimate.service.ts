@@ -6,16 +6,18 @@ import { Category } from "../categories/entities/category.entity";
 import { withScopedDb } from "../common/db/scoped-db";
 import { todayYMD } from "../common/date-utils";
 import { sumMoney } from "../common/round.util";
+import { financialYearOf } from "../common/financial-year.util";
 import { assertHouseholdMemberOwned } from "../household-members/household-member-owned";
 import { HouseholdMember } from "../household-members/entities/household-member.entity";
 import { estimateTax } from "./au-tax-estimate";
-import { TAX_YEAR_RATES } from "./au-tax-rates";
+import { FIRST_TAX_YEAR, TAX_YEAR_RATES, TaxYearRates } from "./au-tax-rates";
 import {
   defaultTaxEstimateInputs,
   TAX_ESTIMATE_AMOUNT_FIELDS,
   TaxEstimateInputs,
   TaxEstimateResponse,
   TaxEstimateUnavailableStatus,
+  TaxEstimateYearRates,
 } from "./tax-estimate.types";
 
 const DAY_MS = 86_400_000;
@@ -34,6 +36,14 @@ interface StoredAnswers {
   memberId: string | null;
   inputs: Partial<TaxEstimateInputs>;
 }
+
+/** The owner's replacement brackets for a year, shared by every person. */
+interface StoredRates {
+  year: number;
+  rates: TaxEstimateYearRates;
+}
+
+const ratesKey = (year: number): string => `rates:${year}`;
 
 const answerKey = (year: number, memberId: string | null): string =>
   `${year}:${memberId ?? "self"}`;
@@ -68,11 +78,14 @@ export class TaxEstimateService {
     // read for that year and the summary re-read with the withheld categories.
     const first = await this.taxReports.getTaxSummary(userId, year, memberId);
     const member = memberId ?? null;
-    const { inputs, saved, memberCount } = await this.readAnswers(
-      userId,
-      first.financialYear,
-      member,
-    );
+    const { inputs, saved, memberCount, custom, firstDate } =
+      await this.readAnswers(userId, first.financialYear, member);
+    const legislated: TaxYearRates | undefined =
+      TAX_YEAR_RATES[first.financialYear];
+    const rates: TaxYearRates | undefined = legislated && {
+      ...legislated,
+      ...custom,
+    };
     const today = todayYMD();
     const projecting = inputs.projectToFullYear && today < first.endDate;
     // A projection scales what has happened: a row already entered for a later
@@ -92,6 +105,15 @@ export class TaxEstimateService {
 
     const base = {
       financialYear: summary.financialYear,
+      firstYear: this.firstYear(summary.financialYear, firstDate, today),
+      rates: rates
+        ? {
+            brackets: rates.brackets,
+            medicareLevyRate: rates.medicareLevyRate,
+            custom: !!custom,
+          }
+        : null,
+      studyLoanIncluded: !!rates?.studyLoan,
       startDate: summary.startDate,
       endDate: summary.endDate,
       householdMemberId: member,
@@ -127,7 +149,7 @@ export class TaxEstimateService {
         foreignTaxOffset: figures.foreignIncomeTaxOffset ?? 0,
       },
       inputs,
-      TAX_YEAR_RATES[summary.financialYear],
+      rates as TaxYearRates,
       projection ? projection.daysInYear / projection.daysElapsed : 1,
     );
     return { ...base, estimate, projection, unavailable: null };
@@ -143,26 +165,76 @@ export class TaxEstimateService {
     await withScopedDb(this.dataSource, async (m) => {
       if (memberId) await assertHouseholdMemberOwned(m, userId, memberId);
       await this.assertCategoriesOwned(m, userId, inputs.withheldCategoryIds);
-      // One atomic jsonb merge: another year's or person's answers are kept.
-      await m.query(
-        `INSERT INTO user_preferences (user_id, tax_estimate_inputs)
-         VALUES ($1, $2::jsonb)
-         ON CONFLICT (user_id) DO UPDATE
-           SET tax_estimate_inputs =
-             user_preferences.tax_estimate_inputs || EXCLUDED.tax_estimate_inputs`,
-        [
-          userId,
-          JSON.stringify({
-            [answerKey(year, memberId ?? null)]: {
-              year,
-              memberId: memberId ?? null,
-              inputs,
-            },
-          }),
-        ],
-      );
+      await this.merge(m, userId, answerKey(year, memberId ?? null), {
+        year,
+        memberId: memberId ?? null,
+        inputs,
+      });
     });
     return this.getEstimate(userId, year, memberId);
+  }
+
+  /** Replace one year's brackets and levy rate, or put the legislated back. */
+  async saveRates(
+    userId: string,
+    year: number,
+    rates: TaxEstimateYearRates | null,
+    memberId?: string,
+  ): Promise<TaxEstimateResponse> {
+    if (!TAX_YEAR_RATES[year]) {
+      throw new BadRequestException("No tax rates for this year");
+    }
+    await withScopedDb(this.dataSource, async (m) => {
+      if (!rates) {
+        await m.query(
+          `UPDATE user_preferences
+             SET tax_estimate_inputs = tax_estimate_inputs - $2::text
+           WHERE user_id = $1`,
+          [userId, ratesKey(year)],
+        );
+        return;
+      }
+      const sorted = [...rates.brackets].sort(
+        (a, b) => a.threshold - b.threshold,
+      );
+      await this.merge(m, userId, ratesKey(year), {
+        year,
+        rates: {
+          brackets: sorted,
+          medicareLevyRate: rates.medicareLevyRate,
+        },
+      });
+    });
+    return this.getEstimate(userId, year, memberId);
+  }
+
+  /** One atomic jsonb merge: every other key of the column is kept. */
+  private async merge(
+    m: EntityManager,
+    userId: string,
+    key: string,
+    value: StoredAnswers | StoredRates,
+  ): Promise<void> {
+    await m.query(
+      `INSERT INTO user_preferences (user_id, tax_estimate_inputs)
+       VALUES ($1, $2::jsonb)
+       ON CONFLICT (user_id) DO UPDATE
+         SET tax_estimate_inputs =
+           user_preferences.tax_estimate_inputs || EXCLUDED.tax_estimate_inputs`,
+      [userId, JSON.stringify({ [key]: value })],
+    );
+  }
+
+  /** The earliest year offered: the first ledger record's, within the rates. */
+  private firstYear(
+    year: number,
+    firstDate: string | null,
+    today: string,
+  ): number {
+    const recorded = firstDate
+      ? financialYearOf(firstDate, 7)
+      : financialYearOf(today, 7);
+    return Math.max(FIRST_TAX_YEAR, Math.min(recorded, year));
   }
 
   private async assertCategoriesOwned(
@@ -188,6 +260,8 @@ export class TaxEstimateService {
     inputs: TaxEstimateInputs;
     saved: boolean;
     memberCount: number;
+    custom: TaxEstimateYearRates | undefined;
+    firstDate: string | null;
   }> {
     return withScopedDb(this.dataSource, async (m) => {
       const rows: Array<{
@@ -200,6 +274,15 @@ export class TaxEstimateService {
         .getRepository(HouseholdMember)
         .count({ where: { userId } });
       const stored = rows[0]?.tax_estimate_inputs ?? {};
+      const custom = (stored[ratesKey(year)] as unknown as StoredRates)?.rates;
+      const [earliest]: Array<{ first_date: string | null }> = await m.query(
+        `SELECT TO_CHAR(LEAST(
+           (SELECT MIN(transaction_date) FROM transactions WHERE user_id = $1),
+           (SELECT MIN(transaction_date) FROM investment_transactions
+             WHERE user_id = $1)
+         ), 'YYYY-MM-DD') AS first_date`,
+        [userId],
+      );
       const own = findAnswers(stored, year, memberId);
       let inputs: TaxEstimateInputs = {
         ...defaultTaxEstimateInputs(),
@@ -225,6 +308,8 @@ export class TaxEstimateService {
         },
         saved: !!own,
         memberCount,
+        custom,
+        firstDate: earliest?.first_date ?? null,
       };
     });
   }

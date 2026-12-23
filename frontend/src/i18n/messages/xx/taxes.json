@@ -310,7 +310,7 @@
     },
     "unavailable": {
       "title": "[XX-No estimate yet-XX]",
-      "unsupportedYear": "[XX-Tax rates for FY{year, number, ::group-off} are not included in this version.-XX]",
+      "unsupportedYear": "[XX-Tax rates for FY{year, number, ::group-off} are not included in this version. Rates are held for FY2000 to FY2027.-XX]",
       "financialYearNotJuly": "[XX-Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.-XX]",
       "currencyNotAud": "[XX-The estimate needs Australian dollars. Set your default currency to AUD under Settings, Preferences.-XX]",
       "choosePerson": "[XX-Choose a person. Tax is worked out for each person separately.-XX]",
@@ -340,7 +340,7 @@
         "standardDeductionTopUp": "[XX-Standard work deduction-XX]",
         "taxableIncome": "[XX-Taxable income-XX]",
         "incomeTax": "[XX-Income tax-XX]",
-        "lowIncomeOffset": "[XX-Low income tax offset-XX]",
+        "lowIncomeOffset": "[XX-Low income tax offsets-XX]",
         "medicareLevy": "[XX-Medicare levy-XX]",
         "medicareSurcharge": "[XX-Medicare levy surcharge-XX]",
         "foreignTaxOffset": "[XX-Foreign income tax offset-XX]",
@@ -350,8 +350,10 @@
         "tfnWithheld": "[XX-TFN amounts withheld-XX]",
         "paygInstalments": "[XX-PAYG instalments-XX]",
         "frankingCredits": "[XX-Franking credits-XX]",
-        "totalPaid": "[XX-Total paid-XX]"
-      }
+        "totalPaid": "[XX-Total paid-XX]",
+        "otherLevies": "[XX-Temporary levies-XX]"
+      },
+      "studyLoanNotIncluded": "[XX-Study loan repayments are not worked out for years before FY2026.-XX]"
     },
     "form": {
       "paidHeading": "[XX-Tax already paid-XX]",
@@ -380,6 +382,19 @@
       "reportableFringeBenefits": "[XX-Reportable fringe benefits-XX]",
       "netInvestmentLoss": "[XX-Net investment loss (negative gearing)-XX]",
       "submit": "[XX-Save and recalculate-XX]"
+    },
+    "brackets": {
+      "title": "[XX-Tax brackets for FY{year, number, ::group-off}-XX]",
+      "legislated": "[XX-The resident brackets for this year. Change them if yours differ, then save.-XX]",
+      "custom": "[XX-You have changed this year's brackets. They apply to everyone in the household.-XX]",
+      "threshold": "[XX-Bracket {number} from-XX]",
+      "rate": "[XX-Bracket {number} rate-XX]",
+      "remove": "[XX-Remove-XX]",
+      "removeBracket": "[XX-Remove bracket {number}-XX]",
+      "add": "[XX-Add bracket-XX]",
+      "medicareLevyRate": "[XX-Medicare levy rate-XX]",
+      "save": "[XX-Save brackets-XX]",
+      "reset": "[XX-Use the standard brackets-XX]"
     }
   }
 }

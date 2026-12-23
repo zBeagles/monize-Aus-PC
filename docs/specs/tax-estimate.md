@@ -12,7 +12,7 @@ The estimate is withheld, with the reason and the repair, and never partly shown
 
 | Status | Condition |
 |---|---|
-| `unsupportedYear` | No rates in `backend/src/tax-estimate/au-tax-rates.ts` for the year (held: 2025-26 and 2026-27). |
+| `unsupportedYear` | No rates in `backend/src/tax-estimate/au-tax-rates.ts` for the year (held: 1999-00 to 2026-27). |
 | `financialYearNotJuly` | The financial year does not start in July. |
 | `currencyNotAud` | The reporting currency is not AUD. |
 | `choosePerson` | The household has members and none is chosen. Tax is per person. |
@@ -41,7 +41,7 @@ Each step is rounded to cents; taxable income is cut to whole dollars.
 1. income = category income + statement assessable income + other income + net capital gain.
 2. standard deduction top-up (2026-27 on, wage earners): `max(0, min(1000, category income + other income) - work-related)`.
 3. taxable = max(0, floor(income - recorded deductions - other deductions - top-up)).
-4. tax on taxable at the resident rates (2025-26: 16% from $18,200; 2026-27: 15%; then 30% from $45,000, 37% from $135,000, 45% from $190,000).
+4. tax on taxable at the year's resident rates, or the owner's (2025-26: 16% from $18,200; 2026-27: 15%; then 30% from $45,000, 37% from $135,000, 45% from $190,000).
 5. low income offset: $700 to $37,500, less 5c per dollar to $45,000, then $325 less 1.5c per dollar; no more than step 4.
 6. Medicare levy: the lesser of 2% of taxable and 10% of the excess over $28,011 (the 2025-26 single threshold, used for 2026-27 until a later one is set).
 7. surcharge, without hospital cover: the tier is picked by income for surcharge (taxable + fringe benefits + super + investment loss, plus the spouse's for a family; family thresholds rise $1,500 per child after the first) and charged on the person's taxable + fringe benefits. Nothing when the person's own surcharge income is at or under the levy threshold.
@@ -50,6 +50,12 @@ Each step is rounded to cents; taxable income is cut to whole dollars.
 10. liability = 4 - 5 + 6 + 7 - 8 + 9.
 11. paid = tax withheld (recorded and typed) + TFN amounts withheld (13R) + instalments + franking credits (13Q, refundable).
 12. balance = liability - paid. Positive is a bill, negative a refund.
+
+## 5a. Years and the owner's brackets
+
+The year picker runs from the current year back to the year of the first ledger or investment transaction, no earlier than FY2000. A year's brackets and levy rate may be replaced (`PUT` / `DELETE /tax-estimate/rates`); they are stored beside the answers under `rates:<year>`, shared by every person.
+
+Past years use their own: brackets (ATO, Tax rates for Australian residents); levy 1.5% to 2013-14 and 2% after; single levy thresholds (phase-in 20% to 2005-06, 10% after); low income offset and the 2018-19 to 2021-22 low and middle income offset; surcharge thresholds (flat 1% to 2011-12, tiered after); flood levy 2011-12; budget repair levy 2014-15 to 2016-17. Study loan repayments are not worked out before 2025-26, and the page says so. Offsets and levy thresholds for years before 2025-26 are from secondary sources and were not each checked against the ATO.
 
 ## 6. Not modelled
 

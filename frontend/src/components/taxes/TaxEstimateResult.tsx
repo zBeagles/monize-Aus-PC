@@ -31,6 +31,7 @@ const SECTIONS: { key: 'income' | 'tax' | 'paid'; lines: LineKey[]; total: LineK
       'lowIncomeOffset',
       'medicareLevy',
       'medicareSurcharge',
+      'otherLevies',
       'foreignTaxOffset',
       'studyLoanRepayment',
     ],
@@ -121,6 +122,9 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
         </div>
       ))}
 
+      {!result.studyLoanIncluded && result.inputs.studyLoan && (
+        <p className="text-sm text-amber-700 dark:text-amber-300">{t('result.studyLoanNotIncluded')}</p>
+      )}
       <p className="text-sm text-gray-500 dark:text-gray-400">{t('result.notModelled')}</p>
     </div>
   );

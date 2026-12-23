@@ -1,5 +1,5 @@
 import { roundMoney, sumMoney } from "../common/round.util";
-import { MarginalBand, TaxYearRates } from "./au-tax-rates";
+import { MarginalBand, OffsetSchedule, TaxYearRates } from "./au-tax-rates";
 import {
   LedgerTaxFigures,
   TaxEstimateInputs,
@@ -14,15 +14,6 @@ const CENTS = 2;
 const money = (value: number): number => roundMoney(value, CENTS);
 const add = (...values: number[]): number => sumMoney(values, CENTS);
 
-const LOW_INCOME_OFFSET = {
-  max: 700,
-  firstThreshold: 37500,
-  firstRate: 0.05,
-  secondThreshold: 45000,
-  secondBase: 325,
-  secondRate: 0.015,
-};
-
 function marginalTax(amount: number, bands: MarginalBand[]): number {
   return add(
     ...bands.map((band, index) => {
@@ -35,15 +26,20 @@ function marginalTax(amount: number, bands: MarginalBand[]): number {
   );
 }
 
-export function lowIncomeOffset(taxable: number): number {
-  const o = LOW_INCOME_OFFSET;
-  if (taxable <= o.firstThreshold) return o.max;
-  if (taxable <= o.secondThreshold) {
-    return money(o.max - (taxable - o.firstThreshold) * o.firstRate);
-  }
-  return Math.max(
-    0,
-    money(o.secondBase - (taxable - o.secondThreshold) * o.secondRate),
+/** The year's non-refundable income offsets at this taxable income. */
+export function lowIncomeOffsets(
+  taxable: number,
+  offsets: OffsetSchedule[],
+): number {
+  return add(
+    ...offsets.map((offset) => {
+      if (offset.nilAbove !== undefined && taxable > offset.nilAbove) return 0;
+      const changes = offset.segments.map((segment) => {
+        const top = Math.min(taxable, segment.to ?? taxable);
+        return money(Math.max(0, top - segment.from) * segment.rate);
+      });
+      return Math.max(0, add(offset.base, ...changes));
+    }),
   );
 }
 
@@ -87,7 +83,8 @@ export function studyLoanRepayment(
   inputs: TaxEstimateInputs,
   rates: TaxYearRates,
 ): number {
-  if (!inputs.studyLoan) return 0;
+  const scheme = rates.studyLoan;
+  if (!inputs.studyLoan || !scheme) return 0;
   const repaymentIncome = add(
     taxable,
     inputs.reportableFringeBenefits,
@@ -95,9 +92,9 @@ export function studyLoanRepayment(
     inputs.netInvestmentLoss,
   );
   const due =
-    repaymentIncome > rates.studyLoanFlat.threshold
-      ? money(repaymentIncome * rates.studyLoanFlat.rate)
-      : marginalTax(repaymentIncome, rates.studyLoanBands);
+    repaymentIncome > scheme.flat.threshold
+      ? money(repaymentIncome * scheme.flat.rate)
+      : marginalTax(repaymentIncome, scheme.bands);
   return inputs.studyLoanBalance === null
     ? due
     : Math.min(due, inputs.studyLoanBalance);
@@ -146,10 +143,14 @@ export function estimateTax(
   );
 
   const incomeTax = marginalTax(taxableIncome, rates.brackets);
-  const offset = Math.min(incomeTax, lowIncomeOffset(taxableIncome));
+  const offset = Math.min(
+    incomeTax,
+    lowIncomeOffsets(taxableIncome, rates.offsets),
+  );
+  const otherLevies = marginalTax(taxableIncome, rates.otherLevies);
   const levy = medicareLevy(taxableIncome, rates);
   const surcharge = medicareSurcharge(taxableIncome, inputs, rates);
-  const beforeForeign = add(incomeTax, -offset, levy, surcharge);
+  const beforeForeign = add(incomeTax, -offset, levy, surcharge, otherLevies);
   const foreignTaxOffset = Math.min(beforeForeign, ledger.foreignTaxOffset);
   const studyLoan = studyLoanRepayment(taxableIncome, inputs, rates);
   const totalTax = add(beforeForeign, -foreignTaxOffset, studyLoan);
@@ -179,6 +180,7 @@ export function estimateTax(
     lowIncomeOffset: offset,
     medicareLevy: levy,
     medicareSurcharge: surcharge,
+    otherLevies,
     foreignTaxOffset,
     studyLoanRepayment: studyLoan,
     totalTax,
