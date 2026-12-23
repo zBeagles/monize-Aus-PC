@@ -51,6 +51,7 @@
     "additionalSuperNo": "[XX-No-XX]",
     "nonSuperAtPreservationHelp": "[XX-Investments outside super at the start of the year super can first be reached. They top up super if super alone falls short.-XX]",
     "fundsRunOutHelp": "[XX-The first year after FIRE that spending could not be paid from any balance.-XX]",
+    "withdrawalRuleHelp": "[XX-What you would need to stop work at your safe withdrawal rate (SWR): {times} times your yearly spending. It leaves out the home loan, changes over time, tax, the Age Pension and the wait to reach super. Change the rate under Spending and growth.-XX]",
     "additionalSuperHelp": "[XX-Yes means your outside investments cover the years until preservation age but super alone would not last, so contributing more to super would bring FIRE forward.-XX]",
     "labels": {
       "yearsToFire": "[XX-Time to FIRE-XX]",
@@ -60,6 +61,7 @@
       "nonSuperAtPreservation": "[XX-Outside super at preservation-XX]",
       "fundsRunOut": "[XX-Money runs out-XX]",
       "additionalSuper": "[XX-Would more super help?-XX]",
+      "withdrawalRule": "[XX-Rule of thumb at {rate}-XX]",
       "agePension": "[XX-Age Pension-XX]"
     },
     "agePensionNever": "[XX-Not paid-XX]",
@@ -224,13 +226,16 @@
   },
   "assumptions": {
     "title": "[XX-Spending and growth-XX]",
-    "help": "[XX-Growth rates are before inflation; the planner takes inflation off for you. They are what your investments earn, not what you spend, so do not enter a safe withdrawal rate (SWR) here.-XX]",
+    "help": "[XX-Growth rates are before inflation; the planner takes inflation off for you. They are what your investments earn, not what you spend, so do not enter a safe withdrawal rate (SWR) in them. It has its own box below.-XX]",
     "annualExpenses": "[XX-Yearly spending, excluding the mortgage-XX]",
     "inflationRate": "[XX-Inflation-XX]",
     "superMustLastToAge": "[XX-Super must last until age-XX]",
     "growthRateAccumulation": "[XX-Growth while working-XX]",
     "growthRateBridge": "[XX-Growth from FIRE to preservation age-XX]",
     "growthRateRetirement": "[XX-Growth once super can be reached-XX]",
+    "withdrawalTitle": "[XX-Safe withdrawal rate (SWR)-XX]",
+    "withdrawalHelp": "[XX-The share of your savings you would spend in the first year of retirement, from 1% to 10%. It gives a rule of thumb to compare with your plan. It does not change your FIRE year, because the planner works out every year instead.-XX]",
+    "safeWithdrawalRate": "[XX-Safe withdrawal rate-XX]",
     "mortgageTitle": "[XX-Home loan-XX]",
     "noMortgage": "[XX-No home loan. If you rent, include rent in your yearly spending.-XX]",
     "addMortgage": "[XX-Add a home loan-XX]",
@@ -433,6 +438,7 @@
       "extraToday": "[XX-Or extra invested today-XX]",
       "mostSpending": "[XX-Most you could spend a year-XX]",
       "fireNumber": "[XX-FIRE number for {year}-XX]",
+      "withdrawalRule": "[XX-Rule of thumb at {rate}-XX]",
       "progress": "[XX-Progress to your FIRE number-XX]",
       "expectedThen": "[XX-Expected by {year}-XX]",
       "coast": "[XX-Coast FIRE-XX]"
@@ -441,7 +447,8 @@
       "extraSavings": "[XX-After-tax savings to add outside super every year until {year}, on top of what the plan already saves.-XX]",
       "extraToday": "[XX-The amount that, invested outside super now, would do the same job.-XX]",
       "mostSpending": "[XX-Living costs a year from {year} that the money can just support, before any changes over time and the home loan. The plan spends {spending}. This is like a safe withdrawal rate (SWR), but in dollars, at your expected returns, and counting any Age Pension and other income.-XX]",
-      "fireNumber": "[XX-The total you need at the start of {year}, inside and outside super in the proportions the plan expects. A common rule of thumb is 25 times yearly spending, from a 4% safe withdrawal rate (SWR). This figure is worked out from your own plan instead.-XX]",
+      "fireNumber": "[XX-The total you need at the start of {year}, inside and outside super in the proportions the plan expects. It is worked out from your own plan, not from a safe withdrawal rate (SWR).-XX]",
+      "withdrawalRule": "[XX-What you would need at your safe withdrawal rate (SWR): {times} times yearly spending of {spending}. It leaves out the home loan, changes over time, tax, the Age Pension and the wait to reach super, so compare it with your FIRE number. Change the rate on the Planner tab.-XX]",
       "progress": "[XX-What you hold today as a share of the FIRE number, before any growth.-XX]",
       "expectedThen": "[XX-What the plan expects you to hold, inside and outside super, at the start of {year}.-XX]",
       "coast": "[XX-The first year you could stop saving and spend all your pay, while the employer still pays super, and still stop work in {year}. Enter a later year to see how much sooner you could coast.-XX]"

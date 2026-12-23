@@ -1,3 +1,4 @@
+import { withdrawalRule } from "./fire-withdrawal-rule";
 import { roundMoney, sumMoney } from "../common/round.util";
 import {
   FireInputs,
@@ -292,6 +293,7 @@ export function projectFire(
       fundsRunOutAge:
         fundsRunOutYear === null ? null : fundsRunOutYear - oldestBirthYear,
       additionalSuperHelps,
+      withdrawalRule: withdrawalRule(inputs),
       realRates: model.rates,
     },
     years: rows,

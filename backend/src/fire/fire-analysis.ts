@@ -17,13 +17,14 @@ import {
 } from "./fire-model";
 import { MARKET_HISTORY_START, realShareReturns } from "./fire-market-history";
 import { realRate } from "./fire-tax";
+import { withdrawalRule } from "./fire-withdrawal-rule";
 import { copyState, FireState, openingState } from "./fire-year-flows";
 
 /**
  * What-if runs of a scenario that stops full-time work in a chosen year
  * (docs/specs/fire-projection.md, section 10). Every answer comes from running
- * the planner's own years, taxes and Age Pension included, never from a rule
- * of thumb. "Lasts" means no year from the retirement year to the age super
+ * the planner's own years, taxes and Age Pension included. The safe withdrawal
+ * rate's figure is the one rule of thumb, there to compare with. "Lasts" means no year from the retirement year to the age super
  * must last to goes short.
  */
 
@@ -223,6 +224,7 @@ function findTargets(model: FireModel, plan: Plan): FireTargets {
     plannedSpending: inputs.annualExpenses,
     mostSpending,
     fireNumber,
+    withdrawalRule: withdrawalRule(inputs),
     expectedThen: roundMoney(held(atRetirement)),
     heldNow: roundMoney(held(opening)),
     coast: coastPoint(model, plan),

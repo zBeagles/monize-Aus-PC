@@ -14,9 +14,11 @@ interface FireTargetsCardProps {
 /** What it would take to stop work in the chosen year and have the money last. */
 export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
   const t = useTranslations('fire.targets');
-  const { formatCurrency, formatPercent } = useNumberFormat();
+  const { formatCurrency, formatNumber, formatPercent } = useNumberFormat();
   const { targets, retireYear, expected } = analysis;
   const year = String(retireYear);
+  const rate = formatPercent(targets.withdrawalRule.rate * 100);
+  const times = formatNumber(1 / targets.withdrawalRule.rate, 1);
   const lasts = expected.ranOutYear === null;
   const money = (v: number | null) => (v === null ? t('noAmount') : formatCurrency(v, currency));
   const extra = (v: number | null) => (v === 0 ? t('nothingMore') : money(v));
@@ -33,6 +35,7 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
     { key: 'extraToday', value: extra(targets.extraToday) },
     { key: 'mostSpending', value: targets.mostSpending === null ? t('noSpending') : money(targets.mostSpending) },
     { key: 'fireNumber', value: money(targets.fireNumber) },
+    { key: 'withdrawalRule', value: money(targets.withdrawalRule.amount) },
     {
       key: 'progress',
       value:
@@ -72,9 +75,13 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
         {figures.map(({ key, value }) => (
           <div key={key}>
             <dt className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-              {t(`labels.${key}`, { year })}
+              {t(`labels.${key}`, { year, rate })}
               <InfoTooltip
-                text={t(`tips.${key}`, { year, spending: formatCurrency(targets.plannedSpending, currency) })}
+                text={t(`tips.${key}`, {
+                  year,
+                  times,
+                  spending: formatCurrency(targets.plannedSpending, currency),
+                })}
               />
             </dt>
             <dd className="mt-1 text-lg font-semibold text-gray-900 dark:text-gray-100">{value}</dd>

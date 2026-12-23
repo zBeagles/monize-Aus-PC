@@ -31,7 +31,11 @@ Treat 4% as a starting point, not a promise:
 - A [2016 Morningstar study for Australian retirees](https://www.firstlinks.com.au/safe-withdrawal-rates-australian-retirees/) put the rate at 2.5% to be almost certain of lasting 30 years, and 3.9% for an 80% chance.
 - It leaves out the Age Pension, and the years before you can reach your super.
 
-**The planner does not use a withdrawal rate.** It works out every year of your own plan instead, with your tax, super, Age Pension and changes in spending. The growth rates you enter are what your investments earn, not a withdrawal rate. To compare your plan with these rates, divide yearly spending by everything you expect to hold when you stop. For the planner's own answers, see **Most you could spend a year** and **FIRE number** under [Testing Your Plan](#testing-your-plan).
+### Setting Your Own Rate
+
+Enter a **Safe withdrawal rate** from 1% to 10% under **Spending and growth**. It starts at 4% and is saved with the scenario. The planner divides your yearly spending by it and shows the answer as **Rule of thumb at 4%** (or your own rate), in the results at the top and under [Testing Your Plan](#testing-your-plan). A lower rate is more cautious and needs more savings.
+
+**The rate does not change your FIRE year.** The planner works out every year of your own plan instead, with your tax, super, Age Pension and changes in spending. The rule of thumb leaves those out, along with the home loan, so the two can differ widely. Compare it with your **FIRE number**, which is the planner's own answer to the same question. The growth rates you enter are what your investments earn, not a withdrawal rate.
 
 ## How the Prediction Works
 
@@ -74,6 +78,7 @@ For the starting balances, pick the Monize accounts that hold each person's inve
 - **Work it out from my spending** fills in yearly spending from your own transactions. It lists what you spent in each category over the last twelve whole months (fewer if your records are newer), all ticked. Untick anything you will not spend each year, then select **Use ... a year** to put the yearly average in the box. The figures match the Spending by Category report, so transfers are not counted. That includes loan repayments recorded as transfers. If you enter your home loan below, untick home loan interest so it is not counted twice.
 - **Super must last until age**: the oldest person's age by which super, with what is left outside super, must still cover your spending (90 to start with).
 - **Inflation** (3% to start with) and three growth rates (8%, 6% and 5% to start with): **Growth while working**, **Growth from FIRE to preservation age**, and **Growth once super can be reached**. A lower rate after FIRE reflects a more cautious portfolio. These are what your investments earn, not a [safe withdrawal rate](#what-fire-and-swr-mean).
+- **Safe withdrawal rate**: 4% to start with, from 1% to 10%. It only sets the [rule of thumb](#setting-your-own-rate) shown beside your plan.
 - **Home loan**: the amount owing, interest rate, years remaining and any extra yearly repayments. The repayment stays fixed in dollars, so it shrinks in today's dollars each year, and stops when the loan is paid off. These figures are typed in, not read from a mortgage in Monize, so an [offset account](accounts.md#offset-accounts) does not lower the interest here. To allow for one, enter the amount owing less the offset balance, and then do not also pick the offset account as an investment outside super.
 
 ### Changes Over Time
@@ -123,6 +128,7 @@ Leave **Year you stop full-time work** blank to test your FIRE year, or enter an
 
 - **Extra savings needed a year** until then, **or extra invested today**.
 - **Most you could spend a year** once you stop, before changes over time and the home loan.
+- **Rule of thumb** at your [safe withdrawal rate](#setting-your-own-rate), to compare with the FIRE number.
 - **FIRE number**: the total you need when you stop, inside and outside super in the proportions the plan expects. **Progress** is what you hold today as a share of it.
 - **Coast FIRE**: the first year you could stop saving and spend all your pay, and still stop work in the year being tested. Enter a later year to see how much sooner you could coast.
 

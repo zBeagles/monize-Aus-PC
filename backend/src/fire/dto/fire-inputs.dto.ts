@@ -333,6 +333,10 @@ export class FireInputsDto implements FireInputs {
   @Rate(-0.5, 1)
   growthRateRetirement: number;
 
+  @IsOptional()
+  @Rate(0.01, 0.1)
+  safeWithdrawalRate?: number;
+
   @IsInt()
   @Min(50)
   @Max(110)

@@ -143,6 +143,7 @@ Fills yearly spending from the owner's records. The window is whole months only:
 | Spending window | whole months only, twelve at most, none yet is `null`; transfers and voids out (integration) |
 | Progress | one row a month updated in place, changed assumptions marked, refusals named, removed with its scenario (integration) |
 | Life stages and analysis | sums done by hand with no growth or tax: each target, the coast year, crash order, one-offs in and after the bridge (`fire-analysis.spec.ts`) |
+| Safe withdrawal rate | spending over the rate at 1%, 3.5%, 4% and 10%, 4% for older scenarios, no other figure moves (`fire-withdrawal-rule.spec.ts`) |
 | Tax helpers | brackets, levy, franking credits, taxable share, preservation table boundaries, PMT |
 | Validation | nullable fields required, bounds, at most two people, unknown fields refused |
 
@@ -169,3 +170,7 @@ Fills yearly spending from the owner's records. The window is whole months only:
 In a year the return is below inflation nothing is paid out as dividends or realised gains, so a loss earns no tax refund outside super and claws back no franking credit; after 2027 holdings worth less than their indexed cost net that loss off the earlier gain. A fund's loss does lower its tax, as a credit against later earnings would. Super that falls while being drawn to nothing leaves what it could not pay as a shortfall.
 
 Known limits: Australian share figures before 1980 differ between sources and editions differ by up to five points in 1992-2000; index returns are before fees; random years are independent, so long slumps are rarer than in the past sequences.
+
+## 11. Safe withdrawal rate
+
+`safeWithdrawalRate` (1% to 10%, 4% when absent) is part of a scenario, and drives one figure: `withdrawalRule.amount` = `annualExpenses` / rate, in today's dollars. It is answered in the projection's `summary` and the analysis's `targets`, to compare with the plan. It leaves out the home loan, dated changes, tax, the Age Pension, other income and the wait to reach super. No other figure is worked out from it, so it is also left out of the fingerprint in section 9.

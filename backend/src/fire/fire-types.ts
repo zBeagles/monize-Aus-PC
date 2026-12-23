@@ -160,6 +160,11 @@ export interface FireInputs {
   growthRateBridge: number;
   /** Nominal growth once super can be reached. */
   growthRateRetirement: number;
+  /**
+   * Share of savings spent in the first year of retirement, for the rule of
+   * thumb only: nothing in the projection uses it. Absent: the default.
+   */
+  safeWithdrawalRate?: number;
   /** Age of the oldest person by which super alone must have lasted. */
   superMustLastToAge: number;
   mortgage: FireMortgageInputs | null;
@@ -375,6 +380,12 @@ export interface FireYearRow {
   shortfall: number;
 }
 
+/** Yearly spending over the safe withdrawal rate: a rule of thumb, not the plan. */
+export interface FireWithdrawalRule {
+  rate: number;
+  amount: number;
+}
+
 export interface FireSummary {
   startYear: number;
   horizonEndYear: number;
@@ -402,6 +413,7 @@ export interface FireSummary {
    * FIRE is not reached.
    */
   additionalSuperHelps: boolean | null;
+  withdrawalRule: FireWithdrawalRule;
   realRates: {
     accumulation: number;
     bridge: number;
@@ -502,6 +514,7 @@ export interface FireTargets {
    * proportions the plan expects to hold them.
    */
   fireNumber: number | null;
+  withdrawalRule: FireWithdrawalRule;
   /** Total the plan expects to hold by then. */
   expectedThen: number;
   heldNow: number;

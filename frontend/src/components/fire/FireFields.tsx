@@ -40,6 +40,36 @@ interface MoneyFieldProps {
   allowNegative?: boolean;
 }
 
+interface BoundedPercentFieldProps {
+  label: string;
+  value: number;
+  onChange: (fraction: number) => void;
+  /** The least and most allowed, as percentages. */
+  min: number;
+  max: number;
+}
+
+/**
+ * A percentage the server refuses outside `min` to `max`. The owner is never
+ * handed one: typing past a limit counts as the limit, and an emptied field
+ * keeps the last rate, which it shows again on leaving.
+ */
+export function BoundedPercentField({ label, value, onChange, min, max }: BoundedPercentFieldProps) {
+  return (
+    <NumericInput
+      label={label}
+      suffix="%"
+      decimalPlaces={4}
+      min={min}
+      max={max}
+      value={roundToDecimals(value * 100, 4)}
+      onChange={(v) => {
+        if (v !== undefined) onChange(roundToDecimals(Math.min(v, max) / 100, 6));
+      }}
+    />
+  );
+}
+
 /** A figure in today's dollars. */
 export function MoneyField({ label, value, onChange, allowNegative = false }: MoneyFieldProps) {
   return (
