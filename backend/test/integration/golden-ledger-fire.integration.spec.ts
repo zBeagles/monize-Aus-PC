@@ -97,17 +97,37 @@ function inputsOf(
 const row = (rows: FireYearRow[], year: number) =>
   rows.find((r) => r.year === year)!;
 
+/**
+ * Step 2: super earnings taxed at the planner's default 15% until pension
+ * phase, with the capital gains rules and the Age Pension still off. Only the
+ * accumulation tax of the three new default rules is covered here.
+ */
+const SUPER_EARNINGS_TAX_RULES: Partial<FireInputs> = {
+  capitalGains: { indexationFrom2027: false, minimumTaxRate: 0.3 },
+  agePension: { ...defaultAgePension(), applies: false },
+};
+
 describe.each([
-  ["slice 4b: FIRE planner, a couple", "couple"],
+  ["slice 4b: FIRE planner, a couple", "couple", "couple", SPREADSHEET_RULES],
   [
     "slice 4c: FIRE planner, a couple whose second super opens at 67",
     "couple-late",
+    "couple-late",
+    SPREADSHEET_RULES,
   ],
-])("golden ledger, %s", (_label, name) => {
-  const ledger = readFixture<FireLedger>(`ledger-fire-${name}.json`);
-  const expected = readFixture<CoupleExpected>(`expected-fire-${name}.json`);
+  [
+    "slice 4d: FIRE planner, a couple with super earnings taxed at 15%",
+    "couple",
+    "couple-supertax",
+    SUPER_EARNINGS_TAX_RULES,
+  ],
+])("golden ledger, %s", (_label, ledgerName, expectedName, rules) => {
+  const ledger = readFixture<FireLedger>(`ledger-fire-${ledgerName}.json`);
+  const expected = readFixture<CoupleExpected>(
+    `expected-fire-${expectedName}.json`,
+  );
   const projection = projectFire(
-    inputsOf(ledger, SPREADSHEET_RULES),
+    inputsOf(ledger, rules),
     ledger.projectionStartYear,
   );
 

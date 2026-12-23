@@ -19,7 +19,7 @@
 | G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [ ] |
 | G5 | Screen check in `e2e/tests/`: tables and chart values, plus the enter-a-value scenarios | G4 | [ ] |
 | G6 | Guard: the sheet cannot change without a derivation changing; docs and the invariant entry | G3, G5 | [ ] |
-| G8 | FIRE scenarios and their answer sheet (worked example plus couple, surcharge and unfunded cases), checked against the `backend/src/fire` engine in the backend check | G1 | [ ] |
+| G8 | FIRE scenarios and their answer sheet (worked example plus couple, surcharge and unfunded cases), checked against the `backend/src/fire` engine in the backend check | G1 | [~] done: the worked example and the couple under the spreadsheet's rules, the couple with a late second preservation age, the couple with super earnings taxed at 15%; open: the capital gains rules, the Age Pension, the surcharge and unfunded cases, the run-out year |
 | G9 | FIRE screen check on `/fire`: headline figures, one workings year, and changed-input scenarios | G4, G8 | [ ] |
 | G10 | A file to load into a live Monize: the golden household as a restorable backup, with a README listing the figures to expect | G2, G3, and every slice it covers | [ ] |
 | G7 | Optional: build the same ledger as `au-regression.mny` and check it against the same sheet (extends PR 102's harness) | G1 | [ ] |

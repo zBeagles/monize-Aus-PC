@@ -281,3 +281,12 @@ The planner now taxes super earnings (15% until pension phase), applies the new 
 - **Couple (slice 4b):** worked under the same three switches. Under them my earlier model and a model rewritten from spec section 3 (own preservation years, highest running present value) give the same sheet: with Alex's super alone covering 2040 to 2043, the per-person rule does not change this household's figures.
 - **Couple, second super opens at 67 (slice 4c, new):** Sam's preservation age is set to 67 (2050). Now `max(0, untilAllSuper - firstSuper)` is positive and the bridge requirement rises (2026: 1,273,727.27 against 957,086.21), so the per-person rule is exercised. FIRE stays 2036. The figures come from a model written before the engine was run; they agree to the cent.
 - **Not covered for the couple:** the default super tax, capital gains and Age Pension rules (step 2, its own PR), the retired years and the funds-run-out year.
+
+# Slice 4d: the couple with super earnings taxed at 15% (2026-12-23)
+
+The same household as slice 4b, run with the planner's default 15% tax on super earnings (until pension phase), the capital gains rules and the Age Pension still off.
+
+- **Rule used (spec sections 3 and 4):** a dollar of super is taxed `0.15 x nominal growth / (1 + inflation)` a year in today's dollars. In a working year the tax is that rate on the opening balance plus half the year's net flow, taken off the growth. In the test, super at preservation grows by `(1 + rB - xB)` a year to the first preservation year, then by `(1 + rR - xR) / (1 + rR)` a year to each person's own.
+- **Result:** FIRE stays 2036 (ages 56 and 53), but super at preservation falls from 950,178.78 (slice 4b) to 846,756.15, and super at the FIRE-year start from 879,826.48 to 812,026.86, so a bug that ignored the tax would fail.
+- **Independence:** the figures come from a model written from the spec before the engine was run, and agree to the cent in every year to 2036.
+- **Not covered for the couple:** the capital gains rules and the Age Pension (separate scenarios), the retired years and the funds-run-out year.
