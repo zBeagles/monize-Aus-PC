@@ -14,6 +14,7 @@ import {
   startGainYear,
 } from "./fire-cgt";
 import { ResolvedFireInputs } from "./fire-defaults";
+import { minimumWithdrawalRate } from "./fire-super-minimum";
 import {
   birthYear,
   contributionsTax,
@@ -67,7 +68,7 @@ function inPensionPhase(
   retired: boolean,
   superAccessible: boolean,
 ): boolean {
-  return age >= UNRESTRICTED_SUPER_AGE || (retired && superAccessible);
+  return superAccessible && (retired || age >= UNRESTRICTED_SUPER_AGE);
 }
 
 export interface YearFlowArgs {
@@ -119,6 +120,7 @@ interface PersonFlows {
   nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
+  superMinimumWithdrawal: number;
   /** Net flow into investments outside super (negative: drawn). */
   invested: number;
 }
@@ -152,6 +154,7 @@ export interface YearFlows {
   nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
+  superMinimumWithdrawal: number;
   shortfall: number;
 }
 
@@ -253,6 +256,21 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
   });
   afterTax += sum(pensions);
 
+  // What pension phase must pay out, whether or not the household needs it.
+  // The transfer balance cap is tested once, on what moves across; growth
+  // after that stays in pension phase however large it gets.
+  const minimumOut = balances.super.map((held, i) => {
+    if (!pensionPhase[i]) return 0;
+    const accumulation =
+      balances.superAccumulation[i] ??
+      Math.max(0, held - inputs.transferBalanceCap);
+    balances.superAccumulation[i] = accumulation;
+    return (
+      Math.max(0, held - accumulation) *
+      minimumWithdrawalRate(inputs.superMinimumWithdrawals, ages[i])
+    );
+  });
+
   const balance =
     afterTax +
     args.oneOff -
@@ -260,11 +278,14 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     args.expenses -
     args.mortgage;
   // Coasting spends what is left of the pay; a one-off amount is still kept.
-  const cash = args.stopSaving
+  const kept = args.stopSaving
     ? Math.min(balance, Math.max(0, args.oneOff))
     : balance;
+  // The minimum withdrawals pay the bills first; what is left of them is
+  // invested outside super with any other surplus.
+  const cash = kept + sum(minimumOut);
   const nonSuperFlow = new Array<number>(count).fill(0);
-  const superOut = new Array<number>(count).fill(0);
+  const superOut = [...minimumOut];
   let shortfall = 0;
 
   if (cash >= 0) {
@@ -280,7 +301,9 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
       -1,
     );
     remaining = drawLargestFirst(
-      reachable(balances.super, args.superAccessible),
+      reachable(balances.super, args.superAccessible).map(
+        (b, i) => b - minimumOut[i],
+      ),
       superOut,
       remaining,
       1,
@@ -435,18 +458,14 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
   for (let i = 0; i < count; i++) {
     const superStart = balances.super[i];
     const superNet = superIn[i] - superOut[i];
-    if (pensionPhase[i] && balances.superAccumulation[i] === null) {
-      // The cap is tested once, on what moves across; growth after that
-      // stays in pension phase however large it gets.
-      balances.superAccumulation[i] = Math.max(
-        0,
-        superStart - inputs.transferBalanceCap,
-      );
-    }
-    // Contributions go into accumulation, and withdrawals come out of it
-    // first: it is the part whose earnings are taxed.
+    // Contributions go into accumulation, and withdrawals beyond the minimum,
+    // which only pension phase can pay, come out of it first: it is the part
+    // whose earnings are taxed.
     const accumulationStart = balances.superAccumulation[i] ?? superStart;
-    const accumulationNet = Math.max(superNet, -accumulationStart);
+    const accumulationNet = Math.max(
+      superNet + minimumOut[i],
+      -accumulationStart,
+    );
     const averageHeld = Math.max(0, superStart + superNet / 2);
     const averageAccumulation = Math.min(
       averageHeld,
@@ -485,7 +504,19 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
   }
 
   // Super that fell in value while being drawn down can run out before the
-  // year's withdrawals are paid: the other person's pays, else a shortfall.
+  // year's withdrawals are paid. Savings make it good first, which gives back
+  // a minimum withdrawal that was invested rather than spent; then the other
+  // person's super, else a shortfall.
+  if (overdrawn > 0) {
+    const sold = new Array<number>(count).fill(0);
+    const held = [...balances.nonSuper];
+    overdrawn = drawLargestFirst(held, sold, overdrawn, 1);
+    for (let i = 0; i < count; i++) {
+      if (sold[i] === 0) continue;
+      balances.nonSuper[i] = roundMoney(held[i] - sold[i]);
+      balances.gains[i] = afterSelling(balances.gains[i], sold[i] / held[i]);
+    }
+  }
   if (overdrawn > 0) {
     const taken = new Array<number>(count).fill(0);
     shortfall += drawLargestFirst(
@@ -526,6 +557,7 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
       nonConcessionalContributions: nonConcessionals[i],
       superContributions: superIn[i],
       superWithdrawals: superOut[i],
+      superMinimumWithdrawal: minimumOut[i],
       invested: nonSuperFlow[i],
     })),
     salary: sum(salaries),
@@ -548,6 +580,7 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     nonConcessionalContributions: sum(nonConcessionals),
     superContributions: sum(superIn),
     superWithdrawals: sum(superOut),
+    superMinimumWithdrawal: sum(minimumOut),
     shortfall,
   };
 }

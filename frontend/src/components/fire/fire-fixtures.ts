@@ -35,6 +35,11 @@ export function fireInputsFixture(): FireInputs {
     superEarningsTaxRate: 0,
     superAccumulationTaxRate: 0.15,
     transferBalanceCap: 2100000,
+    superMinimumWithdrawals: [
+      { fromAge: 0, rate: 0.04 },
+      { fromAge: 65, rate: 0.05 },
+      { fromAge: 75, rate: 0.06 },
+    ],
     capitalGains: { indexationFrom2027: true, minimumTaxRate: 0.3 },
     agePension: {
       applies: true,
@@ -104,6 +109,7 @@ function row(year: number, phase: FireYearRow['phase']): FireYearRow {
     nonConcessionalContributions: 0,
     superContributions: 0,
     superWithdrawals: 0,
+    superMinimumWithdrawal: 0,
     nonSuperInvested: 8100,
     nonSuperStart: 100000,
     nonSuperEnd: 110000,
@@ -131,6 +137,7 @@ function row(year: number, phase: FireYearRow['phase']): FireYearRow {
     nonConcessionalContributions: 0,
     superContributions: 0,
         superWithdrawals: 0,
+        superMinimumWithdrawal: 0,
         nonSuperInvested: 8100,
         nonSuperStart: 100000,
         nonSuperEnd: 110000,

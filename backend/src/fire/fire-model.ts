@@ -1,4 +1,5 @@
 import { sumMoney } from "../common/round.util";
+import { agePensionFor } from "./fire-age-pension";
 import { withRuleDefaults } from "./fire-defaults";
 import { FireAdjustment, FireInputs } from "./fire-types";
 import {
@@ -127,6 +128,29 @@ export function createFireModel(given: FireInputs, startYear: number) {
       );
     }, 0);
 
+  /**
+   * The household's Age Pension in `year` as a function of the assets the
+   * tests count; its other income is worked out once, not at every sum tried.
+   */
+  const pensionOn = (
+    year: number,
+    retireYear: number,
+  ): ((assessed: number) => number) => {
+    const ages = people.map((p) => year - birthYear(p));
+    const salaries = people.map((_p, i) => salaryFor(i, year, retireYear));
+    const otherIncomes = people.map((_p, i) => otherIncomeFor(i, year));
+    return (assessed) =>
+      sum(
+        agePensionFor(inputs.agePension, {
+          ages,
+          nonSuper: assessed,
+          assessedSuper: 0,
+          salaries,
+          otherIncomes,
+        }),
+      );
+  };
+
   const growthFor = (year: number, hasRetired: boolean): number =>
     !hasRetired ? rAcc : year < preservationYear ? rBridge : rRet;
 
@@ -190,6 +214,7 @@ export function createFireModel(given: FireInputs, startYear: number) {
     mortgageFor,
     oneOffFor,
     needFor,
+    pensionOn,
     step,
     superGrowthToAccess,
   };

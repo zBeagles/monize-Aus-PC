@@ -127,7 +127,16 @@ export function FireYearDetail({ row, names = [], scale = 1 }: FireYearDetailPro
     personal('concessionalContributions', (p) => p.concessionalContributions, row.concessionalContributions),
     personal('contributionsTax', (p) => -p.contributionsTax, -row.contributionsTax),
     personal('nonConcessionalContributions', (p) => p.nonConcessionalContributions, row.nonConcessionalContributions),
-    personal('superWithdrawals', (p) => -p.superWithdrawals, -row.superWithdrawals),
+    personal(
+      'superMinimumWithdrawal',
+      (p) => -p.superMinimumWithdrawal,
+      -row.superMinimumWithdrawal,
+    ),
+    personal(
+      'superWithdrawals',
+      (p) => -sumMoney([p.superWithdrawals, -p.superMinimumWithdrawal]),
+      -sumMoney([row.superWithdrawals, -row.superMinimumWithdrawal]),
+    ),
     personal('superGrowthBeforeTax', (p) => p.superGrowthBeforeTax, row.superGrowthBeforeTax),
     personal('superEarningsTax', (p) => -p.superEarningsTax, -row.superEarningsTax),
     personal('superGrowth', (p) => p.superGrowth, row.superGrowth),
