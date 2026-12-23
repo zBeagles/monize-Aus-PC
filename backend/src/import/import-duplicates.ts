@@ -101,6 +101,26 @@ export function fileDuplicateIncoming(
   return { incoming, heldKeys };
 }
 
+/**
+ * The rows of an investment file that are compared: its plain cash rows
+ * (deposits, withdrawals, fees), signed as the investment processor posts them.
+ * Every other row is marked void, which leaves it out of the pairing while the
+ * rows keep their positions. Trades are not compared (spec section 5).
+ */
+export function investmentCashRows(
+  rows: readonly QifTransaction[],
+): QifTransaction[] {
+  return rows.map((row) => {
+    const action = (row.action || "").toLowerCase();
+    if (row.isTransfer || (action !== "xin" && action !== "xout")) {
+      return { ...row, void: true };
+    }
+    return action === "xout" && row.amount > 0
+      ? { ...row, amount: -row.amount }
+      : row;
+  });
+}
+
 /** Pair the file's rows with the account's transactions (spec section 2). */
 export async function pairFileRows(
   m: EntityManager,

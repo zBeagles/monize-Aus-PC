@@ -7,6 +7,7 @@ import {
 } from "../categories/category-row-gate";
 import { statusFromQifFlags } from "./qif-status.util";
 import { Injectable, Logger } from "@nestjs/common";
+import { IsNull, Not } from "typeorm";
 import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import { Security } from "../securities/entities/security.entity";
 import {
@@ -148,7 +149,16 @@ export class ImportInvestmentProcessorService {
       } else if (qifActionRaw === "contribx" || qifActionRaw === "contrib") {
         qifTx.action = "xin";
       }
-      await this.processCashTransfer(ctx, qifTx);
+      // A CSV cash row carries the category mapped for it (a QIF transfer's
+      // category field names an account, so none is applied to it).
+      await this.processCashTransfer(
+        ctx,
+        qifTx,
+        (!qifTx.isTransfer &&
+          qifTx.category &&
+          ctx.categoryMap.get(qifTx.category)) ||
+          null,
+      );
       return;
     }
 
@@ -306,6 +316,25 @@ export class ImportInvestmentProcessorService {
     // trade imported downgraded and an unreconciled one imported cleared.
     const status = statusFromQifFlags(qifTx);
 
+    if (
+      ctx.skipHeldTrades &&
+      (await this.isHeldTrade(ctx, {
+        transactionDate: qifTx.date,
+        action,
+        securityId,
+        totalAmount,
+        quantity: quantity || null,
+      }))
+    ) {
+      recordSkippedRow(
+        ctx.importResult,
+        qifTx,
+        "duplicateTrade",
+        ctx.account.currencyCode,
+      );
+      return;
+    }
+
     // Create investment transaction
     const investmentTx = new InvestmentTransaction();
     investmentTx.userId = ctx.userId;
@@ -391,6 +420,40 @@ export class ImportInvestmentProcessorService {
     // same filter every other rebuild uses.
 
     ctx.importResult.imported++;
+  }
+
+  /**
+   * Whether the account already holds this trade: same date, action, security,
+   * total and share count, not VOID. Counted as the transfer check counts, so
+   * a file holding two identical trades against one recorded imports one.
+   */
+  private async isHeldTrade(
+    ctx: ImportContext,
+    trade: {
+      transactionDate: string;
+      action: InvestmentAction;
+      securityId: string | null;
+      totalAmount: number;
+      quantity: number | null;
+    },
+  ): Promise<boolean> {
+    // Effects only (status != 'VOID'): a voided trade does not stand for one.
+    const held = await ctx.manager.count(InvestmentTransaction, {
+      where: {
+        userId: ctx.userId,
+        accountId: ctx.accountId,
+        transactionDate: trade.transactionDate,
+        action: trade.action,
+        securityId: trade.securityId ?? IsNull(),
+        totalAmount: trade.totalAmount,
+        quantity: trade.quantity ?? IsNull(),
+        status: Not(TransactionStatus.VOID),
+      },
+    });
+    const key = `trade|${Object.values(trade).join("|")}`;
+    const seen = ctx.transferDupCounts.get(key) || 0;
+    ctx.transferDupCounts.set(key, seen + 1);
+    return held > 0 && seen + 1 <= held;
   }
 
   private async autoCreateSecurity(

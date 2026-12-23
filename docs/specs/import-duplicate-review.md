@@ -35,7 +35,7 @@ Two sources:
 
 Out of scope: the Microsoft Money import (a whole-database migration into a
 fresh setup), the multi-account QIF import (the same, from Quicken), the
-investment rows of a brokerage file, and rows repeated inside one file or one
+trades of a brokerage file (its plain cash rows are compared), and rows repeated inside one file or one
 bank answer (two identical coffees on one day are two coffees).
 
 ## 2. The matching rule
@@ -70,7 +70,12 @@ The window is fixed (not a setting) in this release.
 
 - Bank sync: a planned row whose key the ledger does not hold (a `new` row).
   A row the ledger holds is a `duplicate` or an exception, as before.
-- File import: every row of a non-investment file, except a transfer row or a
+- File import: in an investment file, only the plain cash rows (`xin`/`xout`,
+  not a transfer), signed as they are posted and compared with the brokerage's
+  linked cash account (`investmentCashRows`); trades are not listed; an investment CSV import skips a trade the account
+  already holds (same date, action, security, total and share count, one to
+  one) as `duplicateTrade`. In any
+  other file, every row, except a transfer row or a
   loan payment (a non-split row whose category is mapped to a loan; the
   existing `isRecordedTransfer` check owns those), a void row, and a row whose
   OFX FITID the account already holds on a row of the same date and amount (it

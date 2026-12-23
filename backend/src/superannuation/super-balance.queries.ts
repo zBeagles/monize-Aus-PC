@@ -15,6 +15,9 @@ import {
 export const BALANCE_ACCOUNT_SQL = "COALESCE(a.linked_account_id, a.id)";
 
 /** A stated balance cannot stand for an investment that holds securities. */
+/** The income category a fund's investment earnings are filed under. */
+export const SUPER_EARNINGS_CATEGORY = "Super investment earnings";
+
 export async function assertNoInvestmentTransactions(
   m: EntityManager,
   userId: string,
@@ -94,5 +97,33 @@ export async function readSuperBalances(
         superInvestmentYear(startDate, Number(o.opening), own),
       ];
     }),
+  );
+}
+
+/**
+ * A balance-tracked fund that has no earnings category yet takes the one an
+ * import just filed its earnings under, so those rows count as earnings
+ * without a statement having been entered first. A category already chosen is
+ * never replaced.
+ */
+export async function adoptImportedEarningsCategory(
+  m: EntityManager,
+  userId: string,
+  cashAccountId: string,
+  categoryName: string,
+): Promise<void> {
+  await m.query(
+    `UPDATE accounts acc
+        SET asset_category_id = c.id
+       FROM categories c
+      WHERE acc.id = $1 AND acc.user_id = $2 AND acc.asset_category_id IS NULL
+        AND c.user_id = $2 AND c.name = $3 AND c.category_type = 'income'
+        AND EXISTS (SELECT 1 FROM transactions filed
+                     WHERE filed.account_id = acc.id AND filed.category_id = c.id)
+        AND EXISTS (SELECT 1 FROM superannuation_funds f
+                      JOIN accounts a ON a.id = f.account_id
+                     WHERE f.user_id = $2 AND f.tracking_method = 'balance'
+                       AND COALESCE(a.linked_account_id, a.id) = acc.id)`,
+    [cashAccountId, userId, categoryName],
   );
 }

@@ -61,7 +61,8 @@ changes.
 |---|---|
 | `investmentMode` | Enables everything below; persisted in saved presets |
 | `actionColumn` | Required in investment mode |
-| `securityColumn` | Symbol or name; required in investment mode |
+| `securityColumn` | Symbol or name; required in investment mode unless `defaultSecurity` is set |
+| `defaultSecurity` | Symbol of one existing security for every row; read only when `securityColumn` is unmapped |
 | `quantityColumn` | Shares/units |
 | `priceColumn` | Per-share price |
 | `commissionColumn` | Commission/fees: the row's one FEE charge line |
@@ -153,6 +154,13 @@ unknown when unreadable, so the row still imports (a broker file that writes
 | transferIn/transferOut/addShares/removeShares | unknown | - | - | reject |
 | cashIn/cashOut (incl. unknown-action fallback) | - | - | known | emit `xin`/`xout` with the signed amount |
 | cashIn/cashOut | - | - | unknown | reject |
+
+A dividend, interest or capital gain row whose amount is **negative** (a
+reversal, or a pooled fund's loss for a period) is booked as `xout` with that
+signed amount and listed in `cashFallbackValues`; booking it as income would
+turn money lost into money earned. A `cashIn`/`cashOut` row, the fallback
+included, carries the mapped category (`category`, `subcategory`) onto its cash
+transaction, so a fund's contributions, fees and taxes are categorised.
 
 Security cell required for: buy, sell, reinvest, split, transferIn,
 transferOut, addShares, removeShares. Rows missing it are rejected. Dividend,

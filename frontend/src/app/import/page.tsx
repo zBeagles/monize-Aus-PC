@@ -127,6 +127,7 @@ function ImportContent() {
             transferRules={wizard.csvTransferRules}
             onTransferRulesChange={wizard.handleCsvTransferRulesChange}
             accounts={wizard.accounts}
+            securities={wizard.securities}
             savedMappings={wizard.savedColumnMappings}
             onSaveMapping={wizard.handleSaveColumnMapping}
             onLoadMapping={wizard.handleLoadColumnMapping}

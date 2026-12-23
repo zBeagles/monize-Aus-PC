@@ -20,10 +20,10 @@ import { tr } from "../i18n/translate";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionsService } from "../transactions/transactions.service";
 import { RecordSuperBalanceDto } from "./dto/superannuation.dto";
-import { assertNoInvestmentTransactions } from "./super-balance.queries";
-
-/** The name of the category a first statement creates. */
-export const SUPER_EARNINGS_CATEGORY = "Super investment earnings";
+import {
+  assertNoInvestmentTransactions,
+  SUPER_EARNINGS_CATEGORY,
+} from "./super-balance.queries";
 
 export interface SuperStatementResult {
   /** The earnings written; zero when the balance already matched. */

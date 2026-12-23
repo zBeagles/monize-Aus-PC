@@ -179,6 +179,9 @@ export function matchFilenameToAccount(
   return { id: '', confidence: 'none' };
 }
 
+/** The server's name for a super fund's earnings category (SUPER_EARNINGS_CATEGORY). */
+const SUPER_EARNINGS_CATEGORY = 'Super investment earnings';
+
 /** Build category mappings from QIF categories */
 export function buildCategoryMappings(
   allCategories: Set<string>,
@@ -194,6 +197,15 @@ export function buildCategoryMappings(
     const loanAccountId = findMatchingLoanAccount(cat, accounts);
     if (loanAccountId) {
       return { originalName: cat, isLoanCategory: true, loanAccountId };
+    }
+
+    // A super fund export calls its returns "InvestmentEarnings"; the fund's
+    // earnings category is where the Super page looks for them.
+    if (cat.toLowerCase() === 'investmentearnings') {
+      const earnings = findMatchingCategory(SUPER_EARNINGS_CATEGORY, categories);
+      return earnings
+        ? { originalName: cat, categoryId: earnings, createNew: undefined }
+        : { originalName: cat, createNew: SUPER_EARNINGS_CATEGORY };
     }
 
     // For colon-separated categories (e.g., "Fees & Charges:Bank Fee" or

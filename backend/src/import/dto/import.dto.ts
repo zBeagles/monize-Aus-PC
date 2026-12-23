@@ -431,6 +431,11 @@ export class ParsedQifResponseDto {
   sampleDates: string[];
 
   @ApiPropertyOptional({
+    description: "CSV rows whose description says the figure is an estimate",
+  })
+  estimatedRowCount?: number;
+
+  @ApiPropertyOptional({
     description: "Opening balance from QIF file, if present",
   })
   openingBalance: number | null;
@@ -479,6 +484,8 @@ export class ParsedQifResponseDto {
 export const IMPORT_SKIP_REASONS = [
   "alreadyImported",
   "duplicateTransfer",
+  // An investment CSV trade the account already holds.
+  "duplicateTrade",
   // A possible duplicate (docs/specs/import-duplicate-review.md section 5):
   // the person chose to keep the existing transaction, or did not decide.
   "keptExisting",
@@ -1232,6 +1239,16 @@ export class CsvColumnMappingConfigDto {
   @Min(0)
   @Max(100)
   securityColumn?: number;
+
+  @ApiPropertyOptional({
+    description:
+      "Symbol of the security every row belongs to, used when no security column is mapped",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  @SanitizeHtml()
+  defaultSecurity?: string;
 
   @ApiPropertyOptional({ description: "Column index for share quantity" })
   @IsOptional()
