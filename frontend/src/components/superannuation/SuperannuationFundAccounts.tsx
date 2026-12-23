@@ -68,7 +68,7 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
       <div className="flex items-center gap-3">
         <ToggleSwitch
           checked={fund !== undefined}
-          disabled={busy}
+          disabled={busy || fund?.detected === true}
           label={t('accounts.toggle', { name: account.name })}
           onChange={(next) =>
             run(() =>
@@ -79,6 +79,9 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
           }
         />
         <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{account.name}</span>
+        {fund?.detected && (
+          <span className="text-xs text-gray-500 dark:text-gray-400">{t('accounts.autoDetected')}</span>
+        )}
       </div>
       {fund && (
         <div className="flex flex-wrap items-end gap-2">
@@ -162,6 +165,24 @@ export function SuperannuationFundAccounts({
   const t = useTranslations('taxes.superannuation');
   const candidates = fundCandidates(accounts);
   const byAccount = new Map(funds.map((f) => [f.accountId, f]));
+  const rowFor = (account: Account) => (
+    <FundRow
+      key={[
+        account.id,
+        byAccount.get(account.id)?.preservationDate,
+        byAccount.get(account.id)?.fundName,
+        byAccount.get(account.id)?.trackingMethod,
+      ].join(':')}
+      account={account}
+      fund={byAccount.get(account.id)}
+      members={members}
+      onChanged={onChanged}
+    />
+  );
+  // Accounts that are funds (saved, or holding a Super Fund security) are listed
+  // first; every other investment account is turned on from the list at the bottom.
+  const funded = candidates.filter((a) => byAccount.has(a.id));
+  const unfunded = candidates.filter((a) => !byAccount.has(a.id));
   return (
     <section className={`${CARD_CLASS} p-4`}>
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('accounts.title')}</h2>
@@ -173,22 +194,18 @@ export function SuperannuationFundAccounts({
       {candidates.length === 0 ? (
         <EmptyState title={t('accounts.emptyTitle')} description={t('accounts.emptyBody')} />
       ) : (
-        <ul className={`mt-2 ${TABLE_BODY_CLASS}`}>
-          {candidates.map((account) => (
-            <FundRow
-              key={[
-                account.id,
-                byAccount.get(account.id)?.preservationDate,
-                byAccount.get(account.id)?.fundName,
-                byAccount.get(account.id)?.trackingMethod,
-              ].join(':')}
-              account={account}
-              fund={byAccount.get(account.id)}
-              members={members}
-              onChanged={onChanged}
-            />
-          ))}
-        </ul>
+        <>
+          {funded.length > 0 && <ul className={`mt-2 ${TABLE_BODY_CLASS}`}>{funded.map(rowFor)}</ul>}
+          {unfunded.length > 0 && (
+            <details className="mt-4 rounded-md border border-gray-200 p-3 dark:border-gray-700">
+              <summary className="cursor-pointer text-sm font-medium text-gray-900 dark:text-gray-100">
+                {t('accounts.otherTitle')}
+              </summary>
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{t('accounts.otherHelp')}</p>
+              <ul className={`mt-2 ${TABLE_BODY_CLASS}`}>{unfunded.map(rowFor)}</ul>
+            </details>
+          )}
+        </>
       )}
     </section>
   );

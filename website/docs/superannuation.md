@@ -4,7 +4,7 @@ Australian superannuation funds are investment accounts with three extra rules: 
 
 ### Mark Your Funds
 
-Create an investment account for each fund the usual way (see [Accounts](accounts.md)), then turn it on under **Super funds**. Its cash and holdings stay where they are: the page only adds the fund. Give it an **Access date**, the day you expect to meet a condition of release (usually reaching your preservation age, 60 for anyone born after 30 June 1964, and retiring). The fund then shows **Preserved until** that date, or **Accessible since** it once it has passed. Leave the date empty if you would rather not say; the fund then shows **Access date not set**.
+Create an investment account for each fund the usual way (see [Accounts](accounts.md)). An account that holds a security of type **Super Fund** is a super fund automatically, with nothing to turn on. For any other investment account, turn it on in the **Other investment accounts** list at the bottom of **Super funds**. Its cash and holdings stay where they are: the page only adds the fund. Give it an **Access date**, the day you expect to meet a condition of release (usually reaching your preservation age, 60 for anyone born after 30 June 1964, and retiring). The fund then shows **Preserved until** that date, or **Accessible since** it once it has passed. Leave the date empty if you would rather not say; the fund then shows **Access date not set**.
 
 ### Funds With Several Investments
 
