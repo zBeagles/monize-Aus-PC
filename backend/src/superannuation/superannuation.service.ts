@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
+import { AccountBalancesReportService } from "../accounts/account-balances-report.service";
 import {
   Account,
   AccountSubType,
@@ -28,6 +29,7 @@ import {
   assertNoInvestmentTransactions,
   readSuperBalances,
 } from "./super-balance.queries";
+import { readSuperUnitValues, SuperUnitFund } from "./super-unit-values";
 import { SuperannuationSettings } from "./entities/superannuation-settings.entity";
 import {
   assembleSuperannuationSummary,
@@ -69,6 +71,8 @@ export interface SuperannuationFundView {
   id: string;
   accountId: string;
   accountName: string;
+  /** The cash half of a pair; `null` for a standalone account. */
+  linkedAccountId: string | null;
   currencyCode: string;
   isClosed: boolean;
   preservationDate: string | null;
@@ -85,7 +89,10 @@ export interface SuperannuationFundView {
  */
 @Injectable()
 export class SuperannuationService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly balancesReport: AccountBalancesReportService,
+  ) {}
 
   async getSettings(userId: string): Promise<SuperannuationSettingsView> {
     return withScopedDb(this.dataSource, (m) => this.readSettings(m, userId));
@@ -192,7 +199,8 @@ export class SuperannuationService {
     const year = superannuationYear(
       financialYear ?? superannuationYearOf(today),
     );
-    return withScopedDb(this.dataSource, async (m) => {
+    const closingDate = year.endDate < today ? year.endDate : today;
+    const read = await withScopedDb(this.dataSource, async (m) => {
       const settings = await this.readSettings(m, userId);
       const funds = await this.readFunds(m, userId);
       const roles = Object.fromEntries(
@@ -225,8 +233,15 @@ export class SuperannuationService {
         userId,
         funds.filter((f) => f.trackingMethod === "balance"),
         year.startDate,
-        year.endDate < today ? year.endDate : today,
+        closingDate,
       );
+      const unitFunds: SuperUnitFund[] = funds
+        .filter((f) => f.trackingMethod === "units")
+        .map((f) => ({
+          id: f.id,
+          accountId: f.accountId,
+          cashAccountId: f.linkedAccountId,
+        }));
       const fundInputs: SuperFundInput[] = funds.map((f) => ({
         fundName: f.fundName,
         trackingMethod: f.trackingMethod,
@@ -244,18 +259,37 @@ export class SuperannuationService {
       )
         ? await this.readMembers(m, userId)
         : [];
-      return assembleSuperannuationSummary({
-        year,
-        today,
-        currencyCode: settings.currencyCode,
-        concessionalCap: settings.concessionalCap,
-        nonConcessionalCap: settings.nonConcessionalCap,
-        roles,
-        funds: fundInputs,
-        members,
-        categoryTotals,
-        uncategorisedTransfers,
-      });
+      return {
+        unitFunds,
+        input: {
+          year,
+          today,
+          currencyCode: settings.currencyCode,
+          concessionalCap: settings.concessionalCap,
+          nonConcessionalCap: settings.nonConcessionalCap,
+          roles,
+          funds: fundInputs,
+          members,
+          categoryTotals,
+          uncategorisedTransfers,
+        },
+      };
+    });
+    // After the transaction: valuing may fetch a missing price or rate.
+    const unitValues = await readSuperUnitValues(
+      this.balancesReport,
+      userId,
+      read.unitFunds,
+      // 30 June before the year, which starts on 1 July.
+      `${year.startDate.slice(0, 4)}-06-30`,
+      closingDate,
+    );
+    return assembleSuperannuationSummary({
+      ...read.input,
+      funds: read.input.funds.map((f) => ({
+        ...f,
+        balances: unitValues.get(f.fundId) ?? f.balances,
+      })),
     });
   }
 
@@ -304,10 +338,12 @@ export class SuperannuationService {
       household_member_id: string | null;
       fund_name: string | null;
       tracking_method: SuperTrackingMethod;
+      linked_account_id: string | null;
     }[] = await m.query(
       `SELECT f.id, f.account_id, a.name, a.currency_code, a.is_closed,
               TO_CHAR(f.preservation_date, 'YYYY-MM-DD') AS preservation_date,
-              a.household_member_id, f.fund_name, f.tracking_method
+              a.household_member_id, f.fund_name, f.tracking_method,
+              a.linked_account_id
          FROM superannuation_funds f
          JOIN accounts a ON a.id = f.account_id
         WHERE f.user_id = $1
@@ -318,6 +354,7 @@ export class SuperannuationService {
       id: r.id,
       accountId: r.account_id,
       accountName: r.name,
+      linkedAccountId: r.linked_account_id ?? null,
       currencyCode: r.currency_code,
       isClosed: r.is_closed === true,
       preservationDate: r.preservation_date,

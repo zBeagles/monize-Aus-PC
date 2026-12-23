@@ -217,9 +217,12 @@
       "closing": "[XX-Closing-XX]",
       "return": "[XX-Return (estimate)-XX]",
       "unitsTracked": "[XX-Tracked by units: see Investments for its performance-XX]",
+      "missingPrice": "[XX-Cannot be valued: a holding has no price. Add one on the Securities page.-XX]",
+      "missingRate": "[XX-Cannot be valued: no exchange rate for {pairs}. Add one on the Currencies page.-XX]",
+      "olderPrice": "[XX-Valued with a price or rate from a different day. Add one for 30 June to make it exact.-XX]",
       "statementTo": "[XX-Earnings to {date}-XX]",
       "noStatement": "[XX-No earnings recorded this year-XX]",
-      "note": "[XX-A fund total is shown only when every investment in it states a balance in one currency, and its earnings only once each has a statement this year. Closing is today's balance for the current year.-XX]"
+      "note": "[XX-A fund total is shown only when every investment in it has a value in one currency, and its earnings only when each states a balance and has a statement this year. Closing is today's balance for the current year.-XX]"
     }
   },
   "statements": {

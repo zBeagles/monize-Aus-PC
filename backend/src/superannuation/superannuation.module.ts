@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { AccountsModule } from "../accounts/accounts.module";
 import { CategoriesModule } from "../categories/categories.module";
 import { TransactionsModule } from "../transactions/transactions.module";
 import { SuperStatementService } from "./super-statement.service";
@@ -17,6 +18,7 @@ import { SuperannuationService } from "./superannuation.service";
 @Module({
   imports: [
     TypeOrmModule.forFeature([SuperannuationFund, SuperannuationSettings]),
+    AccountsModule,
     CategoriesModule,
     TransactionsModule,
   ],
