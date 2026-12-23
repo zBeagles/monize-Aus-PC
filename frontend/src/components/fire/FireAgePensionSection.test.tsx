@@ -13,6 +13,7 @@ function older(): FireInputs {
   const inputs = fireInputsFixture();
   delete inputs.superAccumulationTaxRate;
   delete inputs.transferBalanceCap;
+  delete inputs.superMinimumWithdrawals;
   delete inputs.capitalGains;
   delete inputs.agePension;
   return inputs;

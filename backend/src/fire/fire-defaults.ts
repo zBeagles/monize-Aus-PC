@@ -2,6 +2,7 @@ import {
   FireAgePensionInputs,
   FireCapitalGainsInputs,
   FireInputs,
+  FireMinimumWithdrawal,
   FirePersonInputs,
 } from "./fire-types";
 
@@ -10,6 +11,22 @@ export const DEFAULT_SUPER_ACCUMULATION_TAX_RATE = 0.15;
 
 /** The general transfer balance cap for 2026-27. */
 export const DEFAULT_TRANSFER_BALANCE_CAP = 2_100_000;
+
+/**
+ * Minimum yearly withdrawals from super in pension phase, by age (ATO,
+ * "Payments from super", 2023-24 onwards).
+ */
+export function defaultMinimumWithdrawals(): FireMinimumWithdrawal[] {
+  return [
+    { fromAge: 0, rate: 0.04 },
+    { fromAge: 65, rate: 0.05 },
+    { fromAge: 75, rate: 0.06 },
+    { fromAge: 80, rate: 0.07 },
+    { fromAge: 85, rate: 0.09 },
+    { fromAge: 90, rate: 0.11 },
+    { fromAge: 95, rate: 0.14 },
+  ];
+}
 
 /** The capital gains rules that apply from 1 July 2027. */
 export function defaultCapitalGains(): FireCapitalGainsInputs {
@@ -56,6 +73,7 @@ export type ResolvedFireInputs = FireInputs &
       FireInputs,
       | "superAccumulationTaxRate"
       | "transferBalanceCap"
+      | "superMinimumWithdrawals"
       | "capitalGains"
       | "agePension"
     >
@@ -73,6 +91,8 @@ export function withRuleDefaults(inputs: FireInputs): ResolvedFireInputs {
       inputs.superAccumulationTaxRate ?? DEFAULT_SUPER_ACCUMULATION_TAX_RATE,
     transferBalanceCap:
       inputs.transferBalanceCap ?? DEFAULT_TRANSFER_BALANCE_CAP,
+    superMinimumWithdrawals:
+      inputs.superMinimumWithdrawals ?? defaultMinimumWithdrawals(),
     capitalGains: inputs.capitalGains ?? defaultCapitalGains(),
     agePension: inputs.agePension ?? defaultAgePension(),
   };
@@ -136,6 +156,7 @@ export function defaultFireInputs(): FireInputs {
     superEarningsTaxRate: 0,
     superAccumulationTaxRate: DEFAULT_SUPER_ACCUMULATION_TAX_RATE,
     transferBalanceCap: DEFAULT_TRANSFER_BALANCE_CAP,
+    superMinimumWithdrawals: defaultMinimumWithdrawals(),
     capitalGains: defaultCapitalGains(),
     agePension: defaultAgePension(),
     frankingCreditRate: 0.3,
