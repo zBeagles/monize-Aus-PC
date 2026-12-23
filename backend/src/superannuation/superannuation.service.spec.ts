@@ -1,3 +1,4 @@
+import { AccountBalancesReportService } from "../accounts/account-balances-report.service";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { Account } from "../accounts/entities/account.entity";
@@ -66,6 +67,8 @@ describe("SuperannuationService", () => {
     household_member_id: null as string | null,
   };
 
+  let balancesReport: { getBalancesAsOf: jest.Mock };
+
   beforeEach(() => {
     accounts = { findOne: jest.fn() };
     categories = { count: jest.fn().mockResolvedValue(1) };
@@ -87,8 +90,11 @@ describe("SuperannuationService", () => {
       [SuperannuationSettings, settings],
     ]);
     scoped.manager.query.mockResolvedValue([]);
+    balancesReport = { getBalancesAsOf: jest.fn() };
+    balancesReport.getBalancesAsOf.mockResolvedValue({ accounts: [] });
     service = new SuperannuationService(
       scoped.dataSource as unknown as DataSource,
+      balancesReport as unknown as AccountBalancesReportService,
     );
   });
 
@@ -191,6 +197,7 @@ describe("SuperannuationService", () => {
         id: "fund-1",
         accountId: "acc-brokerage",
         accountName: "AustralianSuper",
+        linkedAccountId: null,
         currencyCode: "AUD",
         isClosed: false,
         preservationDate: "2045-07-01",
