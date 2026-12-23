@@ -1,0 +1,143 @@
+{
+  "status": "DRAFT, not yet reviewed by Beagle. Source HAND: an independent implementation of docs/specs/fire-projection.md section 3 (each person's super opens at their own preservation year, bridge = untilFirstSuper + max(0, untilAllSuper - firstSuper) / g, highest running present value) and section 4, under the spreadsheet's rules. Written 2026-12-22 before it was compared with the engine.",
+  "scenario": "couple-late-partner",
+  "realRates": {
+    "accumulation": 0.038835,
+    "bridge": 0.0194175,
+    "retirement": 0.0097087
+  },
+  "preservationYear": 2040,
+  "superEndYear": 2070,
+  "preservationYears": {
+    "Alex": 2040,
+    "Sam": 2050
+  },
+  "fire": {
+    "year": 2036,
+    "ageAlex": 56,
+    "ageSam": 53
+  },
+  "years": [
+    {
+      "year": 2026,
+      "nonSuperStart": 180000,
+      "superStart": 360000,
+      "bridgeRequired": 1273727.27,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 471228.49,
+      "bridgeOk": false,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2027,
+      "nonSuperStart": 270582.52,
+      "superStart": 404481.55,
+      "bridgeRequired": 1181759.35,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 519368.6,
+      "bridgeOk": false,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2028,
+      "nonSuperStart": 364682.82,
+      "superStart": 450690.55,
+      "bridgeRequired": 1087446.85,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 567679.67,
+      "bridgeOk": false,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2029,
+      "nonSuperStart": 462437.49,
+      "superStart": 498694.06,
+      "bridgeRequired": 990722.54,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 616179.17,
+      "bridgeOk": false,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2030,
+      "nonSuperStart": 563988.46,
+      "superStart": 548561.79,
+      "bridgeRequired": 891517.04,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 664884.64,
+      "bridgeOk": false,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2031,
+      "nonSuperStart": 682062.77,
+      "superStart": 600366.13,
+      "bridgeRequired": 809088.76,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 713813.66,
+      "bridgeOk": false,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2032,
+      "nonSuperStart": 804722.49,
+      "superStart": 654182.29,
+      "bridgeRequired": 724409.14,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 762983.91,
+      "bridgeOk": true,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2033,
+      "nonSuperStart": 932145.69,
+      "superStart": 710088.4,
+      "bridgeRequired": 637409.19,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 812413.14,
+      "bridgeOk": true,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2034,
+      "nonSuperStart": 1040255.23,
+      "superStart": 764526.3,
+      "bridgeRequired": 548017.6,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 858034.75,
+      "bridgeOk": true,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2035,
+      "nonSuperStart": 1152563.2,
+      "superStart": 821078.29,
+      "bridgeRequired": 456160.65,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 903951.11,
+      "bridgeOk": true,
+      "superOk": false,
+      "combinedOk": false
+    },
+    {
+      "year": 2036,
+      "nonSuperStart": 1269232.65,
+      "superStart": 879826.48,
+      "bridgeRequired": 361762.15,
+      "superRequired": 1883450.58,
+      "superAtPreservation": 950178.78,
+      "bridgeOk": true,
+      "superOk": false,
+      "combinedOk": true
+    }
+  ]
+}
