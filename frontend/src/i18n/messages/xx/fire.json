@@ -1,6 +1,6 @@
 {
   "title": "[XX-FIRE planner-XX]",
-  "subtitle": "[XX-When you could stop working and still pay your way, using Australian super rules and your own assumptions-XX]",
+  "subtitle": "[XX-Financial independence, retire early (FIRE): when you could stop working and still pay your way, using Australian super rules and your own assumptions-XX]",
   "loading": "[XX-Loading your FIRE planner...-XX]",
   "loadFailed": "[XX-The FIRE planner could not be loaded. Check your connection to the server and reload the page.-XX]",
   "projecting": "[XX-Working out your projection...-XX]",
@@ -224,13 +224,13 @@
   },
   "assumptions": {
     "title": "[XX-Spending and growth-XX]",
-    "help": "[XX-Growth rates are before inflation; the planner takes inflation off for you.-XX]",
+    "help": "[XX-Growth rates are before inflation; the planner takes inflation off for you. They are what your investments earn, not what you spend, so do not enter a safe withdrawal rate (SWR) here.-XX]",
     "annualExpenses": "[XX-Yearly spending, excluding the mortgage-XX]",
     "inflationRate": "[XX-Inflation-XX]",
     "superMustLastToAge": "[XX-Super must last until age-XX]",
     "growthRateAccumulation": "[XX-Growth while working-XX]",
-    "growthRateBridge": "[XX-Growth from FIRE to preservation age (SWR)-XX]",
-    "growthRateRetirement": "[XX-Growth once super can be reached (SWR)-XX]",
+    "growthRateBridge": "[XX-Growth from FIRE to preservation age-XX]",
+    "growthRateRetirement": "[XX-Growth once super can be reached-XX]",
     "mortgageTitle": "[XX-Home loan-XX]",
     "noMortgage": "[XX-No home loan. If you rent, include rent in your yearly spending.-XX]",
     "addMortgage": "[XX-Add a home loan-XX]",
@@ -440,8 +440,8 @@
     "tips": {
       "extraSavings": "[XX-After-tax savings to add outside super every year until {year}, on top of what the plan already saves.-XX]",
       "extraToday": "[XX-The amount that, invested outside super now, would do the same job.-XX]",
-      "mostSpending": "[XX-Living costs a year from {year} that the money can just support, before any changes over time and the home loan. The plan spends {spending}.-XX]",
-      "fireNumber": "[XX-The total you need at the start of {year}, inside and outside super in the proportions the plan expects.-XX]",
+      "mostSpending": "[XX-Living costs a year from {year} that the money can just support, before any changes over time and the home loan. The plan spends {spending}. This is like a safe withdrawal rate (SWR), but in dollars, at your expected returns, and counting any Age Pension and other income.-XX]",
+      "fireNumber": "[XX-The total you need at the start of {year}, inside and outside super in the proportions the plan expects. A common rule of thumb is 25 times yearly spending, from a 4% safe withdrawal rate (SWR). This figure is worked out from your own plan instead.-XX]",
       "progress": "[XX-What you hold today as a share of the FIRE number, before any growth.-XX]",
       "expectedThen": "[XX-What the plan expects you to hold, inside and outside super, at the start of {year}.-XX]",
       "coast": "[XX-The first year you could stop saving and spend all your pay, while the employer still pays super, and still stop work in {year}. Enter a later year to see how much sooner you could coast.-XX]"

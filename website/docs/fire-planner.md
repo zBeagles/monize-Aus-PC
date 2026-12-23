@@ -10,6 +10,29 @@ Every figure is in **today's dollars**: you enter growth rates before inflation,
 
 **FIRE Planner** is in the **Tools** menu. It is available to the account owner only.
 
+## What FIRE and SWR Mean
+
+**FIRE** stands for **financial independence, retire early**. You are financially independent when your investments can pay for your life without a wage, whether or not you choose to keep working.
+
+**SWR** stands for **safe withdrawal rate**: the share of your savings you can spend in the first year of retirement, raising that dollar amount with inflation each year after, without expecting to run out.
+
+The best known is the [4% rule](https://en.wikipedia.org/wiki/4%25_rule), from William Bengen's 1994 study of a 30-year retirement. Turned around, it says you need about 25 times your yearly spending:
+
+| Withdrawal rate | Times yearly spending | Needed to spend $60,000 a year |
+|---|---|---|
+| 4% | 25 | $1,500,000 |
+| 3.5% | about 28.6 | about $1,714,000 |
+| 3% | about 33.3 | $2,000,000 |
+
+Treat 4% as a starting point, not a promise:
+
+- It was tested on United States markets, before tax and fees.
+- It assumes 30 years. For 40 to 50 years or more, one [guide for early retirees](https://choosefi.com/financial-independence/early-retirement-4-percent-rule) suggests 3.25% to 3.5%.
+- A [2016 Morningstar study for Australian retirees](https://www.firstlinks.com.au/safe-withdrawal-rates-australian-retirees/) put the rate at 2.5% to be almost certain of lasting 30 years, and 3.9% for an 80% chance.
+- It leaves out the Age Pension, and the years before you can reach your super.
+
+**The planner does not use a withdrawal rate.** It works out every year of your own plan instead, with your tax, super, Age Pension and changes in spending. The growth rates you enter are what your investments earn, not a withdrawal rate. To compare your plan with these rates, divide yearly spending by everything you expect to hold when you stop. For the planner's own answers, see **Most you could spend a year** and **FIRE number** under [Testing Your Plan](#testing-your-plan).
+
 ## How the Prediction Works
 
 At the start of each year, the planner asks two questions:
@@ -50,7 +73,7 @@ For the starting balances, pick the Monize accounts that hold each person's inve
 - **Yearly spending**, excluding the home loan. If you rent, include the rent.
 - **Work it out from my spending** fills in yearly spending from your own transactions. It lists what you spent in each category over the last twelve whole months (fewer if your records are newer), all ticked. Untick anything you will not spend each year, then select **Use ... a year** to put the yearly average in the box. The figures match the Spending by Category report, so transfers are not counted. That includes loan repayments recorded as transfers. If you enter your home loan below, untick home loan interest so it is not counted twice.
 - **Super must last until age**: the oldest person's age by which super, with what is left outside super, must still cover your spending (90 to start with).
-- **Inflation** (3% to start with) and three growth rates (8%, 6% and 5% to start with): **Growth while working**, **Growth from FIRE to preservation age (SWR)**, and **Growth once super can be reached (SWR)**. A lower rate after FIRE reflects a more cautious portfolio.
+- **Inflation** (3% to start with) and three growth rates (8%, 6% and 5% to start with): **Growth while working**, **Growth from FIRE to preservation age**, and **Growth once super can be reached**. A lower rate after FIRE reflects a more cautious portfolio. These are what your investments earn, not a [safe withdrawal rate](#what-fire-and-swr-mean).
 - **Home loan**: the amount owing, interest rate, years remaining and any extra yearly repayments. The repayment stays fixed in dollars, so it shrinks in today's dollars each year, and stops when the loan is paid off. These figures are typed in, not read from a mortgage in Monize, so an [offset account](accounts.md#offset-accounts) does not lower the interest here. To allow for one, enter the amount owing less the offset balance, and then do not also pick the offset account as an investment outside super.
 
 ### Changes Over Time
