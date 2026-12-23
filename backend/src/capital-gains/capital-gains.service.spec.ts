@@ -29,7 +29,7 @@ const summary = (year: number, part: Record<string, unknown> = {}) => ({
   endDate: `${year}-06-30`,
   currency: "AUD",
   missingCurrencies: [],
-  taxStatements: { complete: true, figures: {} },
+  taxStatements: { complete: true, figures: {}, capitalGains: [] },
   ...part,
 });
 
@@ -217,6 +217,7 @@ describe("CapitalGainsService", () => {
         taxStatements: {
           complete: true,
           figures: { totalCapitalGains: 300, netCapitalGain: 160 },
+          capitalGains: [{ total: 300, net: 160 }],
         },
       }),
     );
@@ -229,12 +230,91 @@ describe("CapitalGainsService", () => {
     });
   });
 
+  it("takes each statement apart on its own", async () => {
+    statementYears = [2026];
+    rows = [];
+    settings = {
+      openingLosses: [{ memberId: null, financialYear: 2026, amount: 300 }],
+    };
+    taxReports.getTaxSummary.mockImplementation(async () =>
+      summary(2026, {
+        taxStatements: {
+          complete: true,
+          figures: { totalCapitalGains: 1000, netCapitalGain: 700 },
+          capitalGains: [
+            { total: 1000, net: 500 },
+            { total: 0, net: 200 },
+          ],
+        },
+      }),
+    );
+    const result = await service.getYear("u1", 2026);
+    expect(result.summary).toMatchObject({
+      statementOtherGains: 200,
+      statementDiscountGains: 1000,
+      netCapitalGain: 450,
+    });
+  });
+
+  it("asks for losses from before the first year covered", async () => {
+    rows.unshift(
+      bought("b0", "1998-08-01", 10, 700),
+      sold("x0", "1999-09-01", 10, 200),
+    );
+    const result = await service.getYear("u1", 2026);
+    expect(result.unknownPriorYears).toEqual([2000]);
+    expect(result.summary?.netCapitalGain).toBeNull();
+  });
+
+  it("shows a person a loss entered before the household had people", async () => {
+    settings = {
+      openingLosses: [{ memberId: null, financialYear: 2026, amount: 500 }],
+    };
+    members.count.mockResolvedValue(1);
+    const result = await service.getYear("u1", 2026, ALEX);
+    expect(result.unassignedOpeningLoss).toEqual({
+      financialYear: 2026,
+      amount: 500,
+    });
+    expect(result.summary?.lossesBroughtForward).toBe(0);
+  });
+
+  it("gives no gain for units moved to another person", async () => {
+    const inRow = tx("i1", InvestmentAction.TRANSFER_IN, "2026-03-01", 50, {
+      accountId: "a2",
+      linkedTransactionId: "o1",
+      account: { name: "Sam's", householdMemberId: "sam" },
+    });
+    rows = [
+      bought("b1", "2024-01-10", 50, 500),
+      {
+        tx: tx("o1", InvestmentAction.TRANSFER_OUT, "2026-03-01", 50),
+        step: { quantity: 0 },
+      },
+      { tx: inRow, step: { quantity: 0 } },
+    ];
+    for (const { tx: r } of rows.slice(0, 2) as Array<{
+      tx: Record<string, unknown>;
+    }>) {
+      r.account = { name: "Alex's", householdMemberId: ALEX };
+    }
+    members.count.mockResolvedValue(2);
+    const result = await service.getYear("u1", 2026, ALEX);
+    expect(result.gaps).toEqual([
+      expect.objectContaining({
+        reason: "changedOwner",
+        accountName: "Alex's",
+      }),
+    ]);
+    expect(result.summary?.netCapitalGain).toBeNull();
+  });
+
   it("withholds the net gain when a statement has no rate", async () => {
     statementYears = [2026];
     taxReports.getTaxSummary.mockImplementation(async () =>
       summary(2026, {
         missingCurrencies: ["USD"],
-        taxStatements: { complete: false, figures: {} },
+        taxStatements: { complete: false, figures: {}, capitalGains: [] },
       }),
     );
     const result = await service.getYear("u1", 2026);
@@ -293,13 +373,14 @@ describe("CapitalGainsService", () => {
       settings = {
         openingLosses: [
           { memberId: null, financialYear: 2024, amount: 1 },
+          { memberId: "sam", financialYear: 2024, amount: 3 },
           { memberId: ALEX, financialYear: 2024, amount: 2 },
         ],
       };
       members.count.mockResolvedValue(1);
       await service.setOpeningLoss("u1", 2026, 50, ALEX);
       expect(written().openingLosses).toEqual([
-        { memberId: null, financialYear: 2024, amount: 1 },
+        { memberId: "sam", financialYear: 2024, amount: 3 },
         { memberId: ALEX, financialYear: 2026, amount: 50 },
       ]);
     });

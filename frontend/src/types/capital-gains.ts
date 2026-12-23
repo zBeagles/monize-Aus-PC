@@ -2,7 +2,13 @@
 export const CGT_SALE_METHODS = ['fifo', 'lowestGain'] as const;
 export type CgtSaleMethod = (typeof CGT_SALE_METHODS)[number];
 
-export type CgtGap = 'unknownCost' | 'unknownRate' | 'unknownPurchaseDate' | 'unitsNotRecorded';
+export type CgtGap =
+  | 'unknownCost'
+  | 'unknownRate'
+  | 'unknownPurchaseDate'
+  | 'unitsNotRecorded'
+  | 'changedOwner'
+  | 'noUnits';
 
 export interface CapitalGainsParcel {
   /** Null when the purchase date is not recorded. */
@@ -18,8 +24,11 @@ export interface CapitalGainsParcel {
 export interface CapitalGainsDisposal {
   transactionId: string;
   date: string;
-  /** `costBase`: a return of capital or AMIT decrease beyond the parcel's cost. */
-  kind: 'sale' | 'costBase';
+  /**
+   * `costBase`: a return of capital or AMIT decrease beyond the parcel's cost.
+   * `ownerChange`: units moved to another person or into super.
+   */
+  kind: 'sale' | 'costBase' | 'ownerChange';
   accountId: string;
   accountName: string | null;
   securityId: string;
@@ -73,6 +82,8 @@ export interface CapitalGains {
   endDate: string;
   householdMemberId: string | null;
   openingLoss: { financialYear: number; amount: number } | null;
+  /** Entered before the household had people; not counted for anyone. */
+  unassignedOpeningLoss: { financialYear: number; amount: number } | null;
   disposals: CapitalGainsDisposal[];
   gaps: CapitalGainsGap[];
   unknownPriorYears: number[];

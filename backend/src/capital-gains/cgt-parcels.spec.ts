@@ -19,6 +19,7 @@ const row = (
   date,
   financialYear: financialYearOf(date, 7),
   accountId: "a1",
+  taxpayer: "owner",
   securityId: "s1",
   action,
   quantity: 0,
@@ -180,8 +181,124 @@ describe("foldCgtParcels", () => {
     const earlier = [rows[0], sell("2025-03-01", 100, 1200), rows[2]];
     expect(fold(earlier)[1].parcels[0]).toMatchObject({
       gain: null,
-      gap: "unknownPurchaseDate",
+      gap: "noUnits",
     });
+  });
+
+  it("shares a year-end adjustment between units sold that year and held (example 9)", () => {
+    const disposals = fold([
+      buy("2024-08-01", 100, 1000),
+      sell("2026-03-01", 99, 1188),
+      row(InvestmentAction.COST_BASE_ADJUSTMENT, "2026-06-30", {
+        adjustment: -50,
+      }),
+      sell("2026-07-01", 1, 12),
+    ]);
+    expect(disposals.map((d) => [d.kind, disposalTotal(d, "gain")])).toEqual([
+      ["sale", 247.5],
+      ["sale", 2.5],
+    ]);
+  });
+
+  it("counts units sold before a split as the later statement does", () => {
+    const disposals = fold([
+      buy("2024-08-01", 100, 1000),
+      sell("2025-08-01", 50, 600),
+      row(InvestmentAction.SPLIT, "2026-01-01", { quantity: 2 }),
+      row(InvestmentAction.COST_BASE_ADJUSTMENT, "2026-06-30", {
+        adjustment: -100,
+      }),
+      sell("2026-07-01", 100, 600),
+    ]);
+    expect(disposals.map((d) => disposalTotal(d, "cost"))).toEqual([450, 450]);
+  });
+
+  it("follows units to another broker for that year's statement only", () => {
+    const history = (moved: string) => {
+      const out = row(InvestmentAction.TRANSFER_OUT, moved, { quantity: 100 });
+      return [
+        buy("2024-08-01", 100, 1000),
+        out,
+        row(InvestmentAction.TRANSFER_IN, moved, {
+          quantity: 100,
+          accountId: "a2",
+          linkedTransactionId: out.id,
+        }),
+        row(InvestmentAction.COST_BASE_ADJUSTMENT, "2026-06-30", {
+          adjustment: -50,
+        }),
+        { ...sell("2026-08-01", 100, 1200), accountId: "a2" },
+      ];
+    };
+    expect(lines(history("2026-03-01"))).toEqual([[100, 1200, 950, 250, true]]);
+    expect(fold(history("2025-03-01")).map((d) => d.parcels[0].gap)).toEqual([
+      "noUnits",
+      null,
+    ]);
+  });
+
+  it("treats a move to another taxpayer as a sale of unknown value (example 10)", () => {
+    const out = row(InvestmentAction.TRANSFER_OUT, "2025-06-01", {
+      quantity: 100,
+    });
+    const disposals = fold([
+      buy("2024-01-10", 100, 1000),
+      out,
+      row(InvestmentAction.TRANSFER_IN, "2025-06-01", {
+        quantity: 100,
+        accountId: "a2",
+        taxpayer: "super",
+        linkedTransactionId: out.id,
+        cost: 1000,
+      }),
+      { ...sell("2025-07-01", 100, 3000), accountId: "a2" },
+    ]);
+    expect(
+      disposals.map((d) => [d.kind, d.accountId, d.parcels[0].gap]),
+    ).toEqual([
+      ["ownerChange", "a1", "changedOwner"],
+      ["sale", "a2", "changedOwner"],
+    ]);
+    expect(disposals[1].parcels[0]).toMatchObject({
+      acquiredOn: "2025-06-01",
+      cost: null,
+      gain: null,
+    });
+  });
+
+  it("never drops a payment that cannot be converted or placed", () => {
+    const unconverted = fold([
+      buy("2024-08-01", 100, 1000),
+      sell("2026-03-01", 100, 1200),
+      row(InvestmentAction.RETURN_OF_CAPITAL, "2026-06-01"),
+    ]);
+    expect(unconverted.map((d) => d.parcels[0].gap)).toEqual([
+      "unknownRate",
+      "unknownRate",
+    ]);
+    const unknownCost = fold([
+      row(InvestmentAction.ADD_SHARES, "2024-01-01", { quantity: 10 }),
+      row(InvestmentAction.RETURN_OF_CAPITAL, "2026-06-01", {
+        adjustment: -5000,
+      }),
+    ]);
+    expect(unknownCost[0].parcels[0]).toMatchObject({
+      gain: null,
+      gap: "unknownCost",
+    });
+  });
+
+  it("scales units sold short by a split", () => {
+    const disposals = fold([
+      sell("2024-01-01", 100, 500),
+      row(InvestmentAction.SPLIT, "2024-02-01", { quantity: 2 }),
+      buy("2024-03-01", 300, 1500),
+      sell("2025-06-01", 200, 2000),
+    ]);
+    expect(disposals[1].parcels.map((p) => [p.quantity, p.gap])).toEqual([
+      [100, null],
+      [100, "unitsNotRecorded"],
+    ]);
   });
 
   it("reports an unknown cost, an unconverted amount and unrecorded units", () => {
@@ -241,6 +358,10 @@ describe("heldTwelveMonths", () => {
     expect(heldTwelveMonths("2025-03-10", "2026-03-11")).toBe(true);
     expect(heldTwelveMonths("2024-02-29", "2025-02-28")).toBe(false);
     expect(heldTwelveMonths("2024-02-29", "2025-03-01")).toBe(true);
+    // 1 March 2023 to 29 February 2024 is the twelve months between.
+    expect(heldTwelveMonths("2023-02-28", "2024-02-29")).toBe(false);
+    expect(heldTwelveMonths("2023-02-28", "2024-03-01")).toBe(true);
+    expect(heldTwelveMonths("2024-02-28", "2025-03-01")).toBe(true);
   });
 });
 

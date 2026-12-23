@@ -78,6 +78,7 @@ function settingsFrom(stored: unknown): CapitalGainsSettings {
 export function cgtRow(
   tx: InvestmentTransaction,
   step: ReplayStep | undefined,
+  taxpayer: string,
 ): CgtRow {
   const action = baseInvestmentAction(tx.action);
   const paidBack = step?.disposal?.proceeds ?? null;
@@ -86,6 +87,7 @@ export function cgtRow(
     date: tx.transactionDate,
     financialYear: financialYearOf(tx.transactionDate, TAX_YEAR_START_MONTH),
     accountId: tx.accountId,
+    taxpayer,
     securityId: tx.securityId as string,
     action,
     quantity: Math.abs(Number(tx.quantity) || 0),
@@ -125,17 +127,22 @@ export class CapitalGainsService {
     const financialYear = taxYear.financialYear;
     const member = memberId ?? null;
     const context = await this.readContext(userId);
-    const openingLoss =
-      context.settings.openingLosses.find((o) => o.memberId === member) ?? null;
+    const statedFor = (id: string | null) => {
+      const loss = context.settings.openingLosses.find(
+        (o) => o.memberId === id,
+      );
+      return loss
+        ? { financialYear: loss.financialYear, amount: loss.amount }
+        : null;
+    };
+    const openingLoss = statedFor(member);
     const base = {
       financialYear,
       startDate: taxYear.startDate,
       endDate: taxYear.endDate,
       householdMemberId: member,
-      openingLoss: openingLoss && {
-        financialYear: openingLoss.financialYear,
-        amount: openingLoss.amount,
-      },
+      openingLoss,
+      unassignedOpeningLoss: member && !openingLoss ? statedFor(null) : null,
     };
     const status = this.statusOf(taxYear, member, context.memberCount);
     if (status) {
@@ -174,7 +181,17 @@ export class CapitalGainsService {
       stated?.financialYear ?? Math.max(FIRST_CGT_YEAR, firstRecorded);
 
     let carried = stated?.amount ?? 0;
-    const unknownPriorYears: number[] = [];
+    // A capital loss never expires, so one from before the first year is owed too.
+    const lossBeforeFirst =
+      !stated &&
+      disposals.some(
+        (d) =>
+          financialYearOf(d.date, TAX_YEAR_START_MONTH) < FIRST_CGT_YEAR &&
+          (d.gain === null || d.parcels.some((p) => (p.gain ?? 0) < 0)),
+      );
+    const unknownPriorYears: number[] = lossBeforeFirst
+      ? [FIRST_CGT_YEAR - 1]
+      : [];
     const missingCurrencies = new Set<string>();
     let summary: CapitalGainsSummary | null = null;
     for (let fy = from; fy <= financialYear; fy++) {
@@ -249,8 +266,10 @@ export class CapitalGainsService {
     const member = memberId ?? null;
     await this.updateSettings(userId, async (m, settings) => {
       await assertHouseholdMemberOwned(m, userId, memberId);
+      // Stating a person's loss settles one entered before there were people.
       const others = settings.openingLosses.filter(
-        (o) => o.memberId !== member,
+        (o) =>
+          o.memberId !== member && !(amount !== null && o.memberId === null),
       );
       return {
         ...settings,
@@ -269,6 +288,8 @@ export class CapitalGainsService {
     method: CgtSaleMethod,
   ): Promise<void> {
     await this.updateSettings(userId, async (m, settings) => {
+      // includes VOID: a record read -- the choice is the row's, and a VOID
+      // sale's is unused until the row is restored.
       const sale = await m
         .getRepository(InvestmentTransaction)
         .findOne({ where: { id: transactionId, userId } });
@@ -382,7 +403,11 @@ export class CapitalGainsService {
     userId: string,
     endDate: string,
     scope: TaxMemberScope | null,
-    context: { settings: CapitalGainsSettings; superAccountIds: Set<string> },
+    context: {
+      settings: CapitalGainsSettings;
+      superAccountIds: Set<string>;
+      memberCount: number;
+    },
   ) {
     const { rows, missingPairs } = await this.portfolio.replayInCurrency(
       userId,
@@ -398,8 +423,15 @@ export class CapitalGainsService {
       const key = `${tx.accountId}:${tx.securityId}`;
       if (!sample.has(key)) sample.set(key, tx);
     }
+    // With one person or none, an account with no owner is that person's.
+    const taxpayerOf = (tx: InvestmentTransaction): string =>
+      context.superAccountIds.has(tx.accountId)
+        ? "super"
+        : context.memberCount > 1
+          ? (tx.account?.householdMemberId ?? "joint")
+          : "owner";
     const disposals = foldCgtParcels(
-      held.map(({ tx, step }) => cgtRow(tx, step)),
+      held.map(({ tx, step }) => cgtRow(tx, step, taxpayerOf(tx))),
       (id) => methods.get(id) ?? "fifo",
     )
       .filter((d) => !context.superAccountIds.has(d.accountId))
@@ -490,10 +522,21 @@ export class CapitalGainsService {
   ): Promise<StatementYear> {
     const { taxStatements, missingCurrencies } =
       await this.taxReports.getTaxSummary(userId, year, memberId);
-    const net = taxStatements.figures.netCapitalGain ?? 0;
+    // One statement at a time: a statement with no 18H says nothing about
+    // another's discounted part.
+    const parts = taxStatements.capitalGains.map((s) =>
+      statementGains(s.total, s.net),
+    );
     return {
-      ...statementGains(taxStatements.figures.totalCapitalGains ?? 0, net),
-      net,
+      otherGains: sumMoney(
+        parts.map((p) => p.otherGains),
+        2,
+      ),
+      discountGains: sumMoney(
+        parts.map((p) => p.discountGains),
+        2,
+      ),
+      net: taxStatements.figures.netCapitalGain ?? 0,
       missingCurrencies: taxStatements.complete ? [] : missingCurrencies,
     };
   }

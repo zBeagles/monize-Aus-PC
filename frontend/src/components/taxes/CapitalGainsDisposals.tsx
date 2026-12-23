@@ -53,7 +53,7 @@ export function CapitalGainsDisposals({ disposals, isSaving, onMethodChange }: C
                   </Td>
                   <Td>
                     {d.method === null ? (
-                      <span className="text-xs font-normal">{t('table.costBase')}</span>
+                      <span className="text-xs font-normal">{t(`table.${d.kind === 'ownerChange' ? 'ownerChange' : 'costBase'}`)}</span>
                     ) : (
                       <Select
                         id={`cgt-method-${d.transactionId}`}

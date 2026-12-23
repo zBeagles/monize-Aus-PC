@@ -16,12 +16,14 @@ One history per investment account and security, folded in replay order (`INVEST
 |---|---|
 | Buy, reinvestment | A new parcel: the date, the units, the cost including brokerage |
 | Sale, redemption | Takes units from parcels (section 3). Proceeds are net of brokerage and shared by units |
-| Transfer between the owner's accounts | Moves parcels, oldest first, keeping their dates and costs. Not a sale |
+| Transfer between accounts of one taxpayer | Moves parcels, oldest first, keeping their dates and costs. Not a sale |
+| Transfer to another taxpayer (another household member, a joint account, into or out of super) | A sale at market value by one and a purchase at it by the other. The ledger holds no such value, so both have the gap `changedOwner`; the repair is to record a sale and a purchase |
 | Transfer in with no other half recorded | A parcel at the row's own cost whose true purchase date is no later than the row's |
 | Split | Scales every parcel's units; costs and dates stay |
-| Return of capital, AMIT cost base decrease | Lowers every parcel held, by units. What a parcel's cost cannot absorb is a gain on that parcel that day (CGT events G1, E4 and E10) |
-| AMIT cost base increase | Raises every parcel held, by units |
-| The same three with no units held | Applied to the parcels sold from that holding in the same financial year, by units: a statement for units sold in March is dated 30 June |
+| Return of capital | Lowers every parcel held, by units; with none held, the parcels as in the next row. What a parcel's cost cannot absorb is a gain on that parcel that day (CGT event G1) |
+| AMIT cost base decrease or increase | Dated 30 June but earned over the year, so it is shared by units between the parcels held, those sold in that financial year and those moved to another account in it. A decrease beyond a parcel's cost is a gain (CGT event E10). Sharing by units is an estimate: the statement does not say how much belongs to the units sold |
+| Either with no such units | An increase changes nothing; a decrease has the gap `noUnits` |
+| Either on a parcel of unknown cost, or with no exchange rate | A gap in that year: part of it may be a gain |
 | Units added with no purchase | A parcel of unknown cost and date |
 | Units removed with no sale | Taken oldest first; no gain or loss is worked out |
 
@@ -39,7 +41,7 @@ The choice is stored per sale, so changing how this year's sale is matched does 
 ## 4. Invariants
 
 - **CGT-1 Conservation.** The units and costs taken by sales plus those left equal those acquired, adjusted only by the rows in section 2. A sale's parcel proceeds add up to its proceeds to the cent.
-- **CGT-2 12 months.** The discount needs a sale date after the purchase date plus 12 months: the days of purchase and sale are both left out ([ATO](https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/calculating-your-cgt/cgt-discount)). A parcel bought 10 March 2025 has it from 11 March 2026.
+- **CGT-2 12 months.** The discount needs a sale date after the purchase date plus 12 months: the days of purchase and sale are both left out ([ATO](https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/calculating-your-cgt/cgt-discount)). A parcel bought 10 March 2025 has it from 11 March 2026, and one bought 28 February 2023 from 1 March 2024.
 - **CGT-3 Losses before discount.** Losses come off gains before the discount: this year's, then those carried in; from gains with no discount first, then from gains with it, which gives the lowest tax.
 - **CGT-4 Losses carry, gains do not.** Losses left over carry to the next year. A net capital gain is never negative.
 - **CGT-5 Unknown is not zero.** A sale drawing on units with no known cost, rate or purchase date that matters has no gain figure. The year's net gain is then withheld (`null`), the holdings are named with the repair, and the known part is in its own field.
@@ -47,13 +49,13 @@ The choice is stored per sale, so changing how this year's sale is matched does 
 
 ## 5. Statement gains
 
-A fund's tax statement carries the total capital gain H (18H) and the net gain A (18A) after the fund halved its discounted part. The person's own losses come off before that discount, so the page takes them apart: discounted part D = 2 x (H - A), other part H - D. When H is missing or the two do not fit (D below zero or above H), A is taken as an other gain, as the statement states it.
+Worked out for each statement on its own, then added. A fund's tax statement carries the total capital gain H (18H) and the net gain A (18A) after the fund halved its discounted part. The person's own losses come off before that discount, so the page takes them apart: discounted part D = 2 x (H - A), other part H - D. When H is missing or the two do not fit (D below zero or above H), A is taken as an other gain, as the statement states it.
 
 The Tax Summary already counts 18A as income. `netGainBeyondStatements` = net capital gain - sum of 18A is what the Tax Estimate's "Net capital gain" answer needs. It is negative when losses reduce the statement gains; the estimate cannot take a negative answer yet.
 
 ## 6. Losses from earlier years
 
-Losses are carried by folding every year from the first one with a sale or a statement (never before FY2001). The owner can instead state the unused losses carried into a year, from the notice of assessment or last return: the fold then starts at that year with that figure. One such figure per person. A year in the fold whose figures are not all known makes every later year's carried loss unknown, so the net gain is withheld until the figure is entered (zero counts).
+Losses are carried by folding every year from the first one with a sale or a statement (never before FY2001: a recorded loss from before then leaves the carried loss unknown until the owner states it). The owner can instead state the unused losses carried into a year, from the notice of assessment or last return: the fold then starts at that year with that figure. One such figure per person. A year in the fold whose figures are not all known makes every later year's carried loss unknown, so the net gain is withheld until the figure is entered (zero counts). A figure stated before the household had people belongs to nobody: it is shown, not counted, until one is stated for a person.
 
 ## 7. Statuses with no figure
 
@@ -76,10 +78,12 @@ Brokerage is included in cost and taken off proceeds.
 | 6 | Statement 18H 300.00, 18A 160.00; loss 60.00 | D = 280.00, other 20.00. After the loss: other 0, discounted 240.00. Net **120.00**; beyond statements -40.00 |
 | 7 | Buy 10 for 20.00, AMIT decrease 30.00 | Cost 0.00, gain 10.00 on 30 June |
 | 8 | Buy 100 for 1,000.00 on 2024-08-01, sell all for 1,200.00 on 2026-03-01, AMIT decrease 50.00 dated 2026-06-30 | The sale's cost is 950.00, gain 250.00 with discount |
+| 9 | Buy 100 for 1,000.00 on 2024-08-01, sell 99 for 1,188.00 on 2026-03-01, AMIT decrease 50.00 dated 2026-06-30 | 49.50 off the units sold: cost 940.50, gain 247.50. 0.50 off the unit held: cost 9.50 |
+| 10 | Buy 100 for 1,000.00, move them to super | No figure: `changedOwner` |
 
 ## 9. Not modelled
 
-Stated on the page: the indexation method for purchases before 21 September 1999, the exemption for assets bought before 20 September 1985, small business concessions, bonds whose gains are ordinary income, coins held in a crypto wallet account, property and other assets, a transfer to another person (which is a sale at market value), scrip-for-scrip rollovers and wash sales. Company, trust and super fund rules are not covered.
+Stated on the page: the indexation method for purchases before 21 September 1999, the exemption for assets bought before 20 September 1985, small business concessions, bonds whose gains are ordinary income, coins held in a crypto wallet account, property and other assets, the market value of units moved to another person or into super (section 2), capital gain distributions recorded without a tax statement, scrip-for-scrip rollovers and wash sales. Company, trust and super fund rules are not covered.
 
 ## 10. API
 

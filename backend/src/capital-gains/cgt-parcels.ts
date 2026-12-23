@@ -17,7 +17,14 @@ export type CgtSaleMethod = (typeof CGT_SALE_METHODS)[number];
 
 /** Why a parcel's gain cannot be stated. */
 export type CgtGap =
-  "unknownCost" | "unknownRate" | "unknownPurchaseDate" | "unitsNotRecorded";
+  | "unknownCost"
+  | "unknownRate"
+  | "unknownPurchaseDate"
+  | "unitsNotRecorded"
+  /** Moved to or from another taxpayer: a sale at a value nobody recorded. */
+  | "changedOwner"
+  /** A cost base decrease for a holding with no units it could belong to. */
+  | "noUnits";
 
 /** One ledger row, in replay order, with its amounts in AUD. */
 export interface CgtRow {
@@ -25,6 +32,8 @@ export interface CgtRow {
   date: string;
   financialYear: number;
   accountId: string;
+  /** Who is taxed on the account: a person, the household, or a super fund. */
+  taxpayer: string;
   securityId: string;
   /** The base action (`baseInvestmentAction`). */
   action: InvestmentAction | string;
@@ -48,6 +57,8 @@ interface Parcel {
   quantity: number;
   cost: number | null;
   gap: CgtGap | null;
+  /** The accounts these units left by a transfer, and in which year. */
+  left: readonly { accountId: string; financialYear: number }[];
 }
 
 /** The units a disposal took from one parcel. */
@@ -69,9 +80,18 @@ export interface CgtDisposal {
   accountId: string;
   securityId: string;
   /** `costBase`: what a cost base decrease paid beyond a parcel's cost. */
-  kind: "sale" | "costBase";
+  kind: "sale" | "costBase" | "ownerChange";
   method: CgtSaleMethod | null;
   parcels: CgtDisposalParcel[];
+}
+
+/** Sold units, still open to a cost base adjustment for the year of the sale. */
+interface SoldParcel {
+  line: CgtDisposalParcel;
+  /** The units as later splits count them. */
+  units: number;
+  financialYear: number;
+  left: Parcel["left"];
 }
 
 interface Position {
@@ -79,6 +99,7 @@ interface Position {
   /** Units sold before the ledger shows them bought. */
   short: number;
   sales: CgtDisposal[];
+  sold: SoldParcel[];
 }
 
 const CENTS = 2;
@@ -86,7 +107,14 @@ const cents = (value: number): number => roundMoney(value, CENTS);
 
 /** Sold after 12 full months, leaving out the days of purchase and sale (CGT-2). */
 export function heldTwelveMonths(acquiredOn: string, soldOn: string): boolean {
-  return soldOn > addMonthsClamped(acquiredOn, 12);
+  const anniversary = addMonthsClamped(acquiredOn, 12);
+  // Twelve months from 1 March end on 29 February in a leap year.
+  const leapEnd = `${anniversary.slice(0, 4)}-02-29`;
+  const last =
+    acquiredOn.endsWith("-02-28") && addMonthsClamped(leapEnd, 0) === leapEnd
+      ? leapEnd
+      : anniversary;
+  return soldOn > last;
 }
 
 /** `total` shared by weight to the cent; the last share takes the remainder. */
@@ -226,6 +254,7 @@ function sell(position: Position, row: CgtRow, method: CgtSaleMethod): void {
       quantity: missing,
       cost: null,
       gap: "unitsNotRecorded",
+      left: [],
     });
   }
   if (taken.length === 0) return;
@@ -236,18 +265,55 @@ function sell(position: Position, row: CgtRow, method: CgtSaleMethod): void {
           row.proceeds,
           taken.map((parcel) => parcel.quantity),
         );
+  const lines = taken.map((parcel, i) =>
+    saleParcel(parcel, proceeds[i], row.date),
+  );
+  record(position, row, "sale", method, lines);
+  taken.forEach((parcel, i) =>
+    position.sold.push({
+      line: lines[i],
+      units: parcel.quantity,
+      financialYear: row.financialYear,
+      left: parcel.left,
+    }),
+  );
+}
+
+function record(
+  position: Position,
+  row: CgtRow,
+  kind: CgtDisposal["kind"],
+  method: CgtSaleMethod | null,
+  parcels: CgtDisposalParcel[],
+): void {
+  if (parcels.length === 0) return;
   position.sales.push({
     transactionId: row.id,
     date: row.date,
     financialYear: row.financialYear,
     accountId: row.accountId,
     securityId: row.securityId,
-    kind: "sale",
+    kind,
     method,
-    parcels: taken.map((parcel, i) =>
-      saleParcel(parcel, proceeds[i], row.date),
-    ),
+    parcels,
   });
+}
+
+/** A disposal whose amount nobody can state. */
+function unknownGain(
+  parcel: Pick<Parcel, "acquiredOn" | "dateIsLatest" | "quantity" | "cost">,
+  date: string,
+  gap: CgtGap,
+): CgtDisposalParcel {
+  return {
+    acquiredOn: parcel.dateIsLatest ? null : parcel.acquiredOn,
+    quantity: parcel.quantity,
+    proceeds: null,
+    cost: parcel.cost === null ? null : cents(parcel.cost),
+    gain: null,
+    discountable: heldTwelveMonths(parcel.acquiredOn, date),
+    gap,
+  };
 }
 
 /** A gain with no cost left to set against it (CGT events G1, E4 and E10). */
@@ -269,17 +335,102 @@ function costBaseGain(
   };
 }
 
-/** Move the cost of the parcels held; returns the gains the cost could not absorb. */
-function adjustHeld(
+/** The units a cost base movement belongs to. */
+interface AdjustmentTargets {
+  held: Parcel[];
+  sold: SoldParcel[];
+}
+
+/**
+ * Whose cost a movement on `accountId` changes (spec section 2). A return of
+ * capital is paid on the units held. A tax statement covers the whole year, so
+ * its adjustment is for the units held at the end of it and those sold or
+ * moved to another account during it.
+ */
+function adjustmentTargets(
+  positions: readonly Position[],
   position: Position,
+  row: CgtRow,
+): AdjustmentTargets {
+  const leftThisYear = (left: Parcel["left"]) =>
+    left.some(
+      (l) =>
+        l.accountId === row.accountId && l.financialYear === row.financialYear,
+    );
+  const own: AdjustmentTargets = { held: position.parcels, sold: [] };
+  if (
+    row.action === InvestmentAction.RETURN_OF_CAPITAL &&
+    own.held.length > 0
+  ) {
+    return own;
+  }
+  const others = positions.filter((p) => p !== position);
+  return {
+    held: [
+      ...own.held,
+      ...others.flatMap((p) => p.parcels.filter((x) => leftThisYear(x.left))),
+    ],
+    sold: [
+      ...position.sold,
+      ...others.flatMap((p) => p.sold.filter((x) => leftThisYear(x.left))),
+    ].filter((x) => x.financialYear === row.financialYear),
+  };
+}
+
+/** An unconvertible movement leaves every cost it touches unknown. */
+function adjustByUnknown(targets: AdjustmentTargets): void {
+  for (const parcel of targets.held) {
+    parcel.cost = null;
+    parcel.gap ??= "unknownRate";
+  }
+  for (const { line } of targets.sold) {
+    line.cost = null;
+    line.gain = null;
+    line.gap ??= "unknownRate";
+  }
+}
+
+/**
+ * Move the cost of every target by units; returns the gains their cost could
+ * not absorb, and a line of unknown gain where that cannot be told.
+ */
+function adjust(
+  targets: AdjustmentTargets,
   amount: number,
   date: string,
 ): CgtDisposalParcel[] {
-  const units = position.parcels.reduce((sum, p) => sum + p.quantity, 0);
+  const { held, sold } = targets;
+  const units =
+    held.reduce((sum, p) => sum + p.quantity, 0) +
+    sold.reduce((sum, p) => sum + p.units, 0);
   const gains: CgtDisposalParcel[] = [];
-  for (const parcel of position.parcels) {
-    if (parcel.cost === null) continue;
-    const moved = parcel.cost + (amount * parcel.quantity) / units;
+  // Sold units take whole cents; the units held keep the exact remainder.
+  let left = amount;
+  sold.forEach(({ line, units: soldUnits }, i) => {
+    const last = held.length === 0 && i === sold.length - 1;
+    const share = last ? cents(left) : cents((amount * soldUnits) / units);
+    left = roundMoney(left - share, 8);
+    if (line.cost === null) return;
+    const moved = cents(line.cost + share);
+    line.cost = Math.max(0, moved);
+    if (line.gain !== null && line.proceeds !== null) {
+      line.gain = cents(line.proceeds - line.cost);
+    }
+    if (moved < 0) {
+      gains.push(
+        costBaseGain(-moved, line.quantity, line.acquiredOn, line.discountable),
+      );
+    }
+  });
+  const heldUnits = held.reduce((sum, p) => sum + p.quantity, 0);
+  for (const parcel of held) {
+    if (parcel.cost === null) {
+      if (amount < 0) {
+        gains.push(unknownGain(parcel, date, parcel.gap ?? "unknownCost"));
+      }
+      continue;
+    }
+    const moved = parcel.cost + (left * parcel.quantity) / heldUnits;
     parcel.cost = Math.max(0, moved);
     const gain = cents(Math.max(0, -moved));
     if (gain > 0) {
@@ -296,48 +447,44 @@ function adjustHeld(
   return gains;
 }
 
-/**
- * The same for units already gone: the cost of what was sold from the holding
- * in the row's financial year moves instead.
- */
-function adjustSold(
+function applyAdjustment(
+  positions: readonly Position[],
   position: Position,
   row: CgtRow,
-  amount: number,
-): CgtDisposalParcel[] {
-  const sold = position.sales
-    .filter(
-      (sale) =>
-        sale.kind === "sale" && sale.financialYear === row.financialYear,
-    )
-    .flatMap((sale) => sale.parcels);
-  if (sold.length === 0) {
-    return amount < 0 ? [costBaseGain(cents(-amount), 0, null, false)] : [];
+): void {
+  if (row.adjustment === 0) return;
+  const targets = adjustmentTargets(positions, position, row);
+  const none = targets.held.length === 0 && targets.sold.length === 0;
+  const nothing: Parameters<typeof unknownGain>[0] = {
+    acquiredOn: row.date,
+    dateIsLatest: true,
+    quantity: 0,
+    cost: null,
+  };
+  if (row.adjustment === null) {
+    adjustByUnknown(targets);
+    // The part of it above the cost, if any, would be this year's gain.
+    record(position, row, "costBase", null, [
+      unknownGain(nothing, row.date, "unknownRate"),
+    ]);
+    return;
   }
-  const shares = shareByWeight(
-    amount,
-    sold.map((parcel) => parcel.quantity),
+  if (none) {
+    // An increase with nothing to raise changes no gain.
+    if (row.adjustment < 0) {
+      record(position, row, "costBase", null, [
+        unknownGain(nothing, row.date, "noUnits"),
+      ]);
+    }
+    return;
+  }
+  record(
+    position,
+    row,
+    "costBase",
+    null,
+    adjust(targets, row.adjustment, row.date),
   );
-  const gains: CgtDisposalParcel[] = [];
-  sold.forEach((parcel, i) => {
-    if (parcel.cost === null) return;
-    const moved = cents(parcel.cost + shares[i]);
-    parcel.cost = Math.max(0, moved);
-    if (parcel.gain !== null && parcel.proceeds !== null) {
-      parcel.gain = cents(parcel.proceeds - parcel.cost);
-    }
-    if (moved < 0) {
-      gains.push(
-        costBaseGain(
-          -moved,
-          parcel.quantity,
-          parcel.acquiredOn,
-          parcel.discountable,
-        ),
-      );
-    }
-  });
-  return gains;
 }
 
 /** Fold every holding's rows, in replay order, into its disposals. */
@@ -346,15 +493,23 @@ export function foldCgtParcels(
   methodOf: (transactionId: string) => CgtSaleMethod,
 ): CgtDisposal[] {
   const positions = new Map<string, Position>();
+  const positionsOf = new Map<string, Position[]>();
   // The parcels each transfer out released, for the transfer in that names it.
-  const inTransit = new Map<string, Parcel[]>();
+  const inTransit = new Map<
+    string,
+    { row: CgtRow; position: Position; parcels: Parcel[] }
+  >();
 
   for (const row of rows) {
     const key = `${row.accountId}:${row.securityId}`;
     let position = positions.get(key);
     if (!position) {
-      position = { parcels: [], short: 0, sales: [] };
+      position = { parcels: [], short: 0, sales: [], sold: [] };
       positions.set(key, position);
+      positionsOf.set(row.securityId, [
+        ...(positionsOf.get(row.securityId) ?? []),
+        position,
+      ]);
     }
     const ownParcel = (dateIsLatest: boolean): Parcel => ({
       acquiredOn: row.date,
@@ -362,6 +517,7 @@ export function foldCgtParcels(
       quantity: row.quantity,
       cost: row.cost,
       gap: row.cost === null ? (row.gap ?? "unknownCost") : null,
+      left: [],
     });
 
     switch (row.action) {
@@ -386,8 +542,43 @@ export function foldCgtParcels(
           if (row.quantity > 0) add(position, ownParcel(true));
           break;
         }
-        for (const parcel of moved) add(position, parcel);
-        const units = moved.reduce((sum, p) => sum + p.quantity, 0);
+        if (moved.row.taxpayer !== row.taxpayer) {
+          // A sale at market value by one, and a purchase at it by the other.
+          const given =
+            moved.parcels.length > 0
+              ? moved.parcels
+              : [{ ...ownParcel(true), cost: null }];
+          record(
+            moved.position,
+            moved.row,
+            "ownerChange",
+            null,
+            given.map((parcel) =>
+              unknownGain(parcel, moved.row.date, "changedOwner"),
+            ),
+          );
+          if (row.quantity > 0) {
+            add(position, {
+              ...ownParcel(false),
+              cost: null,
+              gap: "changedOwner",
+            });
+          }
+          break;
+        }
+        for (const parcel of moved.parcels) {
+          add(position, {
+            ...parcel,
+            left: [
+              ...parcel.left,
+              {
+                accountId: moved.row.accountId,
+                financialYear: moved.row.financialYear,
+              },
+            ],
+          });
+        }
+        const units = moved.parcels.reduce((sum, p) => sum + p.quantity, 0);
         if (row.quantity - units > HOLDING_QUANTITY_EPSILON) {
           add(position, {
             ...ownParcel(true),
@@ -407,50 +598,27 @@ export function foldCgtParcels(
         );
         position.short += missing;
         if (row.action === InvestmentAction.TRANSFER_OUT) {
-          inTransit.set(row.id, taken);
+          inTransit.set(row.id, { row, position, parcels: taken });
         }
         break;
       }
       case InvestmentAction.SELL:
         sell(position, row, methodOf(row.id));
         break;
-      case InvestmentAction.SPLIT:
+      case InvestmentAction.SPLIT: {
+        const scaled = (units: number) =>
+          applyActionToQuantity(units, InvestmentAction.SPLIT, row.quantity);
         for (const parcel of position.parcels) {
-          parcel.quantity = applyActionToQuantity(
-            parcel.quantity,
-            row.action,
-            row.quantity,
-          );
+          parcel.quantity = scaled(parcel.quantity);
         }
-        break;
-      case InvestmentAction.RETURN_OF_CAPITAL:
-      case InvestmentAction.COST_BASE_ADJUSTMENT: {
-        if (row.adjustment === null) {
-          for (const parcel of position.parcels) {
-            parcel.cost = null;
-            parcel.gap ??= "unknownRate";
-          }
-          break;
-        }
-        if (row.adjustment === 0) break;
-        const parcels =
-          position.parcels.length > 0
-            ? adjustHeld(position, row.adjustment, row.date)
-            : adjustSold(position, row, row.adjustment);
-        if (parcels.length > 0) {
-          position.sales.push({
-            transactionId: row.id,
-            date: row.date,
-            financialYear: row.financialYear,
-            accountId: row.accountId,
-            securityId: row.securityId,
-            kind: "costBase",
-            method: null,
-            parcels,
-          });
-        }
+        for (const sold of position.sold) sold.units = scaled(sold.units);
+        position.short = scaled(position.short);
         break;
       }
+      case InvestmentAction.RETURN_OF_CAPITAL:
+      case InvestmentAction.COST_BASE_ADJUSTMENT:
+        applyAdjustment(positionsOf.get(row.securityId) ?? [], position, row);
+        break;
       default:
         break;
     }

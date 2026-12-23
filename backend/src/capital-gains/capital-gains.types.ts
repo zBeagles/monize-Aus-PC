@@ -1,4 +1,9 @@
-import type { CgtDisposalParcel, CgtGap, CgtSaleMethod } from "./cgt-parcels";
+import type {
+  CgtDisposal,
+  CgtDisposalParcel,
+  CgtGap,
+  CgtSaleMethod,
+} from "./cgt-parcels";
 import type { CgtYearResult } from "./cgt-year";
 
 /** Losses a person carried into a year, as their last return states them. */
@@ -27,7 +32,7 @@ export type CapitalGainsUnavailableStatus =
 export interface CapitalGainsDisposal {
   transactionId: string;
   date: string;
-  kind: "sale" | "costBase";
+  kind: CgtDisposal["kind"];
   accountId: string;
   accountName: string | null;
   securityId: string;
@@ -75,6 +80,11 @@ export interface CapitalGainsResponse {
   endDate: string;
   householdMemberId: string | null;
   openingLoss: Omit<CgtOpeningLoss, "memberId"> | null;
+  /**
+   * A loss stated before the household had people, so it is nobody's. Not
+   * counted; shown until one is stated for a person.
+   */
+  unassignedOpeningLoss: Omit<CgtOpeningLoss, "memberId"> | null;
   disposals: CapitalGainsDisposal[];
   gaps: CapitalGainsGap[];
   /** Earlier years whose unknown figures leave the carried loss unknown. */

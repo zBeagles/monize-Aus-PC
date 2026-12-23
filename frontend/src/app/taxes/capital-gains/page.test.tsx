@@ -34,7 +34,7 @@ const summary = (part: Partial<CapitalGainsSummary> = {}): CapitalGainsSummary =
 
 const answer = (part: Partial<CapitalGains> = {}): CapitalGains => ({
   financialYear: 2026, startDate: '2025-07-01', endDate: '2026-06-30', householdMemberId: null,
-  openingLoss: null,
+  openingLoss: null, unassignedOpeningLoss: null,
   disposals: [{
     transactionId: 't1', date: '2026-02-01', kind: 'sale', accountId: 'a1', accountName: 'Brokerage',
     securityId: 's1', symbol: 'VAS', securityName: 'Vanguard', method: 'fifo', share: 1,
@@ -128,6 +128,24 @@ describe('CapitalGainsPage', () => {
     get.mockResolvedValue(answer({ openingLoss: { financialYear: 2025, amount: 400 } }));
     render(<CapitalGainsPage />);
     expect(await screen.findByText(/entered the losses carried into FY2025/)).toBeInTheDocument();
+  });
+
+  it('asks whose the losses are when they were entered before there were people', async () => {
+    get.mockResolvedValue(answer({ unassignedOpeningLoss: { financialYear: 2025, amount: 400 } }));
+    render(<CapitalGainsPage />);
+    expect(await screen.findByText(/400\.00 .*FY2025 before you added people/)).toBeInTheDocument();
+  });
+
+  it('names units moved to another person', async () => {
+    const [sale] = answer().disposals;
+    get.mockResolvedValue(answer({
+      disposals: [{ ...sale, kind: 'ownerChange', method: null, proceeds: null, gain: null }],
+      gaps: [{ securityId: 's1', symbol: 'VAS', securityName: null, accountName: 'Brokerage', reason: 'changedOwner', pairs: [] }],
+      summary: summary({ netCapitalGain: null, netGainBeyondStatements: null }),
+    }));
+    render(<CapitalGainsPage />);
+    expect(await screen.findByText('Moved to another owner')).toBeInTheDocument();
+    expect(screen.getByText(/counts as a sale at market value/)).toBeInTheDocument();
   });
 
   it('exports one row per parcel', async () => {

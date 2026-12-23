@@ -194,7 +194,9 @@ The ATO lets you choose which units you sold when you can identify them. Keep a 
 
 Units held for more than 12 months, not counting the day you bought them or the day you sold them, are marked **50%** for the capital gains discount.
 
-A return of capital, or an AMIT cost base decrease, lowers the cost base of the units you hold. Any part above the cost base is a gain in that year, shown as **Payment above the cost base**.
+A return of capital lowers the cost base of the units you hold. An AMIT cost base adjustment covers a whole financial year, so it is shared by units between those you still hold and those you sold, or moved to another account, that year. Your statement does not say how much belongs to the units you sold, so this is an estimate. Any decrease above the cost base is a gain in that year, shown as **Payment above the cost base**.
+
+Moving units between your own accounts is not a sale: they keep their dates and costs. Moving them to another person, or into super, counts as a sale at market value. Record it as a sale from one account and a purchase in the other.
 
 This page can differ from the [Realized Gains](reports.md) report, which uses the average cost of all your units instead of parcels.
 
@@ -214,7 +216,7 @@ If something is missing, such as a purchase or an exchange rate, the page shows 
 
 ### What is not covered
 
-Property and other assets, coins held in a crypto account, transfers to another person, the indexation method for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.
+Property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, the indexation method for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.
 
 New capital gains rules start on 1 July 2027. The page covers FY2001 to FY2027 and does not work out later years yet.
 

@@ -59,7 +59,12 @@ import {
   localDateForColumn,
   todayYMD,
 } from "../common/date-utils";
-import { MONEY_SCALE, sumMoney, toMoneyNumber } from "../common/round.util";
+import {
+  MONEY_SCALE,
+  sumMoney,
+  toMoneyNumber,
+  roundMoney,
+} from "../common/round.util";
 import { reportFigure } from "../common/report-figure";
 import {
   investmentCategoryPostingsSql,
@@ -210,6 +215,7 @@ function sumTaxStatements(
     STATEMENT_AMOUNT_FIELDS.map((field) => [field, new FxAggregate()]),
   );
   const gaps = new ConversionGaps();
+  const capitalGains: TaxStatementTotals["capitalGains"] = [];
   let count = 0;
   for (const row of rows) {
     const converted = STATEMENT_AMOUNT_FIELDS.map((field) => {
@@ -227,6 +233,14 @@ function sumTaxStatements(
     STATEMENT_AMOUNT_FIELDS.forEach((field, i) =>
       sums.get(field)!.addConverted(converted[i] as number),
     );
+    const figure = (field: StatementAmountField) =>
+      roundMoney(
+        converted[STATEMENT_AMOUNT_FIELDS.indexOf(field)] as number,
+        places,
+      );
+    const total = figure("totalCapitalGains");
+    const net = figure("netCapitalGain");
+    if (total !== 0 || net !== 0) capitalGains.push({ total, net });
   }
   const figures = Object.fromEntries(
     STATEMENT_AMOUNT_FIELDS.map((field) => [
@@ -242,6 +256,7 @@ function sumTaxStatements(
     response: {
       count,
       figures,
+      capitalGains,
       assessableIncome: gaps.headline(knownAssessableIncome),
       knownAssessableIncome,
       complete: gaps.isComplete,

@@ -428,12 +428,15 @@
       "unknownRate": "{holding} in {account}: no exchange rate for {pairs} on a trade date. Add the rate under Tools, Currencies.",
       "unknownPurchaseDate": "{holding} in {account}: the purchase date is not recorded, so the 12-month discount cannot be decided. Record the original purchase in the account's register.",
       "unitsNotRecorded": "{holding} in {account}: more units were sold than were recorded as bought. Add the missing purchases in the account's register.",
+      "changedOwner": "{holding} in {account}: units moved to another person, or into or out of super. That counts as a sale at market value. Replace the transfer with a sale from one account and a purchase in the other, at that day's value.",
+      "noUnits": "{holding} in {account}: a cost base decrease is recorded for a year with no units held or sold. Check the units, or the investment tax statement, for that year.",
       "statementCurrencies": "An investment tax statement has no exchange rate into AUD ({currencies}). Add the rate under Tools, Currencies.",
       "priorYears": "Some sales in earlier years are incomplete ({years}), so the losses carried in are unknown. Enter the losses you carried into FY{year, number, ::group-off}, or 0 if you had none."
     },
     "openingLoss": {
       "heading": "Losses from earlier years",
       "help": "Monize works these out from your recorded sales. If your last tax return shows a different figure, enter the unused net capital losses you carried into FY{year, number, ::group-off}. Leave it empty to go back to your recorded sales.",
+      "unassigned": "You entered {amount} of losses carried into FY{stated, number, ::group-off} before you added people. It is not counted for anyone. Enter it here for the person it belongs to.",
       "statedElsewhere": "You entered the losses carried into FY{stated, number, ::group-off}. Saving here replaces that with a figure for FY{year, number, ::group-off}.",
       "amount": "Unused losses carried into FY{year, number, ::group-off}",
       "save": "Save losses"
@@ -455,6 +458,7 @@
       "jointShare": "{account} (your share)",
       "methodLabel": "Units sold for {holding}, {date}",
       "costBase": "Payment above the cost base",
+      "ownerChange": "Moved to another owner",
       "dateUnknown": "Not recorded",
       "discountYes": "50%",
       "discountNo": "None"
@@ -474,6 +478,6 @@
       "gain": "Gain or loss",
       "discount": "Discount"
     },
-    "notModelled": "Not included: property and other assets, coins held in a crypto account, transfers to another person, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead."
+    "notModelled": "Not included: property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead."
   }
 }

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { CapitalGains } from '@/types/capital-gains';
 
 interface CapitalGainsOpeningLossFormProps {
@@ -19,7 +20,8 @@ interface CapitalGainsOpeningLossFormProps {
  */
 export function CapitalGainsOpeningLossForm({ result, isSaving, onSave }: CapitalGainsOpeningLossFormProps) {
   const t = useTranslations('taxes.capitalGains.openingLoss');
-  const { openingLoss, financialYear } = result;
+  const { formatCurrency } = useNumberFormat();
+  const { openingLoss, unassignedOpeningLoss, financialYear } = result;
   const statedHere = openingLoss?.financialYear === financialYear;
   const [amount, setAmount] = useState<number | undefined>(statedHere ? openingLoss.amount : undefined);
 
@@ -36,6 +38,14 @@ export function CapitalGainsOpeningLossForm({ result, isSaving, onSave }: Capita
       {openingLoss && !statedHere && (
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t('statedElsewhere', { stated: openingLoss.financialYear, year: financialYear })}
+        </p>
+      )}
+      {unassignedOpeningLoss && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          {t('unassigned', {
+            amount: formatCurrency(unassignedOpeningLoss.amount, 'AUD'),
+            stated: unassignedOpeningLoss.financialYear,
+          })}
         </p>
       )}
       <CurrencyInput
