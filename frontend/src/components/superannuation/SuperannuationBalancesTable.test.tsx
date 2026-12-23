@@ -32,7 +32,7 @@ describe('SuperannuationBalancesTable', () => {
               returnPercent: 8.1,
             },
           }),
-          fund({ fundId: 'b', accountName: 'Shares' }),
+          fund({ fundId: 'b', accountName: 'Shares', trackingMethod: 'units' }),
         ]}
         groups={[group()]}
       />,
@@ -57,5 +57,30 @@ describe('SuperannuationBalancesTable', () => {
     );
     expect(screen.getByText('No earnings recorded this year')).toBeInTheDocument();
     expect(screen.getByText('Owner: Alex')).toBeInTheDocument();
+  });
+
+  it('shows a unit investment value, and why one is missing or approximate', () => {
+    render(
+      <SuperannuationBalancesTable
+        funds={[
+          fund({
+            trackingMethod: 'units',
+            balances: {
+              opening: null,
+              earnings: null,
+              closing: 250,
+              lastStatementDate: null,
+              returnPercent: null,
+              valuation: { missingPrice: true, missingRatePairs: ['USD->AUD'], approximate: true },
+            },
+          }),
+        ]}
+        groups={[group({ fundIds: ['a'], closing: 250 })]}
+      />,
+    );
+    expect(screen.getAllByText(/^\D*250\.00$/)).toHaveLength(2);
+    expect(screen.getByText(/a holding has no price/)).toBeInTheDocument();
+    expect(screen.getByText(/no exchange rate for USD->AUD/)).toBeInTheDocument();
+    expect(screen.getByText(/different day/)).toBeInTheDocument();
   });
 });

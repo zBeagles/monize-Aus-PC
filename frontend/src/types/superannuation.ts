@@ -37,12 +37,19 @@ export type SuperannuationSettings = SuperannuationSettingsData & {
 export type SuperTrackingMethod = 'units' | 'balance';
 
 /** A balance-tracked investment's year (docs/specs/superannuation.md 5d). */
+export interface SuperValuationNote {
+  missingPrice: boolean;
+  missingRatePairs: string[];
+  approximate: boolean;
+}
+
 export interface SuperInvestmentYear {
-  opening: number;
+  opening: number | null;
   earnings: number | null;
-  closing: number;
+  closing: number | null;
   lastStatementDate: string | null;
   returnPercent: number | null;
+  valuation?: SuperValuationNote;
 }
 
 /** One fund: the investments sharing a name and an owner (section 5b). */
