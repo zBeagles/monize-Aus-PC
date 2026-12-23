@@ -45,6 +45,7 @@ import { DailyBalanceTotalsService } from "./daily-balance-totals.service";
 import { AccountBalancesReportService } from "./account-balances-report.service";
 import { CreateAccountDto } from "./dto/create-account.dto";
 import { DailyBalanceTotalsQueryDto } from "./dto/daily-balance-totals-query.dto";
+import { CloseAccountDto } from "./dto/close-account.dto";
 import { UpdateAccountDto } from "./dto/update-account.dto";
 import { ReorderFavouriteAccountsDto } from "./dto/reorder-favourite-accounts.dto";
 import { SetDelegateFavouriteDto } from "./dto/set-delegate-favourite.dto";
@@ -1213,7 +1214,7 @@ export class AccountsController {
   @ApiResponse({
     status: 400,
     description:
-      "Bad request - already closed, holds securities, or has future-dated transactions",
+      "Bad request - already closed, holds securities, has future-dated transactions, or the close date is after today or before the last transaction",
   })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({
@@ -1221,8 +1222,12 @@ export class AccountsController {
     description: "Forbidden - account does not belong to user",
   })
   @ApiResponse({ status: 404, description: "Account not found" })
-  close(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
-    return this.accountsService.close(req.user.id, id);
+  close(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto?: CloseAccountDto,
+  ) {
+    return this.accountsService.close(req.user.id, id, dto?.closedDate);
   }
 
   @Post(":id/reopen")

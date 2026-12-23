@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Account } from '@/types/account';
 import { Institution } from '@/types/institution';
+import { CloseAccountDialog } from './CloseAccountDialog';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { accountsApi } from '@/lib/accounts';
 import { invalidateBalanceCaches } from '@/lib/apiCache';
@@ -880,12 +881,12 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     setAccountToDelete(null);
   };
 
-  const handleCloseConfirm = async () => {
+  const handleCloseConfirm = async (closedDate: string) => {
     if (!accountToClose) return;
 
     setIsClosing(true);
     try {
-      await accountsApi.close(accountToClose.id);
+      await accountsApi.close(accountToClose.id, closedDate);
       toast.success(t('toast.closeSuccess'));
       setCloseDialogOpen(false);
       setAccountToClose(null);
@@ -1278,18 +1279,14 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
         onClose={() => setContextAccount(null)}
       />
 
-      {/* Delete Account Confirmation Dialog */}
-      <ConfirmDialog
-        isOpen={closeDialogOpen}
-        title={t('confirmDialog.closeTitle')}
+      {/* Close Account Confirmation Dialog */}
+      {closeDialogOpen && accountToClose && (
+      <CloseAccountDialog
         message={(() => {
-          if (!accountToClose) return '';
           const logical = logicalById.get(accountToClose.id);
           const name = logical?.displayName ?? accountToClose.name;
           // The cash a close leaves behind stays in the account, frozen, and
-          // keeps counting unless the account is excluded from net worth --
-          // which cannot be changed once it is closed, so the dialog says so
-          // while it still can be.
+          // keeps counting unless the account is excluded from net worth.
           // The balance and its exclusion flag are the cash ledger's: the two
           // halves of a pair carry their own flags.
           const cashLedger = logical?.cash ?? accountToClose;
@@ -1300,12 +1297,11 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
             ? t('confirmDialog.closeMessageWithBalanceExcluded', { name, balance })
             : t('confirmDialog.closeMessageWithBalance', { name, balance });
         })()}
-        confirmLabel={isClosing ? t('confirmDialog.closeConfirmLoading') : t('confirmDialog.closeConfirm')}
-        cancelLabel={tc('cancel')}
-        variant="warning"
+        isClosing={isClosing}
         onConfirm={handleCloseConfirm}
         onCancel={handleCloseCancel}
       />
+      )}
 
       {/* Delete Account Confirmation Dialog */}
       <ConfirmDialog

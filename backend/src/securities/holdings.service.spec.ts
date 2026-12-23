@@ -528,6 +528,47 @@ describe("HoldingsService", () => {
       expect(result.averageCost).toBe(85);
     });
 
+    it("states each account's AMIT effect, net of what a later sale relieved", async () => {
+      const row = (id, action, quantity, price, totalAmount, date) => ({
+        id,
+        accountId: "acc-1",
+        securityId: "sec-1",
+        action,
+        quantity,
+        price,
+        totalAmount,
+        transactionDate: date,
+        createdAt: new Date(date),
+      });
+      const manager = {
+        find: jest
+          .fn()
+          .mockResolvedValue([
+            row("b", InvestmentAction.BUY, 10, 100, null, "2025-01-01"),
+            row(
+              "a",
+              InvestmentAction.COST_BASE_ADJUSTMENT,
+              null,
+              null,
+              -100,
+              "2025-06-30",
+            ),
+            row("s", InvestmentAction.SELL, 5, 120, 600, "2025-07-01"),
+          ]),
+        query: jest.fn().mockResolvedValue([]),
+        getRepository: jest.fn(() => ({ findOne: jest.fn() })),
+      };
+
+      const effects = await service.costBaseAdjustmentEffects(
+        "11111111-1111-1111-1111-111111111111",
+        "sec-1",
+        manager as never,
+      );
+
+      // 100 came off 10 units; half were sold, so half of it is left.
+      expect(effects.get("acc-1")).toBe(-50);
+    });
+
     it("applies an AMIT cost base adjustment as of its date", async () => {
       investmentTransactionsRepository.find.mockResolvedValue([
         {

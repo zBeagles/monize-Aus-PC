@@ -3,13 +3,15 @@ import { fireEvent, render, screen, waitFor } from '@/test/render';
 import TaxEstimatePage from './page';
 import type { TaxEstimate, TaxEstimateLines } from '@/types/tax-estimate';
 
-const { get, save, members } = vi.hoisted(() => ({
+const { get, save, saveRates, resetRates, members } = vi.hoisted(() => ({
   get: vi.fn(),
   save: vi.fn(),
+  saveRates: vi.fn(),
+  resetRates: vi.fn(),
   members: { current: [] as Array<{ id: string; name: string }> },
 }));
 
-vi.mock('@/lib/tax-estimate', () => ({ taxEstimateApi: { get, save } }));
+vi.mock('@/lib/tax-estimate', () => ({ taxEstimateApi: { get, save, saveRates, resetRates } }));
 vi.mock('@/lib/categories', () => ({ categoriesApi: { getAll: vi.fn().mockResolvedValue([]) } }));
 vi.mock('@/hooks/useHouseholdMembers', () => ({
   useHouseholdMembers: () => ({ members: members.current, loaded: true }),
@@ -25,7 +27,7 @@ vi.mock('@/components/layout/PageLayout', () => ({
 const lines = (part: Partial<TaxEstimateLines>): TaxEstimateLines => ({
   categoryIncome: 90000, statementIncome: 0, otherIncome: 0, netCapitalGain: 0, income: 90000,
   recordedDeductions: 0, otherDeductions: 0, standardDeductionTopUp: 0, taxableIncome: 90000,
-  incomeTax: 17000, lowIncomeOffset: 0, medicareLevy: 1800, medicareSurcharge: 0,
+  incomeTax: 17000, lowIncomeOffset: 0, medicareLevy: 1800, medicareSurcharge: 0, otherLevies: 0,
   foreignTaxOffset: 0, studyLoanRepayment: 0, totalTax: 18800, taxWithheld: 20000,
   tfnWithheld: 0, paygInstalments: 0, frankingCredits: 0, totalPaid: 20000, balance: -1200,
   ...part,
@@ -33,6 +35,9 @@ const lines = (part: Partial<TaxEstimateLines>): TaxEstimateLines => ({
 
 const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
   financialYear: 2027,
+  firstYear: 2025,
+  rates: { brackets: [{ threshold: 18200, rate: 0.15 }], medicareLevyRate: 0.02, custom: true },
+  studyLoanIncluded: true,
   startDate: '2026-07-01',
   endDate: '2027-06-30',
   householdMemberId: null,
@@ -85,5 +90,27 @@ describe('TaxEstimatePage', () => {
     );
     render(<TaxEstimatePage />);
     expect(await screen.findByText(/no exchange rate into AUD \(USD\)/)).toBeInTheDocument();
+  });
+
+  it('offers every year back to the first record', async () => {
+    render(<TaxEstimatePage />);
+    await screen.findByText('Estimated refund');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['FY2027', 'FY2026', 'FY2025']);
+  });
+
+  it("saves and resets the year's brackets", async () => {
+    saveRates.mockResolvedValue(answer());
+    resetRates.mockResolvedValue(answer());
+    render(<TaxEstimatePage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save brackets' }));
+    await waitFor(() =>
+      expect(saveRates).toHaveBeenCalledWith(2027, null, {
+        brackets: [{ threshold: 18200, rate: 0.15 }],
+        medicareLevyRate: 0.02,
+      }),
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Use the standard brackets' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Use the standard brackets' }));
+    await waitFor(() => expect(resetRates).toHaveBeenCalledWith(2027, null));
   });
 });

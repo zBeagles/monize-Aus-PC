@@ -41,6 +41,21 @@ describe("FireInputsDto", () => {
     ]);
   });
 
+  it("bounds the minimum withdrawals and lets an older scenario omit them", async () => {
+    const base = defaultFireInputs();
+    const given = (fromAge: number, rate: number) => ({
+      ...base,
+      superMinimumWithdrawals: [{ fromAge, rate }],
+    });
+    await expect(errorsFor(given(65, 0.05))).resolves.toEqual([]);
+    await expect(errorsFor(given(65.5, 1.1))).resolves.toEqual([
+      "superMinimumWithdrawals.0.fromAge",
+      "superMinimumWithdrawals.0.rate",
+    ]);
+    const { superMinimumWithdrawals: _left, ...older } = base;
+    await expect(errorsFor(older)).resolves.toEqual([]);
+  });
+
   it("accepts a mortgage and an open-ended adjustment", async () => {
     const value = {
       ...defaultFireInputs(),

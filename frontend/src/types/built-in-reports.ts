@@ -704,6 +704,28 @@ export interface BillPaymentHistoryResponse {
   excludedCount: number;
 }
 
+// Unbalanced splits types
+export interface UnbalancedSplitItem {
+  id: string;
+  transactionDate: string;
+  /** All three amounts are in `currencyCode`, the account's own. */
+  amount: number;
+  splitTotal: number;
+  /** `amount` less `splitTotal`: what no split line accounts for. */
+  difference: number;
+  currencyCode: string;
+  payeeName: string | null;
+  description: string | null;
+  accountId: string;
+  accountName: string | null;
+}
+
+export interface UnbalancedSplitsResponse {
+  transactions: UnbalancedSplitItem[];
+  /** Includes any beyond the row limit. */
+  totalCount: number;
+}
+
 // Uncategorized transactions types
 export interface UncategorizedTransactionItem {
   id: string;

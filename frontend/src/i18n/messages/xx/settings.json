@@ -798,6 +798,11 @@
       "heading": "[XX-Restore from Backup-XX]",
       "description": "[XX-Replace all your current data with data from a previously exported backup file. This will permanently overwrite your existing data.-XX]",
       "openButton": "[XX-Restore from Backup...-XX]",
+      "goldenLedger": {
+        "link": "[XX-Restore the golden ledger-XX]",
+        "tooltip": "[XX-This is for regression testing only. It loads a made-up household (accounts, a home loan with offsets, super, trades and bills) so the figures can be checked by hand, and it replaces your current data.-XX]",
+        "loadFailed": "[XX-The golden ledger file could not be loaded from this installation.-XX]"
+      },
       "warning": "[XX-Warning: This will delete all your current data and replace it with the backup contents. This action cannot be undone.-XX]",
       "selectFileLabel": "[XX-Select backup file-XX]",
       "encryptedBackupLabel": "[XX-This backup is encrypted. Enter the backup password it was created with:-XX]",

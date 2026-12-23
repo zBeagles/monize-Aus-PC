@@ -10,7 +10,7 @@ import {
 import { tr } from "../i18n/translate";
 import { Cron } from "@nestjs/schedule";
 import { todayInTimezone } from "../common/date-utils";
-import { sumMoney } from "../common/round.util";
+import { roundMoney, sumMoney } from "../common/round.util";
 import {
   getUsersByEffectiveTimezone,
   userTodayYMD,
@@ -649,6 +649,46 @@ export class HoldingsService {
     const quantity = Number(ledger.find((tx) => tx.id === outLegId)?.quantity);
     if (released === undefined || !(quantity > 0)) return null;
     return released / quantity;
+  }
+
+  /**
+   * How much the AMIT cost base adjustments have moved each account's current
+   * cost base for this security, in the security's currency
+   * (docs/specs/amit-cost-base-adjustment.md section 8). It is the holdings
+   * fold run with and without the COST_BASE_ADJUSTMENT rows, so a later sale
+   * that relieved part of an adjustment is already netted off. Accounts with no
+   * adjustment are absent.
+   */
+  async costBaseAdjustmentEffects(
+    userId: string,
+    securityId: string,
+    manager: EntityManager,
+  ): Promise<Map<string, number>> {
+    const ledger = await manager.find(InvestmentTransaction, {
+      where: {
+        userId,
+        securityId,
+        transactionDate: LessThanOrEqual(await userTodayYMD(manager, userId)),
+        // Rows as effects: a VOID transaction moved nothing.
+        status: NON_VOID_INVESTMENT_STATUS,
+      },
+      order: INVESTMENT_REPLAY_ORDER,
+    });
+    const adjusted = this.computeHoldingsMap(ledger);
+    const unadjusted = this.computeHoldingsMap(
+      ledger.filter(
+        (tx) => tx.action !== InvestmentAction.COST_BASE_ADJUSTMENT,
+      ),
+    );
+    const effects = new Map<string, number>();
+    for (const tx of ledger) {
+      if (tx.action !== InvestmentAction.COST_BASE_ADJUSTMENT) continue;
+      const after = adjusted.get(tx.accountId)?.get(securityId)?.totalCost ?? 0;
+      const before =
+        unadjusted.get(tx.accountId)?.get(securityId)?.totalCost ?? 0;
+      effects.set(tx.accountId, roundMoney(after - before));
+    }
+    return effects;
   }
 
   /**

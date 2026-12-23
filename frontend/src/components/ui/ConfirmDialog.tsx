@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ExclamationCircleIcon,
@@ -20,6 +21,8 @@ interface ConfirmDialogProps {
   onCancel: () => void;
   /** When true, integrates with browser history so the back button cancels. */
   pushHistory?: boolean;
+  /** Fields the confirmation needs, drawn under the message. */
+  children?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -32,6 +35,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   pushHistory = false,
+  children,
 }: ConfirmDialogProps) {
   const t = useTranslations('common');
   const resolvedConfirmLabel = confirmLabel ?? t('confirmDialog.confirm');
@@ -72,6 +76,7 @@ export function ConfirmDialog({
         <div className="ml-4 min-w-0 flex-1 break-words" data-testid="confirm-dialog-text">
           <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">{title}</h3>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{message}</p>
+          {children && <div className="mt-4">{children}</div>}
         </div>
       </div>
       <div className="mt-6 flex justify-end gap-3">

@@ -7,6 +7,7 @@ import {
 } from "./fire-types";
 import { birthYear } from "./fire-tax";
 import { createFireModel, SHORTFALL_EPSILON } from "./fire-model";
+import { smallestSumThatLasts } from "./fire-required";
 import { copyState, FireState, openingState } from "./fire-year-flows";
 
 /**
@@ -21,8 +22,8 @@ import { copyState, FireState, openingState } from "./fire-year-flows";
  * super waits for their own preservation age, so a couple of different ages
  * also bridges to the second one's. Once retired, salary and contributions
  * stop, spending is drawn from outside super first and from super once it can
- * be reached. The Age Pension those years would be paid comes off what they
- * need.
+ * be reached. The Age Pension comes off what those years need: for a sum
+ * being tested, the pension a household holding that sum would be paid.
  */
 export function projectFire(
   given: FireInputs,
@@ -31,9 +32,33 @@ export function projectFire(
   const model = createFireModel(given, startYear);
   const { inputs, accessYears, preservationYear, allSuperYear } = model;
   const { superEndYear, horizonEndYear, oldestBirthYear } = model;
-  const { needFor, step, superGrowthToAccess, expensesFor } = model;
+  const { needFor, pensionOn, step, superGrowthToAccess, expensesFor } = model;
   const people = inputs.people;
   const { bridge: rBridge, retirement: rRet } = model.rates;
+
+  /**
+   * The smallest sum held at `from` that pays for years `from` to `to - 1`
+   * once super can be reached. `exempt` is what of it the pension's tests do
+   * not count in a year: super its owner is too young to draw on.
+   */
+  const requiredFrom = (
+    from: number,
+    to: number,
+    retireYear: number,
+    exempt: (year: number) => number = () => 0,
+  ): number =>
+    smallestSumThatLasts(
+      Array.from({ length: Math.max(0, to - from) }, (_v, i) => {
+        const year = from + i;
+        const uncounted = exempt(year);
+        const pension = pensionOn(year, retireYear);
+        return {
+          need: needFor(year, retireYear),
+          pensionOn: (held: number) => pension(Math.max(0, held - uncounted)),
+        };
+      }),
+      rRet,
+    );
 
   /**
    * What must be held at `from` to pay for years `from` to `to - 1` of a
@@ -63,27 +88,30 @@ export function projectFire(
   /**
    * The Age Pension each year would be paid if the household retired at the
    * start of `from` with `state`. It depends on the balances left by then, so
-   * it is read off a run of those years rather than guessed.
+   * it is read off a run of those years rather than guessed. Only the years
+   * before super can be reached use it: nothing but what is held outside
+   * super can pay for them, so there is no smaller sum to look for.
    */
   const pensionsIfRetired = (
     state: FireState,
     from: number,
+    retireYear: number,
   ): ReadonlyMap<number, number> => {
     const paid = new Map<number, number>();
     if (!inputs.agePension.applies) return paid;
     const trial = copyState(state);
-    for (
-      let year = from;
-      year < Math.max(superEndYear, horizonEndYear + 1);
-      year++
-    ) {
-      paid.set(year, step(trial, year, from).agePension);
+    for (let year = from; year < preservationYear; year++) {
+      paid.set(year, step(trial, year, retireYear).agePension);
     }
     return paid;
   };
 
+  /** Whether the Age Pension's tests leave a person's super out in `year`. */
+  const superIsExempt = (person: number, year: number): boolean =>
+    year < accessYears[person] &&
+    year - birthYear(people[person]) < inputs.agePension.qualifyingAge;
+
   const balances = openingState(inputs);
-  let retiredPensions: ReadonlyMap<number, number> | null = null;
 
   const rows: FireYearRow[] = [];
   let fireYear: number | null = null;
@@ -100,7 +128,7 @@ export function projectFire(
     // Once retired, its rows keep the year it happened: part-time work does
     // not start again.
     const since = fireYear ?? year;
-    const pensions = retiredPensions ?? pensionsIfRetired(balances, year);
+    const pensions = pensionsIfRetired(balances, year, since);
     const beforePreservation = year < preservationYear;
     const accessFrom = Math.max(year, preservationYear);
     const growthToPreservation = beforePreservation
@@ -111,16 +139,17 @@ export function projectFire(
       : { peak: 0, total: 0 };
     // Past the age super must last to, the money must fund every year left
     // in the projection instead: a zero requirement would "retire" anyone.
-    const superRequired = presentValueOfNeeds(
-      accessFrom,
-      year < superEndYear ? superEndYear : horizonEndYear + 1,
-      rRet,
-      since,
-      pensions,
-    ).peak;
     // Each person's super, worth at the year super is first reached.
     const superByPerson = superStarts.map(
       (b, i) => b * superGrowthToAccess(i, year),
+    );
+    const superRequired = requiredFrom(
+      accessFrom,
+      year < superEndYear ? superEndYear : horizonEndYear + 1,
+      since,
+      (y) =>
+        sum(superByPerson.filter((_b, i) => superIsExempt(i, y))) *
+        Math.pow(1 + rRet, y - accessFrom),
     );
     const superAtPreservation = sum(superByPerson);
     const firstSuper = sum(
@@ -128,13 +157,7 @@ export function projectFire(
     );
     // Between the first person's access and the last's, only the super
     // already reachable helps outside investments pay.
-    const untilAllSuper = presentValueOfNeeds(
-      accessFrom,
-      allSuperYear,
-      rRet,
-      since,
-      pensions,
-    ).peak;
+    const untilAllSuper = requiredFrom(accessFrom, allSuperYear, since);
     const bridgeRequired = Math.max(
       untilFirstSuper.peak,
       untilFirstSuper.total +
@@ -150,7 +173,6 @@ export function projectFire(
     if (fireYear === null && bridgeOk && combinedOk) {
       fireYear = year;
       additionalSuperHelps = !superOk;
-      retiredPensions = pensions;
     }
 
     const retired = fireYear !== null;
@@ -204,6 +226,7 @@ export function projectFire(
       ),
       superContributions: roundMoney(flows.superContributions),
       superWithdrawals: roundMoney(flows.superWithdrawals),
+      superMinimumWithdrawal: roundMoney(flows.superMinimumWithdrawal),
       nonSuperInvested: roundMoney(sum(flows.people.map((p) => p.invested))),
       nonSuperStart: roundMoney(nonSuperStart),
       nonSuperEnd: roundMoney(sum(balances.nonSuper)),
@@ -232,6 +255,7 @@ export function projectFire(
         ),
         superContributions: roundMoney(p.superContributions),
         superWithdrawals: roundMoney(p.superWithdrawals),
+        superMinimumWithdrawal: roundMoney(p.superMinimumWithdrawal),
         nonSuperInvested: roundMoney(p.invested),
         nonSuperStart: roundMoney(nonSuperStarts[i]),
         nonSuperEnd: roundMoney(balances.nonSuper[i]),

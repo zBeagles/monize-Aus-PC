@@ -118,6 +118,12 @@ export interface FireAgePensionInputs {
   workBonus: number;
 }
 
+export interface FireMinimumWithdrawal {
+  fromAge: number;
+  /** Fraction of the balance as the year opens. */
+  rate: number;
+}
+
 export interface FireInputs {
   people: FirePersonInputs[];
   annualExpenses: number;
@@ -144,6 +150,8 @@ export interface FireInputs {
   /** These four are absent in scenarios saved before they existed: the defaults apply. */
   superAccumulationTaxRate?: number;
   transferBalanceCap?: number;
+  /** Least paid out of super in retirement a year, by age. */
+  superMinimumWithdrawals?: FireMinimumWithdrawal[];
   capitalGains?: FireCapitalGainsInputs;
   agePension?: FireAgePensionInputs;
   frankingCreditRate: number;
@@ -176,6 +184,8 @@ export interface FirePersonYear {
   nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
+  /** The least that had to be withdrawn; part of `superWithdrawals`. */
+  superMinimumWithdrawal: number;
   nonSuperInvested: number;
   nonSuperStart: number;
   nonSuperEnd: number;
@@ -217,6 +227,8 @@ export interface FireYearRow {
   nonConcessionalContributions: number;
   superContributions: number;
   superWithdrawals: number;
+  /** The least that had to be withdrawn; part of `superWithdrawals`. */
+  superMinimumWithdrawal: number;
   /** The year's surplus added to investments outside super; negative when drawn on. */
   nonSuperInvested: number;
   nonSuperStart: number;

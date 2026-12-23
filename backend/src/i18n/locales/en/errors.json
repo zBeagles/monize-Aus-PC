@@ -49,6 +49,8 @@
     "changeCurrencyWithTransactions": "Cannot change the currency of an account that has transactions.",
     "changeCurrencyWithBalanceOrSchedules": "Cannot change the currency of an account that has an opening balance or scheduled transactions.",
     "alreadyClosed": "Account is already closed",
+    "closeDateInFuture": "The close date cannot be after today",
+    "closeDateBeforeLastTransaction": "The close date cannot be before the account's last transaction, dated {{ date }}",
     "closeWithFutureTransactions": "Cannot close an account with future-dated transactions. It has {{ count }} transaction(s) dated after today; delete or void them first.",
     "closeWithHoldings": "Cannot close an investment account that still holds securities ({{ symbols }}); sell or transfer them first.",
     "notClosed": "Account is not closed",

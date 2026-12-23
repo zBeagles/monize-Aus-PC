@@ -14,6 +14,7 @@ import {
   RecurringExpenseRange,
   BillPaymentHistoryResponse,
   UncategorizedTransactionsResponse,
+  UnbalancedSplitsResponse,
   DuplicateTransactionsResponse,
   MonthlyCategoryBreakdownResponse,
   SpendingByCategoryParams,
@@ -196,6 +197,16 @@ export const builtInReportsApi = {
   ): Promise<UncategorizedTransactionsResponse> => {
     const response = await apiClient.get<UncategorizedTransactionsResponse>(
       '/built-in-reports/uncategorized-transactions',
+      { params },
+    );
+    return response.data;
+  },
+
+  getUnbalancedSplits: async (
+    params: ReportQueryParams & { limit?: number },
+  ): Promise<UnbalancedSplitsResponse> => {
+    const response = await apiClient.get<UnbalancedSplitsResponse>(
+      '/built-in-reports/unbalanced-splits',
       { params },
     );
     return response.data;

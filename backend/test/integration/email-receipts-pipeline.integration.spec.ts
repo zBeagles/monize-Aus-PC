@@ -1944,6 +1944,39 @@ describe("email receipts pipeline (integration)", () => {
       });
     });
 
+    it("a PayPal line whose payee is PayPal is proposed to take the merchant as its payee, and approval writes it", async () => {
+      const [payPal] = await db.query(
+        `INSERT INTO payees (user_id, name) VALUES ($1, 'PAYPAL *EXAMPLE') RETURNING id`,
+        [aliceId],
+      );
+      await db.query(
+        `UPDATE transactions SET payee_id = $1, payee_name = 'PAYPAL *EXAMPLE' WHERE id = $2`,
+        [payPal.id, txId],
+      );
+      await upload("paypal", PAYPAL);
+      const [row] = await db.query(
+        `SELECT id, ai_review_request_id FROM email_receipts ORDER BY received_at LIMIT 1`,
+      );
+      const detail = await asAlice(() => receipts.get(aliceId, row.id));
+      expect(detail.proposedChange).toMatchObject({
+        payeeName: "Example Shop",
+      });
+      expect(detail.currentTransaction).toMatchObject({
+        payeeName: "PAYPAL *EXAMPLE",
+      });
+
+      await asAlice(() =>
+        module
+          .get(AiReviewApprovalService)
+          .approveBatch(aliceId, [row.ai_review_request_id]),
+      );
+      const [tx] = await db.query(
+        `SELECT payee_name FROM transactions WHERE id = $1`,
+        [txId],
+      );
+      expect(tx.payee_name).toBe("Example Shop");
+    });
+
     it("a person edits the payee of an open proposal, the detail shows the edit, and approval writes the edited payee", async () => {
       await upload("paypal", PAYPAL);
       const [row] = await db.query(
