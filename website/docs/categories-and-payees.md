@@ -37,7 +37,7 @@ Navigate to **Tools > Categories** to access the category management page.
 
 Four cards at the top count your **Total Categories**, **Income Categories**, **Expense Categories** and **Top-Level** categories. Below them, **Search categories** finds a category by name (a matching subcategory brings its parent along, and a matching parent brings all of its subcategories), and the **All**, **Expenses**, **Income** and **Transfer** buttons narrow the list by type.
 
-The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (in a narrow window, right-click the row to open its actions).
+The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Once you have added people under **Household** in [Settings](settings-and-security.md), an **Owner** column shows each category's [person](#person-on-categories) (its own or its parent's), or a dash where none applies. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (in a narrow window, right-click the row to open its actions).
 
 #### Creating a Category
 
@@ -94,7 +94,7 @@ Each category has a detail page with its history and analytics. Click a row on t
 
 The header shows the category's name, icon and type (and **System** for a system category), with **View Transactions**, **Edit** and **Delete**. The name is also a switcher: click it to filter your categories and jump to another without going back to the list. On a phone or tablet, once you scroll the name away, the header bar reads **Categories – *category name*** with a chevron that opens the same menu. Below it, the page has these tabs:
 
-- **Overview**: **Spent This Year** (or **Received This Year** for an income category) compared with the same period last year, the **Monthly Average**, the **Average Transaction**, the number of **Transactions** and the **Last Transaction**; a chart of the monthly totals; **Top Payees** over the last 12 months or all time; the **Subcategories** breakdown with each one's share; the accounts it was **Paid From**; the **Upcoming Scheduled** bills and deposits in the category; a **Tag Breakdown** of the category's spending by the values of a [tag key](tags.md#keyvalue-tags); the category's **Key Information** (type, parent, subcategories, payees, first and largest transaction, the payees that use it as their default category); and its **Seasonality**, the typical cost of each month of the year once there is enough history.
+- **Overview**: **Spent This Year** (or **Received This Year** for an income category) compared with the same period last year, the **Monthly Average**, the **Average Transaction**, the number of **Transactions** and the **Last Transaction**; a chart of the monthly totals; **Top Payees** over the last 12 months or all time; the **Subcategories** breakdown with each one's share; the accounts it was **Paid From**; the **Upcoming Scheduled** bills and deposits in the category; a **Tag Breakdown** of the category's spending by the values of a [tag key](tags.md#keyvalue-tags); the category's **Key Information** (type, parent, subcategories, payees, first and largest transaction (the largest is compared in your reporting currency, and shown as unknown when a currency has no rate), the payees that use it as their default category); and its **Seasonality**, the typical cost of each month of the year once there is enough history.
 - **Transactions**: every transaction in the category, editable in place, with **Open in the register** to see them on the Transactions page.
 - **Subcategories** (for a category that has some): each subcategory with its total and its number of transactions.
 
@@ -125,6 +125,8 @@ With **Automatic sign** on, an amount you type for a transaction in the category
 ### Tax Deductible Categories
 
 Turn on **Tax deductible** for each expense category whose spending you can claim, such as work-related expenses, donations or a tax agent's fee. The [Tax Summary](reports.md#tax-reports) report lists those categories under **Potentially Tax-Deductible Expenses** and adds them up. A subcategory of a deductible category counts too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent; you can also turn the setting on for a single subcategory. Nothing is deductible until you mark it: Monize never guesses from a category's name.
+
+The category list has a **Tax deductible** and a **Tax excluded** column, with a tick against each category that has the setting. A grey tick means the setting comes from a parent category; point at it to see which one.
 
 ### Tax Excluded Categories
 
@@ -181,7 +183,7 @@ The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Mer
 | Field | Description |
 |-------|-------------|
 | **Payee Name** | Payee name (e.g., "Amazon", "City Hydro") |
-| **Default Category** | Auto-assigned category for new transactions with this payee |
+| **Default Category** | Auto-assigned category for new transactions with this payee, or a **Transfer to:** account |
 | **Website** | The payee's website (see [Payee Contact Details](#payee-contact-details)) |
 | **Address** | The payee's address |
 | **Email** | The payee's email address |
@@ -215,7 +217,7 @@ Each payee has a detail page with its history, its contact details and its alias
 
 The header shows the payee's logo and name (the logo links to its website), **Inactive** for a deactivated payee, and **View Transactions**, **Merge**, **Edit** and **Deactivate** (or **Reactivate**). The name is also a switcher: click it to filter your active payees and jump to another (inactive payees are not listed). On a phone or tablet, once you scroll the name away, the header bar reads **Payees – *payee name*** with a chevron that opens the same menu. Below it, the page has three tabs:
 
-- **Overview**: **Spent This Year** (or **Received This Year**) compared with the same period last year, the **Average Transaction**, the number of **Transactions**, the **Last Transaction**, the **Recurring** charge Monize detects (its cadence and usual amount, and whether the price went up or down), and the number of **Uncategorized** transactions (click it to apply the default category to them, or to set one); a chart of the monthly totals; **Top Categories** over the last 12 months or all time; the accounts it was **Paid From**; **Bills & Recurring**, the pattern detected over the last 12 months and the next scheduled bill; the payee's **Key Information** (default category, status, first, last and largest transaction, aliases, website, address, phone, email and notes, with **Look up contact details**); and its **Seasonality**.
+- **Overview**: **Spent This Year** (or **Received This Year**) compared with the same period last year, the **Average Transaction**, the number of **Transactions**, the **Last Transaction**, the **Recurring** charge Monize detects (its cadence and usual amount, and whether the price went up or down), and the number of **Uncategorized** transactions (click it to apply the default category to them, or to set one); a chart of the monthly totals; **Top Categories** over the last 12 months or all time; the accounts it was **Paid From**; **Bills & Recurring**, the pattern detected over the last 12 months and the next scheduled bill; the payee's **Key Information** (default category, status, first, last and largest transaction (the largest is compared in your reporting currency, and shown as unknown when a currency has no rate), aliases, website, address, phone, email and notes, with **Look up contact details**); and its **Seasonality**.
 - **Transactions**: every transaction with the payee, editable in place, with **Open in the register**.
 - **Aliases**: the payee's [aliases](#payee-aliases), to add or remove.
 
@@ -233,6 +235,10 @@ One of the most powerful features of payees is the **default category**. When yo
 4. During [import](importing-transactions.md), the default category is applied automatically when the payee is matched
 
 For example, if you set "Loblaws" with a default category of "Groceries," every new transaction to Loblaws will automatically be categorized as Groceries.
+
+#### A default destination account
+
+The same **Default Category** list ends with **Transfer to:** each of your open accounts. Choose one for a payee you pay by moving money, such as a credit card you pay off from a transaction account. Then picking that payee on a new transaction opens the **Transfer** tab with the payee and the **To Account** filled in; the money comes from the account you are entering it in. A new scheduled transaction works the same way, and picking the payee on the Transfer tab fills an empty **To Account**. A payee has either a category or a destination account, not both. Imports and bank sync do not turn their rows into transfers.
 
 A payee without a default category is not left blank: a new transaction for it starts with the category of the payee's most recent transaction, which you can change before saving. A default category, once set, always takes precedence.
 

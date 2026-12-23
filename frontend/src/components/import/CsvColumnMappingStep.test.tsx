@@ -36,6 +36,7 @@ function renderStep(overrides: Record<string, unknown> = {}) {
     transferRules: [],
     onTransferRulesChange: vi.fn(),
     accounts: [],
+    securities: [],
     savedMappings: [],
     onSaveMapping: vi.fn(),
     onLoadMapping: vi.fn(),
@@ -843,7 +844,7 @@ describe('CsvColumnMappingStep', () => {
       expect(props.onInvestmentModeChange).toHaveBeenCalledWith(false);
     });
 
-    it('shows investment column selects and hides Sign, Category, and transfer rules in investment mode', () => {
+    it('shows investment column selects and hides Sign and transfer rules in investment mode, keeping Category', () => {
       renderStep({
         headers: investmentHeaders,
         sampleRows: investmentRows,
@@ -857,8 +858,9 @@ describe('CsvColumnMappingStep', () => {
       expect(screen.getByText('Commission')).toBeInTheDocument();
 
       expect(screen.queryByText('Sign')).not.toBeInTheDocument();
-      expect(screen.queryByText('Category')).not.toBeInTheDocument();
-      expect(screen.queryByText('Subcategory')).not.toBeInTheDocument();
+      // Cash rows (deposits, fees) take a category.
+      expect(screen.getByText('Category')).toBeInTheDocument();
+      expect(screen.getByText('Subcategory')).toBeInTheDocument();
       expect(screen.queryByText('Transfer Detection Rules')).not.toBeInTheDocument();
     });
 
@@ -926,8 +928,47 @@ describe('CsvColumnMappingStep', () => {
 
       fireEvent.click(screen.getByText('Next'));
 
-      expect(screen.getByText('Security column is required for investment files')).toBeInTheDocument();
+      expect(screen.getByText('Map a security column, or choose one security for every row')).toBeInTheDocument();
       expect(props.onNext).not.toHaveBeenCalled();
+    });
+
+    it('offers one security for every row when no security column is mapped', () => {
+      const props = renderStep({
+        headers: investmentHeaders,
+        sampleRows: investmentRows,
+        securities: [{ id: 's1', symbol: 'GROW', name: 'Growth Option', isActive: true }],
+        columnMapping: {
+          ...defaultMapping(),
+          amount: 5,
+          investmentMode: true,
+          actionColumn: 1,
+          securityColumn: undefined,
+        },
+      });
+
+      fireEvent.change(screen.getByLabelText('Security for every row'), { target: { value: 'GROW' } });
+
+      expect(props.onColumnMappingChange).toHaveBeenCalledWith(
+        expect.objectContaining({ defaultSecurity: 'GROW' }),
+      );
+    });
+
+    it('accepts a chosen security in place of a security column', () => {
+      const props = renderStep({
+        headers: investmentHeaders,
+        sampleRows: investmentRows,
+        columnMapping: {
+          ...defaultMapping(),
+          amount: 5,
+          investmentMode: true,
+          actionColumn: 1,
+          defaultSecurity: 'GROW',
+        },
+      });
+
+      fireEvent.click(screen.getByText('Next'));
+
+      expect(props.onNext).toHaveBeenCalled();
     });
 
     it('calls onNext when action and security columns are mapped', () => {

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { MoneyField, PercentField, WholeField } from './FireFields';
+import { FireSpendingFill } from './FireSpendingFill';
 import type { FireInputs, FireMortgageInputs } from '@/types/fire';
 
 interface FireAssumptionsSectionProps {
@@ -67,6 +68,10 @@ export function FireAssumptionsSection({ inputs, onChange }: FireAssumptionsSect
           onChange={(v) => set({ growthRateRetirement: v })}
         />
       </div>
+      <FireSpendingFill
+        hasMortgage={inputs.mortgage !== null}
+        onUse={(annualExpenses) => set({ annualExpenses })}
+      />
 
       <h3 className="mt-6 text-sm font-medium text-gray-700 dark:text-gray-300">{t('mortgageTitle')}</h3>
       {inputs.mortgage === null ? (

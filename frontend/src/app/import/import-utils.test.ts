@@ -378,15 +378,16 @@ describe('SECURITY_TYPE_OPTIONS', () => {
     expect(values).toContain('OTHER');
   });
 
-  it('has 9 security type options', () => {
-    expect(SECURITY_TYPE_OPTIONS).toHaveLength(9);
+  it('has 10 security type options', () => {
+    expect(SECURITY_TYPE_OPTIONS).toHaveLength(10);
   });
 
   it('has correct labels for each type', () => {
     const map = Object.fromEntries(SECURITY_TYPE_OPTIONS.map((o) => [o.value, o.label]));
     expect(map['STOCK']).toBe('Stock');
     expect(map['ETF']).toBe('ETF');
-    expect(map['MUTUAL_FUND']).toBe('Mutual Fund');
+    expect(map['MUTUAL_FUND']).toBe('Managed Fund');
+    expect(map['SUPER_FUND']).toBe('Super Fund');
     expect(map['BOND']).toBe('Bond');
     expect(map['OPTION']).toBe('Option');
     expect(map['GIC']).toBe('GIC');

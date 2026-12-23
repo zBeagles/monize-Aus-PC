@@ -94,3 +94,6 @@ None. Status moves to "approved" when the maintainer approves the pull request.
   items, no bank amount) keeps its state and reason on every pass.
 - Nothing here writes a transaction: the proposal is the email pipeline's
   (INV-RECEIPT-003).
+- No mail server is needed. Without one, `ensureStore` creates a mailbox row
+  with `auth_method` `files` (no host or credential, never polled, not shown as
+  a mailbox) to hold the rows; the email archive import does the same.

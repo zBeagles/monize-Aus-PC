@@ -12,6 +12,7 @@ const DEFAULT_LIMIT = 50;
 const REASON_KEYS = {
   alreadyImported: 'complete.skipReasonAlreadyImported',
   duplicateTransfer: 'complete.skipReasonDuplicateTransfer',
+  duplicateTrade: 'complete.skipReasonDuplicateTrade',
   keptExisting: 'complete.skipReasonKeptExisting',
   possibleDuplicate: 'complete.skipReasonPossibleDuplicate',
   unreadableDate: 'complete.skipReasonUnreadableDate',

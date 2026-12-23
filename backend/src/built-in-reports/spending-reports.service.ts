@@ -63,6 +63,15 @@ const INVESTMENT_EXCLUSION = investmentExclusionSql({
  */
 export const NET_SPEND_AMOUNT = "-COALESCE(ts.amount, t.amount)";
 const NONZERO_AMOUNT = "COALESCE(ts.amount, t.amount) <> 0";
+/**
+ * A posting with no category is spending only when money went out: an
+ * uncategorized inflow is income, as Income vs Expenses files it, never a
+ * refund that lowers the Uncategorized spending (issue #2710, L-22). Without
+ * it the Monthly Comparison's two expense figures disagreed over the same
+ * rows (700 of uncategorized outflows and 200 of inflows read 700 there and
+ * 500 here). The budget float reads uncategorized rows the same way (F1).
+ */
+export const UNCATEGORIZED_OUTFLOW = "COALESCE(ts.amount, t.amount) < 0";
 
 // The ledger population is shared by category, payee and month. The optional
 // category joins for the payee view identify the same reporting parent.
@@ -75,7 +84,7 @@ export function spendingComponentsSql(parentJoin = ""): string {
       ${parentJoin}
       WHERE t.user_id = $1
         AND t.transaction_date <= $2
-        AND (c.id IS NULL OR ${categoryTypeIs("c", "expense")})
+        AND (${categoryTypeIs("c", "expense")} OR (c.id IS NULL AND ${UNCATEGORIZED_OUTFLOW}))
         AND ${NONZERO_AMOUNT}
         AND t.is_transfer = false
         AND (t.status IS NULL OR t.status != 'VOID')
@@ -113,7 +122,7 @@ export function spendingPostingsSql(
         SUM(-p.amount) FILTER (WHERE p.basis_charge) AS trading_charges
       FROM ${investmentCategoryPostingsSql()} p
       JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
-      WHERE ${postingFilterSql("p", filter)}
+      WHERE ${postingFilterSql("p", { ...filter, excludeSuperFunds: true })}
         AND ${categoryTypeIs("c", "expense")}
         AND p.amount <> 0
       GROUP BY ${byMonth ? `${month}, ` : ""}p.category_id, p.currency_code, ${RATE_BASIS_GROUP_BY}`;

@@ -708,7 +708,8 @@
     "types": {
       "STOCK": "[XX-Stocks-XX]",
       "ETF": "[XX-ETFs-XX]",
-      "MUTUAL_FUND": "[XX-Mutual Funds-XX]",
+      "MUTUAL_FUND": "[XX-Managed Funds-XX]",
+      "SUPER_FUND": "[XX-Super Funds-XX]",
       "BOND": "[XX-Bonds-XX]",
       "CASH": "[XX-Cash-XX]"
     },

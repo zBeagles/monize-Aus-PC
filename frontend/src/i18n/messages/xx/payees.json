@@ -1,4 +1,5 @@
 {
+  "transferTo": "[XX-Transfer to: {account}-XX]",
   "page": {
     "title": "[XX-Payees-XX]",
     "subtitle": "[XX-Manage your payees and their default categories-XX]",
@@ -95,6 +96,7 @@
     "phoneLabel": "[XX-Phone-XX]",
     "submitCreate": "[XX-Create Payee-XX]",
     "submitUpdate": "[XX-Update Payee-XX]",
+    "transferAccountHelp": "[XX-Picking this payee on a new transaction or schedule starts a transfer to this account.-XX]",
     "applyCategoryLabel": "[XX-Apply this category to existing transactions-XX]",
     "applyCategoryNone": "[XX-Don't change existing transactions-XX]",
     "applyCategoryUncategorized": "[XX-Only transactions without a category ({count})-XX]",

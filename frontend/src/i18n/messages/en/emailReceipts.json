@@ -10,7 +10,7 @@
   },
   "mailbox": {
     "heading": "Mailbox",
-    "description": "Order confirmations are read from a dedicated mailbox over IMAP. Monize only reads it: it never changes, moves or deletes a message.",
+    "description": "Connecting a mailbox is optional: you can upload emails and PayPal or Amazon files below without one. A connected mailbox is read over IMAP, and Monize never changes, moves or deletes a message.",
     "loading": "Loading the mailbox",
     "dedicatedWarning": "Use a dedicated mailbox. Every message in the folder is read, so it should hold nothing but order confirmations.",
     "encryptionUnavailable": "This server cannot encrypt secrets, so a mailbox password or connection cannot be saved. Ask the administrator to set up encryption.",
@@ -134,9 +134,9 @@
         "heading": "Import result",
         "file": "{name}: {stored} stored, {duplicates} duplicates, {skipped} skipped",
         "summary": "{processed, plural, one {Processed # waiting email.} other {Processed # waiting emails.}}",
-        "pendingLeft": "{count, plural, one {# email still waits to be processed. Monize processes it at the next mailbox read.} other {# emails still wait to be processed. Monize processes them at the next mailbox read.}}",
+        "pendingLeft": "{count, plural, one {# email still waits to be processed. Monize processes it at the next import or mailbox read.} other {# emails still wait to be processed. Monize processes them at the next import or mailbox read.}}",
         "processFailed": "{count, plural, one {# email could not be processed.} other {# emails could not be processed.}}",
-        "processingStopped": "Processing the imported emails stopped. The emails are kept. Monize processes them at the next mailbox read.",
+        "processingStopped": "Processing the imported emails stopped. The emails are kept. Monize processes them at the next import or mailbox read.",
         "truncated": "{count} messages were not read because one import has a limit. Import them again in a second run.",
         "oversized": "{name}: {count} messages larger than {max} were not sent.",
         "stopped": "The import stopped after {done} of {total} parts. The emails already imported are kept. Import the same files again to continue. Emails already imported are not stored twice.",
@@ -205,7 +205,7 @@
         "held": "{count, plural, one {# purchase is listed only (a refund, an order with nothing charged, or a payment with no bank amount). Its reason is shown in the receipts list.} other {# purchases are listed only (refunds, orders with nothing charged, or payments with no bank amount). Their reasons are shown in the receipts list.}}",
         "unreadable": "{count, plural, one {# row could not be read (its date or amount is not valid) and was skipped.} other {# rows could not be read (their date or amount is not valid) and were skipped.}}",
         "processed": "{count, plural, one {Processed # purchase. Review what was matched in the receipts list below.} other {Processed # purchases. Review what was matched in the receipts list below.}}",
-        "busy": "The purchases are stored. Monize matches them at the next mailbox read."
+        "busy": "The purchases are stored. Monize matches them at the next import or mailbox read."
       },
       "guide": {
         "toggle": "How to download the export",
@@ -863,8 +863,8 @@
       "filteredBody": "Choose another state to see the rest.",
       "searchTitle": "No email matches the search",
       "searchBody": "Change the words or the dates, or clear the search to see every email.",
-      "noMailboxBody": "No mailbox is connected yet. Connect one to start reading order confirmations.",
-      "connectButton": "Connect a mailbox"
+      "noMailboxBody": "Nothing here yet. Upload emails or PayPal or Amazon files, or connect a mailbox.",
+      "connectButton": "Upload or connect"
     },
     "actions": {
       "view": "View",
@@ -1045,6 +1045,24 @@
     "noPayee": "no payee",
     "viewTransaction": "View transaction",
     "noTransaction": "None yet",
+    "proposedChange": {
+      "heading": "What approving changes",
+      "intro": "The matched transaction as it is now, beside what it will be if this proposal is approved. Nothing changes until you approve it.",
+      "field": "Field",
+      "now": "Now",
+      "ifApproved": "If approved",
+      "amount": "Amount",
+      "amountUnchanged": "The proposal does not change the amount.",
+      "payee": "Payee",
+      "category": "Category",
+      "description": "Description",
+      "reference": "Reference",
+      "tags": "Tags",
+      "noChange": "No change",
+      "none": "None",
+      "splitLines": "{count, plural, one {# split line} other {# split lines}}",
+      "splitLine": "{category}: {amount}"
+    },
     "reasons": {
       "too_large": "The email is larger than the size limit, so it was stored without being read.",
       "undecodable": "The email could not be decoded, so it was stored without being read.",
@@ -1266,8 +1284,8 @@
     },
     "mailbox": {
       "title": "Mailbox",
-      "none": "No mailbox is connected yet.",
-      "connect": "Connect a mailbox",
+      "none": "No mailbox is connected. Uploading files works without one.",
+      "connect": "Upload or connect",
       "manage": "Open the mailbox settings",
       "state": {
         "notConnected": "Not connected",
@@ -1315,13 +1333,13 @@
     "done": "(done)",
     "steps": {
       "mailbox": {
-        "title": "Connect a mailbox",
-        "body": "Use a dedicated mailbox that receives your order confirmations. Monize only reads it.",
-        "action": "Connect a mailbox"
+        "title": "Upload or connect a mailbox",
+        "body": "Upload emails or PayPal and Amazon files, or connect a dedicated mailbox that receives your order confirmations. Monize only reads it.",
+        "action": "Upload or connect"
       },
       "emails": {
-        "title": "Fetch the emails",
-        "body": "Emails are read when the mailbox is polled. Poll it from the mailbox settings to see the first ones.",
+        "title": "Add your emails",
+        "body": "Uploaded files appear straight away. A connected mailbox is read when it is polled.",
         "action": "Open the emails"
       },
       "profile": {

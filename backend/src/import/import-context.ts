@@ -126,6 +126,11 @@ export interface ImportContext {
    *  used to distinguish genuinely different transfers that share date/amount/account. */
   transferDupCounts: Map<string, number>;
   /**
+   * Investment CSV imports: skip a trade the account already holds. Its counts
+   * share `transferDupCounts`.
+   */
+  skipHeldTrades?: boolean;
+  /**
    * The account's rows holding a bank id the file carries (`loadHeldExternalIds`),
    * read once before the first row and kept current as rows take a key. Empty
    * for a file with no bank ids.

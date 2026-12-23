@@ -72,5 +72,10 @@
   },
   "spendingByCategory": {
     "tradingChargesNote": "Of this, {amount} is investment trading fees and taxes, which are also inside your investment cost basis and realised gains."
+  },
+  "debtPayoffPlanner": {
+    "reason": {
+      "no-amortization": "Set the amortisation period on the account."
+    }
   }
 }

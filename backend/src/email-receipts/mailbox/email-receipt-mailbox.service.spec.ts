@@ -604,7 +604,11 @@ describe("EmailReceiptMailboxService.remove", () => {
 
     await service.remove(USER);
 
-    expect(mailboxRepo.delete).toHaveBeenCalledWith({ userId: USER });
+    // A `files` row (uploads only) is never deleted as a mailbox.
+    expect(mailboxRepo.delete).toHaveBeenCalledWith({
+      userId: USER,
+      authMethod: expect.objectContaining({ _type: "not", _value: "files" }),
+    });
     const [sql, params] = manager.query.mock.calls[0];
     expect(sql).toMatch(/UPDATE ai_review_requests\s+SET status = 'rejected'/);
     // a receipt's proposal, a trade confirmation's and a request to draft a parser from its emails
@@ -1057,5 +1061,75 @@ describe("EmailReceiptMailboxService poll bookkeeping", () => {
       lastErrorAt: at,
     });
     expect(JSON.stringify(patch)).not.toContain(PASSWORD);
+  });
+});
+
+describe("EmailReceiptMailboxService: uploads with no mail server", () => {
+  const filesRow = () =>
+    stored({
+      authMethod: "files",
+      host: "files.invalid",
+      username: "",
+      passwordEnc: null,
+      enabled: false,
+      aiMode: "on_demand",
+    });
+
+  it("creates the store once, with no server or credential", async () => {
+    const { service, manager, storedQuery } = setup();
+    manager.query.mockImplementation(async () => {
+      storedQuery.result = filesRow();
+      return [];
+    });
+
+    const view = await service.ensureStore(USER);
+
+    expect(view.authMethod).toBe("files");
+    const [sql, params] = manager.query.mock.calls[0];
+    expect(sql).toContain("'files', false, 'on_demand'");
+    expect(sql).toContain("ON CONFLICT (user_id) DO NOTHING");
+    expect(params).toEqual([USER, "files.invalid"]);
+  });
+
+  it("uses the mailbox the person already has", async () => {
+    const { service, manager, storedQuery } = setup();
+    storedQuery.result = stored();
+    await expect(service.ensureStore(USER)).resolves.toMatchObject({
+      authMethod: "password",
+    });
+    expect(manager.query).not.toHaveBeenCalled();
+  });
+
+  it("is not shown as a mailbox and is never dialled", async () => {
+    const { service, storedQuery } = setup();
+    storedQuery.result = filesRow();
+    await expect(service.getConnectedView(USER)).resolves.toBeNull();
+    await expect(service.loadConnection(USER)).resolves.toBeNull();
+  });
+
+  it("is not settable as a mailbox", async () => {
+    const { service, mailboxRepo } = setup();
+    mailboxRepo.findOne.mockResolvedValue(filesRow());
+    await expect(
+      service.updateSettings(USER, { enabled: true }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(mailboxRepo.update).not.toHaveBeenCalled();
+  });
+
+  it("becomes a password mailbox when a server is saved, needing a password", async () => {
+    const { service, mailboxRepo } = setup();
+    mailboxRepo.findOne.mockResolvedValue(filesRow());
+    await expect(
+      service.upsert(USER, {
+        host: "8.8.8.8",
+        port: 993,
+        security: "tls",
+        username: "me@example.com",
+        enabled: true,
+        aiMode: "off",
+        autoApply: false,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(mailboxRepo.update).not.toHaveBeenCalled();
   });
 });

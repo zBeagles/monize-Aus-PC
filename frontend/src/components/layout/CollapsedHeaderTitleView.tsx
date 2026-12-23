@@ -61,7 +61,7 @@ export function CollapsedHeaderTitleView({ content }: { content: CollapsedHeader
  */
 function CollapsedTitleLine({ content }: { content: CollapsedHeaderTitle }) {
   const t = useTranslations('layout');
-  const { title, context, switcher } = content;
+  const { title, context, switcher, actions } = content;
   const full = context ? t('pageHeader.collapsedTitleWithContext', { title, context }) : title;
 
   // Whether `EntitySwitcher` will draw its caret at all: it draws nothing when
@@ -98,28 +98,32 @@ function CollapsedTitleLine({ content }: { content: CollapsedHeaderTitle }) {
   const shown = context && !fullFits ? context : full;
 
   return (
-    <div ref={rowRef} className="flex min-w-0 flex-1 items-center gap-1 xl:hidden">
-      <div
-        aria-hidden="true"
-        data-testid="collapsed-header-title"
-        className={`relative min-w-0 truncate ${TITLE_TEXT_CLASS} text-gray-900 transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:text-gray-100`}
-      >
-        {shown}
-        {context && (
-          <span
-            ref={measureRef}
-            data-testid="collapsed-header-title-measure"
-            className={`invisible absolute left-0 top-0 whitespace-nowrap ${TITLE_TEXT_CLASS}`}
-          >
-            {full}
+    <>
+      <div ref={rowRef} className="flex min-w-0 flex-1 items-center gap-1 xl:hidden">
+        <div
+          aria-hidden="true"
+          data-testid="collapsed-header-title"
+          className={`relative min-w-0 truncate ${TITLE_TEXT_CLASS} text-gray-900 transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none dark:text-gray-100`}
+        >
+          {shown}
+          {context && (
+            <span
+              ref={measureRef}
+              data-testid="collapsed-header-title-measure"
+              className={`invisible absolute left-0 top-0 whitespace-nowrap ${TITLE_TEXT_CLASS}`}
+            >
+              {full}
+            </span>
+          )}
+        </div>
+        {hasCaret && (
+          <span ref={caretRef} className="inline-flex flex-shrink-0 items-center">
+            <EntitySwitcher {...switcher} />
           </span>
         )}
       </div>
-      {hasCaret && (
-        <span ref={caretRef} className="inline-flex flex-shrink-0 items-center">
-          <EntitySwitcher {...switcher} />
-        </span>
-      )}
-    </div>
+      {/* Outside the measured row, so the title gives way to them. */}
+      {actions && <div className="flex flex-shrink-0 items-center pl-2 xl:hidden">{actions}</div>}
+    </>
   );
 }

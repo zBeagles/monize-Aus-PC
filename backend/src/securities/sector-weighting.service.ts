@@ -140,6 +140,8 @@ export interface AssetClassWeightingResult extends WeightingCompleteness {
    * definite (a fund with no breakdown, options, GICs).
    */
   unclassifiedValue: number;
+  /** Symbols of the holdings with value in `unclassifiedValue`. */
+  unclassifiedSymbols?: string[];
 }
 
 /** One bucket of a look-through rollup, before it is named country/assetClass. */
@@ -159,6 +161,7 @@ interface LookThroughResult<K extends string> extends WeightingCompleteness {
   totalDirectValue: number;
   totalEtfValue: number;
   unclassifiedValue: number;
+  unclassifiedSymbols?: string[];
 }
 
 /** One slice of a look-through breakdown as returned to the LLM tools. */
@@ -591,7 +594,9 @@ export class SectorWeightingService {
         const isStock =
           sec.securityType === "STOCK" || sec.securityType === "Equity";
         const isFund =
-          sec.securityType === "ETF" || sec.securityType === "MUTUAL_FUND";
+          sec.securityType === "ETF" ||
+          sec.securityType === "MUTUAL_FUND" ||
+          sec.securityType === "SUPER_FUND";
         if (isFund && sec.countryWeightings?.length) {
           return { slices: sec.countryWeightings };
         }
@@ -632,6 +637,7 @@ export class SectorWeightingService {
     userId: string,
     accountIds?: string[],
     securityIds?: string[],
+    rates?: FxRateCache,
   ): Promise<AssetClassWeightingResult> {
     const result = await this.computeLookThrough(
       userId,
@@ -639,7 +645,9 @@ export class SectorWeightingService {
       securityIds,
       (sec) => {
         const isFund =
-          sec.securityType === "ETF" || sec.securityType === "MUTUAL_FUND";
+          sec.securityType === "ETF" ||
+          sec.securityType === "MUTUAL_FUND" ||
+          sec.securityType === "SUPER_FUND";
         if (isFund && sec.assetWeightings?.length) {
           return { slices: sec.assetWeightings };
         }
@@ -649,6 +657,7 @@ export class SectorWeightingService {
         const key = canonicalAssetClassKey(name);
         return key ? { key, label: ASSET_CLASS_LABELS[key] } : null;
       },
+      rates,
     );
     return {
       ...result,
@@ -683,6 +692,8 @@ export class SectorWeightingService {
       direct?: string | null;
     },
     canonical?: (name: string) => { key: K; label: string } | null,
+    /** The caller's rates, so it can value cash at the same ones. */
+    rates?: FxRateCache,
   ): Promise<LookThroughResult<K>> {
     let investmentAccounts: Account[];
     if (accountIds && accountIds.length > 0) {
@@ -730,6 +741,7 @@ export class SectorWeightingService {
         totalDirectValue: 0,
         totalEtfValue: 0,
         unclassifiedValue: 0,
+        unclassifiedSymbols: [],
         ...COMPLETE_EMPTY,
       };
     }
@@ -744,7 +756,7 @@ export class SectorWeightingService {
       priceMap,
     );
 
-    const rateCache: FxRateCache = new Map();
+    const rateCache: FxRateCache = rates ?? new Map();
     const agg = new FxAggregate();
     const unpriced = new Map<string, string>();
     // Totals are shown in the reader's reporting currency, not whichever
@@ -760,6 +772,7 @@ export class SectorWeightingService {
     const directMap = new Map<string, Bucket>();
     const etfMap = new Map<string, Bucket>();
     let unclassifiedValue = 0;
+    const unclassified = new Set<string>();
 
     const add = (map: Map<string, Bucket>, name: string, value: number) => {
       const match = canonical?.(name) ?? null;
@@ -805,8 +818,17 @@ export class SectorWeightingService {
 
       if (classification.slices?.length) {
         let allocatedWeight = 0;
+        // A provider split can exceed 100% (negative positions are dropped);
+        // scaled back so the parts never add to more than the holding.
+        const scale = Math.max(
+          1,
+          classification.slices.reduce(
+            (sum, s) => sum + Math.max(0, Number(s.weight) || 0),
+            0,
+          ),
+        );
         for (const slice of classification.slices) {
-          const weight = Number(slice.weight);
+          const weight = Number(slice.weight) / scale;
           if (!Number.isFinite(weight) || weight <= 0) continue;
           // An "Other" slice isn't a real bucket: leave its weight in the
           // remainder so it merges with the computed "Other" (unclassified).
@@ -817,10 +839,12 @@ export class SectorWeightingService {
         // Anything not allocated by the manual weightings is "Other".
         const remainder = Math.max(0, 1 - allocatedWeight);
         unclassifiedValue += marketValue * remainder;
+        if (remainder > 0.0001) unclassified.add(holding.security.symbol);
       } else if (classification.direct) {
         add(directMap, classification.direct, marketValue);
       } else {
         unclassifiedValue += marketValue;
+        unclassified.add(holding.security.symbol);
       }
     }
 
@@ -871,6 +895,7 @@ export class SectorWeightingService {
       totalDirectValue: roundMoney(totalDirectValue),
       totalEtfValue: roundMoney(totalEtfValue),
       unclassifiedValue: roundMoney(unclassifiedValue),
+      unclassifiedSymbols: [...unclassified].sort(),
       ...completenessOf(agg, unpriced),
     };
   }

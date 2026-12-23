@@ -125,6 +125,8 @@ export const ACCOUNT_REFERENCES = {
   // An offset account outlives its loan: deleting the loan unlinks it
   // (ON DELETE SET NULL) and the account keeps its money.
   "accounts.offset_loan_account_id": { policy: "clear" },
+  // A payee's default destination is a preference (ON DELETE SET NULL).
+  "payees.default_transfer_account_id": { policy: "clear" },
   "monthly_account_balances.account_id": { policy: "part" },
   "account_delegate_grants.account_id": { policy: "part" },
   "delegate_account_favourites.account_id": { policy: "part" },

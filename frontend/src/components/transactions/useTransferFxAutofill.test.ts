@@ -43,7 +43,7 @@ function setup(options: Options = {}) {
         setAmount,
         setTargetAmount,
       });
-      return { amount, targetAmount, ...handlers };
+      return { amount, targetAmount, setAmount, setTargetAmount, ...handlers };
     },
     { initialProps: { fromCurrency: from, toCurrency: to, txDate: date, fxFeePercent: fee } },
   );
@@ -176,6 +176,28 @@ describe('useTransferFxAutofill', () => {
     await flushRate();
     act(() => result.current.handleTargetAmountChange(50));
     expect(result.current.amount).toBe(0);
+  });
+
+  describe('when the transfer is reversed', () => {
+    it('re-derives the figure that was derived, from the typed one', async () => {
+      const { result, rerender } = setup();
+      await flushRate();
+      act(() => result.current.handleAmountChange(100));
+      expect(result.current.targetAmount).toBe(73);
+
+      // Reversed as the form does it: each figure moves with its account, so
+      // the typed 100 CAD is now received and the derived 73 USD is sent.
+      mockGetRateForDate.mockResolvedValue(1.4);
+      act(() => {
+        result.current.setAmount(73);
+        result.current.setTargetAmount(100);
+        result.current.swapAutoSides();
+      });
+      rerender({ fromCurrency: 'USD', toCurrency: 'CAD', txDate: '2026-10-29', fxFeePercent: null });
+      await flushRate();
+      expect(result.current.targetAmount).toBe(100);
+      expect(result.current.amount).toBe(71.43);
+    });
   });
 
   describe('with an FX fee on the converting account', () => {

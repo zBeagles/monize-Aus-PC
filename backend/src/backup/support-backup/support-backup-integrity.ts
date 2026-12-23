@@ -30,7 +30,7 @@ export interface RefRule {
   scope?: readonly string[];
 }
 
-/** An account-to-account link, cleared when the account it names is gone. */
+/** A link to an account, cleared when the account it names is gone. */
 const accountLink = (column: string): RefRule => ({
   column,
   refTable: "accounts",
@@ -52,6 +52,7 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       refTable: "categories",
       onMissing: "null",
     },
+    accountLink("default_transfer_account_id"),
   ],
   payee_aliases: [
     { column: "payee_id", refTable: "payees", onMissing: "dropRow" },
@@ -441,6 +442,9 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
   ],
   monthly_account_balances: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
+  ],
+  fire_progress: [
+    { column: "scenario_id", refTable: "fire_scenarios", onMissing: "dropRow" },
   ],
   monte_carlo_cash_flows: [
     {

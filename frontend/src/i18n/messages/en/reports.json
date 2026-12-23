@@ -76,7 +76,8 @@
       "savings-rate": "Savings Rate",
       "health-score-history": "Health Score History",
       "flex-group-analysis": "Flex Group Analysis",
-      "seasonal-spending-map": "Seasonal Spending Map"
+      "seasonal-spending-map": "Seasonal Spending Map",
+      "debt-payoff-planner": "Debt Payoff Planner"
     },
     "descriptions": {
       "spending-by-category": "See where your money goes with a breakdown of expenses by category over time.",
@@ -101,7 +102,7 @@
       "realized-gains": "Track realized gains and losses from sold securities for tax planning and performance review.",
       "portfolio-value": "Visualize your total investment portfolio value with historical trends and period returns.",
       "investment-transactions": "Complete history of all investment transactions with filtering by action, account, and date.",
-      "security-type-allocation": "View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into holdings.",
+      "security-type-allocation": "View portfolio allocation by asset type (stocks, ETFs, managed funds, super funds, bonds) with drill-down into holdings.",
       "geographic-allocation": "Analyze portfolio geographic exposure by exchange and region for diversification insights.",
       "dividend-yield-growth": "Track dividend yield, per-security yields, year-over-year growth, and payment frequency analysis.",
       "security-performance": "Deep dive into a security's price history, transactions, and returns, or compare several securities and market indexes on one chart.",
@@ -126,7 +127,8 @@
       "savings-rate": "Track your savings rate (income minus expenses divided by income) over time vs your target.",
       "health-score-history": "Line chart of monthly budget health scores showing your financial trajectory over time.",
       "flex-group-analysis": "Stacked bar chart for each flex group showing component categories with group limit reference.",
-      "seasonal-spending-map": "Heatmap grid showing 12 months across all categories to identify seasonal spending patterns."
+      "seasonal-spending-map": "Heatmap grid showing 12 months across all categories to identify seasonal spending patterns.",
+      "debt-payoff-planner": "All your debts together: which to pay first, what an extra amount each month does and when you would be debt free."
     }
   },
   "detailHeader": {
@@ -2142,5 +2144,50 @@
     "item": "Item",
     "amount": "Amount",
     "share": "Share"
+  },
+  "debtPayoffPlanner": {
+    "empty": "No open loan, mortgage, credit card or line of credit owes money.",
+    "currency": "Currency",
+    "extra": "Extra each month",
+    "strategy": {
+      "MINIMUM": "Minimum repayments only",
+      "AVALANCHE": "Highest rate first",
+      "SNOWBALL": "Smallest balance first"
+    },
+    "explain": {
+      "AVALANCHE": "Extra money goes to the highest interest rate first, which usually costs the least interest. A loan with offset accounts stops getting it once they cover what is left, and goes last when that costs less interest. When a debt is finished, its repayment moves to the next one.",
+      "SNOWBALL": "Extra money goes to the smallest balance first, which clears individual debts sooner. When a debt is finished, its repayment moves to the next one."
+    },
+    "incomplete": "Details are missing for: {names}. No debt-free date is given, and the order and dates below leave these debts out. Add the details under Your debts, or untick a debt to leave it out.",
+    "compare": "Compare the plans",
+    "plan": "Plan",
+    "debtFree": "Debt free",
+    "interest": "Interest from today",
+    "saved": "Interest saved",
+    "unknown": "Unknown",
+    "order": "Payoff order",
+    "debt": "Debt",
+    "owing": "Owing",
+    "rate": "Rate",
+    "paidOff": "Paid off",
+    "belowInterest": "Repayment does not cover interest; raise it",
+    "tooLong": "Not within the projection",
+    "yourDebts": "Your debts",
+    "yourDebtsHelp": "Untick a debt you do not want in the plan, such as a card you clear every month. Cards and lines of credit need a monthly repayment, which is used only here and not saved.",
+    "monthlyRepayment": "Monthly repayment for {name}",
+    "annualRate": "Annual rate for {name}",
+    "openAccount": "Open the account",
+    "reason": {
+      "paid-off": "Nothing is owing.",
+      "no-frequency": "Set the payment frequency on the account.",
+      "no-rate": "Set the interest rate on the account.",
+      "no-payment": "Set the payment amount on the account.",
+      "no-amortization": "Set the amortization period on the account.",
+      "no-payment-start": "Set the first payment date on the account.",
+      "no-principal": "Set the original principal or opening balance on the account."
+    },
+    "balloon": "Ends with a lump sum payment",
+    "enterRate": "Enter the annual rate.",
+    "enterRepayment": "Enter a monthly repayment."
   }
 }

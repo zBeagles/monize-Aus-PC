@@ -472,3 +472,13 @@ describe('findMatchingSecurityBySymbol', () => {
     expect(findMatchingSecurityBySymbol('TSLA', [makeSec({ symbol: 'AAPL' })])).toBeUndefined();
   });
 });
+
+describe('buildCategoryMappings for a super fund export', () => {
+  it('suggests the earnings category for InvestmentEarnings', () => {
+    expect(buildCategoryMappings(new Set(['InvestmentEarnings']), [], [])).toEqual([
+      { originalName: 'InvestmentEarnings', createNew: 'Super investment earnings' },
+    ]);
+    const existing = [{ id: 'c1', name: 'Super investment earnings', parentId: null }] as never;
+    expect(buildCategoryMappings(new Set(['InvestmentEarnings']), existing, [])[0].categoryId).toBe('c1');
+  });
+});

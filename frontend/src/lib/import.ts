@@ -146,6 +146,8 @@ export interface ParsedQifResponse {
   dateFormatConclusive?: boolean;
   sampleDates: string[];
   investmentSummary?: CsvInvestmentSummary;
+  /** CSV rows whose description says the figure is an estimate. */
+  estimatedRowCount?: number;
   /** The rows (CSV), QIF records (by line) and OFX transactions (by position) the import will leave out because their date cannot be read. */
   unreadableDates?: CsvUnreadableDates;
   /** The rows (CSV), records (QIF) or transactions (OFX) the import will leave out because their amount cannot be read. */
@@ -282,6 +284,8 @@ export interface CsvColumnMappingConfig {
   investmentMode?: boolean;
   actionColumn?: number;
   securityColumn?: number;
+  /** Symbol of the security every row belongs to, when no column names one. */
+  defaultSecurity?: string;
   quantityColumn?: number;
   priceColumn?: number;
   commissionColumn?: number;
@@ -479,6 +483,7 @@ export interface ImportCsvRequest {
 export type ImportSkipReason =
   | 'alreadyImported'
   | 'duplicateTransfer'
+  | 'duplicateTrade'
   // A possible duplicate: the person kept the existing transaction, or did not decide.
   | 'keptExisting'
   | 'possibleDuplicate'

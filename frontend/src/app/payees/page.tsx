@@ -114,6 +114,7 @@ function PayeesContent() {
           ? null
           : formData.defaultCategoryId,
         notes: formData.notes || null,
+        defaultTransferAccountId: formData.defaultTransferAccountId || null,
       };
 
       if (editingItem) {
@@ -217,7 +218,7 @@ function PayeesContent() {
   // still have transactions with no category at all.
   const categoryFilteredPayees = useMemo(() => {
     if (categoryFilter === 'noDefaultCategory') {
-      return statusFilteredPayees.filter(p => !p.defaultCategoryId);
+      return statusFilteredPayees.filter(p => !p.defaultCategoryId && !p.defaultTransferAccountId);
     }
     if (categoryFilter === 'uncategorizedTransactions') {
       return statusFilteredPayees.filter(p => (p.uncategorizedCount ?? 0) > 0);
@@ -310,7 +311,9 @@ function PayeesContent() {
   // Summary counts
   const activeCount = payees.filter(p => p.isActive).length;
   const inactiveCount = payees.filter(p => !p.isActive).length;
-  const payeesWithCategory = payees.filter((p) => p.defaultCategoryId).length;
+  const payeesWithCategory = payees.filter(
+    (p) => p.defaultCategoryId || p.defaultTransferAccountId,
+  ).length;
   const payeesWithoutCategory = payees.length - payeesWithCategory;
   const payeesWithUncategorizedTx = payees.filter((p) => (p.uncategorizedCount ?? 0) > 0).length;
 

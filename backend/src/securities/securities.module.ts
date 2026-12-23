@@ -34,6 +34,9 @@ import { SecurityDetailService } from "./security-detail.service";
 import { SecurityDocumentsService } from "./security-documents.service";
 import { SecurityNewsService } from "./security-news.service";
 import { SectorWeightingService } from "./sector-weighting.service";
+import { AssetAllocationTarget } from "./entities/asset-allocation-target.entity";
+import { TargetAllocationService } from "./target-allocation.service";
+import { TargetAllocationController } from "./target-allocation.controller";
 import { MarketIndexService } from "./market-index.service";
 import { PerformanceComparisonService } from "./performance-comparison.service";
 import { SecuritiesController } from "./securities.controller";
@@ -65,6 +68,7 @@ import { BondsModule } from "../bonds/bonds.module";
       Transaction,
       Tag,
       UserPreference,
+      AssetAllocationTarget,
     ]),
     ProviderHealthModule,
     forwardRef(() => AccountsModule),
@@ -102,6 +106,7 @@ import { BondsModule } from "../bonds/bonds.module";
     SecurityDocumentsService,
     SecurityNewsService,
     SectorWeightingService,
+    TargetAllocationService,
     MarketIndexService,
     PerformanceComparisonService,
   ],
@@ -110,6 +115,7 @@ import { BondsModule } from "../bonds/bonds.module";
     HoldingsController,
     InvestmentTransactionsController,
     PortfolioController,
+    TargetAllocationController,
     PerformanceComparisonController,
     QuoteTablePreviewController,
   ],

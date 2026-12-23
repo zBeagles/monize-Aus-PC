@@ -231,7 +231,7 @@ When there are possible duplicates, a **Possible duplicates** step lists them im
 
 A **Reconciled** transaction can only be kept or imported beside, and a transfer or a split cannot be deleted from here. Click **Import** to import the file with your choices, or **Back** to return to the review. If the account changed in the meantime (someone entered a closer match, say), nothing is imported and you are asked to check again.
 
-When no row looks like an existing transaction, the import runs straight away. Investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
+When no row looks like an existing transaction, the import runs straight away. Trades in QIF investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
 
 ### Step 7: Import Complete
 
@@ -268,14 +268,18 @@ In investment mode the column mapping asks for:
 | Field | Required | Description |
 |-------|----------|-------------|
 | **Action** | Yes | What each row is: buy, sell, dividend and so on |
-| **Security (Symbol or Name)** | Yes | The ticker or the security's name |
+| **Security (Symbol or Name)** | Yes, unless you choose a security for every row | The ticker or the security's name |
+| **Security for every row** | No | Shown when no security column is mapped, for a file that never names one (many super fund exports). Pick one of your securities and the rows that take a security use it |
+| **Category** / **Subcategory** | No | Put on the cash deposits and withdrawals, for example to mark contributions, fees and tax |
 | **Quantity** | No | Number of shares |
 | **Price** | No | Price per share |
 | **Commission** | No | Commission and fees: one fee line on the transaction |
 | **Taxes** | No | Taxes on the row, such as a withholding tax on a dividend: one tax line on the transaction |
 | **Amount** | No | The total of the row. On a dividend, interest or capital gain it is what was paid into the account, so the amount before fees and taxes is the amount plus both |
 
-Rows are classified by an exact (case-insensitive) match of the action column against keyword lists for **Buy**, **Sell**, **Dividend**, **Interest**, **Capital gain**, **Reinvest**, **Stock split**, **Shares transferred in**, **Shares transferred out**, **Add shares**, **Remove shares**, **Cash deposit** and **Cash withdrawal**. The step lists the action values found in the file and any it does not recognize; click **Customize action keywords** to add your broker's wording to a list. A value that matches nothing is imported as a cash deposit or withdrawal on the account's linked cash account, by the sign of its amount.
+Rows are classified by an exact (case-insensitive) match of the action column against keyword lists for **Buy**, **Sell**, **Dividend**, **Interest**, **Capital gain**, **Reinvest**, **Stock split**, **Shares transferred in**, **Shares transferred out**, **Add shares**, **Remove shares**, **Cash deposit** and **Cash withdrawal**. The step lists the action values found in the file and any it does not recognize; click **Customize action keywords** to add your broker's wording to a list. A value that matches nothing is imported as a cash deposit or withdrawal on the account's linked cash account, by the sign of its amount. A dividend, interest or capital gain row with a negative amount is imported as a cash withdrawal.
+
+Cash rows of an investment import (deposits, withdrawals, fees) are checked for [possible duplicates](#possible-duplicates) in the linked cash account. A trade in a CSV file that the account already holds (same date, action, security, total and quantity) is skipped and listed.
 
 Choose the investment account as the destination; the wizard then continues with [Map Securities](importing-from-quicken.md#step-4-map-securities). The review step adds an **Investment Transactions** box counting each action and warning about rows that will import as cash, purchases without a price, and rows that cannot be imported at all (for example a sell with no price or proceeds), so you can go back and adjust the mapping. If you import anyway, the completed import lists each of those rows among the skipped rows, by row number, date and what it was missing. Transfer detection rules do not apply in investment mode.
 
@@ -515,7 +519,7 @@ After a transaction is imported, your rules set to run on import (**Tools > Rule
 
 **Cause:** The date format was auto-detected incorrectly.
 
-**Solution:** For CSV, change the **Date Format** in the options bar, or enter a custom pattern. Monize defaults to MM/DD/YYYY when every date in the file is ambiguous (both parts are 12 or less). When the file mixes orders, the format that reads the most rows is chosen and the review step lists the others as unreadable, a sign that some rows would import on swapped dates. OFX dates are unambiguous. A QIF record or OFX transaction whose date is not a real day (such as 02/30/2026) or is empty is not imported; the review step and the skipped rows list it by line (QIF) or position (OFX), so correct the date in the file and import it again. For a QIF full-file export, change the **Date Format** on the review step; a single-account QIF file's date format is detected from the file itself.
+**Solution:** For CSV, change the **Date Format** in the options bar, or enter a custom pattern. When every date in a file is ambiguous (both parts are 12 or less), QIF and CSV files are read day first (DD/MM/YYYY). When the file mixes orders, the format that reads the most rows is chosen and the review step lists the others as unreadable, a sign that some rows would import on swapped dates. OFX dates are unambiguous. A QIF record or OFX transaction whose date is not a real day (such as 02/30/2026) or is empty is not imported; the review step and the skipped rows list it by line (QIF) or position (OFX), so correct the date in the file and import it again. For a QIF full-file export, change the **Date Format** on the review step; a single-account QIF file's date format is detected from the file itself.
 
 ### Amounts Have Wrong Sign
 

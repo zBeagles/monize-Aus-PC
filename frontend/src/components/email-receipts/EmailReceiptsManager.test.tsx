@@ -230,7 +230,7 @@ describe('EmailReceiptsManager', () => {
       api.list.mockResolvedValue([]);
       api.mailboxGet.mockResolvedValue(null);
       await renderManager();
-      expect(screen.getByRole('link', { name: 'Connect a mailbox' })).toHaveAttribute('href', '/email-receipts?tab=mailbox');
+      expect(screen.getByRole('link', { name: 'Upload or connect' })).toHaveAttribute('href', '/email-receipts?tab=mailbox');
     });
 
     it('does not invite connecting a mailbox when there is one, or when that could not be checked', async () => {
@@ -238,14 +238,14 @@ describe('EmailReceiptsManager', () => {
       api.mailboxGet.mockRejectedValue(new Error('boom'));
       await renderManager();
       expect(screen.getByText('No emails')).toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'Connect a mailbox' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Upload or connect' })).not.toBeInTheDocument();
     });
 
     it('does not invite connecting a mailbox when one is connected', async () => {
       api.list.mockResolvedValue([]);
       await renderManager();
       expect(screen.getByText('No emails')).toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'Connect a mailbox' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Upload or connect' })).not.toBeInTheDocument();
     });
 
     it('shows a failed load as an error with a retry, never as an empty list', async () => {
