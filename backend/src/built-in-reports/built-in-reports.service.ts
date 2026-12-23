@@ -30,6 +30,7 @@ import {
   RecurringExpensesResponse,
   BillPaymentHistoryResponse,
   UncategorizedTransactionsResponse,
+  UnbalancedSplitsResponse,
   DuplicateTransactionsResponse,
   MonthlyComparisonResponse,
   MonthlyCategoryBreakdownResponse,
@@ -210,6 +211,20 @@ export class BuiltInReportsService {
     limit: number = 500,
   ): Promise<UncategorizedTransactionsResponse> {
     return this.dataQualityReports.getUncategorizedTransactions(
+      userId,
+      startDate,
+      endDate,
+      limit,
+    );
+  }
+
+  getUnbalancedSplits(
+    userId: string,
+    startDate: string | undefined,
+    endDate: string,
+    limit: number = 500,
+  ): Promise<UnbalancedSplitsResponse> {
+    return this.dataQualityReports.getUnbalancedSplits(
       userId,
       startDate,
       endDate,

@@ -2,6 +2,7 @@ import apiClient from './api';
 import type {
   CreateInvestmentTaxStatementData,
   InvestmentTaxStatement,
+  SecurityCostBase,
   UpdateInvestmentTaxStatementData,
 } from '@/types/investment-tax-statement';
 
@@ -12,6 +13,14 @@ export const investmentTaxStatementsApi = {
     const response = await apiClient.get<InvestmentTaxStatement[]>('/investment-tax-statements', {
       params: { year: financialYear },
     });
+    return response.data;
+  },
+
+  /** One security's statements (every year) and their effect on its cost base. */
+  securityCostBase: async (securityId: string): Promise<SecurityCostBase> => {
+    const response = await apiClient.get<SecurityCostBase>(
+      `/investment-tax-statements/securities/${securityId}/cost-base`,
+    );
     return response.data;
   },
 

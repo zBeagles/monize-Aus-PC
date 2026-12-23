@@ -324,7 +324,7 @@ export class CreateAccountDto {
   @ApiPropertyOptional({
     example: "2020-06-15",
     description:
-      "Date the asset was acquired (YYYY-MM-DD). Used to exclude from net worth before this date.",
+      "Date an asset was acquired, or a loan or mortgage was drawn (YYYY-MM-DD). The account is left out of net worth before this date.",
   })
   @IsOptional()
   @IsDateString()

@@ -66,7 +66,9 @@ nowhere since, from a single observation. A security outside the window is
 smaller.
 
 **Inception** -- the first date the account is a thing with a balance:
-`date_acquired` when the account is an `ASSET` that carries one, and otherwise
+`date_acquired` when the account is an `ASSET`, `LOAN` or `MORTGAGE` that
+carries one (`statedStartDate`, `backend/src/accounts/stated-start-date.util.ts`:
+the day an asset was acquired or a loan was drawn), and otherwise
 the earliest non-VOID, non-child movement on either ledger (`transactions` and
 `investment_transactions`). An acquisition date **wins** over an earlier
 transaction rather than being minimised with it: the field's job is to say when
@@ -276,6 +278,8 @@ payload without the date that produced it cannot be told from the previous one
 | same | yesterday | 0 (absent) | n/a |
 | ASSET, `date_acquired` 2024-06-15, opening 450000 | 2024-06-14 | 0 (absent) | n/a |
 | same | 2024-06-15 | 450000 | n/a |
+| LOAN, `date_acquired` 2024-06-15, opening -250000, first repayment 2024-08-01 | 2024-06-14 | 0 (absent) | n/a |
+| same | 2024-06-15 | -250000 | n/a |
 
 ## 7. Display currency
 
@@ -435,10 +439,10 @@ The backend spec must cover, at minimum:
    re-read from the database only when the fetch actually added rows.
 11. A future date sums the ledger to that date while reading prices and rates at
    today, and its positions are valued rather than reported unpriced.
-12. Inception (section 3): an asset is `existsAsOf: false` with `balance: 0`
+12. Inception (section 3): an asset, loan or mortgage is `existsAsOf: false` with `balance: 0`
    before `date_acquired` and reported from that day onwards; the acquisition
-   date wins over an earlier transaction; `date_acquired` on a non-`ASSET`
-   account is ignored; an account with a later first transaction withholds its
+   date wins over an earlier transaction; `date_acquired` on any other
+   account type is ignored; an account with a later first transaction withholds its
    opening balance until that day; an account with neither is reported at every
    date; a brokerage is dated from its investment transactions; a first movement
    still ahead of today is capped at today (reported today, absent yesterday)

@@ -49,6 +49,12 @@ export interface ReceiptProposalTransaction {
   payeeId: string | null;
   /** The transaction's reference number ("Ref #"), as stored. */
   referenceNumber: string | null;
+  /**
+   * The payee's name as the bank line carries it ("PAYPAL *EXAMPLE"), when the
+   * caller has it. A PayPal or Amazon export names the merchant as the payee
+   * instead of the payment service that the bank line shows.
+   */
+  payeeName?: string | null;
 }
 
 export interface ReceiptProposalContext {
@@ -256,7 +262,13 @@ function proposedPayeeName(
       ctx.parserPayeeId !== undefined &&
       ctx.parserPayeeId !== null &&
       tx.payeeId === ctx.parserPayeeId;
-    return tx.payeeId === null || gateway ? merchant : undefined;
+    // A PayPal line is paid to the merchant, so its payee is the merchant, not PayPal.
+    const paymentService =
+      (parsed.source === "paypal" || parsed.source === "amazon") &&
+      /paypal/i.test(tx.payeeName ?? "");
+    return tx.payeeId === null || gateway || paymentService
+      ? merchant
+      : undefined;
   }
   return tx.payeeId === null &&
     ctx.payeeName !== null &&

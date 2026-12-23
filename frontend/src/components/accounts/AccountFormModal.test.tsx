@@ -300,6 +300,29 @@ describe('AccountFormModal', () => {
     );
   });
 
+  it('clears a previously set start date by sending null when blanked on edit', async () => {
+    mockUpdate.mockResolvedValue({});
+    render(
+      <AccountFormModal
+        formModal={buildFormModal({
+          editingItem: { id: 'a-1', accountType: 'CHEQUING', dateAcquired: '2023-06-15' } as Account,
+          isEditing: true,
+        })}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(capturedOnSubmit).not.toBeNull());
+    await act(async () => {
+      await capturedOnSubmit!({ name: 'Renamed', accountType: 'CHEQUING', dateAcquired: '' });
+    });
+
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'a-1',
+      expect.objectContaining({ dateAcquired: null }),
+    );
+  });
+
   it('clears a previously set institution when the form reports an explicit null', async () => {
     mockUpdate.mockResolvedValue({});
     render(

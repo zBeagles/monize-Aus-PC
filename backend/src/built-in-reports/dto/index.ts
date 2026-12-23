@@ -17,6 +17,7 @@ export * from "./recurring-expenses.dto";
 export * from "./bill-payment-history.dto";
 export * from "./uncategorized-transactions.dto";
 export * from "./uncategorized-transactions-query.dto";
+export * from "./unbalanced-splits.dto";
 export * from "./duplicate-transactions.dto";
 export * from "./duplicate-transactions-query.dto";
 export * from "./monthly-comparison.dto";

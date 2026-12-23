@@ -737,10 +737,30 @@ describe("AccountBalancesReportService", () => {
       });
     });
 
-    // `date_acquired` is an asset field; the account form offers it nowhere
-    // else, and net worth zeroes on it only for an ASSET. A stray value on
-    // another type must not hide a chequing account from its own history.
-    it("ignores an acquisition date on an account that is not an asset", async () => {
+    // The first repayment comes after the money was lent, so without the date
+    // the debt is missing from the days between.
+    it.each(["LOAN", "MORTGAGE"])(
+      "reports a %s from the day it was drawn, not its first repayment",
+      async (account_type) => {
+        program({
+          accounts: [{ ...asset, account_type }],
+          balances: [{ id: "acc-asset", balance: "-250000" }],
+          firstActivity: [{ id: "acc-asset", first_activity: "2024-08-01" }],
+        });
+        const before = await service.getBalancesAsOf("user-1", "2024-06-14");
+        expect(before.accounts[0]).toMatchObject({ existsAsOf: false });
+        const drawn = await service.getBalancesAsOf("user-1", "2024-06-15");
+        expect(drawn.accounts[0]).toMatchObject({
+          existsAsOf: true,
+          balance: -250000,
+        });
+      },
+    );
+
+    // Only an asset, a loan and a mortgage state a start (`statedStartDate`). A
+    // stray value on another type must not hide a chequing account from its own
+    // history.
+    it("ignores a stated date on an account of another type", async () => {
       program({
         accounts: [{ ...cheque, date_acquired: "2024-06-15" }],
         balances: [{ id: "acc-1", balance: "5000" }],

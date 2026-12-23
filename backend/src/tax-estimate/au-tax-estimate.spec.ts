@@ -1,7 +1,7 @@
 import { defaultFireInputs } from "../fire/fire-defaults";
 import {
   estimateTax,
-  lowIncomeOffset,
+  lowIncomeOffsets,
   medicareLevy,
   medicareSurcharge,
   studyLoanRepayment,
@@ -96,9 +96,9 @@ describe("estimateTax", () => {
   });
 
   it("cuts the low income offset in two steps and never below the tax", () => {
-    expect(lowIncomeOffset(37500)).toBe(700);
-    expect(lowIncomeOffset(45000)).toBe(325);
-    expect(lowIncomeOffset(66667)).toBe(0);
+    expect(lowIncomeOffsets(37500, FY2026.offsets)).toBe(700);
+    expect(lowIncomeOffsets(45000, FY2026.offsets)).toBe(325);
+    expect(lowIncomeOffsets(66667, FY2026.offsets)).toBe(0);
     const small = estimateTax(
       ledger({ categoryIncome: 19000 }),
       inputs(),
@@ -159,5 +159,57 @@ describe("estimateTax", () => {
     );
     expect(result.foreignTaxOffset).toBe(0);
     expect(result.balance).toBe(-90);
+  });
+
+  it("holds rates for every year from FY2000 to FY2027", () => {
+    for (let year = 2000; year <= 2027; year++) {
+      const rates = TAX_YEAR_RATES[year];
+      expect(rates.brackets.length).toBeGreaterThan(3);
+      expect(rates.medicareLowerThreshold).toBeGreaterThan(13000);
+    }
+    expect(TAX_YEAR_RATES[1999]).toBeUndefined();
+  });
+
+  it("taxes a past year on that year's rules", () => {
+    const run = (year: number, income: number) =>
+      estimateTax(
+        ledger({ categoryIncome: income }),
+        inputs(),
+        TAX_YEAR_RATES[year],
+        1,
+      );
+    // FY2008: 15% to 30,000, 30% to 50,000; levy 1.5%.
+    expect(run(2008, 50000)).toMatchObject({
+      incomeTax: 9600,
+      medicareLevy: 750,
+      lowIncomeOffset: 0,
+    });
+    // FY2022: the low and middle income offset at its full 1,500.
+    expect(run(2022, 60000).lowIncomeOffset).toBe(1600);
+    expect(lowIncomeOffsets(130000, TAX_YEAR_RATES[2022].offsets)).toBe(0);
+    // FY2012 flood levy and FY2016 budget repair levy.
+    expect(run(2012, 150000).otherLevies).toBe(750);
+    expect(run(2016, 200000).otherLevies).toBe(400);
+  });
+
+  it("refunds excess franking credits from FY2001 only", () => {
+    const run = (year: number) =>
+      estimateTax(
+        ledger({ categoryIncome: 1000, frankingCredits: 500 }),
+        inputs(),
+        TAX_YEAR_RATES[year],
+        1,
+      );
+    expect(run(2000)).toMatchObject({ frankingCredits: 0, balance: 0 });
+    expect(run(2001)).toMatchObject({ frankingCredits: 500, balance: -500 });
+  });
+
+  it("leaves super and losses out of the surcharge test before FY2010", () => {
+    const answers = inputs({
+      privateHospitalCover: false,
+      reportableSuper: 20000,
+    });
+    expect(medicareSurcharge(40000, answers, TAX_YEAR_RATES[2008])).toBe(0);
+    expect(medicareSurcharge(60000, answers, TAX_YEAR_RATES[2010])).toBe(600);
   });
 });
