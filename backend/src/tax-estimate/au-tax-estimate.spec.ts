@@ -191,4 +191,25 @@ describe("estimateTax", () => {
     expect(run(2012, 150000).otherLevies).toBe(750);
     expect(run(2016, 200000).otherLevies).toBe(400);
   });
+
+  it("refunds excess franking credits from FY2001 only", () => {
+    const run = (year: number) =>
+      estimateTax(
+        ledger({ categoryIncome: 1000, frankingCredits: 500 }),
+        inputs(),
+        TAX_YEAR_RATES[year],
+        1,
+      );
+    expect(run(2000)).toMatchObject({ frankingCredits: 0, balance: 0 });
+    expect(run(2001)).toMatchObject({ frankingCredits: 500, balance: -500 });
+  });
+
+  it("leaves super and losses out of the surcharge test before FY2010", () => {
+    const answers = inputs({
+      privateHospitalCover: false,
+      reportableSuper: 20000,
+    });
+    expect(medicareSurcharge(40000, answers, TAX_YEAR_RATES[2008])).toBe(0);
+    expect(medicareSurcharge(60000, answers, TAX_YEAR_RATES[2010])).toBe(600);
+  });
 });

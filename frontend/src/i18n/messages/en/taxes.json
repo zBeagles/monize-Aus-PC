@@ -353,7 +353,9 @@
         "totalPaid": "Total paid",
         "otherLevies": "Temporary levies"
       },
-      "studyLoanNotIncluded": "Study loan repayments are not worked out for years before FY2026."
+      "studyLoanNotIncluded": "Study loan repayments are not worked out for years before FY2026.",
+      "billBeforeStudyLoan": "To pay, before any study loan repayment",
+      "refundBeforeStudyLoan": "Refund, before any study loan repayment"
     },
     "form": {
       "paidHeading": "Tax already paid",

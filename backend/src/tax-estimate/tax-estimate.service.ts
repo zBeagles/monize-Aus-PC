@@ -186,17 +186,26 @@ export class TaxEstimateService {
     }
     await withScopedDb(this.dataSource, async (m) => {
       if (!rates) {
-        await m.query(
-          `UPDATE user_preferences
-             SET tax_estimate_inputs = tax_estimate_inputs - $2::text
-           WHERE user_id = $1`,
-          [userId, ratesKey(year)],
-        );
+        await this.removeRates(m, userId, year);
         return;
       }
       const sorted = [...rates.brackets].sort(
         (a, b) => a.threshold - b.threshold,
       );
+      // Brackets equal to the legislated ones are not an override.
+      const legislated = TAX_YEAR_RATES[year];
+      const unchanged =
+        rates.medicareLevyRate === legislated.medicareLevyRate &&
+        sorted.length === legislated.brackets.length &&
+        sorted.every(
+          (band, i) =>
+            band.threshold === legislated.brackets[i].threshold &&
+            band.rate === legislated.brackets[i].rate,
+        );
+      if (unchanged) {
+        await this.removeRates(m, userId, year);
+        return;
+      }
       await this.merge(m, userId, ratesKey(year), {
         year,
         rates: {
@@ -206,6 +215,19 @@ export class TaxEstimateService {
       });
     });
     return this.getEstimate(userId, year, memberId);
+  }
+
+  private async removeRates(
+    m: EntityManager,
+    userId: string,
+    year: number,
+  ): Promise<void> {
+    await m.query(
+      `UPDATE user_preferences
+         SET tax_estimate_inputs = tax_estimate_inputs - $2::text
+       WHERE user_id = $1`,
+      [userId, ratesKey(year)],
+    );
   }
 
   /** One atomic jsonb merge: every other key of the column is kept. */
@@ -275,11 +297,15 @@ export class TaxEstimateService {
         .count({ where: { userId } });
       const stored = rows[0]?.tax_estimate_inputs ?? {};
       const custom = (stored[ratesKey(year)] as unknown as StoredRates)?.rates;
+      // The first year with anything recorded: includes VOID rows, and a
+      // tax statement's year counts as its closing June.
       const [earliest]: Array<{ first_date: string | null }> = await m.query(
         `SELECT TO_CHAR(LEAST(
            (SELECT MIN(transaction_date) FROM transactions WHERE user_id = $1),
            (SELECT MIN(transaction_date) FROM investment_transactions
-             WHERE user_id = $1)
+             WHERE user_id = $1),
+           (SELECT MAKE_DATE(MIN(financial_year), 6, 30)
+              FROM investment_tax_statements WHERE user_id = $1)
          ), 'YYYY-MM-DD') AS first_date`,
         [userId],
       );

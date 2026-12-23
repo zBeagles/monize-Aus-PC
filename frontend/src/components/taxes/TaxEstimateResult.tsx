@@ -76,11 +76,15 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
   }
 
   const owes = estimate.balance > 0;
+  // A study loan the year's rules leave out makes this a partial figure.
+  const omitsStudyLoan = !result.studyLoanIncluded && result.inputs.studyLoan;
   return (
     <div className="space-y-4">
       <div className={`${CARD_CLASS} p-6`} role="status">
         <div className="text-sm text-gray-500 dark:text-gray-400">
-          {owes ? t('result.bill') : estimate.balance < 0 ? t('result.refund') : t('result.square')}
+          {omitsStudyLoan
+            ? t(owes ? 'result.billBeforeStudyLoan' : 'result.refundBeforeStudyLoan')
+            : owes ? t('result.bill') : estimate.balance < 0 ? t('result.refund') : t('result.square')}
         </div>
         <div
           className={`text-3xl font-bold ${
@@ -122,7 +126,7 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
         </div>
       ))}
 
-      {!result.studyLoanIncluded && result.inputs.studyLoan && (
+      {omitsStudyLoan && (
         <p className="text-sm text-amber-700 dark:text-amber-300">{t('result.studyLoanNotIncluded')}</p>
       )}
       <p className="text-sm text-gray-500 dark:text-gray-400">{t('result.notModelled')}</p>

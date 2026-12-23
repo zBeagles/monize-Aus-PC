@@ -49,6 +49,13 @@ export interface TaxYearRates {
   studyLoan: StudyLoanRates | null;
   /** The standard deduction for work-related expenses, 0 before it began. */
   standardDeduction: number;
+  /** Excess franking credits are refunded from FY2001. */
+  frankingRefundable: boolean;
+  /**
+   * The surcharge tests reportable super and net investment losses as well,
+   * from FY2010.
+   */
+  surchargeCountsSuperAndLosses: boolean;
 }
 
 /** `[threshold, rate %]` pairs. */
@@ -212,6 +219,8 @@ function yearRates(year: number): TaxYearRates {
     surchargeChildStep: 1500,
     studyLoan: STUDY_LOANS[year] ?? null,
     standardDeduction: year >= 2027 ? 1000 : 0,
+    frankingRefundable: year >= 2001,
+    surchargeCountsSuperAndLosses: year >= 2010,
   };
 }
 

@@ -1,3 +1,4 @@
+import { TAX_YEAR_RATES } from "./au-tax-rates";
 import { BadRequestException } from "@nestjs/common";
 import { TaxEstimateService } from "./tax-estimate.service";
 import { defaultTaxEstimateInputs } from "./tax-estimate.types";
@@ -185,6 +186,17 @@ describe("TaxEstimateService", () => {
     const [sql, params] = manager.query.mock.calls[0];
     expect(sql).toContain("tax_estimate_inputs - $2");
     expect(params).toEqual(["u1", "rates:2027"]);
+  });
+
+  it("stores no override for brackets equal to the legislated ones", async () => {
+    const { brackets, medicareLevyRate } = TAX_YEAR_RATES[2027];
+    await service.saveRates("u1", 2027, {
+      brackets: [...brackets].reverse(),
+      medicareLevyRate,
+    });
+    expect(manager.query.mock.calls[0][0]).toContain(
+      "tax_estimate_inputs - $2",
+    );
   });
 
   it("asks for a person when the household has members", async () => {

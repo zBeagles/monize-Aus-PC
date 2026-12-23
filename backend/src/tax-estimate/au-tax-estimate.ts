@@ -62,8 +62,9 @@ export function medicareSurcharge(
   const own = add(
     taxable,
     inputs.reportableFringeBenefits,
-    inputs.reportableSuper,
-    inputs.netInvestmentLoss,
+    ...(rates.surchargeCountsSuperAndLosses
+      ? [inputs.reportableSuper, inputs.netInvestmentLoss]
+      : []),
   );
   if (own <= rates.medicareLowerThreshold) return 0;
   const family = inputs.hasSpouse || inputs.dependentChildren > 0;
@@ -159,11 +160,14 @@ export function estimateTax(
     money(ledger.recordedWithheld * scale),
     inputs.extraTaxWithheld,
   );
+  const frankingCredits = rates.frankingRefundable
+    ? ledger.frankingCredits
+    : Math.min(ledger.frankingCredits, add(totalTax, -studyLoan));
   const totalPaid = add(
     taxWithheld,
     ledger.tfnWithheld,
     inputs.paygInstalments,
-    ledger.frankingCredits,
+    frankingCredits,
   );
 
   return {
@@ -187,7 +191,7 @@ export function estimateTax(
     taxWithheld,
     tfnWithheld: ledger.tfnWithheld,
     paygInstalments: inputs.paygInstalments,
-    frankingCredits: ledger.frankingCredits,
+    frankingCredits,
     totalPaid,
     balance: add(totalTax, -totalPaid),
   };

@@ -21,7 +21,7 @@ The estimate is withheld, with the reason and the repair, and never partly shown
 
 ## 3. Answers the owner gives
 
-Stored per year and person in `user_preferences.tax_estimate_inputs`, keyed `<year>:<member id or self>` with the year and person also held as values (a restore rewrites ids in values, not keys); the column is written only by `PUT /tax-estimate/inputs`, under a row lock. A year with no answers is prefilled from the year before (the typed amounts reset to zero) and nothing is written until saved.
+Stored per year and person in `user_preferences.tax_estimate_inputs`, keyed `<year>:<member id or self>` with the year and person also held as values (a restore rewrites ids in values, not keys); the answers are written only by `PUT /tax-estimate/inputs`, and the `rates:<year>` keys only by `PUT` / `DELETE /tax-estimate/rates`, each as one atomic jsonb statement. A year with no answers is prefilled from the year before (the typed amounts reset to zero) and nothing is written until saved.
 
 - Categories that hold tax withheld from pay. Their rows (and their children's) are tax already paid, not an expense or a deduction. They count even when the category is Tax excluded.
 - Full-year amounts the ledger does not hold: other tax withheld, PAYG instalments, other assessable income, net capital gain from sales, other deductions, reportable super contributions, reportable fringe benefits, net investment loss.
@@ -53,9 +53,9 @@ Each step is rounded to cents; taxable income is cut to whole dollars.
 
 ## 5a. Years and the owner's brackets
 
-The year picker runs from the current year back to the year of the first ledger or investment transaction, no earlier than FY2000. A year's brackets and levy rate may be replaced (`PUT` / `DELETE /tax-estimate/rates`); they are stored beside the answers under `rates:<year>`, shared by every person.
+The year picker runs from the current year back to the year of the first ledger or investment transaction or tax statement, no earlier than FY2000. A year's brackets and levy rate may be replaced (`PUT` / `DELETE /tax-estimate/rates`); they are stored beside the answers under `rates:<year>`, shared by every person.
 
-Past years use their own: brackets (ATO, Tax rates for Australian residents); levy 1.5% to 2013-14 and 2% after; single levy thresholds (phase-in 20% to 2005-06, 10% after); low income offset and the 2018-19 to 2021-22 low and middle income offset; surcharge thresholds (flat 1% to 2011-12, tiered after); flood levy 2011-12; budget repair levy 2014-15 to 2016-17. Study loan repayments are not worked out before 2025-26, and the page says so. Offsets and levy thresholds for years before 2025-26 are from secondary sources and were not each checked against the ATO.
+Past years use their own: brackets (ATO, Tax rates for Australian residents); levy 1.5% to 2013-14 and 2% after; single levy thresholds (phase-in 20% to 2005-06, 10% after); low income offset and the 2018-19 to 2021-22 low and middle income offset; surcharge thresholds (flat 1% to 2011-12, tiered after); flood levy 2011-12; budget repair levy 2014-15 to 2016-17. Study loan repayments are not worked out before 2025-26, and the headline says the figure is before them. Excess franking credits are refunded from 2000-01 only; the surcharge counts reportable super and net investment losses from 2009-10. Saving brackets equal to the legislated ones stores nothing. Offsets and levy thresholds for years before 2025-26 are from secondary sources and were not each checked against the ATO.
 
 ## 6. Not modelled
 
