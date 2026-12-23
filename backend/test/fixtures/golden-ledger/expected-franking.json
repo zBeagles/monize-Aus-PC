@@ -1,5 +1,5 @@
 {
-  "status": "TARGET: the app has no franking-credit or AMIT field yet. Beagle (2026-12-19): franking credits and AMIT are entered only through a yearly end-of-financial-year (EOFY) tax-statement form per holding, never per dividend. The franking credits thread owns the form's layout, so field names here are working names.",
+  "status": "Entered once a year per holding from the tax statement (Beagle, 2026-12-19; docs/specs/investment-tax-statements.md, on main since 2026-12-20). Checked against the app by golden-ledger-franking.integration.spec.ts. Not yet reviewed by Beagle.",
   "rules": [
     "the credit and the franked and unfranked amounts are typed from the yearly tax statement, never computed per dividend",
     "distributions per the statement must equal the cash dividends received in the year; a difference is shown, not hidden",
