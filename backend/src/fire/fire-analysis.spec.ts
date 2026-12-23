@@ -227,3 +227,24 @@ describe("market history", () => {
     expect(realShareReturns()[58]).toBeCloseTo(0.596 / 1.0367 - 1, 10);
   });
 });
+
+describe("a crash deeper than a minimum withdrawal can survive", () => {
+  it("counts what was withdrawn and invested before calling it short", () => {
+    const inputs = plain(
+      {
+        birthDate: "1931-01-01",
+        nonSuperBalance: 0,
+        superBalance: 1_000_000,
+      },
+      { annualExpenses: 10_000, superMustLastToAge: 96 },
+    );
+    const [crash] = analyse(inputs, 2026, {
+      ...OPTIONS,
+      crashFall: 0.93,
+    }).crashes;
+    // 140,000 must come out of super that ends 4,900 overdrawn. 130,000 of it
+    // was invested and is worth 69,550, which covers that.
+    expect(crash.ranOutYear).toBeNull();
+    expect(crash.endBalance).toBeCloseTo(64_650, 2);
+  });
+});

@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT: hand-derived, not yet compared with the app or reviewed by Beagle",
+  "status": "Derived by hand and checked against the app by golden-ledger-trades.integration.spec.ts (shares, cost and cash after each step, and the sell scenario). Realised gain and market value are not asserted. Not yet reviewed by Beagle.",
   "steps": [
     {
       "key": "b1",

@@ -2185,6 +2185,39 @@ describe("AccountsService", () => {
       },
     );
 
+    describe("with a chosen close date", () => {
+      const lastMovement = (last: string | null) =>
+        mockQueryRunner.manager.query.mockImplementation(async (sql: string) =>
+          sql.includes("AS last") ? [{ last }] : [{ n: 0 }],
+        );
+
+      beforeEach(() => {
+        jest.useFakeTimers({ now: new Date("2026-03-15T12:00:00Z") });
+        mockQueryRunner.manager.findOne.mockResolvedValue({
+          ...mockAccount,
+          currentBalance: 0,
+        });
+      });
+      afterEach(() => jest.useRealTimers());
+
+      it("stores the day, the day of the last transaction included", async () => {
+        lastMovement("2024-06-30");
+        const result = await service.close("user-1", "account-1", "2024-06-30");
+        expect(result.closedDate).toBe("2024-06-30");
+      });
+
+      it.each([
+        ["before the last transaction", "2024-06-29", "dated 2024-06-30"],
+        ["after today", "2026-03-16", "cannot be after today"],
+      ])("refuses a day %s, writing nothing", async (_name, day, message) => {
+        lastMovement("2024-06-30");
+        await expect(service.close("user-1", "account-1", day)).rejects.toThrow(
+          message,
+        );
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+    });
+
     it("closes account with zero balance", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,

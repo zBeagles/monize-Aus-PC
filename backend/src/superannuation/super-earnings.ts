@@ -12,12 +12,23 @@ export interface SuperBalanceRow {
   isEarnings: boolean;
 }
 
-/** A balance-tracked investment's year (docs/specs/superannuation.md 5d). */
+/** What stopped, or qualifies, a unit-tracked investment's market value. */
+export interface SuperValuationNote {
+  missingPrice: boolean;
+  missingRatePairs: string[];
+  /** A price or rate struck on another day than the date valued. */
+  approximate: boolean;
+}
+
+/** An investment's year (docs/specs/superannuation.md 5d). */
 export interface SuperInvestmentYear {
-  opening: number;
+  /** `null` only when a unit-tracked investment cannot be valued. */
+  opening: number | null;
   /** `null` while no statement has recorded any for the year. */
   earnings: number | null;
-  closing: number;
+  closing: number | null;
+  /** Present on a unit-tracked investment only. */
+  valuation?: SuperValuationNote;
   lastStatementDate: string | null;
   /** Modified Dietz estimate; `null` with no earnings or no base. */
   returnPercent: number | null;

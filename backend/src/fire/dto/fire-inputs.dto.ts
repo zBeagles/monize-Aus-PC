@@ -31,6 +31,7 @@ import {
   FireDivision293Inputs,
   FireMedicareSurchargeInputs,
   FireInputs,
+  FireMinimumWithdrawal,
   FireMortgageInputs,
   FireOneOffAmount,
   FirePersonInputs,
@@ -50,6 +51,7 @@ export const MAX_FIRE_ADJUSTMENTS = 100;
 export const MAX_FIRE_ONE_OFFS = 20;
 export const MAX_FIRE_PART_TIME_YEARS = 40;
 export const MAX_FIRE_TAX_BRACKETS = 12;
+export const MAX_FIRE_MINIMUM_WITHDRAWALS = 12;
 export const MAX_FIRE_LINKED_ACCOUNTS = 50;
 const MAX_AMOUNT = 999_999_999_999;
 const MIN_YEAR = 1900;
@@ -230,6 +232,16 @@ export class FireReturnMixDto implements FireReturnMix {
   unrealisedGains: number;
 }
 
+export class FireMinimumWithdrawalDto implements FireMinimumWithdrawal {
+  @IsInt()
+  @Min(0)
+  @Max(120)
+  fromAge: number;
+
+  @Rate(0, 1)
+  rate: number;
+}
+
 export class FireCapitalGainsDto implements FireCapitalGainsInputs {
   @IsBoolean()
   indexationFrom2027: boolean;
@@ -390,6 +402,13 @@ export class FireInputsDto implements FireInputs {
   @IsOptional()
   @Amount(0)
   transferBalanceCap?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FIRE_MINIMUM_WITHDRAWALS)
+  @ValidateNested({ each: true })
+  @Type(() => FireMinimumWithdrawalDto)
+  superMinimumWithdrawals?: FireMinimumWithdrawalDto[];
 
   @IsOptional()
   @IsObject()

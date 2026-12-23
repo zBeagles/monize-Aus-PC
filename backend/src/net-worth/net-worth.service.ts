@@ -22,6 +22,7 @@ import {
   AccountType,
   AccountSubType,
 } from "../accounts/entities/account.entity";
+import { statedStartDate } from "../accounts/stated-start-date.util";
 import { NON_VOID_INVESTMENT_STATUS } from "../securities/investment-row-effects.util";
 import { InvestmentTransaction } from "../securities/entities/investment-transaction.entity";
 import {
@@ -1435,12 +1436,13 @@ export class NetWorthService {
       const typeTotal = entry.byAccountType.get(accountType)!;
       // Counted over the components that converted, as the figure is
       // (design section 8): an unconverted account is outside the subtotal.
-      // An ASSET's snapshot is zero before the month it was acquired
-      // (`recalculateRegularAccount`), so it holds none of its legs then.
+      // An account with a stated start date (an asset, a loan) has a zero
+      // snapshot before that month (`recalculateRegularAccount`), so it holds
+      // none of its legs then.
+      const statedStart = statedStartDate(s.account_type, s.date_acquired);
       const acquiredLater =
-        s.account_type === AccountType.ASSET &&
-        !!s.date_acquired &&
-        monthKey.substring(0, 7) < s.date_acquired.substring(0, 7);
+        statedStart !== null &&
+        monthKey.substring(0, 7) < statedStart.substring(0, 7);
       // A closed account at zero adds nothing to the month, as it adds nothing
       // to the Accounts page totals (`accountCarriesBalance`): the legs behind
       // a long-settled zero do not make today's net worth an estimate. The
@@ -3406,10 +3408,14 @@ export class NetWorthService {
 
     let startDate = this.resolveStartDate(account, earliest, zone);
 
-    // For ASSET with dateAcquired, ensure we start from the earlier of dateAcquired or first tx
-    if (account.accountType === AccountType.ASSET && account.dateAcquired) {
-      const daStr = this.toDateString(account.dateAcquired);
-      if (daStr < startDate) startDate = daStr;
+    // With a stated start date, begin at the earlier of it and the first tx
+    const statedStart = statedStartDate(
+      account.accountType,
+      account.dateAcquired,
+    );
+    if (statedStart) {
+      const statedStr = this.toDateString(statedStart);
+      if (statedStr < startDate) startDate = statedStr;
     }
 
     const rows = await this.scopedQuery<MonthlyBalanceRow>(
@@ -3437,11 +3443,10 @@ export class NetWorthService {
       [account.id, openingBalance, startDate, userToday],
     );
 
-    // Determine dateAcquired month for ASSET zeroing
-    let dateAcquiredYM: string | null = null;
-    if (account.accountType === AccountType.ASSET && account.dateAcquired) {
-      dateAcquiredYM = this.toDateString(account.dateAcquired).substring(0, 7);
-    }
+    // Months before the stated start hold nothing
+    const statedStartYM = statedStart
+      ? this.toDateString(statedStart).substring(0, 7)
+      : null;
 
     // Atomic delete + insert
     await withScopedDb(this.dataSource, async (m) => {
@@ -3455,7 +3460,7 @@ export class NetWorthService {
         const monthYM = monthStr.substring(0, 7);
 
         let balance = Number(row.balance);
-        if (dateAcquiredYM && monthYM < dateAcquiredYM) {
+        if (statedStartYM && monthYM < statedStartYM) {
           balance = 0;
         }
 
@@ -3930,8 +3935,8 @@ export class NetWorthService {
   }
 
   /**
-   * Where an account's snapshots begin: its first ledger row, an asset's
-   * acquisition date, else the day it was created on the OWNER's calendar
+   * Where an account's snapshots begin: its first ledger row, its stated start
+   * date (`statedStartDate`), else the day it was created on the OWNER's calendar
    * (`zone`, from `userDayTimezone`), never the UTC date of `created_at`: an
    * account opened on a western evening would otherwise start the next day,
    * after the owner's today, and drop out of their current month (#2649).
@@ -3944,9 +3949,11 @@ export class NetWorthService {
     if (earliest) {
       return this.toDateString(earliest);
     }
-    if (account.accountType === AccountType.ASSET && account.dateAcquired) {
-      return this.toDateString(account.dateAcquired);
-    }
+    const statedStart = statedStartDate(
+      account.accountType,
+      account.dateAcquired,
+    );
+    if (statedStart) return this.toDateString(statedStart);
     return todayInTimezoneOrUtc(zone, account.createdAt);
   }
 

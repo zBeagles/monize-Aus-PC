@@ -67,7 +67,7 @@ Monize supports 11 account types:
 | **Statement Dates** | Credit cards only: the **Due Date** and **Settlement Date** (day of the month) |
 | **Description** | Any additional notes about the account |
 | **Favourite** | Show the account on the Dashboard (the star button) |
-| **Exclude from Net Worth** | Leave the account out of net worth figures and reports |
+| **Exclude from Net Worth** | Leave the account out of net worth figures and reports, for every past month as well as from now on. For an account you no longer use, [close it](#closing-accounts) instead to keep its history |
 
 4. Click **Create Account**
 
@@ -84,6 +84,8 @@ When you edit an existing account, the form also offers **Balance alerts**: **No
 ## Loan and Mortgage Setup
 
 Selecting the **Loan** or **Mortgage** account type on the [account form](#creating-an-account) reveals a dedicated payment setup panel so Monize can track your amortization, split each payment into principal and interest, and project your payoff. Saving it creates the scheduled payment in [Bills & Deposits](bills-and-deposits.md).
+
+Set **Loan Start Date** to the day the loan was drawn. Its balance then counts in net worth and the **Account Balances** report from that date. Without it, the debt appears only from the loan's first transaction, which is usually the first repayment, so the time in between looks better than it was. For a loan you already have, click **Edit** and add the date.
 
 ### Loan Payment Setup
 
@@ -454,9 +456,12 @@ Click **Edit** on any account in the list, or **Edit Account** on its detail pag
 When an account is no longer active (e.g., you closed a bank account), you can close it in Monize:
 
 1. Click **Close** on the account in the list
-2. Confirm in the **Close Account** dialog
+2. Set **Date closed** if it closed before today. It cannot be after today or before the account's last transaction
+3. Confirm in the **Close Account** dialog
 
-An account does not have to be at zero to close. If it still has a balance (a few cents of interest you never moved, or an amount still owed on a card you cancelled), the dialog shows the balance. That balance stays in the closed account and keeps counting toward your net worth, the summary cards on the Accounts page and credit utilization. A closed card's credit limit no longer counts, so a balance still owed on it shows as fully used credit and raises your overall utilization. A closed account cannot be edited, so if you do not want its balance counted, edit the account and turn on **Exclude from net worth** before you close it. To change the balance later, reopen the account, record the transaction, and close it again.
+To correct the date on an account that is already closed, click **Reopen**, then close it again with the right date.
+
+An account does not have to be at zero to close. If it still has a balance (a few cents of interest you never moved, or an amount still owed on a card you cancelled), the dialog shows the balance. That balance stays in the closed account and keeps counting toward your net worth, the summary cards on the Accounts page and credit utilization. A closed card's credit limit no longer counts, so a balance still owed on it shows as fully used credit and raises your overall utilization. A closed account cannot be edited, so to leave its balance out you would edit the account and turn on **Exclude from net worth** before you close it. That also removes the account from net worth in every past month, so leave it off if you want your history to stay as it was. To change the balance later, reopen the account, record the transaction, and close it again.
 
 Two things still stop a close, because they would change the balance after the account is closed:
 

@@ -21,6 +21,8 @@ interface TransferMatchesCardProps {
   reloadKey: unknown;
   /** Called after a link, so the page re-reads the rows it changed. */
   onLinked: () => void;
+  /** Opens one side of a pair in the transaction window, to read before linking. */
+  onView: (transactionId: string) => void;
 }
 
 /**
@@ -28,7 +30,7 @@ interface TransferMatchesCardProps {
  * accounts, offered for linking. A suggestion only: nothing changes until the
  * user says so. Renders nothing when there is nothing to suggest.
  */
-export function TransferMatchesCard({ reloadKey, onLinked }: TransferMatchesCardProps) {
+export function TransferMatchesCard({ reloadKey, onLinked, onView }: TransferMatchesCardProps) {
   const t = useTranslations('transactions');
   const { formatCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
@@ -99,7 +101,12 @@ export function TransferMatchesCard({ reloadKey, onLinked }: TransferMatchesCard
                 toDate: formatDate(match.to.transactionDate),
               })}
             </span>
-            <span className="flex gap-2">
+            <span className="flex flex-wrap gap-2">
+              {[match.from, match.to].map((side) => (
+                <Button key={side.id} size="sm" variant="outline" onClick={() => onView(side.id)}>
+                  {t('transferMatch.view', { account: side.accountName })}
+                </Button>
+              ))}
               <Button
                 size="sm"
                 onClick={() => void link(match)}

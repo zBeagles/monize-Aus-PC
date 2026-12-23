@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   ParseIntPipe,
   ParseUUIDPipe,
@@ -13,6 +14,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
 import { TaxEstimateService } from "./tax-estimate.service";
 import { TaxEstimateInputsDto } from "./dto/tax-estimate-inputs.dto";
+import { TaxYearRatesDto } from "./dto/tax-year-rates.dto";
 
 /**
  * The tax bill estimate (docs/specs/tax-estimate.md). Owner-only: no route
@@ -44,5 +46,26 @@ export class TaxEstimateController {
     @Query("member", new ParseUUIDPipe({ optional: true })) member?: string,
   ) {
     return this.service.saveInputs(req.user.id, inputs, year, member);
+  }
+
+  @Put("rates")
+  @ApiOperation({ summary: "Replace a year's tax brackets and levy rate" })
+  saveRates(
+    @Request() req,
+    @Body() rates: TaxYearRatesDto,
+    @Query("year", ParseIntPipe) year: number,
+    @Query("member", new ParseUUIDPipe({ optional: true })) member?: string,
+  ) {
+    return this.service.saveRates(req.user.id, year, rates, member);
+  }
+
+  @Delete("rates")
+  @ApiOperation({ summary: "Put a year's legislated brackets back" })
+  resetRates(
+    @Request() req,
+    @Query("year", ParseIntPipe) year: number,
+    @Query("member", new ParseUUIDPipe({ optional: true })) member?: string,
+  ) {
+    return this.service.saveRates(req.user.id, year, null, member);
   }
 }

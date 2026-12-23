@@ -59,3 +59,13 @@ A tax-deferred amount that the member already recorded as a `RETURN_OF_CAPITAL` 
 ## 7. Tests
 
 Unit: the helper (each example row), every replay with one adjustment row, statement save creating, updating and deleting the row (including net zero and a currency gap refused before write), the register refusals on each entry point, backup round trip of the link. Integration: the RLS seeder and the restore coverage for the new column.
+
+## 8. Cost base on the security page
+
+The security page (not bond programs) shows a "Tax statements and AMIT cost base" card from `GET /investment-tax-statements/securities/:securityId/cost-base`:
+
+- **CBA-8 Effect.** Per account, the effect is the current cost base with the adjustment rows less the cost base without them, both from the holdings fold (`costBaseAdjustmentEffects`), so a sale after an adjustment has already relieved its share. "Cost base before AMIT" is the current cost base less the effect.
+- **CBA-9 If sold.** Value today, cost base now and the gain are the accounts table's own figures, at average cost, before any CGT discount (parcels are not tracked).
+- Every statement for the security is listed by financial year with its increase, decrease and net.
+
+Example: basis 10,000.00, decrease 37.50 gives cost base now 9,962.50; at a value of 11,000.00 the gain if sold is 1,037.50.

@@ -422,7 +422,7 @@ Accounts other people share with you as [joint accounts](shared-access.md#transf
 
 ### Matching Transfers Already Recorded
 
-If you import both accounts, one transfer can arrive as two separate transactions. When the Transactions page finds two with exactly opposite amounts, in the same currency, in different accounts and no more than three days apart, it lists them under **Possible transfers**. Choose **Link as transfer** to make them the two sides of one transfer. Both transactions are kept and no balance changes. **Not a transfer** hides the suggestion until the page is reloaded. Reconciled transactions are never suggested.
+If you import both accounts, one transfer can arrive as two separate transactions. When the Transactions page finds two with exactly opposite amounts, in the same currency, in different accounts and no more than three days apart, it lists them under **Possible transfers**. The **View** buttons open either transaction in the transaction window, so you can check its details first. Choose **Link as transfer** to make them the two sides of one transfer. Both transactions are kept and no balance changes. **Not a transfer** hides the suggestion until the page is reloaded. Reconciled transactions are never suggested.
 
 ![The Possible transfers card above the register, with a pair to link](images/transfer-matches.png)
 

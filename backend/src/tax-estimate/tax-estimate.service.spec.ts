@@ -1,3 +1,4 @@
+import { TAX_YEAR_RATES } from "./au-tax-rates";
 import { BadRequestException } from "@nestjs/common";
 import { TaxEstimateService } from "./tax-estimate.service";
 import { defaultTaxEstimateInputs } from "./tax-estimate.types";
@@ -36,9 +37,11 @@ describe("TaxEstimateService", () => {
   let categories: { count: jest.Mock; find: jest.Mock };
   let stored: Record<string, unknown>;
   let service: TaxEstimateService;
+  let firstDate: string | null;
 
   beforeEach(() => {
     stored = {};
+    firstDate = "2009-03-01";
     members = { count: jest.fn().mockResolvedValue(0) };
     categories = {
       count: jest.fn().mockResolvedValue(1),
@@ -49,9 +52,11 @@ describe("TaxEstimateService", () => {
       [Category, categories],
     ]);
     manager = mocks.manager;
-    manager.query.mockImplementation(async () => [
-      { tax_estimate_inputs: stored },
-    ]);
+    manager.query.mockImplementation(async (sql: string) =>
+      sql.includes("first_date")
+        ? [{ first_date: firstDate }]
+        : [{ tax_estimate_inputs: stored }],
+    );
     taxReports = { getTaxSummary: jest.fn().mockResolvedValue(summary()) };
     service = new TaxEstimateService(
       mocks.dataSource as never,
@@ -138,7 +143,7 @@ describe("TaxEstimateService", () => {
   });
 
   it.each([
-    ["unsupportedYear", { financialYear: 2030 }],
+    ["unsupportedYear", { financialYear: 1999 }],
     ["financialYearNotJuly", { financialYearStartMonth: 1 }],
     ["currencyNotAud", { currency: "USD" }],
     ["notStarted", { startDate: "2027-07-01", financialYear: 2027 }],
@@ -149,6 +154,49 @@ describe("TaxEstimateService", () => {
     const result = await service.getEstimate("u1");
     expect(result.estimate).toBeNull();
     expect(result.unavailable?.status).toBe(status);
+  });
+
+  it("offers years back to the first record, no earlier than FY2000", async () => {
+    expect((await service.getEstimate("u1")).firstYear).toBe(2009);
+    firstDate = "1994-01-01";
+    expect((await service.getEstimate("u1")).firstYear).toBe(2000);
+    firstDate = null;
+    expect((await service.getEstimate("u1")).firstYear).toBe(2027);
+  });
+
+  it("uses the owner's brackets for the year", async () => {
+    stored = {
+      "rates:2027": {
+        year: 2027,
+        rates: {
+          brackets: [{ threshold: 0, rate: 0.5 }],
+          medicareLevyRate: 0,
+        },
+      },
+    };
+    (todayYMD as jest.Mock).mockReturnValue("2027-08-01");
+    const result = await service.getEstimate("u1", 2027);
+    expect(result.rates?.custom).toBe(true);
+    // 45,500 less the 1,000 standard deduction, at 50%.
+    expect(result.estimate?.incomeTax).toBe(22250);
+  });
+
+  it("removes a year's brackets to go back to the legislated ones", async () => {
+    await service.saveRates("u1", 2027, null);
+    const [sql, params] = manager.query.mock.calls[0];
+    expect(sql).toContain("tax_estimate_inputs - $2");
+    expect(params).toEqual(["u1", "rates:2027"]);
+  });
+
+  it("stores no override for brackets equal to the legislated ones", async () => {
+    const { brackets, medicareLevyRate } = TAX_YEAR_RATES[2027];
+    await service.saveRates("u1", 2027, {
+      brackets: [...brackets].reverse(),
+      medicareLevyRate,
+    });
+    expect(manager.query.mock.calls[0][0]).toContain(
+      "tax_estimate_inputs - $2",
+    );
   });
 
   it("asks for a person when the household has members", async () => {

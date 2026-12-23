@@ -37,6 +37,8 @@ import {
   BillPaymentHistoryResponse,
   UncategorizedTransactionsResponse,
   UncategorizedTransactionsQueryDto,
+  UnbalancedSplitsQueryDto,
+  UnbalancedSplitsResponse,
   DuplicateTransactionsResponse,
   DuplicateTransactionsQueryDto,
   MonthlyComparisonResponse,
@@ -286,6 +288,23 @@ export class BuiltInReportsController {
     @Query() query: UncategorizedTransactionsQueryDto,
   ): Promise<UncategorizedTransactionsResponse> {
     return this.reportsService.getUncategorizedTransactions(
+      req.user.id,
+      query.startDate,
+      query.endDate,
+      query.limit || 500,
+    );
+  }
+
+  @Get("unbalanced-splits")
+  @ApiOperation({
+    summary: "Find split transactions whose lines do not add up to the amount",
+  })
+  @ApiResponse({ status: 200, type: UnbalancedSplitsResponse })
+  getUnbalancedSplits(
+    @Request() req,
+    @Query() query: UnbalancedSplitsQueryDto,
+  ): Promise<UnbalancedSplitsResponse> {
+    return this.reportsService.getUnbalancedSplits(
       req.user.id,
       query.startDate,
       query.endDate,

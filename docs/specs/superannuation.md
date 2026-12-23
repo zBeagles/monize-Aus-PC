@@ -84,7 +84,7 @@ A fund can hold several investments (for example two pooled options and a direct
 
 Each investment says how it is tracked (`tracking_method`):
 
-- **units** (the default, and every row that existed before): the account holds securities with units and prices, and the existing portfolio performance is its return. The fund summary reports no earnings or balances for it.
+- **units** (the default, and every row that existed before): the account holds securities with units and prices, and the existing portfolio performance is its return. The fund summary reports its value at the start and end of the year (5d), never earnings or a return.
 - **balance**: the fund states only an amount. UniSuper and AustralianSuper apply returns as crediting rates to pooled options, so there is no unit to record. The investment is an investment account that has no investment transactions (a standalone account, or a pair whose securities half is empty). Its balance is its ledger. It is refused while either half has investment transactions.
 
 A switch between two investments is a transfer between their accounts and is not a contribution.
@@ -97,7 +97,9 @@ The earnings category is the account's `asset_category_id`. The first statement 
 
 A contribution recorded late, dated before a statement already entered, raises the balance above the statement; entering that date's balance again writes the correcting row.
 
-### 5d. Balance-tracked figures for a year
+### 5d. Figures for a year
+
+The table is for a balance-tracked investment. A unit-tracked one has only `opening` (end of 30 June before the year) and `closing` (end of the year, or today): its cash balance plus its holdings' market value, from `AccountBalancesReportService` as the Account Balances report measures it. Either is `null` when a holding has no price or a currency no rate, and the response says which (`valuation`). A price or rate struck on another day is flagged `approximate`.
 
 | Figure | Meaning |
 |---|---|
@@ -109,7 +111,7 @@ A contribution recorded late, dated before a statement already entered, raises t
 
 Example: opening 100,000; contribution 10,000 on 1 January; statement on 30 June 2027 of 118,500. Earnings 8,500. Days 365, weight 180/365. Base 104,931.51. Return 8.10%.
 
-A fund's `opening`, `earnings` and `closing` are totals only when every investment in it is balance-tracked and in one currency; otherwise they are `null`. `earnings` is also `null` while any investment in it has none.
+A fund's `opening` and `closing` are totals only when every investment in it has that figure and they share one currency; otherwise `null`. `earnings` is `null` while any investment in it has none, so always for a fund holding a unit-tracked investment.
 
 ### 5e. What happens inside super is not household income or spending
 
@@ -127,7 +129,7 @@ Not covered: budgets, custom reports, the category page and the capital gains re
 - Carry-forward of unused concessional cap and the non-concessional bring-forward rule; both depend on total super balance.
 - Division 293 tax, the transfer balance cap, pension phase, and an SG-rate check against salary (needs a salary source the app does not model).
 - Capital gains reports do not yet leave out super accounts (section 5e).
-- A fund total across balance-tracked and unit-tracked investments.
+- Earnings and return for a unit-tracked investment on this page.
 - Defined benefit interests (UniSuper Defined Benefit Division): a stated benefit can be entered as a balance, but its changes are not investment returns.
 - Fees recorded as investment charge lines (`investment_transaction_charges`) rather than cash rows.
 - Assistant and MCP tools for super.

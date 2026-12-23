@@ -142,8 +142,9 @@ export const accountsApi = {
   },
 
   // Close account
-  close: async (id: string): Promise<Account> => {
-    const response = await apiClient.post<Account>(`/accounts/${id}/close`);
+  // `closedDate` is the day it was closed (YYYY-MM-DD).
+  close: async (id: string, closedDate: string): Promise<Account> => {
+    const response = await apiClient.post<Account>(`/accounts/${id}/close`, { closedDate });
     invalidateAccountLists();
     return response.data;
   },

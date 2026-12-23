@@ -164,6 +164,8 @@ export async function loadLedger(
   hooks: {
     /** Runs once accounts and categories exist and before any transaction is entered. */
     beforeTransactions?: (loaded: LoadedLedger) => Promise<void>;
+    /** Load into an existing user instead of making one, for a household built from several ledgers. */
+    userId?: string;
   } = {},
 ): Promise<LoadedLedger> {
   const currencies = db.getRepository(Currency);
@@ -175,10 +177,12 @@ export async function loadLedger(
       decimalPlaces: 2,
     });
   }
-  const { id: userId } = await createTestUserDirect(db);
-  await db
-    .getRepository(UserPreference)
-    .save({ userId, defaultCurrency: ledger.baseCurrency });
+  const userId = hooks.userId ?? (await createTestUserDirect(db)).id;
+  if (!hooks.userId) {
+    await db
+      .getRepository(UserPreference)
+      .save({ userId, defaultCurrency: ledger.baseCurrency });
+  }
 
   const loaded: LoadedLedger = {
     userId,

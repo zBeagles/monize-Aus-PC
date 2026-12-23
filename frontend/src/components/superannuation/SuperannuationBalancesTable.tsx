@@ -15,8 +15,9 @@ interface SuperannuationBalancesTableProps {
 }
 
 /**
- * Balances and earnings by fund, for the investments that state an amount
- * (docs/specs/superannuation.md 5d). Every figure is the server's.
+ * Balances and earnings by fund (docs/specs/superannuation.md 5d): a stated
+ * balance, or a unit-tracked investment's market value. Every figure is the
+ * server's.
  */
 export function SuperannuationBalancesTable({ funds, groups, ownerNames }: SuperannuationBalancesTableProps) {
   const t = useTranslations('taxes.superannuation');
@@ -67,12 +68,27 @@ export function SuperannuationBalancesTable({ funds, groups, ownerNames }: Super
                       <Td>
                         <div className="pl-3">{fund.accountName}</div>
                         <div className="pl-3 text-xs text-gray-500 dark:text-gray-400">
-                          {!b
+                          {fund.trackingMethod === 'units'
                             ? t('balances.unitsTracked')
-                            : b.lastStatementDate
+                            : b?.lastStatementDate
                               ? t('balances.statementTo', { date: formatDate(b.lastStatementDate) })
                               : t('balances.noStatement')}
                         </div>
+                        {b?.valuation?.missingPrice && (
+                          <div className="pl-3 text-xs text-amber-700 dark:text-amber-300">
+                            {t('balances.missingPrice')}
+                          </div>
+                        )}
+                        {b?.valuation && b.valuation.missingRatePairs.length > 0 && (
+                          <div className="pl-3 text-xs text-amber-700 dark:text-amber-300">
+                            {t('balances.missingRate', { pairs: b.valuation.missingRatePairs.join(', ') })}
+                          </div>
+                        )}
+                        {b?.valuation?.approximate && (
+                          <div className="pl-3 text-xs text-gray-500 dark:text-gray-400">
+                            {t('balances.olderPrice')}
+                          </div>
+                        )}
                       </Td>
                       <Td align="right">{money(b?.opening ?? null, fund.currencyCode)}</Td>
                       <Td align="right">{money(b?.earnings ?? null, fund.currencyCode)}</Td>

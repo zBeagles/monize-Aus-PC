@@ -4,7 +4,7 @@ Australian superannuation funds are investment accounts with three extra rules: 
 
 ### Mark Your Funds
 
-Create an investment account for each fund the usual way (see [Accounts](accounts.md)), then turn it on under **Super funds**. Its cash and holdings stay where they are: the page only adds the fund. Give it an **Access date**, the day you expect to meet a condition of release (usually reaching your preservation age, 60 for anyone born after 30 June 1964, and retiring). The fund then shows **Preserved until** that date, or **Accessible since** it once it has passed. Leave the date empty if you would rather not say; the fund then shows **Access date not set**.
+Create an investment account for each fund the usual way (see [Accounts](accounts.md)). An account that holds a security of type **Super Fund** is a super fund automatically, with nothing to turn on. For any other investment account, turn it on in the **Other investment accounts** list at the bottom of **Super funds**. Its cash and holdings stay where they are: the page only adds the fund. Give it an **Access date**, the day you expect to meet a condition of release (usually reaching your preservation age, 60 for anyone born after 30 June 1964, and retiring). The fund then shows **Preserved until** that date, or **Accessible since** it once it has passed. Leave the date empty if you would rather not say; the fund then shows **Access date not set**.
 
 ![The Super funds card, with an investment account marked as a fund](images/superannuation-funds.png)
 
@@ -21,7 +21,7 @@ Press **Save details** after changing either. Moving money between two investmen
 
 For an investment tracked by statement balance, record contributions and deductions as below, then enter the **Statement date** and **Statement balance** from your statement or app and press **Record balance**. Monize adds the difference as one investment earnings transaction (negative for a loss) in the category **Super investment earnings**, which it creates the first time. Entering the same balance again adds nothing. Do not split an earnings transaction: a split one is no longer counted as earnings. Before your first statement, set the account's **Opening balance** to what the investment held before your first recorded transaction; otherwise that money is counted as earnings. Enter statements oldest first: to add an older one, delete the later earnings transactions, then re-enter them.
 
-**Balances and earnings** then shows each investment's opening balance, earnings, closing balance and an estimated return for the year, grouped by fund. A fund total appears only when every investment in it states a balance in one currency.
+**Balances and earnings** then shows each investment's opening balance, earnings, closing balance and an estimated return for the year, grouped by fund. An investment tracked by units shows only its opening and closing values: cash plus holdings at the price on 30 June before the year and at the end of it (or today). If there is no price close to that date, the row says one from another day was used; add the 30 June price on the Securities page to make it exact. Opening and closing fund totals appear when every investment has a value in one currency. Fund earnings appear only when every investment states a balance.
 
 UniSuper's Defined Benefit Division works out your benefit by formula. You can enter the stated benefit as a balance, but its changes are not investment returns.
 

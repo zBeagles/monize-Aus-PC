@@ -158,7 +158,10 @@
     },
     "accounts": {
       "title": "Super funds",
-      "help": "Turn on each investment account that is a superannuation fund. Its cash and holdings stay where they are; the fund only adds it to this page.",
+      "help": "An investment account that holds a Super Fund security is a super fund automatically. Turn on any other investment account that is a super fund in the list at the bottom. Its cash and holdings stay where they are; the fund only adds it to this page.",
+    "autoDetected": "Counts as a super fund because it holds a Super Fund security",
+    "otherTitle": "Other investment accounts",
+    "otherHelp": "Turn on any investment account here that is a superannuation fund and does not hold a Super Fund security.",
       "toggle": "{name} is a super fund",
       "preservationDate": "Access date",
       "preservationDateHelp": "The date your super can be accessed. Until then it is preserved and cannot normally be withdrawn. This is usually your preservation age, which is 60 for anyone born on or after 1 July 1964. Leave it empty if you do not know; the fund then shows the access date as not set.",
@@ -217,9 +220,12 @@
       "closing": "Closing",
       "return": "Return (estimate)",
       "unitsTracked": "Tracked by units: see Investments for its performance",
+      "missingPrice": "Cannot be valued: a holding has no price. Add one on the Securities page.",
+      "missingRate": "Cannot be valued: no exchange rate for {pairs}. Add one on the Currencies page.",
+      "olderPrice": "Valued with a price or rate from a different day. Add one for 30 June to make it exact.",
       "statementTo": "Earnings to {date}",
       "noStatement": "No earnings recorded this year",
-      "note": "A fund total is shown only when every investment in it states a balance in one currency, and its earnings only once each has a statement this year. Closing is today's balance for the current year."
+      "note": "A fund total is shown only when every investment in it has a value in one currency, and its earnings only when each states a balance and has a statement this year. Closing is today's balance for the current year."
     }
   },
   "statements": {
@@ -307,7 +313,7 @@
     },
     "unavailable": {
       "title": "No estimate yet",
-      "unsupportedYear": "Tax rates for FY{year, number, ::group-off} are not included in this version.",
+      "unsupportedYear": "Tax rates for FY{year, number, ::group-off} are not included in this version. Rates are held for FY2000 to FY2027.",
       "financialYearNotJuly": "Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.",
       "currencyNotAud": "The estimate needs Australian dollars. Set your default currency to AUD under Settings, Preferences.",
       "choosePerson": "Choose a person. Tax is worked out for each person separately.",
@@ -337,7 +343,7 @@
         "standardDeductionTopUp": "Standard work deduction",
         "taxableIncome": "Taxable income",
         "incomeTax": "Income tax",
-        "lowIncomeOffset": "Low income tax offset",
+        "lowIncomeOffset": "Low income tax offsets",
         "medicareLevy": "Medicare levy",
         "medicareSurcharge": "Medicare levy surcharge",
         "foreignTaxOffset": "Foreign income tax offset",
@@ -347,8 +353,12 @@
         "tfnWithheld": "TFN amounts withheld",
         "paygInstalments": "PAYG instalments",
         "frankingCredits": "Franking credits",
-        "totalPaid": "Total paid"
-      }
+        "totalPaid": "Total paid",
+        "otherLevies": "Temporary levies"
+      },
+      "studyLoanNotIncluded": "Study loan repayments are not worked out for years before FY2026.",
+      "billBeforeStudyLoan": "To pay, before any study loan repayment",
+      "refundBeforeStudyLoan": "Refund, before any study loan repayment"
     },
     "form": {
       "paidHeading": "Tax already paid",
@@ -377,6 +387,19 @@
       "reportableFringeBenefits": "Reportable fringe benefits",
       "netInvestmentLoss": "Net investment loss (negative gearing)",
       "submit": "Save and recalculate"
+    },
+    "brackets": {
+      "title": "Tax brackets for FY{year, number, ::group-off}",
+      "legislated": "The resident brackets for this year. Change them if yours differ, then save.",
+      "custom": "You have changed this year's brackets. They apply to everyone in the household.",
+      "threshold": "Bracket {number} from",
+      "rate": "Bracket {number} rate",
+      "remove": "Remove",
+      "removeBracket": "Remove bracket {number}",
+      "add": "Add bracket",
+      "medicareLevyRate": "Medicare levy rate",
+      "save": "Save brackets",
+      "reset": "Use the standard brackets"
     }
   }
 }

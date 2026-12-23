@@ -999,6 +999,15 @@ function TransactionsContent() {
     if (full) openEdit({ ...full, warrantyCount: transaction.warrantyCount });
   };
 
+  // A suggested transfer's side may not be a row of the list, so it is read first.
+  const handleViewById = async (transactionId: string) => {
+    try {
+      await handleEdit(await transactionsApi.getById(transactionId));
+    } catch (error) {
+      showErrorToast(error, t('toasts.loadFormDataFailed'));
+    }
+  };
+
   const handleDuplicate = async (transaction: Transaction) => {
     if (transaction.linkedInvestmentTransactionId) return;
     const full = await transactionForForm(transaction);
@@ -2344,7 +2353,11 @@ function TransactionsContent() {
           />
         ) : (
           <>
-        <TransferMatchesCard reloadKey={transactions} onLinked={() => void loadAllData()} />
+        <TransferMatchesCard
+          reloadKey={transactions}
+          onLinked={() => void loadAllData()}
+          onView={(id) => void handleViewById(id)}
+        />
 
         {/* Transactions List */}
         {/* `ui-register-card`: Pebble clips this card rather than hiding its

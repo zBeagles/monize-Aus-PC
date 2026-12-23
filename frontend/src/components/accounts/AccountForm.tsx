@@ -64,6 +64,7 @@ import {
 } from '@/lib/loan-fees';
 import type { LoanFeeInput } from '@/types/loan-fee';
 import { AssetFields } from './AssetFields';
+import { DateInput } from '@/components/ui/DateInput';
 import { AccountOwnerSelect } from './AccountOwnerSelect';
 import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { AccountExportModal } from './AccountExportModal';
@@ -700,6 +701,7 @@ export function AccountForm({
   // A crypto wallet: a coin's currency, no credit limit and no interest rate.
   const isCryptoAccount = watchedAccountType === 'CRYPTO';
   const watchedDateAcquired = useWatch({ control, name: 'dateAcquired' });
+  const watchedExcludeFromNetWorth = useWatch({ control, name: 'excludeFromNetWorth' });
 
   // Show mortgage fields only for MORTGAGE account type
   const isMortgageAccount = watchedAccountType === 'MORTGAGE';
@@ -1145,6 +1147,11 @@ export function AccountForm({
             </label>
           )}
         />
+        {watchedExcludeFromNetWorth && (
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            {t("form.excludeFromNetWorthWarning")}
+          </p>
+        )}
         {account.sharedExpenseGroupId && (
           <div>
             <ButtonLink
@@ -1592,6 +1599,20 @@ export function AccountForm({
         />
       )}
 
+      {(isLoanAccount || isMortgageAccount) && (
+        <div className="space-y-1">
+          <DateInput
+            label={t('form.loanStartDate')}
+            error={errors.dateAcquired?.message}
+            onDateChange={(date) => setValue('dateAcquired', date, { shouldDirty: true, shouldValidate: true })}
+            {...register('dateAcquired')}
+          />
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {t('form.loanStartDateNote')}
+          </p>
+        </div>
+      )}
+
       {isAssetAccount && (
         <AssetFields
           categories={categories}
@@ -1749,6 +1770,12 @@ export function AccountForm({
           </div>
         )}
       </div>
+
+      {watchedExcludeFromNetWorth && (
+        <p className="text-xs text-amber-700 dark:text-amber-300">
+          {t('form.excludeFromNetWorthWarning')}
+        </p>
+      )}
 
       {/* Inline create-institution modal (stacked on top of the account form) */}
       {account && account.jointGranteeCount !== undefined && (

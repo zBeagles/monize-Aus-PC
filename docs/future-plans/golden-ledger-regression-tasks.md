@@ -14,14 +14,14 @@
 |----|------|-----------|--------|
 | G0 | Spike: for each table and chart, record where its figures come from (endpoint or browser) and whether Playwright can read them | -- | [x] |
 | G1 | Ledger definition as data, plus the answer sheet with a derivation per figure; Beagle reviews tax, super and loan rules | G0 | [ ] slices 1 (banking), 2 (loan with offsets, daily accrual target) 3 (super, two people) 4 (FIRE, the spreadsheet's Option 1, partly) 4b (FIRE, a made-up couple, to the FIRE year), 5 (ASX trades), 6 (USD and stored rates), 7 (a bill with an override) 8 (Tax Summary, per person) and 9 (franking credits, a target) drafted; rest pending |
-| G2 | Loader: create the ledger through the real services, used by the backend check | G1 | [ ] |
-| G3 | Figures check in `backend/test/integration/`: compare every endpoint in the G0 list with the sheet | G2 | [ ] |
-| G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [ ] |
-| G5 | Screen check in `e2e/tests/`: tables and chart values, plus the enter-a-value scenarios | G4 | [ ] |
+| G2 | Loader: create the ledger through the real services, used by the backend check | G1 | [x] `backend/test/helpers/golden-ledger-loader.ts` (PRs 162 to 168) |
+| G3 | Figures check in `backend/test/integration/`: compare every endpoint in the G0 list with the sheet | G2 | [~] banking, loan (daily accrual), super, Tax Summary, USD, bills, trades, franking and AMIT done; trades realised gain and market value, the USD net-worth line and the 31-day overdue carry are not yet asserted |
+| G4 | Loader for E2E through `e2e/helpers/factories.ts` (new factories where missing) | G1 | [~] banking slice: `e2e/helpers/golden-ledger.ts`; the other slices are open |
+| G5 | Screen check in `e2e/tests/`: tables and chart values, plus the enter-a-value scenarios | G4 | [~] banking slice: `e2e/tests/golden-ledger-banking.spec.ts` (Accounts page, Spending by Category and Income vs Expenses over all time, both scenarios entered in the transaction form); the other slices are open |
 | G6 | Guard: the sheet cannot change without a derivation changing; docs and the invariant entry | G3, G5 | [ ] |
-| G8 | FIRE scenarios and their answer sheet (worked example plus couple, surcharge and unfunded cases), checked against the `backend/src/fire` engine in the backend check | G1 | [ ] |
+| G8 | FIRE scenarios and their answer sheet (worked example plus couple, surcharge and unfunded cases), checked against the `backend/src/fire` engine in the backend check | G1 | [~] done: the worked example and the couple under the spreadsheet's rules, the couple with a late second preservation age, the couple with super earnings taxed at 15%; open: the capital gains rules, the Age Pension, the surcharge and unfunded cases, the run-out year |
 | G9 | FIRE screen check on `/fire`: headline figures, one workings year, and changed-input scenarios | G4, G8 | [ ] |
-| G10 | A file to load into a live Monize: the golden household as a restorable backup, with a README listing the figures to expect | G2, G3, and every slice it covers | [ ] |
+| G10 | A file to load into a live Monize: the golden household as a restorable backup, with a README listing the figures to expect | G2, G3, and every slice it covers | [x] `golden-ledger-backup.integration.spec.ts` writes it (set `GOLDEN_LEDGER_BACKUP_OUT`) and restores it into a fresh user; the file and README are in the project files. Also shipped in the installation: `frontend/public/regression/golden-ledger-backup.json.gz`, and a **Restore the golden ledger** link with a regression-testing tooltip in Backup & Restore |
 | G7 | Optional: build the same ledger as `au-regression.mny` and check it against the same sheet (extends PR 102's harness) | G1 | [ ] |
 
 ## Task notes
