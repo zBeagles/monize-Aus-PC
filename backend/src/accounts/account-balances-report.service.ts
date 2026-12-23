@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { statedStartDate } from "./stated-start-date.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { FxAggregate } from "../common/fx-aggregate";
 import { convertWithRateLookup } from "../common/currency-conversion.util";
@@ -83,8 +84,8 @@ export interface AccountBalanceAsOf {
    * Whether the account existed at `asOfDate`.
    *
    * An account's inception is the first date it has anything to report: an
-   * asset's `date_acquired` when it has one, otherwise its earliest non-VOID
-   * ledger or investment movement. Before that date the account is not a thing
+   * asset's, loan's or mortgage's `date_acquired` when it has one, otherwise
+   * its earliest non-VOID ledger or investment movement. Before that date the account is not a thing
    * with a balance -- an asset bought in 2024 was not worth its purchase price
    * in 2019, and an opening balance is the sum the account *started* at, not a
    * figure it carried backwards forever.
@@ -571,13 +572,13 @@ export class AccountBalancesReportService {
   /**
    * Whether the account was a thing with a balance at `asOfDate`.
    *
-   * Its inception is `date_acquired` for an asset that carries one -- the date
-   * the user says they came to own it, which is the same date net worth zeroes
-   * an asset before -- and otherwise its first movement on either ledger. An
-   * acquisition date wins over an earlier transaction rather than being
-   * minimised with it: the field's whole job is to say when the asset started
+   * Its inception is `date_acquired` for an asset, loan or mortgage that carries
+   * one (`statedStartDate`) -- the date the user says they came to own it or
+   * drew it, which is the same date net worth zeroes it before -- and otherwise
+   * its first movement on either ledger. A stated date wins over an earlier
+   * transaction rather than being minimised with it: the field's whole job is to say when the account started
    * existing, and the two disagreeing is a correction the user has already made.
-   * A *future* acquisition date is honoured as written, because it is the user's
+   * A *future* stated date is honoured as written, because it is the user's
    * own statement about an asset they do not own yet.
    *
    * A first movement in the future is not, and it is capped at today. The row is
@@ -595,9 +596,8 @@ export class AccountBalancesReportService {
     firstActivity: string | null,
     asOfDate: string,
   ): boolean {
-    if (account.account_type === "ASSET" && account.date_acquired) {
-      return asOfDate >= account.date_acquired.slice(0, 10);
-    }
+    const stated = statedStartDate(account.account_type, account.date_acquired);
+    if (stated) return asOfDate >= stated.slice(0, 10);
     if (firstActivity === null) return true;
     const today = todayYMD();
     return asOfDate >= (firstActivity < today ? firstActivity : today);

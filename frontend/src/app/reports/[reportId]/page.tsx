@@ -52,6 +52,7 @@ const reportComponents: Record<string, React.LazyExoticComponent<React.Component
   'foreign-currency-fees': lazy(() => import('@/components/reports/ForeignCurrencyFeesReport').then(m => ({ default: m.ForeignCurrencyFeesReport }))),
   // Maintenance & Cleanup
   'uncategorized-transactions': lazy(() => import('@/components/reports/UncategorizedTransactionsReport').then(m => ({ default: m.UncategorizedTransactionsReport }))),
+  'unbalanced-splits': lazy(() => import('@/components/reports/UnbalancedSplitsReport').then(m => ({ default: m.UnbalancedSplitsReport }))),
   'duplicate-transactions': lazy(() => import('@/components/reports/DuplicateTransactionReport').then(m => ({ default: m.DuplicateTransactionReport }))),
   // Scheduled & Bills
   'upcoming-bills': lazy(() => import('@/components/reports/UpcomingBillsReport').then(m => ({ default: m.UpcomingBillsReport }))),

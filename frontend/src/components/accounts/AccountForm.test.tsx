@@ -2932,4 +2932,19 @@ describe('AccountForm: a crypto wallet (docs/specs/crypto-accounts.md)', () => {
       expect(screen.queryByLabelText(lockHint)).not.toBeInTheDocument();
     });
   });
+
+  it.each(['LOAN', 'MORTGAGE'] as const)('offers a start date on a %s, loaded from the account', async (accountType) => {
+    const account = createExistingAccount({ accountType, dateAcquired: '2023-06-15' });
+    render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    expect(await screen.findByLabelText(/Loan Start Date/)).toHaveDisplayValue(/2023/);
+    expect(screen.getByText(/Its balance counts in net worth from this date/)).toBeInTheDocument();
+  });
+
+  it('warns that excluding removes past net worth, only while the switch is on', async () => {
+    render(<AccountForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    const warning = /removes the account from your net worth for every past month/;
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: /Exclude from Net Worth/ }));
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+  });
 });

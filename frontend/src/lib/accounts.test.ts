@@ -111,8 +111,8 @@ describe('accountsApi', () => {
 
   it('close posts to /accounts/:id/close', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 'acc-1', isClosed: true } });
-    await accountsApi.close('acc-1');
-    expect(apiClient.post).toHaveBeenCalledWith('/accounts/acc-1/close');
+    await accountsApi.close('acc-1', '2024-06-30');
+    expect(apiClient.post).toHaveBeenCalledWith('/accounts/acc-1/close', { closedDate: '2024-06-30' });
   });
 
   it('reopen posts to /accounts/:id/reopen', async () => {
@@ -146,7 +146,7 @@ describe('accountsApi', () => {
     ['create', () => accountsApi.create({ name: 'Checking' } as any)],
     ['createInvestmentPair', () => accountsApi.createInvestmentPair({ name: 'Investment' } as any)],
     ['update', () => accountsApi.update('acc-1', { name: 'Renamed' } as any)],
-    ['close', () => accountsApi.close('acc-1')],
+    ['close', () => accountsApi.close('acc-1', '2024-06-30')],
     ['reopen', () => accountsApi.reopen('acc-1')],
     ['delete', () => accountsApi.delete('acc-1')],
   ])('%s drops the cached investment account list', async (_name, write) => {

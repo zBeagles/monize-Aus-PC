@@ -75,6 +75,7 @@ vi.mock('@/components/reports/MonthlyComparisonReport', () => ({ MonthlyComparis
 vi.mock('@/components/reports/CashFlowSankeyReport', () => ({ CashFlowSankeyReport: () => <div data-testid="r-cash-flow-sankey" /> }));
 vi.mock('@/components/reports/ForeignCurrencyFeesReport', () => ({ ForeignCurrencyFeesReport: () => <div data-testid="r-foreign-currency-fees" /> }));
 vi.mock('@/components/reports/UncategorizedTransactionsReport', () => ({ UncategorizedTransactionsReport: () => <div data-testid="r-uncategorized-transactions" /> }));
+vi.mock('@/components/reports/UnbalancedSplitsReport', () => ({ UnbalancedSplitsReport: () => <div data-testid="r-unbalanced-splits" /> }));
 vi.mock('@/components/reports/DuplicateTransactionReport', () => ({ DuplicateTransactionReport: () => <div data-testid="r-duplicate-transactions" /> }));
 vi.mock('@/components/reports/UpcomingBillsReport', () => ({ UpcomingBillsReport: () => <div data-testid="r-upcoming-bills" /> }));
 vi.mock('@/components/reports/BillPaymentHistoryReport', () => ({ BillPaymentHistoryReport: () => <div data-testid="r-bill-payment-history" /> }));
@@ -123,6 +124,7 @@ const ALL_REPORT_IDS = [
   'cash-flow-sankey',
   'foreign-currency-fees',
   'uncategorized-transactions',
+  'unbalanced-splits',
   'duplicate-transactions',
   'upcoming-bills',
   'bill-payment-history',
