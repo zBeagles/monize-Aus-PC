@@ -10,10 +10,15 @@ import {
 } from "./report-currency.service";
 import { FxAggregate } from "../common/fx-aggregate";
 import { reportFigure } from "../common/report-figure";
-import { MONEY_SCALE, toMoneyNumber } from "../common/round.util";
+import {
+  FIAT_MONEY_DECIMALS,
+  MONEY_SCALE,
+  toMoneyNumber,
+} from "../common/round.util";
 import {
   UncategorizedTransactionsResponse,
   UncategorizedTransactionItem,
+  UnbalancedSplitsResponse,
   DuplicateTransactionsResponse,
   DuplicateGroup,
   DuplicateTransactionItem,
@@ -281,6 +286,101 @@ export class DataQualityReportsService {
       currency: defaultCurrency,
       missingCurrencies: gaps.missingCurrencies,
       excludedCount: gaps.excludedCount,
+    };
+  }
+
+  /**
+   * Split transactions whose lines do not add up to the transaction. Entering
+   * one by hand is refused (`validateSplitAmountSum`), but a file import keeps
+   * the row as the source stored it, and every category report then reads the
+   * lines while the account reads the parent, so the two disagree by the
+   * difference.
+   *
+   * Compared at the currency's money precision, as the entry check is
+   * (`moneyDecimalsFor`: four places, more for a coin). Every figure stays in
+   * the account's own currency: the row is a repair to make, not an amount to
+   * total, so nothing is converted. A VOID row is in no report and is left out.
+   */
+  async getUnbalancedSplits(
+    userId: string,
+    startDate: string | undefined,
+    endDate: string,
+    limit: number = 500,
+  ): Promise<UnbalancedSplitsResponse> {
+    interface RawUnbalancedSplit {
+      id: string;
+      transaction_date: string;
+      amount: string;
+      split_total: string;
+      difference: string;
+      currency_code: string;
+      payee_name: string | null;
+      description: string | null;
+      account_id: string;
+      account_name: string | null;
+      total_count: string;
+    }
+
+    const rows: RawUnbalancedSplit[] = await withScopedDb(
+      this.dataSource,
+      (m) =>
+        m.query(
+          `WITH split_totals AS (
+             SELECT ts.transaction_id, SUM(ts.amount) AS split_total
+               FROM transaction_splits ts
+               JOIN transactions st ON st.id = ts.transaction_id
+              WHERE st.user_id = $1
+              GROUP BY ts.transaction_id
+           )
+           SELECT t.id,
+                  TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS transaction_date,
+                  t.amount,
+                  s.split_total,
+                  t.amount - s.split_total AS difference,
+                  t.currency_code,
+                  COALESCE(p.name, t.payee_name) AS payee_name,
+                  t.description,
+                  t.account_id,
+                  a.name AS account_name,
+                  COUNT(*) OVER () AS total_count
+             FROM transactions t
+             JOIN split_totals s ON s.transaction_id = t.id
+             LEFT JOIN currencies c ON c.code = t.currency_code
+             LEFT JOIN payees p ON p.id = t.payee_id
+             LEFT JOIN accounts a ON a.id = t.account_id
+            WHERE t.user_id = $1
+              AND t.transaction_date <= $2
+              AND ($3::date IS NULL OR t.transaction_date >= $3::date)
+              AND (t.status IS NULL OR t.status != 'VOID')
+              -- The cash leg of a trade is edited through the trade, not here.
+              AND ${INVESTMENT_EXCLUSION_NO_SPLITS}
+              -- PARENT-IDENTITY REPORT: the subject is the stored row against
+              -- its own lines, so it compares t.amount with all of them,
+              -- transfer and investment lines included, never a reportable part.
+              AND ROUND(
+                    t.amount - s.split_total,
+                    GREATEST($5::int, COALESCE(c.decimal_places, 0))
+                  ) <> 0
+            ORDER BY t.transaction_date DESC, t.id
+            LIMIT $4`,
+          [userId, endDate, startDate ?? null, limit, FIAT_MONEY_DECIMALS],
+        ),
+    );
+
+    return {
+      transactions: rows.map((row) => ({
+        id: row.id,
+        transactionDate: row.transaction_date,
+        amount: toMoneyNumber(row.amount, MONEY_SCALE),
+        splitTotal: toMoneyNumber(row.split_total, MONEY_SCALE),
+        difference: toMoneyNumber(row.difference, MONEY_SCALE),
+        currencyCode: row.currency_code,
+        payeeName: row.payee_name,
+        description: row.description,
+        accountId: row.account_id,
+        accountName: row.account_name,
+      })),
+      totalCount: rows.length > 0 ? Number(rows[0].total_count) : 0,
     };
   }
 

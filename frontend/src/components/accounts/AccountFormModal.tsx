@@ -108,15 +108,15 @@ export function AccountFormModal({
       // When editing, a cleared optional field must reach the backend as null
       // so the stored value is overwritten. Left as '' or undefined it would be
       // stripped by the cleanup below and the field would silently keep its old
-      // value (e.g. removing a description would not save). Only always-rendered
-      // plain text inputs belong here, where an empty submitted value can only
-      // mean the user emptied the field. institutionId must NOT be inferred
+      // value (e.g. removing a description would not save). Only inputs
+      // that load the stored value belong here, where an empty submitted value
+      // can only mean the user emptied the field. institutionId must NOT be inferred
       // from absence: the form submits an explicit null when the user clears
       // the institution combobox, and force-nulling a merely absent value
       // wiped the institution from investment cash accounts on unrelated
       // edits (issue #806).
       if (editingItem) {
-        const clearableFields = ['description', 'accountNumber'] as const;
+        const clearableFields = ['description', 'accountNumber', 'dateAcquired'] as const;
         for (const key of clearableFields) {
           if (
             key in data &&

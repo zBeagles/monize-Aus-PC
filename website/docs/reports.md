@@ -241,6 +241,7 @@ The **GEM Strategy** report follows the Global Equities Momentum strategy: at ea
 |--------|-------------|
 | **Uncategorized Transactions** | Find and categorize transactions that are missing categories |
 | **Duplicate Transaction Finder** | Identify potential duplicate entries that may need review or deletion |
+| **Unbalanced Splits** | Find split transactions whose lines do not add up to the transaction amount. An import can bring these in, and they make category reports disagree with the account. Click one to open it and correct its lines; reopen the account first if it is closed |
 
 #### Duplicate Transaction Finder
 

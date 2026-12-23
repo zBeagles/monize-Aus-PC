@@ -66,6 +66,7 @@
       "foreign-currency-fees": "Foreign Currency Transaction Fees",
       "uncategorized-transactions": "Uncategorized Transactions",
       "duplicate-transactions": "Duplicate Transaction Finder",
+      "unbalanced-splits": "Unbalanced Splits",
       "upcoming-bills": "Upcoming Bills Calendar",
       "bill-payment-history": "Bill Payment History",
       "budget-vs-actual": "Budget vs Actual",
@@ -117,6 +118,7 @@
       "foreign-currency-fees": "Track the foreign-transaction fees charged across accounts that apply a conversion fee.",
       "uncategorized-transactions": "Find and categorize transactions that are missing categories.",
       "duplicate-transactions": "Identify potential duplicate entries that may need review or deletion.",
+      "unbalanced-splits": "Find split transactions whose lines do not add up to the transaction amount.",
       "upcoming-bills": "Visual calendar of scheduled transactions and upcoming bill due dates.",
       "bill-payment-history": "Track payment patterns and history for recurring bills and scheduled transactions.",
       "budget-vs-actual": "Compare your budgeted amounts to actual spending over time across all categories.",
@@ -1788,6 +1790,22 @@
     "historyHelp": "What this category collected in each period on record, newest first, across every account, in the bill's currency.",
     "csvSummary": "Summary",
     "csvPaycheques": "Paycheques"
+  },
+  "unbalancedSplits": {
+    "count": "{count, plural, one {# split does not add up} other {# splits do not add up}}",
+    "explanation": "Accounts use the transaction amount and category reports use the split lines, so these transactions make the two disagree. Click one to open it, then correct its lines. A transaction in a closed account can only be changed after you reopen the account.",
+    "none": "Every split adds up",
+    "showingFirst": "Showing the latest {shown} of {total}",
+    "unknownPayee": "Unknown",
+    "colDate": "Date",
+    "colPayee": "Payee / Description",
+    "colAccount": "Account",
+    "colAmount": "Amount",
+    "colSplitTotal": "Split Total",
+    "colDifference": "Difference",
+    "csvColPayee": "Payee",
+    "csvColDescription": "Description",
+    "csvColCurrency": "Currency"
   },
   "uncategorizedTransactions": {
     "totalUncategorized": "Total Uncategorized",
