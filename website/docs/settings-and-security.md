@@ -128,7 +128,7 @@ How tables and pages first look in a browser that has no view settings of its ow
 
 ### Language
 
-monizeAUD is English only. The interface, emails and notifications are written in English with Australian spelling. The **Language** picker under **Language & Region** (and on the sign-in screen) offers the regional spellings: **English**, **English (US)**, **English (Canada)** and **English (UK)**. Your choice is saved to your account, so it follows you across devices, and before you choose one Monize picks the closest match to your browser's language. Dates, numbers and currency amounts follow your **Date Format** and **Number Format** settings above.
+Monize Aus is English only. The interface, emails and notifications are written in English with Australian spelling. The **Language** picker under **Language & Region** (and on the sign-in screen) offers the regional spellings: **English**, **English (US)**, **English (Canada)** and **English (UK)**. Your choice is saved to your account, so it follows you across devices, and before you choose one Monize picks the closest match to your browser's language. Dates, numbers and currency amounts follow your **Date Format** and **Number Format** settings above.
 
 AI assistant responses, insights and forecasts are written in English; data values (account, category and payee names, currencies, numbers) are left as they are.
 
@@ -541,7 +541,7 @@ A password is optional. An account without one signs in with its **Username** al
 - **Remove a password:** in **Settings > Security**, click **Remove Password** and confirm with your current password. Sessions stay signed in.
 - **Add a password:** an account without one sees *"You sign in with your username alone."* in **Settings > Security**. Enter and confirm a **New Password** and click **Add Password**. From then on the password is required.
 
-Without a password, anyone who can open Monize AUD on this computer can open your account. What still protects it:
+Without a password, anyone who can open Monize Aus on this computer can open your account. What still protects it:
 
 - **Two-factor authentication** still works and is still asked for at sign-in. Setting it up does not ask for a password.
 - **Actions that normally ask you to re-enter your password** (deleting data or your account, restoring a backup, emergency access settings) ask for your authenticator code when two-factor authentication is on, and otherwise only ask you to confirm.

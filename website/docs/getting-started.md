@@ -98,10 +98,10 @@ The bar at the top of every page gives access to all major features. Click the M
 
 | Menu Item | Description |
 |-----------|-------------|
-| **Transactions** | View, search, and manage all transactions |
-| **Bills & Deposits** | Manage scheduled and recurring transactions |
-| **Investments** | Track your investment portfolio |
 | **Accounts** | Manage your accounts and view balances |
+| **Bills & Deposits** | Manage scheduled and recurring transactions |
+| **Transactions** | View, search, and manage all transactions |
+| **Investments** | Track your investment portfolio |
 | **Budgets** | Plan and track spending against budgets |
 | **Reports** | Access built-in and custom reports |
 | **AI** | A menu with **Insights**, the **AI Assistant** and the **AI Review Inbox** (see [AI](ai.md)) |
