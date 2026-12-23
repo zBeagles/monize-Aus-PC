@@ -36,7 +36,10 @@ describe("InvestmentTaxStatementsService", () => {
   let accounts: Record<string, jest.Mock>;
   let securities: Record<string, jest.Mock>;
   let investmentTxs: Record<string, jest.Mock>;
-  let holdings: { rebuildScopesFromTransactions: jest.Mock };
+  let holdings: {
+    rebuildScopesFromTransactions: jest.Mock;
+    costBaseAdjustmentEffects: jest.Mock;
+  };
   let scoped: ReturnType<typeof createScopedDbMocks>;
   let service: InvestmentTaxStatementsService;
 
@@ -104,7 +107,10 @@ describe("InvestmentTaxStatementsService", () => {
       update: jest.fn(),
       delete: jest.fn(),
     };
-    holdings = { rebuildScopesFromTransactions: jest.fn() };
+    holdings = {
+      rebuildScopesFromTransactions: jest.fn(),
+      costBaseAdjustmentEffects: jest.fn(),
+    };
     scoped = createScopedDbMocks([
       [InvestmentTaxStatement, statements],
       [Account, accounts],
@@ -151,6 +157,25 @@ describe("InvestmentTaxStatementsService", () => {
     const [sql, params] = scoped.manager.query.mock.calls[0];
     expect(sql).toContain("s.user_id = $1 AND s.financial_year = $3");
     expect(params).toEqual([userId, 7, 2026]);
+  });
+
+  it("returns a security's statements with the AMIT effect per account", async () => {
+    holdings.costBaseAdjustmentEffects.mockResolvedValue(
+      new Map([["acc-1", -12.5]]),
+    );
+    const result = await service.securityCostBase(userId, "sec-1");
+    expect(result.accounts).toEqual([
+      { accountId: "acc-1", amitEffect: -12.5 },
+    ]);
+    expect(result.statements).toHaveLength(1);
+    const [sql, params] = scoped.manager.query.mock.calls[0];
+    expect(sql).toContain("s.user_id = $1 AND s.security_id = $3");
+    expect(params).toEqual([userId, 7, "sec-1"]);
+    expect(holdings.costBaseAdjustmentEffects).toHaveBeenCalledWith(
+      userId,
+      "sec-1",
+      scoped.manager,
+    );
   });
 
   it("lists every year when none is given", async () => {

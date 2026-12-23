@@ -924,6 +924,7 @@ export class EmailReceiptPipelineService {
         amount: hit.amount,
         description: hit.description,
         payeeId: hit.payeeId,
+        payeeName: hit.payeeName,
         referenceNumber: hit.referenceNumber,
       };
       matchKind = match.matchKind;

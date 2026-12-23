@@ -66,6 +66,7 @@
       "foreign-currency-fees": "[XX-Foreign Currency Transaction Fees-XX]",
       "uncategorized-transactions": "[XX-Uncategorized Transactions-XX]",
       "duplicate-transactions": "[XX-Duplicate Transaction Finder-XX]",
+      "unbalanced-splits": "[XX-Unbalanced Splits-XX]",
       "upcoming-bills": "[XX-Upcoming Bills Calendar-XX]",
       "bill-payment-history": "[XX-Bill Payment History-XX]",
       "budget-vs-actual": "[XX-Budget vs Actual-XX]",
@@ -117,6 +118,7 @@
       "foreign-currency-fees": "[XX-Track the foreign-transaction fees charged across accounts that apply a conversion fee.-XX]",
       "uncategorized-transactions": "[XX-Find and categorize transactions that are missing categories.-XX]",
       "duplicate-transactions": "[XX-Identify potential duplicate entries that may need review or deletion.-XX]",
+      "unbalanced-splits": "[XX-Find split transactions whose lines do not add up to the transaction amount.-XX]",
       "upcoming-bills": "[XX-Visual calendar of scheduled transactions and upcoming bill due dates.-XX]",
       "bill-payment-history": "[XX-Track payment patterns and history for recurring bills and scheduled transactions.-XX]",
       "budget-vs-actual": "[XX-Compare your budgeted amounts to actual spending over time across all categories.-XX]",
@@ -1788,6 +1790,22 @@
     "historyHelp": "[XX-What this category collected in each period on record, newest first, across every account, in the bill's currency.-XX]",
     "csvSummary": "[XX-Summary-XX]",
     "csvPaycheques": "[XX-Paycheques-XX]"
+  },
+  "unbalancedSplits": {
+    "count": "[XX-{count, plural, one {# split does not add up} other {# splits do not add up}}-XX]",
+    "explanation": "[XX-Accounts use the transaction amount and category reports use the split lines, so these transactions make the two disagree. Click one to open it, then correct its lines. A transaction in a closed account can only be changed after you reopen the account.-XX]",
+    "none": "[XX-Every split adds up-XX]",
+    "showingFirst": "[XX-Showing the latest {shown} of {total}-XX]",
+    "unknownPayee": "[XX-Unknown-XX]",
+    "colDate": "[XX-Date-XX]",
+    "colPayee": "[XX-Payee / Description-XX]",
+    "colAccount": "[XX-Account-XX]",
+    "colAmount": "[XX-Amount-XX]",
+    "colSplitTotal": "[XX-Split Total-XX]",
+    "colDifference": "[XX-Difference-XX]",
+    "csvColPayee": "[XX-Payee-XX]",
+    "csvColDescription": "[XX-Description-XX]",
+    "csvColCurrency": "[XX-Currency-XX]"
   },
   "uncategorizedTransactions": {
     "totalUncategorized": "[XX-Total Uncategorized-XX]",

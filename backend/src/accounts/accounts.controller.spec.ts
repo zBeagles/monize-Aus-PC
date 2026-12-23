@@ -750,6 +750,16 @@ describe("AccountsController", () => {
       expect(mockAccountsService.close).toHaveBeenCalledWith(
         "user-1",
         "account-1",
+        undefined,
+      );
+    });
+
+    it("passes the chosen close date on", () => {
+      controller.close(mockReq, "account-1", { closedDate: "2024-06-30" });
+      expect(mockAccountsService.close).toHaveBeenCalledWith(
+        "user-1",
+        "account-1",
+        "2024-06-30",
       );
     });
   });
