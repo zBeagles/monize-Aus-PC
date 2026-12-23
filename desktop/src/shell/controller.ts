@@ -7,7 +7,6 @@ import {
 import { parseDeepLink } from "./deep-link";
 import {
   failedView,
-  pickQuip,
   preparingView,
   SplashView,
   startupErrorView,
@@ -49,6 +48,8 @@ export interface ShellUi {
 export interface ControllerDeps {
   readonly createRuntime: () => Promise<Runtime>;
   readonly ui: ShellUi;
+  /** A light-hearted line for each boot step (`loading-lines.ts`). */
+  readonly loadingLine: () => string;
   /** Best effort: `createRuntime` failed before its logger was handed over. */
   readonly reportStartupError: (error: unknown) => void;
 }
@@ -130,7 +131,9 @@ export function createShellController(deps: ControllerDeps): ShellController {
     rt.supervisor.onStatus((status) => {
       lastStatus = status;
       if (!opened && splashShows(status)) {
-        ui.showSplash(statusView(status, isBootStep(status) ? pickQuip() : ""));
+        ui.showSplash(
+          statusView(status, isBootStep(status) ? deps.loadingLine() : ""),
+        );
       }
     });
     // A server that has been starting a while: say so, under the same title,
