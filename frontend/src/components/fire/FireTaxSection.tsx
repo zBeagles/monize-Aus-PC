@@ -7,6 +7,7 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { returnMixIsComplete, returnMixTotal } from '@/lib/fire';
 import { FireExtraTaxes } from './FireExtraTaxes';
+import { FireMinimumWithdrawals } from './FireMinimumWithdrawals';
 import { MoneyField, PercentField } from './FireFields';
 import {
   FIRE_RETURN_MIX_KEYS,
@@ -86,6 +87,8 @@ export function FireTaxSection({ inputs, onChange, defaults }: FireTaxSectionPro
         />
       </div>
       <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{t('superEarningsHelp')}</p>
+
+      <FireMinimumWithdrawals inputs={inputs} onChange={onChange} defaults={defaults} />
 
       <h3 className="mt-6 text-sm font-medium text-gray-700 dark:text-gray-300">{t('gainsTitle')}</h3>
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('gainsHelp')}</p>

@@ -8,7 +8,7 @@ import { FireInputs, FirePersonInputs } from "./fire-types";
 
 /**
  * The super, capital gains and Age Pension rules inside the projection
- * (docs/specs/fire-projection.md, sections 3 to 4c). Zero inflation and round
+ * (docs/specs/fire-projection.md, sections 3 to 4d). Zero inflation and round
  * rates, so each expected figure is worked by hand in the comment beside it.
  */
 const NO_PENSION = { ...defaultAgePension(), applies: false };
@@ -52,7 +52,8 @@ describe("tax on super earnings by phase", () => {
     expect(years[0].superEarningsTax).toBeCloseTo(1500, 2);
     expect(years[1].superStart).toBeCloseTo(108500, 2);
     expect(years[1].superEarningsTax).toBe(0);
-    expect(years[1].superGrowth).toBeCloseTo(10850, 2);
+    // 4% of it, 4,340, is paid out over the year: 106,330 held on average.
+    expect(years[1].superGrowth).toBeCloseTo(10633, 2);
   });
 
   it("keeps taxing what the transfer balance cap holds out, tested once", () => {
@@ -86,8 +87,9 @@ describe("tax on super earnings by phase", () => {
       2026,
     ).years[0];
     expect(years[0].superWithdrawals).toBe(40000);
-    // Average accumulation over the year 380,000: 38,000 x 15%.
-    expect(later.superEarningsTax).toBeCloseTo(5700, 2);
+    // The minimum, 4% of 600,000, leaves pension phase; the other 16,000
+    // leaves accumulation, which averages 392,000: 39,200 x 15%.
+    expect(later.superEarningsTax).toBeCloseTo(5880, 2);
   });
 
   it("applies the current rules to a scenario saved before they existed", () => {
@@ -123,6 +125,128 @@ describe("tax on super earnings by phase", () => {
     const [row] = projectFire(household(people), 2026).years;
     // Two years to 60 at 10% less 15% of it: 100,000 x 1.085^2.
     expect(row.superAtPreservation).toBeCloseTo(117722.5, 2);
+  });
+});
+
+describe("minimum withdrawals from super", () => {
+  const retiree = (birthDate: string, rest: Partial<FireInputs> = {}) =>
+    projectFire(
+      household([{ birthDate, superBalance: 1000000 }], {
+        growthRateRetirement: 0,
+        growthRateBridge: 0,
+        ...rest,
+      }),
+      2026,
+    ).years[0];
+
+  it.each([
+    ["1966-01-01", 40000],
+    ["1961-01-01", 50000],
+    ["1951-01-01", 60000],
+    ["1946-01-01", 70000],
+    ["1941-01-01", 90000],
+    ["1936-01-01", 110000],
+    ["1931-01-01", 140000],
+  ])("pays someone born %s at least %d", (birthDate, minimum) => {
+    const row = retiree(birthDate);
+    expect(row.superMinimumWithdrawal).toBe(minimum);
+    expect(row.superWithdrawals).toBe(minimum);
+    // Nothing to spend it on: it is invested outside super.
+    expect(row.nonSuperEnd).toBe(minimum);
+    expect(row.superEnd).toBe(1000000 - minimum);
+  });
+
+  it("pays the bills before anything else is drawn", () => {
+    const people = [
+      {
+        birthDate: "1966-01-01",
+        superBalance: 1000000,
+        nonSuperBalance: 100000,
+      },
+    ];
+    const [row] = projectFire(
+      household(people, {
+        annualExpenses: 60000,
+        growthRateRetirement: 0,
+        superMustLastToAge: 70,
+      }),
+      2026,
+    ).years;
+    expect(row.superWithdrawals).toBe(40000);
+    expect(row.nonSuperInvested).toBe(-20000);
+  });
+
+  it("counts towards a larger withdrawal rather than adding to it", () => {
+    expect(
+      retiree("1966-01-01", {
+        annualExpenses: 45000,
+        superMustLastToAge: 70,
+      }),
+    ).toMatchObject({
+      superWithdrawals: 45000,
+      superMinimumWithdrawal: 40000,
+      nonSuperEnd: 0,
+    });
+  });
+
+  it("leaves super alone until its owner is in pension phase", () => {
+    // 59: retired with money outside super, but super is still locked.
+    expect(retiree("1967-01-01").superMinimumWithdrawal).toBe(0);
+    // 61 and still working: spending needs the salary.
+    const [working] = projectFire(
+      household(
+        [{ birthDate: "1965-01-01", superBalance: 100000, salary: 90000 }],
+        { annualExpenses: 60000 },
+      ),
+      2026,
+    ).years;
+    expect(working.phase).toBe("WORKING");
+    expect(working.superWithdrawals).toBe(0);
+  });
+
+  it("never takes super its owner has chosen not to reach yet", () => {
+    const { years } = projectFire(
+      household(
+        [
+          {
+            birthDate: "1960-01-01",
+            preservationAgeOverride: 70,
+            superBalance: 1000000,
+            nonSuperBalance: 500000,
+          },
+        ],
+        {
+          annualExpenses: 40000,
+          growthRateBridge: 0,
+          growthRateRetirement: 0,
+          superMustLastToAge: 80,
+        },
+      ),
+      2026,
+    );
+    expect(years[0].phase).toBe("BRIDGING");
+    expect(years.slice(0, 4).map((r) => r.superWithdrawals)).toEqual([
+      0, 0, 0, 0,
+    ]);
+    expect(years[4].superMinimumWithdrawal).toBe(50000);
+  });
+
+  it("applies to pension phase only, not what the cap keeps out", () => {
+    expect(
+      retiree("1966-01-01", { transferBalanceCap: 600000 }).superWithdrawals,
+    ).toBe(24000);
+  });
+
+  it("uses the owner's own rates, and the current ones for an older scenario", () => {
+    expect(
+      retiree("1966-01-01", {
+        superMinimumWithdrawals: [{ fromAge: 0, rate: 0.02 }],
+      }).superWithdrawals,
+    ).toBe(20000);
+    expect(
+      retiree("1966-01-01", { superMinimumWithdrawals: undefined })
+        .superWithdrawals,
+    ).toBe(40000);
   });
 });
 
@@ -332,13 +456,49 @@ describe("the Age Pension in the projection", () => {
     // Without it the same household needs 1,120,000 and never gets there.
     const without = { ...enough, agePension: NO_PENSION };
     expect(projectFire(without, 2026).summary.fireYear).toBeNull();
-    expect(years.find((r) => r.year === 2029)!.superWithdrawals).toBeCloseTo(
-      7819.8,
-      2,
-    );
+    // 190,000 is left by 2029, and 5% of it must come out: more than the
+    // 7,819.80 needed, so the rest is invested outside super.
+    const first = years.find((r) => r.year === 2029)!;
+    expect(first.superWithdrawals).toBeCloseTo(9500, 2);
+    expect(first.nonSuperInvested).toBeCloseTo(1680.2, 2);
     expect(years.filter((r) => r.year < 2052).every((r) => !r.shortfall)).toBe(
       true,
     );
+  });
+
+  it("asks for the same super whatever the household is on track to hold", () => {
+    const required = [0, 310000, 1000000, 3000000].map((superBalance) => {
+      const inputs = pensioner(true);
+      return projectFire(
+        { ...inputs, people: [{ ...inputs.people[0], superBalance }] },
+        2026,
+      ).years[0].superRequired;
+    });
+    // A larger balance is paid less pension, but that is no reason to need it.
+    for (const figure of required) expect(figure).toBeCloseTo(299855.4, 1);
+  });
+
+  it("counts the pension the sum needed would itself bring", () => {
+    const inputs = pensioner(true);
+    const [row] = projectFire(
+      {
+        ...inputs,
+        superMustLastToAge: 68,
+        people: [
+          {
+            ...inputs.people[0],
+            birthDate: "1959-01-01",
+            superBalance: 900000,
+          },
+        ],
+        agePension: { ...defaultAgePension(), otherAssets: 633000 },
+      },
+      2026,
+    ).years;
+    // One year of 40,000. Holding B leaves a pension of 32,180.20 less 7.8
+    // cents on each dollar over the free area, 300,000 + B:
+    // B + 8,780.20 - 0.078 B = 40,000, so B = 31,219.80 / 0.922.
+    expect(row.superRequired).toBeCloseTo(33860.95, 2);
   });
 
   it("does not let the pension's surplus pay for the years before it", () => {
