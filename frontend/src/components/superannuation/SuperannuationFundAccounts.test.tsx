@@ -60,7 +60,7 @@ describe('SuperannuationFundAccounts', () => {
       <SuperannuationFundAccounts
         accounts={[account({ id: 'acc-s', name: 'Super Fund Holding' })]}
         funds={[{ id: 'acc-s', accountId: 'acc-s', accountName: 'Super Fund Holding', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null,
-    detected: true, fundName: null, trackingMethod: 'units' as const }]}
+    detected: true, linkedAccountId: null, earningsCategoryId: null, fundName: null, trackingMethod: 'units' as const }]}
         onChanged={vi.fn()}
       />,
     );
@@ -74,8 +74,7 @@ describe('SuperannuationFundAccounts', () => {
     render(
       <SuperannuationFundAccounts
         accounts={[account({})]}
-        funds={[{ id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null,
-    detected: false, fundName: null, trackingMethod: 'units' as const }]}
+        funds={[{ id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null, detected: false, fundName: null, linkedAccountId: null, earningsCategoryId: null, trackingMethod: 'units' as const }]}
         onChanged={onChanged}
       />,
     );
@@ -92,8 +91,7 @@ describe('SuperannuationFundAccounts', () => {
   it('sets a fund owner on its account, and says how to add people when there are none', async () => {
     updateAccount.mockReset().mockResolvedValue({});
     const onChanged = vi.fn();
-    const fund = { id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null,
-    detected: false, fundName: null, trackingMethod: 'units' as const };
+    const fund = { id: 'f', accountId: 'acc-b', accountName: 'Industry Super', currencyCode: 'AUD', isClosed: false, preservationDate: null, householdMemberId: null, detected: false, fundName: null, linkedAccountId: null, earningsCategoryId: null, trackingMethod: 'units' as const };
     const { rerender } = render(
       <SuperannuationFundAccounts accounts={[account({})]} funds={[fund]} onChanged={onChanged} />,
     );
@@ -123,6 +121,8 @@ describe('SuperannuationFundAccounts', () => {
     householdMemberId: null,
     detected: false,
     fundName: null,
+    linkedAccountId: null,
+    earningsCategoryId: null,
     trackingMethod: 'units' as const,
   };
 

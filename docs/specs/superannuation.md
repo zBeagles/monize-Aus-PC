@@ -147,9 +147,26 @@ An investment tracked by statement balance has no securities, so to the investme
 
 Left out: the portfolio summary, its asset allocation and target allocation still show the balance as cash, and a market index overlay is unaffected.
 
+### 5g. The fund's own transaction form
+
+Where an entry belongs to a super fund, the cash account's transaction dialog shows a form for what happens inside a fund in place of the ordinary one. The reader picks a type; the server picks the category and the sign, so a row always carries the category the caps, the deductions and the return read.
+
+| Type | Stored as | Category |
+|---|---|---|
+| `employer`, `salarySacrifice`, `personalConcessional`, `nonConcessional` | money in | the role's |
+| `earnings` (tracked by `balance` only) | money in | the account's earnings category (5c) |
+| `tax`, `insurance`, `fees` | money out | the role's |
+| `other` | as `direction` says | the reader's choice, or none |
+
+- A negative amount reverses the type: a refunded fee, a loss for earnings.
+- A role with no category in the settings gets one: an existing category of the default name, else a new one, saved as the role's choice. A choice already made is never replaced, and one category still marks one role. The category is written before the row, so a row refused afterwards leaves an empty category the next entry uses.
+- The owner's transaction rules are not run on these rows: the category is the type.
+- Editing reads the type back from the category. A transfer, a split, a trade's cash row, an entry in a foreign currency and a reconciled row open the ordinary form, and the server refuses the first three. **Use the full form** opens it for anything else (a transfer from a bank account, a payee, tags, attachments).
+- The form is on the Transactions page, the Investments page and an investment account's register, for a dialog opened on one fund. With several accounts in view no fund is assumed. A delegate, who cannot read the funds, gets the ordinary form.
+
 ## 6. API
 
-`GET|PUT /superannuation/settings`, `GET /superannuation/funds`, `PUT|DELETE /superannuation/funds/:accountId`, `POST /superannuation/funds/:accountId/balance` (section 5c), `GET /superannuation/summary?financialYear=YYYY`. `PUT` also takes `fundName` and `trackingMethod`; either left out keeps its value. Owner-only (delegates are refused by the global guard's default). Every write's checks (account ownership and type, category ownership, currency) run inside the writing transaction; the unique indexes on `superannuation_settings.user_id` and `superannuation_funds.account_id` make each upsert one row.
+`GET|PUT /superannuation/settings`, `GET /superannuation/funds`, `PUT|DELETE /superannuation/funds/:accountId`, `POST /superannuation/funds/:accountId/balance` (section 5c), `POST /superannuation/funds/:accountId/transactions` and `PUT .../transactions/:transactionId` (section 5g), `GET /superannuation/summary?financialYear=YYYY`. `PUT` also takes `fundName` and `trackingMethod`; either left out keeps its value. Owner-only (delegates are refused by the global guard's default). Every write's checks (account ownership and type, category ownership, currency) run inside the writing transaction; the unique indexes on `superannuation_settings.user_id` and `superannuation_funds.account_id` make each upsert one row.
 
 ## 7. Not in this cut
 

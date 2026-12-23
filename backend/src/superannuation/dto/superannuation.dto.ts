@@ -9,6 +9,7 @@ import {
   Max,
   MaxLength,
   Min,
+  NotEquals,
   ValidateIf,
 } from "class-validator";
 import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
@@ -16,10 +17,19 @@ import { IsCurrencyCode } from "../../common/validators/is-currency-code.validat
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
 import { FIAT_MONEY_DECIMALS } from "../../common/round.util";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
+import { SUPER_ROLES } from "../superannuation-summary";
 import {
   SUPER_TRACKING_METHODS,
   SuperTrackingMethod,
 } from "../entities/superannuation-fund.entity";
+
+/** What the fund form offers: each settings role, earnings, and the rest. */
+export const SUPER_TRANSACTION_TYPES = [
+  ...SUPER_ROLES,
+  "earnings",
+  "other",
+] as const;
+export type SuperTransactionType = (typeof SUPER_TRANSACTION_TYPES)[number];
 
 /** An empty box sent as `""` means "none", as `null` does. */
 const emptyAsNull = ({ value }: { value: unknown }) =>
@@ -148,6 +158,52 @@ export class RecordSuperBalanceDto {
   @Min(0)
   @Max(SUPER_BALANCE_MAX)
   balance: number;
+}
+
+/** `POST|PUT /superannuation/funds/:accountId/transactions` (5g). */
+export class SaveSuperTransactionDto {
+  @ApiProperty({ enum: SUPER_TRANSACTION_TYPES })
+  @IsIn(SUPER_TRANSACTION_TYPES)
+  type: SuperTransactionType;
+
+  @ApiProperty({ description: "Transaction date (YYYY-MM-DD)" })
+  @IsCalendarDate()
+  date: string;
+
+  @ApiProperty({
+    description:
+      "The amount as the fund lists it, without a sign: a deduction is stored as money out. A negative amount reverses the kind (a refund, or a loss for earnings)",
+  })
+  @IsMoneyAmount(FIAT_MONEY_DECIMALS)
+  @NotEquals(0)
+  @Min(-SUPER_BALANCE_MAX)
+  @Max(SUPER_BALANCE_MAX)
+  amount: number;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  @SanitizeHtml()
+  description?: string | null;
+
+  @ApiPropertyOptional({
+    enum: ["in", "out"],
+    description: "Which way the money went; required for `other`, else ignored",
+  })
+  @ValidateIf((o: SaveSuperTransactionDto) => o.type === "other")
+  @IsIn(["in", "out"])
+  direction?: "in" | "out";
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: "The category of an `other` row; ignored for the rest",
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  categoryId?: string | null;
 }
 
 /** `GET /superannuation/summary`. */

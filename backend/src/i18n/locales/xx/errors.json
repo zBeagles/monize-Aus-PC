@@ -1215,7 +1215,9 @@
     "laterStatement": "[XX-A later statement is already recorded. Delete its earnings transaction first, then enter the statements oldest first.-XX]",
     "fundNotFound": "[XX-That account is not a superannuation fund-XX]",
     "notBalanceTracked": "[XX-This investment is tracked by units. Switch it to balance tracking first.-XX]",
-    "noOpeningBalance": "[XX-Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement.-XX]"
+    "noOpeningBalance": "[XX-Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement.-XX]",
+    "transactionNotFound": "[XX-That transaction is not in this superannuation fund-XX]",
+    "transactionNotPlain": "[XX-A transfer, a split or an investment's cash row cannot be changed here. Use the full transaction form.-XX]"
   },
   "householdMembers": {
     "notFound": "[XX-Household member with ID {{ id }} not found-XX]",

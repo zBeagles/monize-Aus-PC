@@ -49,11 +49,18 @@ A transaction in either the cash or the holdings half of a fund that carries one
 
 ### Recording Contributions and Deductions
 
-Monize does not come with super categories, so create one for each kind you want to track, for example **Super: Employer SG**, **Super: Salary Sacrifice**, **Super: Personal Deductible**, **Super: Non-Concessional**, **Super: Fees**, **Super: Insurance** and **Super: Tax**, and choose them under **Caps and categories**. Then, in each fund's cash (see [Investments](investments.md)):
+Open the fund's cash account (on the [Investments](investments.md) or [Transactions](transactions.md) page, with only that account selected) and choose **New Transaction** (then **Cash Transaction** on the Investments page). For a super fund, Monize shows a super form with a **Type** instead of the usual fields:
 
-- Record each contribution your statement shows as a deposit with its contribution category: the employer's quarterly SG payment, a salary sacrifice amount, or a contribution from a spouse.
-- Record a personal contribution you pay from your bank as a transfer from that account into the fund, and give it the **Personal (deductible)** or **Non-concessional** category so it counts towards the right cap.
-- Record each fee, insurance premium and tax the fund takes out as a withdrawal with its category. A refund in the same category lowers the year's figure.
+| Type | What to enter |
+|------|---------------|
+| **Employer contribution (SG)**, **Salary sacrifice**, **Personal contribution (deductible)**, **After-tax contribution** | The amount the fund received |
+| **Investment earnings** | The amount your fund credited, negative for a loss. Only for a fund tracked by statement balance; recording a statement balance does this for you |
+| **Contributions tax**, **Insurance**, **Fees** | The amount taken out, without a minus sign. Enter a negative amount for a refund |
+| **Other** | Anything else. Choose **Money in** or **Money out**, and a category if you want one |
+
+Monize files each one under the category chosen for that type under **Caps and categories**, and creates and chooses one if there is none. If you have already given these transactions categories of your own, choose them there first so both old and new ones are counted.
+
+To record a personal contribution you pay from your bank, press **Use the full form** and enter a transfer from that account into the fund, with the **Personal (deductible)** or **Non-concessional** category so it counts towards the right cap. The full form also has payees, tags, splits and attachments. Transfers, splits and reconciled transactions always open in it.
 
 Contributions are counted in the year of the transaction's date, so date each one when the fund received it.
 

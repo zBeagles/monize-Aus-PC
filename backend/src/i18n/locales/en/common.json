@@ -48,6 +48,15 @@
   },
   "superannuation": {
     "earningsCategoryName": "Super investment earnings",
-    "statementDescription": "Investment earnings to the statement balance"
+    "statementDescription": "Investment earnings to the statement balance",
+    "roleCategoryNames": {
+      "employer": "Super: employer (SG)",
+      "salarySacrifice": "Super: salary sacrifice",
+      "personalConcessional": "Super: personal (deductible)",
+      "nonConcessional": "Super: after-tax contribution",
+      "fees": "Super: fees",
+      "insurance": "Super: insurance",
+      "tax": "Super: contributions tax"
+    }
   }
 }

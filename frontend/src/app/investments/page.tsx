@@ -69,6 +69,7 @@ import { useRetainScrollPosition } from '@/hooks/useRetainScrollPosition';
 import { InvestmentKindFilter, type InvestmentKind } from '@/components/investments/InvestmentKindFilter';
 import { superannuationApi } from '@/lib/superannuation';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
+import { SuperTransactionGate } from '@/components/superannuation/SuperTransactionGate';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
 
 /** The header switcher's row for "every investment account"; never an account id. */
@@ -781,17 +782,38 @@ function InvestmentsContent() {
 
       {/* Cash Transaction Form Modal */}
       <Modal isOpen={data.showCashForm} onClose={data.closeCash} {...transactionModalProps} {...data.cashModalProps} title={data.editingCashTransaction ? t('page.editTransaction') : t('page.newTransaction')}>
-        <TransactionForm
-          key={`${data.editingCashTransaction?.id || 'new-cash'}-${createOnDate ?? ''}`}
+        <SuperTransactionGate
+          key={`super-${data.editingCashTransaction?.id || 'new-cash'}-${createOnDate ?? ''}`}
+          accounts={data.accounts}
+          // With several accounts in view, a new entry names none of them. A
+          // standalone fund has no cash half, so the selection is read first.
+          accountId={
+            data.selectedAccountIds.length === 1
+              ? data.selectedAccountIds[0]
+              : data.cashAccountIds.length === 1
+                ? data.cashAccountIds[0]
+                : undefined
+          }
           transaction={data.editingCashTransaction}
           defaultDate={createOnDate}
-          defaultAccountId={data.cashAccountIds.length > 0 ? data.cashAccountIds[0] : undefined}
           onSuccess={data.handleCashFormSuccess}
           onCreateAndNew={data.handleCashFormCreateAndNew}
           onCancel={data.closeCash}
           onDirtyChange={data.setCashFormDirty}
           submitRef={data.cashFormSubmitRef}
-        />
+        >
+          <TransactionForm
+            key={`${data.editingCashTransaction?.id || 'new-cash'}-${createOnDate ?? ''}`}
+            transaction={data.editingCashTransaction}
+            defaultDate={createOnDate}
+            defaultAccountId={data.cashAccountIds.length > 0 ? data.cashAccountIds[0] : undefined}
+            onSuccess={data.handleCashFormSuccess}
+            onCreateAndNew={data.handleCashFormCreateAndNew}
+            onCancel={data.closeCash}
+            onDirtyChange={data.setCashFormDirty}
+            submitRef={data.cashFormSubmitRef}
+          />
+        </SuperTransactionGate>
       </Modal>
       <UnsavedChangesDialog {...data.cashUnsavedChangesDialog} />
     </PageLayout>

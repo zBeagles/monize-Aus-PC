@@ -33,6 +33,7 @@ import {
 import { InvestmentTransactionForm } from '@/components/investments/InvestmentTransactionForm';
 import { investmentTransactionModalProps } from '@/components/investments/investment-transaction-modal';
 import { TransactionList } from '@/components/transactions/TransactionList';
+import { SuperTransactionGate } from '@/components/superannuation/SuperTransactionGate';
 import { TransactionForm } from '@/components/transactions/TransactionForm';
 import {
   InvestmentViewToggle,
@@ -531,9 +532,10 @@ export function InvestmentRegisterPanel({
               cashForm.editingItem ? tInv('page.editTransaction') : tInv('page.newTransaction')
             }
           >
-            <TransactionForm
+            <SuperTransactionGate
+              accounts={[cashAccount]}
+              accountId={cashAccount.id}
               transaction={cashForm.editingItem}
-              defaultAccountId={cashAccount.id}
               onSuccess={() => {
                 cashForm.close();
                 afterWrite();
@@ -541,7 +543,19 @@ export function InvestmentRegisterPanel({
               onCancel={cashForm.close}
               onDirtyChange={cashForm.setFormDirty}
               submitRef={cashForm.formSubmitRef}
-            />
+            >
+              <TransactionForm
+                transaction={cashForm.editingItem}
+                defaultAccountId={cashAccount.id}
+                onSuccess={() => {
+                  cashForm.close();
+                  afterWrite();
+                }}
+                onCancel={cashForm.close}
+                onDirtyChange={cashForm.setFormDirty}
+                submitRef={cashForm.formSubmitRef}
+              />
+            </SuperTransactionGate>
           </Modal>
           <UnsavedChangesDialog {...cashForm.unsavedChangesDialog} />
         </>

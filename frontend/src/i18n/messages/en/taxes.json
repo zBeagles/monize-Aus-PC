@@ -226,6 +226,44 @@
       "statementTo": "Earnings to {date}",
       "noStatement": "No earnings recorded this year",
       "note": "A fund total is shown only when every investment in it has a value in one currency, and its earnings only when each states a balance and has a statement this year. Closing is today's balance for the current year."
+    },
+    "transaction": {
+      "intro": "Recording in {fund}. Enter amounts as your statement lists them: Monize works out whether the money came in or went out.",
+      "type": "Type",
+      "types": {
+        "employer": "Employer contribution (SG)",
+        "salarySacrifice": "Salary sacrifice",
+        "personalConcessional": "Personal contribution (deductible)",
+        "nonConcessional": "After-tax contribution",
+        "earnings": "Investment earnings",
+        "fees": "Fees",
+        "insurance": "Insurance",
+        "tax": "Contributions tax",
+        "other": "Other"
+      },
+      "help": {
+        "in": "Added to the fund. Enter a negative amount to reverse an earlier one.",
+        "earnings": "Added to the fund. Enter a loss as a negative amount.",
+        "out": "Taken out of the fund. Enter a negative amount for a refund.",
+        "other": "For anything else inside the fund. Use the full form for a transfer to or from another account."
+      },
+      "date": "Date",
+      "amount": "Amount",
+      "description": "Description",
+      "direction": "Direction",
+      "moneyIn": "Money in",
+      "moneyOut": "Money out",
+      "category": "Category",
+      "noCategory": "No category",
+      "categoryHelp": "Filed under the category chosen for this type in the superannuation settings. If there is none, Monize creates one.",
+      "earningsCategoryHelp": "Filed under this fund's earnings category, which counts towards its return.",
+      "name": "Super Transaction",
+      "fullForm": "Use the full form",
+      "amountRequired": "Enter an amount other than zero",
+      "dateRequired": "Date is required",
+      "created": "Super transaction recorded",
+      "updated": "Super transaction updated",
+      "failed": "Failed to save the super transaction"
     }
   },
   "statements": {
