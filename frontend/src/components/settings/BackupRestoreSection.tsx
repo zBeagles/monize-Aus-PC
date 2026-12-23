@@ -11,6 +11,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { GoldenLedgerRestoreLink } from './GoldenLedgerRestoreLink';
 import { HelpLink } from '@/components/help/HelpLink';
 import {
   backupApi,
@@ -540,11 +541,12 @@ export function BackupRestoreSection({ user }: BackupRestoreSectionProps) {
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t('restore.description')}
         </p>
-        <p className="mb-4 mt-1 text-sm">
+        <p className="mt-1 text-sm">
           <HelpLink link="backupRestore" className="text-blue-600 hover:underline dark:text-blue-400">
             {th('learnMore')}
           </HelpLink>
         </p>
+        <GoldenLedgerRestoreLink onSelected={handleStoredBackupSelected} />
 
         {!showRestore ? (
           <Button
