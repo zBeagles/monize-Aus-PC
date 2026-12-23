@@ -20,6 +20,7 @@ import {
   shareLegCloseFrom,
   type ShareLegClose,
 } from "./invested-capital-flow.util";
+import { stripPairSuffix } from "../accounts/account-name.util";
 import { buildFlowRateIndex } from "./period-flow-fold.util";
 import {
   PeriodResultReason,
@@ -140,6 +141,10 @@ export class SecurityPeriodResultsService {
     for (const row of flowRows) {
       if (row.securityId) securityIds.add(row.securityId);
     }
+    // A super balance's rows carry its account, which is not a security.
+    for (const { accountId } of daily.statementAccounts) {
+      securityIds.delete(accountId);
+    }
 
     // One resolver for a share leg's value and for the closes the price change
     // reads: the same merge rule, over the same series, the value fold uses.
@@ -163,6 +168,10 @@ export class SecurityPeriodResultsService {
       securities: await this.identities(daily.securities, securityIds),
       closeAt,
       currency,
+      statementAccounts: daily.statementAccounts.map((account) => ({
+        ...account,
+        name: stripPairSuffix(account.name),
+      })),
     });
 
     return {

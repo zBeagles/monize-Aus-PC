@@ -165,6 +165,8 @@ describe("PortfolioPeriodResultsBatchService", () => {
           const total = rows.reduce((sum, row) => sum + Number(row.count), 0);
           return [{ date: null, count: String(total) }];
         };
+        // No super tracked by statement balance in the scope.
+        if (/^\s*WITH sb AS/.test(sql) && !sql.includes("MIN(it.")) return [];
         if (sql.includes("MIN(it.transaction_date)"))
           return [{ date: inception }];
         if (sql.includes("it.action AS action"))

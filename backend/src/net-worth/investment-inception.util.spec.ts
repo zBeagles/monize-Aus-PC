@@ -22,7 +22,10 @@ describe("loadFirstInvestmentDate", () => {
     // A void row records something that did not happen, so it cannot be the
     // day a portfolio started.
     expect(sql).toMatch(/VOID/);
-    expect(sql).toMatch(/TO_CHAR\(MIN\(it\.transaction_date\)/);
+    expect(sql).toMatch(/MIN\(it\.transaction_date\)/);
+    // Super tracked by statement balance starts on its first recorded day.
+    expect(sql).toMatch(/LEAST\(/);
+    expect(sql).toMatch(/tracking_method = 'balance'/);
   });
 
   it("answers null when the scope holds no investment transaction", async () => {

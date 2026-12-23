@@ -4969,6 +4969,9 @@ describe("NetWorthService", () => {
         { date: "2025-03-01", balance: "5000", account_id: "cash-cad" },
       ]);
 
+      // super tracked by statement balance (none)
+      reportQuery.mockResolvedValueOnce([]);
+
       // exchange rates (buildRateIndex)
       reportQuery.mockResolvedValueOnce([
         {
@@ -5040,6 +5043,9 @@ describe("NetWorthService", () => {
       reportQuery.mockResolvedValueOnce([
         { date: "2025-03-01", balance: "1000", account_id: "inv-eur" },
       ]);
+
+      // super tracked by statement balance (none)
+      reportQuery.mockResolvedValueOnce([]);
 
       // exchange rates (buildRateIndex)
       reportQuery.mockResolvedValueOnce([

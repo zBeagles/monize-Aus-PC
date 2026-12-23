@@ -48,7 +48,13 @@ export type PeriodResultReason =
    * `MWR_MIN_ANNUALISED_WINDOW_DAYS`, so the ANNUALISED figure is withheld and
    * the window's own total is reported. A 1% week is a 68% year.
    */
-  | "windowTooShort";
+  | "windowTooShort"
+  /**
+   * The invested part alone: everything invested is super tracked by statement
+   * balance and no statement was recorded inside the window, so what it earned
+   * is unknown rather than zero (`docs/specs/superannuation.md` 5f).
+   */
+  | "noStatement";
 
 /**
  * How `returnPercent` was arrived at, named on the wire.

@@ -128,7 +128,7 @@ A **View report** link opens the full [Portfolio Value Over Time report](reports
 
 ### Portfolio Performance
 
-Beside the chart, the **Portfolio performance** card lists how your investments did over standard periods -- **1D**, **1W**, **1M**, **3M**, **YTD**, **1Y**, **2Y**, **5Y**, **10Y**, and **All time** -- each with the amount gained or lost and a time-weighted return. Deposits, withdrawals and uninvested cash are left out, so the figures measure your investments rather than your saving. Periods longer than your history are not shown.
+Beside the chart, the **Portfolio performance** card lists how your investments did over standard periods -- **1D**, **1W**, **1M**, **3M**, **YTD**, **1Y**, **2Y**, **5Y**, **10Y**, and **All time** -- each with the amount gained or lost and a time-weighted return. Deposits, withdrawals and uninvested cash are left out, so the figures measure your investments rather than your saving. Periods longer than your history are not shown. [Super tracked by statement balance](superannuation.md#statement-balances) counts as invested, and a line under the card shows when each fund's balance was last recorded.
 
 ![The Portfolio performance card](images/investments-performance.png)
 

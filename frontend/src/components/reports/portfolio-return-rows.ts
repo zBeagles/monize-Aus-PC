@@ -31,7 +31,7 @@ export interface ReturnRow {
 export interface WithheldReturnLine {
   key: string;
   label: string;
-  cause: 'noPrice' | 'displayFx' | 'noBaseline' | 'noHistory';
+  cause: 'noPrice' | 'displayFx' | 'noBaseline' | 'noHistory' | 'noStatement';
 }
 
 export interface ReturnView {

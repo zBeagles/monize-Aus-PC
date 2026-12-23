@@ -466,6 +466,9 @@ currency.
   `getDailyInvestments` already produces: `value = IV(t) + cash(t)`, exposed
   rather than recomputed. A second valuation would be a second answer to "what
   was this worth".
+  A super investment tracked by statement balance is part of `IV` although it
+  has no securities, and its rows other than earnings and fees are `K`
+  (`docs/specs/superannuation.md` section 5f).
 - **`K(d)`** -- net capital flow INTO the invested part on day `d`, split into
   the two halves the return needs:
   - `capitalIn(d)`: BUY (and REDEEM's opposite, i.e. none), TRANSFER_IN,
@@ -565,6 +568,9 @@ measure for the window since inception.
   reader's own accounts moves neither figure at all. `investmentReturnMethod` is
   `"twr"` and is named on the wire so a later method is a new union member
   rather than a silent change of meaning.
+  Super tracked by statement balance is invested, not idle cash; a window of
+  nothing else with no statement in it is withheld as `noStatement`
+  (`docs/specs/superannuation.md` section 5f).
 - **Measured from the ledger, never from today's holdings.** Every day's `IV` is a replay of the transactions dated on or
   before it. A security fully sold before today counts on the days it was
   owned; a `SELECT` over current holdings priced back through time would drop

@@ -71,7 +71,13 @@ import {
   loadProvisionalCounts,
 } from "../common/provisional-count.util";
 import { enumerateDaysYMD, monthEndSampleDates } from "./series-dates.util";
+import { stripPairSuffix } from "../accounts/account-name.util";
 import { loadFirstInvestmentDate } from "./investment-inception.util";
+import {
+  StatementBalanceAccount,
+  investedAsOf,
+  loadStatementBalanceAccounts,
+} from "./statement-balance-accounts.util";
 import { positionCloseAsOf, PricePoint } from "./position-price.util";
 import {
   buildDailyInvestmentsKey,
@@ -178,7 +184,9 @@ export interface DailyInvestmentValue {
   value: number;
   /**
    * `IV(t)`: the INVESTED part of that same close -- the securities, without the
-   * cash beside them. `value` is this plus the scope's ledger cash.
+   * cash beside them. `value` is this plus the scope's ledger cash. A super
+   * investment tracked by statement balance is invested, not cash, so its
+   * balance is in here (`docs/specs/superannuation.md` 5f).
    *
    * A component of the value already folded here, not a second valuation: the
    * positions are the same replay, priced from the same accepted closes and
@@ -191,6 +199,11 @@ export interface DailyInvestmentValue {
    * (never `cashComplete` -- no cash is in here) before printing it as a total.
    */
   securitiesValue: number;
+  /**
+   * The part of `securitiesValue` that is super tracked by statement balance.
+   * Absent when there is none.
+   */
+  statementValue?: number;
   /** False when a component could not be converted; see missingRatePairs. */
   fxComplete: boolean;
   /** "USD->EUR" for each pair with no available rate. */
@@ -239,6 +252,15 @@ export interface DailyPositions {
    * cash accounts that have a balance for the day (`cashComplete`).
    */
   cashByCurrency: Map<string, number>;
+  /**
+   * Account id -> the balance of a super investment tracked by statement
+   * balance: invested, so it is in `securitiesValue` and not in
+   * `cashByCurrency`. `converted` is null when its currency has no rate.
+   */
+  statementBalances: Map<
+    string,
+    { balance: number; currency: string; converted: number | null }
+  >;
 }
 
 export interface DailyInvestmentsWithPositions {
@@ -247,6 +269,8 @@ export interface DailyInvestmentsWithPositions {
   positions: DailyPositions[];
   /** Every security the replay touched, keyed by id. */
   securities: Map<string, Security>;
+  /** The scope's super investments tracked by statement balance. */
+  statementAccounts: StatementBalanceAccount[];
   /** The currency the series is in: the display currency, or the preference. */
   currency: string;
   /**
@@ -276,7 +300,9 @@ export type InvestmentBreakdownGranularity = "daily" | "monthly" | "monthEnd";
 /**
  * One stacked band on the Portfolio Value Over Time "by security" chart. A
  * band is either an individual held security, the rolled-up "other" bucket of
- * smaller holdings beyond the top-N cutoff, or the aggregate cash band. Only
+ * smaller holdings beyond the top-N cutoff, or the aggregate cash band. A super
+ * investment tracked by statement balance is a "security" band keyed by its
+ * account id, with a name and no symbol. Only
  * securities carry `symbol`/`name`; `cash` and `other` are labelled on the
  * client so their copy stays localized.
  */
@@ -1783,6 +1809,16 @@ export class NetWorthService {
       userToday,
     );
 
+    const statementById = new Map(
+      (
+        await this.statementAccounts(
+          userId,
+          [...new Set(snapshots.map((s) => s.account_id))],
+          end,
+        )
+      ).map((account) => [account.accountId, account]),
+    );
+
     const monthMap = new Map<string, FxAggregate>();
     // The invested part of the same month, folded beside the whole value: the
     // securities without the cash sleeves and without a standalone account's
@@ -1849,6 +1885,11 @@ export class NetWorthService {
         } else {
           rawValue = Number(s.balance);
           investedValue = 0;
+        }
+        // Super tracked by statement balance: the balance is the investment.
+        const statement = statementById.get(s.account_id);
+        if (statement && investedAsOf(statement, monthEnd)) {
+          investedValue = Number(s.balance);
         }
 
         monthAggregate.add(
@@ -2293,6 +2334,7 @@ export class NetWorthService {
       series: [],
       positions: [],
       securities: new Map(),
+      statementAccounts: [],
       currency: defaultCurrency,
       readings: [],
     };
@@ -2401,6 +2443,12 @@ export class NetWorthService {
       }
     }
 
+    const statementAccounts = await this.statementAccounts(
+      userId,
+      cashIds,
+      end,
+    );
+
     // The calendar days of the window, keyed exactly as the SQL above keys its
     // rows. Iterated as strings: a local-midnight `Date` read back in UTC named
     // every day one early east of Greenwich (#1389).
@@ -2440,6 +2488,7 @@ export class NetWorthService {
             txPricesBySec,
             cashIds,
             cashBalances,
+            statementAccounts,
             acctCurrency,
             defaultCurrency,
             collectPositions,
@@ -2448,7 +2497,12 @@ export class NetWorthService {
       (result) => result.series,
       options,
     );
-    return { ...folded, securities: securityMap, currency: defaultCurrency };
+    return {
+      ...folded,
+      securities: securityMap,
+      statementAccounts,
+      currency: defaultCurrency,
+    };
   }
 
   /** The day-by-day fold of `getDailyInvestments`, at one rate index. */
@@ -2462,6 +2516,7 @@ export class NetWorthService {
       txPricesBySec: Map<string, PricePoint[]>;
       cashIds: string[];
       cashBalances: Map<string, Map<string, number>>;
+      statementAccounts: readonly StatementBalanceAccount[];
       acctCurrency: Map<string, string>;
       defaultCurrency: string;
       /** Also record what each day was folded from; see `DailyPositions`. */
@@ -2480,10 +2535,14 @@ export class NetWorthService {
       txPricesBySec,
       cashIds,
       cashBalances,
+      statementAccounts,
       acctCurrency,
       defaultCurrency,
       collectPositions = false,
     } = input;
+    const statementById = new Map(
+      statementAccounts.map((account) => [account.accountId, account]),
+    );
 
     // Replay holdings per-account day by day and compute market value
     // Key: account_id -> (security_id -> quantity)
@@ -2534,6 +2593,7 @@ export class NetWorthService {
             closes: new Map(),
             closeValues: new Map(),
             cashByCurrency: new Map(),
+            statementBalances: new Map(),
           }
         : null;
 
@@ -2598,7 +2658,10 @@ export class NetWorthService {
       // Everything above is the invested part; everything below is cash. The
       // aggregate is snapshotted here rather than accumulated twice, so the two
       // figures are one walk over one set of positions.
+      // The one exception is super tracked by statement balance, which joins
+      // both: its balance is the investment.
       const securitiesValue = FxAggregate.sum([dayValue]);
+      const statementValue = new FxAggregate();
 
       // Add cash balances for INVESTMENT_CASH and standalone accounts. The walk
       // is over the accounts in scope, not over the maps the query returned: an
@@ -2612,17 +2675,25 @@ export class NetWorthService {
           continue;
         }
         const currency = acctCurrency.get(acctId) || defaultCurrency;
-        dayValue.add(
-          this.convertCurrency(
-            bal,
-            currency,
-            defaultCurrency,
-            dateStr,
-            rateIndex,
-          ),
+        const converted = this.convertCurrency(
+          bal,
           currency,
           defaultCurrency,
+          dateStr,
+          rateIndex,
         );
+        dayValue.add(converted, currency, defaultCurrency);
+        const statement = statementById.get(acctId);
+        if (statement && investedAsOf(statement, dateStr)) {
+          securitiesValue.add(converted, currency, defaultCurrency);
+          statementValue.add(converted, currency, defaultCurrency);
+          dayPositions?.statementBalances.set(acctId, {
+            balance: bal,
+            currency,
+            converted,
+          });
+          continue;
+        }
         dayPositions?.cashByCurrency.set(
           currency,
           (dayPositions.cashByCurrency.get(currency) ?? 0) + bal,
@@ -2642,6 +2713,9 @@ export class NetWorthService {
         // way `value` is, so `value - securitiesValue` is the cash the walk
         // above added and the two cannot disagree about a position.
         securitiesValue: roundMoney(securitiesValue.knownSubtotal),
+        ...(statementValue.knownSubtotal === 0
+          ? {}
+          : { statementValue: roundMoney(statementValue.knownSubtotal) }),
         fxComplete: dayValue.isComplete,
         missingRatePairs: dayValue.missingPairs,
         pricesComplete: unpricedSecurityIds.size === 0,
@@ -2803,6 +2877,12 @@ export class NetWorthService {
       }
     }
 
+    const statementAccounts = await this.statementAccounts(
+      userId,
+      cashIds,
+      end,
+    );
+
     // --- Currency conversion -------------------------------------------------
     const currencies = new Set<string>();
     for (const a of investAccounts) {
@@ -2836,6 +2916,7 @@ export class NetWorthService {
             txSeries,
             cashIds,
             cashBalances,
+            statementAccounts,
             acctCurrency,
           },
         ),
@@ -2859,6 +2940,7 @@ export class NetWorthService {
       txSeries: Map<string, PricePoint[]>;
       cashIds: string[];
       cashBalances: Map<string, Map<string, number>>;
+      statementAccounts: readonly StatementBalanceAccount[];
       acctCurrency: Map<string, string>;
     },
   ): InvestmentBreakdown {
@@ -2874,8 +2956,12 @@ export class NetWorthService {
       txSeries,
       cashIds,
       cashBalances,
+      statementAccounts,
       acctCurrency,
     } = input;
+    const statementById = new Map(
+      statementAccounts.map((account) => [account.accountId, account]),
+    );
 
     // --- Replay holdings, accumulating per security --------------------------
     const holdings = new Map<string, number>(); // securityId -> quantity
@@ -2982,17 +3068,28 @@ export class NetWorthService {
         // Zero needs no rate, and an emptied account is a settled zero.
         if (bal === 0) continue;
         const currency = acctCurrency.get(acctId) || defaultCurrency;
-        cashAggregate.add(
-          this.convertCurrency(
-            bal,
-            currency,
-            defaultCurrency,
-            valuationDate,
-            rateIndex,
-          ),
+        const converted = this.convertCurrency(
+          bal,
           currency,
           defaultCurrency,
+          valuationDate,
+          rateIndex,
         );
+        // Super tracked by statement balance is a band of its own, never part
+        // of the cash band the invested value leaves out.
+        const statement = statementById.get(acctId);
+        if (statement && investedAsOf(statement, valuationDate)) {
+          if (converted === null) {
+            missingPairs.add(`${currency}->${defaultCurrency}`);
+            pointMissingPairs.add(`${currency}->${defaultCurrency}`);
+            continue;
+          }
+          const held = new FxAggregate();
+          held.addConverted(converted);
+          valuesBySec.set(acctId, held);
+          continue;
+        }
+        cashAggregate.add(converted, currency, defaultCurrency);
       }
       for (const pair of cashAggregate.missingPairs) {
         missingPairs.add(pair);
@@ -3011,7 +3108,16 @@ export class NetWorthService {
 
     const { series, points } = this.groupSecurityBreakdown(
       ungrouped,
-      securityMap,
+      new Map<string, { symbol: string | null; name: string | null }>([
+        ...securityMap,
+        ...statementAccounts.map(
+          (account) =>
+            [
+              account.accountId,
+              { symbol: null, name: stripPairSuffix(account.name) },
+            ] as const,
+        ),
+      ]),
       limit,
       places,
     );
@@ -3161,6 +3267,21 @@ export class NetWorthService {
     return months;
   }
 
+  /**
+   * Which of the scope's cash accounts are super tracked by statement balance,
+   * and so are invested rather than cash.
+   */
+  private statementAccounts(
+    userId: string,
+    cashIds: string[],
+    throughDate: string,
+  ): Promise<StatementBalanceAccount[]> {
+    return loadStatementBalanceAccounts(
+      (sql, params) => this.scopedQuery(sql, params),
+      { userId, accountIds: cashIds, throughDate },
+    );
+  }
+
   /** Per-day cash balances for investment cash / standalone accounts. */
   private async loadDailyCashBalances(
     cashIds: string[],
@@ -3281,7 +3402,11 @@ export class NetWorthService {
       unpricedSecurityIds: string[];
       missingRatePairs: string[];
     }>,
-    securityMap: Map<string, Security>,
+    /** What to call each band: a security, or a statement-balance account. */
+    securityMap: ReadonlyMap<
+      string,
+      { symbol: string | null; name: string | null }
+    >,
     limit: number,
     places: number,
   ): {

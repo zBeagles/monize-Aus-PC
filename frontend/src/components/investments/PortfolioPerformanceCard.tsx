@@ -8,6 +8,7 @@ import {
   type UsePortfolioPeriodResultsValue,
 } from '@/hooks/usePortfolioPeriodResults';
 import { PerformancePeriodsCard } from '@/components/ui/PerformancePeriodsCard';
+import { StatementFundsNote } from './StatementFundsNote';
 import { withheldPeriodCause } from './portfolio-period-result';
 import {
   BASE_PORTFOLIO_PERIOD_PRESETS,
@@ -154,6 +155,11 @@ export function PortfolioPerformanceCard({
       : t(`portfolioPerformance.reasons.${cause}` as Parameters<typeof t>[0]);
   }, [presets, status, results, t]);
 
+  // Every window ends today, so any one of them carries the same funds.
+  const statementFunds = presets
+    .map((preset) => results?.periods?.[preset]?.statementFunds)
+    .find((funds) => funds && funds.length > 0);
+
   return (
     <PerformancePeriodsCard
       title={t('portfolioPerformance.title')}
@@ -162,6 +168,7 @@ export function PortfolioPerformanceCard({
       unavailableLabel={t('portfolioPerformance.unavailable')}
       emptyMessage={t('portfolioPerformance.empty')}
       notice={notice}
+      footnote={statementFunds && <StatementFundsNote funds={statementFunds} />}
       data-testid="portfolio-performance"
     />
   );

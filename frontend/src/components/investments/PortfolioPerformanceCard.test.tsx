@@ -460,4 +460,22 @@ describe('PortfolioPerformanceCard', () => {
       }),
     );
   });
+
+  it('says how current super tracked by statement balance is', async () => {
+    api.mockResolvedValue(
+      results({
+        '1y': period({
+          statementFunds: [
+            { accountId: 'super-1', name: 'Example Super', lastStatementDate: '2026-06-30' },
+            { accountId: 'super-2', name: 'Other Super', lastStatementDate: null },
+          ],
+        }),
+      }),
+    );
+    render(<PortfolioPerformanceCard />);
+    const note = await screen.findByTestId('statement-funds-note');
+    expect(note).toHaveTextContent('Example Super');
+    expect(note).toHaveTextContent('2026');
+    expect(note).toHaveTextContent('Other Super, no statement yet');
+  });
 });

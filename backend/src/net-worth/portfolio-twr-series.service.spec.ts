@@ -53,6 +53,7 @@ describe("PortfolioTwrSeriesService", () => {
     foldFlows: jest.Mock;
     loadInvestedRows: jest.Mock;
     loadShareLegClose: jest.Mock;
+    statementFunds: jest.Mock;
   };
   let netWorth: {
     getDailyInvestments: jest.Mock;
@@ -78,6 +79,7 @@ describe("PortfolioTwrSeriesService", () => {
       ),
       loadInvestedRows: jest.fn(async () => []),
       loadShareLegClose: jest.fn(async () => jest.fn()),
+      statementFunds: jest.fn(async () => []),
       foldFlows: jest.fn(async () => ({
         flow: { gaps: [] },
         invested: { byDay, gaps: [] },
