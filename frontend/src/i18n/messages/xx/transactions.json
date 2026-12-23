@@ -984,7 +984,8 @@
     "unlink": "[XX-Unlink, keep both-XX]",
     "unlinked": "[XX-Unlinked into two transactions-XX]",
     "unlinkHint": "[XX-Unlinking keeps both transactions and changes no balance. Your other edits are not saved.-XX]",
-    "removesOther": "[XX-Saving as a transaction removes the other side from the other account. To keep both, unlink instead.-XX]"
+    "removesOther": "[XX-Saving as a transaction removes the other side from the other account. To keep both, unlink instead.-XX]",
+    "view": "[XX-View {account}-XX]"
   },
   "scheduledActions": {
     "title": "[XX-Scheduled: {name}-XX]",
