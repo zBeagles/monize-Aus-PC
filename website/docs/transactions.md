@@ -222,7 +222,7 @@ On a wide screen, Pebble shows the selected transaction in a side panel: its dat
 
 ### Stepping Through Unreconciled Transactions
 
-**Next unreconciled**, in the register's toolbar, moves down to the next transaction that is still Unreconciled or Cleared: the register turns to its page if needed, scrolls to it and highlights it. Press it again for the one after. Nothing is filtered out, so reconciled transactions stay on screen around it.
+**Next unreconciled**, in the register's toolbar, moves down to the next transaction that is still Unreconciled or Cleared: the register turns to its page if needed, scrolls to it and highlights it. Press it again for the one after. Nothing is filtered out, so reconciled transactions stay on screen around it. The button stays at the top of the window as you scroll down the list.
 
 It follows whatever column you have sorted by. Sort by payee, for example, to see how earlier transactions for the same payee were categorised. It starts from the top of the page you are on, and after the last one it goes back to the first.
 

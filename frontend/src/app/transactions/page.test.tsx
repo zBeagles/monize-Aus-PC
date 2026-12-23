@@ -283,6 +283,7 @@ vi.mock('@/lib/auth', () => ({
 // Mock API libs
 const mockGetAll = vi.fn();
 const mockGetNextUnreconciled = vi.fn();
+const mockStepUnreconciled = vi.fn();
 const mockGetAllForExport = vi.fn();
 const mockGetSummary = vi.fn();
 const mockGetById = vi.fn();
@@ -385,7 +386,12 @@ vi.mock('@/lib/budgets', () => ({
 // Mock child components
 vi.mock('@/components/transactions/TransactionList', () => ({
   TransactionList: (props: any) => (
-    <div data-testid="transaction-list">
+    <div
+      data-testid="transaction-list"
+      ref={() => {
+        if (props.stepUnreconciledRef) props.stepUnreconciledRef.current = mockStepUnreconciled;
+      }}
+    >
       {/* The Table / Calendar switch is the register's now, handed down by the
           page: a mock that dropped it would hide the only control this suite
           uses to change the view. */}
@@ -2231,6 +2237,20 @@ describe('TransactionsPage', () => {
 
         bandScrolled?.(false);
         expect(floating()).toHaveAttribute('aria-hidden', 'true');
+      });
+
+      it('keeps the next unreconciled button in reach, taking the step the list takes', async () => {
+        mockGetAll.mockResolvedValue({ data: mockTransactions, pagination: { page: 1, totalPages: 1, total: 3 } });
+        await filterToOneAccount();
+        await waitFor(() => {
+          expect(screen.getByText('Current Balance')).toBeInTheDocument();
+        });
+        bandScrolled?.(true);
+        mockStepUnreconciled.mockClear();
+        fireEvent.click(
+          within(floating()).getByRole('button', { name: 'Step to the next unreconciled transaction' }),
+        );
+        expect(mockStepUnreconciled).toHaveBeenCalledTimes(1);
       });
 
       it('stays pinned when the account is switched from it part way down the page', async () => {

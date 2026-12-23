@@ -51,6 +51,7 @@ export function useCollapsingHeaderTitle<T extends Element>(
   const title = content?.title;
   const context = content?.context;
   const switcher = content?.switcher;
+  const actions = content?.actions;
   const figure = content?.figure;
   const figurePartial = content?.figurePartial;
   const changeText = content?.change?.text;
@@ -63,6 +64,7 @@ export function useCollapsingHeaderTitle<T extends Element>(
       title,
       context,
       switcher,
+      actions,
       figure,
       figurePartial,
       change:
@@ -71,7 +73,7 @@ export function useCollapsingHeaderTitle<T extends Element>(
           : undefined,
     });
     return () => setCollapsedTitle(null);
-  }, [collapsed, title, context, switcher, figure, figurePartial, changeText, changeUp]);
+  }, [collapsed, title, context, switcher, actions, figure, figurePartial, changeText, changeUp]);
 
   return setNode;
 }

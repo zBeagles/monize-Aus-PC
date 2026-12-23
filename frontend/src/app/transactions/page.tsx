@@ -95,6 +95,7 @@ import type { TransactionFormDraft } from '@/components/transactions/transaction
 import { useRetainScrollPosition } from '@/hooks/useRetainScrollPosition';
 import { AccountFormModal } from '@/components/accounts/AccountFormModal';
 import { AccountInfoWidget } from '@/components/transactions/AccountInfoWidget';
+import { NextUnreconciledButton } from '@/components/transactions/NextUnreconciledButton';
 import { AccountInfoBar } from '@/components/transactions/AccountInfoBar';
 import { FloatingPageBar } from '@/components/layout/FloatingPageBar';
 import { FloatingAddButton } from '@/components/layout/FloatingAddButton';
@@ -794,6 +795,19 @@ function TransactionsContent() {
         logger.error(error);
       });
   }, [calendarFilters, filters.filterStartDate, filters.filterEndDate, filters.currentPage, transactions, setHighlightTransactionId, setCurrentPage, t]);
+
+  // A copy of the toolbar's button for the bar that stays pinned while the
+  // register scrolls. It takes the list's own step, so a row with unsaved
+  // edits stops it there too.
+  const stepUnreconciledRef = useRef<() => void>(null);
+  const canStepUnreconciled = view !== 'calendar' && transactions.length > 0;
+  const pinnedNextUnreconciled = useMemo(
+    () =>
+      canStepUnreconciled ? (
+        <NextUnreconciledButton onClick={() => stepUnreconciledRef.current?.()} />
+      ) : undefined,
+    [canStepUnreconciled],
+  );
 
   const loadData = useCallback(async (page: number = filters.currentPage) => {
     await loadTransactions(page);
@@ -1772,6 +1786,7 @@ function TransactionsContent() {
           help='transactions'
           // Narrowed to one account, the account's own bar pins instead.
           floatingBar={!accountBandActive}
+          floatingActions={pinnedNextUnreconciled}
           collapsedContext={singleFilteredAccount?.name}
           collapsedSwitcher={collapsedSwitcher}
           // Quick Add sits beside New Transaction. Not offered to an acting
@@ -2041,7 +2056,12 @@ function TransactionsContent() {
                     onSwitchAccount={handleWidgetAccountSwitch}
                     onEdit={() => accountModal.openEdit(retainedWidget.account)}
                     onExpand={expandFromFloatingBar}
-                    trailing={<FloatingAddButton />}
+                    trailing={
+                      <>
+                        {pinnedNextUnreconciled}
+                        <FloatingAddButton />
+                      </>
+                    }
                   />
                 </FloatingPageBar>
               )}
@@ -2360,6 +2380,7 @@ function TransactionsContent() {
               onExport={handleExport}
               isExporting={isExporting}
               onNextUnreconciled={handleNextUnreconciled}
+              stepUnreconciledRef={stepUnreconciledRef}
               viewToggle={<ViewModeToggle value={view} onChange={handleViewChange} />}
               isSingleAccountView={filters.filterAccountIds.length === 1}
               selectionMode={bulkSelectMode}

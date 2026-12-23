@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CollapsingTitleContext } from '@/hooks/useCollapsingHeaderTitle';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { usePageAddActionStore } from '@/store/pageAddActionStore';
+import { CollapsedHeaderTitleView } from './CollapsedHeaderTitleView';
+import { useHeaderChromeStore } from '@/store/headerChromeStore';
 import { PageHeader } from './PageHeader';
 import { useHelpStore } from '@/store/helpStore';
 
@@ -343,6 +345,24 @@ describe('PageHeader', () => {
 
       titleScrolled?.(false);
       expect(bar).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('keeps the page\'s floating actions in the pinned bar and hands them to the header', () => {
+      const run = vi.fn();
+      const actions = <button onClick={run}>Next unreconciled</button>;
+      render(<PageHeader title="Transactions" floatingActions={actions} />);
+      titleScrolled?.(true);
+      fireEvent.click(
+        within(screen.getByTestId('page-floating-bar')).getByRole('button', { name: 'Next unreconciled' }),
+      );
+      expect(run).toHaveBeenCalledTimes(1);
+
+      const content = useHeaderChromeStore.getState().collapsedTitle;
+      expect(content?.actions).toBe(actions);
+      cleanup();
+      render(<CollapsedHeaderTitleView content={{ title: 'Transactions', actions }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Next unreconciled' }));
+      expect(run).toHaveBeenCalledTimes(2);
     });
 
     it('is not drawn when the page pins its own bar', () => {
