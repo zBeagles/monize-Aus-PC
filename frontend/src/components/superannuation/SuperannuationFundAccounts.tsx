@@ -66,18 +66,20 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
   return (
     <li className="py-3 space-y-3">
       <div className="flex items-center gap-3">
-        <ToggleSwitch
-          checked={fund !== undefined}
-          disabled={busy || fund?.detected === true}
-          label={t('accounts.toggle', { name: account.name })}
-          onChange={(next) =>
-            run(() =>
-              next
-                ? superannuationApi.upsertFund(account.id, date || null)
-                : superannuationApi.removeFund(account.id),
-            )
-          }
-        />
+        {fund?.detected !== true && (
+          <ToggleSwitch
+            checked={fund !== undefined}
+            disabled={busy}
+            label={t('accounts.toggle', { name: account.name })}
+            onChange={(next) =>
+              run(() =>
+                next
+                  ? superannuationApi.upsertFund(account.id, date || null)
+                  : superannuationApi.removeFund(account.id),
+              )
+            }
+          />
+        )}
         <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{account.name}</span>
         {fund?.detected && (
           <span className="text-xs text-gray-500 dark:text-gray-400">{t('accounts.autoDetected')}</span>

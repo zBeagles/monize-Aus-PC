@@ -55,7 +55,7 @@ describe('SuperannuationFundAccounts', () => {
     expect(upsertFund).toHaveBeenCalledWith('acc-b', null);
   });
 
-  it('counts an account holding a Super Fund security without a toggle', () => {
+  it('counts an account holding a Super Fund security without a switch', () => {
     render(
       <SuperannuationFundAccounts
         accounts={[account({ id: 'acc-s', name: 'Super Fund Holding' })]}
@@ -64,9 +64,8 @@ describe('SuperannuationFundAccounts', () => {
         onChanged={vi.fn()}
       />,
     );
-    const toggle = screen.getByRole('switch', { name: 'Super Fund Holding is a super fund' });
-    expect(toggle).toBeChecked();
-    expect(toggle).toBeDisabled();
+    expect(screen.queryByRole('switch', { name: 'Super Fund Holding is a super fund' })).not.toBeInTheDocument();
+    expect(screen.getByText('Super Fund Holding')).toBeInTheDocument();
     expect(screen.getByText('Counts as a super fund because it holds a Super Fund security')).toBeInTheDocument();
   });
 
