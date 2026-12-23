@@ -14,6 +14,10 @@
       "taxEstimate": {
         "title": "[XX-Tax Estimate-XX]",
         "description": "[XX-See the tax you are likely to owe or get back this financial year, after what has already been paid.-XX]"
+      },
+      "capitalGains": {
+        "title": "[XX-Capital Gains-XX]",
+        "description": "[XX-See the net capital gain on the shares and funds you sold this financial year, parcel by parcel, with the 12-month discount and your capital losses.-XX]"
       }
     }
   },
@@ -381,5 +385,95 @@
       "netInvestmentLoss": "[XX-Net investment loss (negative gearing)-XX]",
       "submit": "[XX-Save and recalculate-XX]"
     }
+  },
+  "capitalGains": {
+    "title": "[XX-Capital Gains-XX]",
+    "subtitle": "[XX-The net capital gain on shares and funds one person sold in a financial year. A guide, not tax advice.-XX]",
+    "backToTaxes": "[XX-Back to Taxes-XX]",
+    "financialYear": "[XX-Financial year-XX]",
+    "yearOption": "[XX-FY{year, number, ::group-off}-XX]",
+    "person": "[XX-Person-XX]",
+    "loading": "[XX-Working out capital gains...-XX]",
+    "toasts": {
+      "saved": "[XX-Capital gains updated-XX]",
+      "saveFailed": "[XX-Failed to save the change-XX]"
+    },
+    "unavailable": {
+      "title": "[XX-No figure for this year-XX]",
+      "unsupportedYear": "[XX-FY{year, number, ::group-off} is outside the years this page covers, FY2001 to FY2027. New capital gains rules start on 1 July 2027.-XX]",
+      "financialYearNotJuly": "[XX-Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.-XX]",
+      "currencyNotAud": "[XX-Capital gains are worked out in Australian dollars. Set your default currency to AUD under Settings, Preferences.-XX]",
+      "choosePerson": "[XX-Choose a person. Tax is worked out for each person separately.-XX]",
+      "notStarted": "[XX-This financial year has not started yet.-XX]"
+    },
+    "summary": {
+      "net": "[XX-Net capital gain-XX]",
+      "netKnown": "[XX-Net capital gain from what is known (incomplete)-XX]",
+      "estimate": "[XX-In the Tax Estimate, enter {amount} as your net capital gain.-XX]",
+      "estimateWithStatements": "[XX-In the Tax Estimate, enter {amount} as your net capital gain. The gains on your investment tax statements are already counted there.-XX]",
+      "estimateNegative": "[XX-Your losses take {amount} off the gains on your investment tax statements. The Tax Estimate cannot take that off yet, so enter 0 there as your net capital gain.-XX]",
+      "statementsIncluded": "[XX-Includes gains from your investment tax statements, before losses and the discount: {discounted} with the discount and {other} without.-XX]",
+      "lines": {
+        "discountGains": "[XX-Gains on parcels held over 12 months-XX]",
+        "otherGains": "[XX-Other gains-XX]",
+        "losses": "[XX-Losses this year-XX]",
+        "lossesBroughtForward": "[XX-Losses from earlier years-XX]",
+        "discount": "[XX-50% discount, after losses-XX]",
+        "lossesCarriedForward": "[XX-Losses to carry into next year-XX]"
+      }
+    },
+    "gaps": {
+      "heading": "[XX-The full figure cannot be worked out yet:-XX]",
+      "unknownCost": "[XX-{holding} in {account}: some units were added with no cost. Record how they were bought in the account's register.-XX]",
+      "unknownRate": "[XX-{holding} in {account}: no exchange rate for {pairs} on a trade date. Add the rate under Tools, Currencies.-XX]",
+      "unknownPurchaseDate": "[XX-{holding} in {account}: the purchase date is not recorded, so the 12-month discount cannot be decided. Record the original purchase in the account's register.-XX]",
+      "unitsNotRecorded": "[XX-{holding} in {account}: more units were sold than were recorded as bought. Add the missing purchases in the account's register.-XX]",
+      "statementCurrencies": "[XX-An investment tax statement has no exchange rate into AUD ({currencies}). Add the rate under Tools, Currencies.-XX]",
+      "priorYears": "[XX-Some sales in earlier years are incomplete ({years}), so the losses carried in are unknown. Enter the losses you carried into FY{year, number, ::group-off}, or 0 if you had none.-XX]"
+    },
+    "openingLoss": {
+      "heading": "[XX-Losses from earlier years-XX]",
+      "help": "[XX-Monize works these out from your recorded sales. If your last tax return shows a different figure, enter the unused net capital losses you carried into FY{year, number, ::group-off}. Leave it empty to go back to your recorded sales.-XX]",
+      "statedElsewhere": "[XX-You entered the losses carried into FY{stated, number, ::group-off}. Saving here replaces that with a figure for FY{year, number, ::group-off}.-XX]",
+      "amount": "[XX-Unused losses carried into FY{year, number, ::group-off}-XX]",
+      "save": "[XX-Save losses-XX]"
+    },
+    "methods": {
+      "fifo": "[XX-Oldest units first-XX]",
+      "lowestGain": "[XX-Smallest taxable gain first-XX]"
+    },
+    "table": {
+      "heading": "[XX-Sales-XX]",
+      "sale": "[XX-Sale-XX]",
+      "bought": "[XX-Bought-XX]",
+      "units": "[XX-Units-XX]",
+      "proceeds": "[XX-Proceeds-XX]",
+      "cost": "[XX-Cost base-XX]",
+      "gain": "[XX-Gain or loss-XX]",
+      "discount": "[XX-Discount-XX]",
+      "saleName": "[XX-{holding}, {date}-XX]",
+      "jointShare": "[XX-{account} (your share)-XX]",
+      "methodLabel": "[XX-Units sold for {holding}, {date}-XX]",
+      "costBase": "[XX-Payment above the cost base-XX]",
+      "dateUnknown": "[XX-Not recorded-XX]",
+      "discountYes": "[XX-50%-XX]",
+      "discountNo": "[XX-None-XX]"
+    },
+    "empty": {
+      "title": "[XX-No sales in FY{year, number, ::group-off}-XX]",
+      "body": "[XX-Sales recorded in your investment accounts appear here. Super funds are left out.-XX]"
+    },
+    "csv": {
+      "sold": "[XX-Sold-XX]",
+      "holding": "[XX-Holding-XX]",
+      "account": "[XX-Account-XX]",
+      "bought": "[XX-Bought-XX]",
+      "units": "[XX-Units-XX]",
+      "proceeds": "[XX-Proceeds-XX]",
+      "cost": "[XX-Cost base-XX]",
+      "gain": "[XX-Gain or loss-XX]",
+      "discount": "[XX-Discount-XX]"
+    },
+    "notModelled": "[XX-Not included: property and other assets, coins held in a crypto account, transfers to another person, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.-XX]"
   }
 }

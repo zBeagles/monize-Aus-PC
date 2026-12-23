@@ -1,0 +1,252 @@
+import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
+import { financialYearOf } from "../common/financial-year.util";
+import {
+  CgtRow,
+  CgtSaleMethod,
+  disposalTotal,
+  foldCgtParcels,
+  heldTwelveMonths,
+  shareByWeight,
+} from "./cgt-parcels";
+
+let nextId = 0;
+const row = (
+  action: InvestmentAction,
+  date: string,
+  part: Partial<CgtRow> = {},
+): CgtRow => ({
+  id: `t${++nextId}`,
+  date,
+  financialYear: financialYearOf(date, 7),
+  accountId: "a1",
+  securityId: "s1",
+  action,
+  quantity: 0,
+  linkedTransactionId: null,
+  cost: null,
+  proceeds: null,
+  adjustment: null,
+  gap: null,
+  ...part,
+});
+const buy = (date: string, quantity: number, cost: number | null) =>
+  row(InvestmentAction.BUY, date, { quantity, cost });
+const sell = (date: string, quantity: number, proceeds: number | null) =>
+  row(InvestmentAction.SELL, date, { quantity, proceeds });
+
+const fold = (rows: CgtRow[], method: CgtSaleMethod = "fifo") =>
+  foldCgtParcels(rows, () => method);
+const lines = (rows: CgtRow[], method: CgtSaleMethod = "fifo") =>
+  fold(rows, method).flatMap((d) =>
+    d.parcels.map((p) => [
+      p.quantity,
+      p.proceeds,
+      p.cost,
+      p.gain,
+      p.discountable,
+    ]),
+  );
+
+describe("foldCgtParcels", () => {
+  const history = [buy("2024-01-10", 100, 1000), buy("2025-12-01", 100, 1500)];
+
+  it("matches a sale to the oldest parcels (spec example 1)", () => {
+    expect(lines([...history, sell("2026-02-01", 150, 3000)])).toEqual([
+      [100, 2000, 1000, 1000, true],
+      [50, 1000, 750, 250, false],
+    ]);
+  });
+
+  it("takes the smallest taxable gain first (examples 2 and 3)", () => {
+    expect(
+      lines([...history, sell("2026-02-01", 150, 3000)], "lowestGain"),
+    ).toEqual([
+      [100, 2000, 1000, 1000, true],
+      [50, 1000, 750, 250, false],
+    ]);
+    expect(
+      lines([...history, sell("2026-02-01", 150, 2400)], "lowestGain"),
+    ).toEqual([
+      [100, 1600, 1500, 100, false],
+      [50, 800, 500, 300, true],
+    ]);
+  });
+
+  it("conserves cost and units to the cent over uneven sales", () => {
+    const disposals = fold([
+      buy("2024-01-10", 3, 100),
+      sell("2024-02-01", 1, 40),
+      sell("2024-02-02", 1, 40),
+      sell("2024-02-03", 1, 40),
+    ]);
+    const costs = disposals.map((d) => disposalTotal(d, "cost") as number);
+    expect(costs).toEqual([33.33, 33.34, 33.33]);
+    expect(costs.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 8);
+  });
+
+  it("moves parcels with a transfer, keeping their dates and costs", () => {
+    const out = row(InvestmentAction.TRANSFER_OUT, "2025-06-01", {
+      quantity: 100,
+    });
+    const into = row(InvestmentAction.TRANSFER_IN, "2025-06-01", {
+      quantity: 100,
+      accountId: "a2",
+      linkedTransactionId: out.id,
+      cost: 1250,
+    });
+    const sale = { ...sell("2025-07-01", 100, 1500), accountId: "a2" };
+    const disposals = fold([...history, out, into, sale]);
+    expect(disposals).toHaveLength(1);
+    expect(disposals[0].parcels[0]).toMatchObject({
+      acquiredOn: "2024-01-10",
+      cost: 1000,
+      gain: 500,
+      discountable: true,
+    });
+  });
+
+  it("asks for the purchase date only where it decides the discount", () => {
+    const into = row(InvestmentAction.TRANSFER_IN, "2025-01-10", {
+      quantity: 100,
+      cost: 1000,
+    });
+    const parcel = (date: string, proceeds: number) =>
+      fold([into, sell(date, 100, proceeds)])[0].parcels[0];
+    expect(parcel("2025-06-01", 1200)).toMatchObject({
+      gain: null,
+      gap: "unknownPurchaseDate",
+    });
+    expect(parcel("2025-06-01", 900)).toMatchObject({ gain: -100, gap: null });
+    expect(parcel("2026-02-01", 1200)).toMatchObject({
+      gain: 200,
+      discountable: true,
+      gap: null,
+    });
+  });
+
+  it("scales units on a split and keeps cost and date", () => {
+    expect(
+      lines([
+        buy("2024-01-10", 100, 1000),
+        row(InvestmentAction.SPLIT, "2024-06-01", { quantity: 2 }),
+        sell("2025-02-01", 100, 800),
+      ]),
+    ).toEqual([[100, 800, 500, 300, true]]);
+  });
+
+  it("lowers the cost held, and takes what it cannot absorb as a gain (example 7)", () => {
+    const disposals = fold([
+      buy("2024-01-10", 10, 20),
+      row(InvestmentAction.COST_BASE_ADJUSTMENT, "2026-06-30", {
+        adjustment: -30,
+      }),
+      sell("2026-07-10", 10, 50),
+    ]);
+    expect(disposals.map((d) => [d.kind, disposalTotal(d, "gain")])).toEqual([
+      ["costBase", 10],
+      ["sale", 50],
+    ]);
+    expect(disposals[0].parcels[0].discountable).toBe(true);
+  });
+
+  it("shares a return of capital and an increase by units", () => {
+    expect(
+      lines([
+        ...history,
+        row(InvestmentAction.RETURN_OF_CAPITAL, "2026-01-05", {
+          adjustment: -100,
+        }),
+        row(InvestmentAction.COST_BASE_ADJUSTMENT, "2026-06-30", {
+          adjustment: 20,
+        }),
+        sell("2026-07-01", 200, 3000),
+      ]),
+    ).toEqual([
+      [100, 1500, 960, 540, true],
+      [100, 1500, 1460, 40, false],
+    ]);
+  });
+
+  it("applies a year-end adjustment to units already sold (example 8)", () => {
+    const rows = [
+      buy("2024-08-01", 100, 1000),
+      sell("2026-03-01", 100, 1200),
+      row(InvestmentAction.COST_BASE_ADJUSTMENT, "2026-06-30", {
+        adjustment: -50,
+      }),
+    ];
+    expect(lines(rows)).toEqual([[100, 1200, 950, 250, true]]);
+    // Not a sale of an earlier year: there the statement has nothing to move.
+    const earlier = [rows[0], sell("2025-03-01", 100, 1200), rows[2]];
+    expect(fold(earlier)[1].parcels[0]).toMatchObject({
+      gain: null,
+      gap: "unknownPurchaseDate",
+    });
+  });
+
+  it("reports an unknown cost, an unconverted amount and unrecorded units", () => {
+    const added = row(InvestmentAction.ADD_SHARES, "2024-01-01", {
+      quantity: 10,
+    });
+    expect(
+      fold([
+        added,
+        buy("2024-02-01", 10, 100),
+        sell("2025-06-01", 25, 500),
+      ])[0].parcels.map((p) => [p.quantity, p.gain, p.gap]),
+    ).toEqual([
+      [10, null, "unknownCost"],
+      [10, 100, null],
+      [5, null, "unitsNotRecorded"],
+    ]);
+    expect(
+      fold([buy("2024-02-01", 10, 100), sell("2025-06-01", 10, null)])[0]
+        .parcels[0],
+    ).toMatchObject({ gain: null, gap: "unknownRate" });
+    expect(
+      fold([
+        buy("2024-02-01", 10, 100),
+        row(InvestmentAction.RETURN_OF_CAPITAL, "2024-03-01"),
+        sell("2025-06-01", 10, 200),
+      ])[0].parcels[0],
+    ).toMatchObject({ cost: null, gap: "unknownRate" });
+  });
+
+  it("covers units sold before their purchase was recorded", () => {
+    const disposals = fold([
+      sell("2024-01-01", 5, 50),
+      buy("2024-02-01", 10, 100),
+      sell("2025-06-01", 10, 200),
+    ]);
+    expect(disposals[1].parcels.map((p) => [p.quantity, p.gap])).toEqual([
+      [5, null],
+      [5, "unitsNotRecorded"],
+    ]);
+  });
+
+  it("removes units without a gain", () => {
+    expect(
+      lines([
+        ...history,
+        row(InvestmentAction.REMOVE_SHARES, "2026-01-01", { quantity: 100 }),
+        sell("2026-02-01", 100, 2000),
+      ]),
+    ).toEqual([[100, 2000, 1500, 500, false]]);
+  });
+});
+
+describe("heldTwelveMonths", () => {
+  it("leaves out the days of purchase and sale", () => {
+    expect(heldTwelveMonths("2025-03-10", "2026-03-10")).toBe(false);
+    expect(heldTwelveMonths("2025-03-10", "2026-03-11")).toBe(true);
+    expect(heldTwelveMonths("2024-02-29", "2025-02-28")).toBe(false);
+    expect(heldTwelveMonths("2024-02-29", "2025-03-01")).toBe(true);
+  });
+});
+
+describe("shareByWeight", () => {
+  it("adds up to the total", () => {
+    expect(shareByWeight(100, [1, 1, 1])).toEqual([33.33, 33.33, 33.34]);
+    expect(shareByWeight(-0.01, [1, 1])).toEqual([-0.01, 0]);
+  });
+});

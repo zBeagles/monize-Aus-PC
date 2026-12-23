@@ -14,6 +14,10 @@
       "taxEstimate": {
         "title": "Tax Estimate",
         "description": "See the tax you are likely to owe or get back this financial year, after what has already been paid."
+      },
+      "capitalGains": {
+        "title": "Capital Gains",
+        "description": "See the net capital gain on the shares and funds you sold this financial year, parcel by parcel, with the 12-month discount and your capital losses."
       }
     }
   },
@@ -381,5 +385,95 @@
       "netInvestmentLoss": "Net investment loss (negative gearing)",
       "submit": "Save and recalculate"
     }
+  },
+  "capitalGains": {
+    "title": "Capital Gains",
+    "subtitle": "The net capital gain on shares and funds one person sold in a financial year. A guide, not tax advice.",
+    "backToTaxes": "Back to Taxes",
+    "financialYear": "Financial year",
+    "yearOption": "FY{year, number, ::group-off}",
+    "person": "Person",
+    "loading": "Working out capital gains...",
+    "toasts": {
+      "saved": "Capital gains updated",
+      "saveFailed": "Failed to save the change"
+    },
+    "unavailable": {
+      "title": "No figure for this year",
+      "unsupportedYear": "FY{year, number, ::group-off} is outside the years this page covers, FY2001 to FY2027. New capital gains rules start on 1 July 2027.",
+      "financialYearNotJuly": "Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.",
+      "currencyNotAud": "Capital gains are worked out in Australian dollars. Set your default currency to AUD under Settings, Preferences.",
+      "choosePerson": "Choose a person. Tax is worked out for each person separately.",
+      "notStarted": "This financial year has not started yet."
+    },
+    "summary": {
+      "net": "Net capital gain",
+      "netKnown": "Net capital gain from what is known (incomplete)",
+      "estimate": "In the Tax Estimate, enter {amount} as your net capital gain.",
+      "estimateWithStatements": "In the Tax Estimate, enter {amount} as your net capital gain. The gains on your investment tax statements are already counted there.",
+      "estimateNegative": "Your losses take {amount} off the gains on your investment tax statements. The Tax Estimate cannot take that off yet, so enter 0 there as your net capital gain.",
+      "statementsIncluded": "Includes gains from your investment tax statements, before losses and the discount: {discounted} with the discount and {other} without.",
+      "lines": {
+        "discountGains": "Gains on parcels held over 12 months",
+        "otherGains": "Other gains",
+        "losses": "Losses this year",
+        "lossesBroughtForward": "Losses from earlier years",
+        "discount": "50% discount, after losses",
+        "lossesCarriedForward": "Losses to carry into next year"
+      }
+    },
+    "gaps": {
+      "heading": "The full figure cannot be worked out yet:",
+      "unknownCost": "{holding} in {account}: some units were added with no cost. Record how they were bought in the account's register.",
+      "unknownRate": "{holding} in {account}: no exchange rate for {pairs} on a trade date. Add the rate under Tools, Currencies.",
+      "unknownPurchaseDate": "{holding} in {account}: the purchase date is not recorded, so the 12-month discount cannot be decided. Record the original purchase in the account's register.",
+      "unitsNotRecorded": "{holding} in {account}: more units were sold than were recorded as bought. Add the missing purchases in the account's register.",
+      "statementCurrencies": "An investment tax statement has no exchange rate into AUD ({currencies}). Add the rate under Tools, Currencies.",
+      "priorYears": "Some sales in earlier years are incomplete ({years}), so the losses carried in are unknown. Enter the losses you carried into FY{year, number, ::group-off}, or 0 if you had none."
+    },
+    "openingLoss": {
+      "heading": "Losses from earlier years",
+      "help": "Monize works these out from your recorded sales. If your last tax return shows a different figure, enter the unused net capital losses you carried into FY{year, number, ::group-off}. Leave it empty to go back to your recorded sales.",
+      "statedElsewhere": "You entered the losses carried into FY{stated, number, ::group-off}. Saving here replaces that with a figure for FY{year, number, ::group-off}.",
+      "amount": "Unused losses carried into FY{year, number, ::group-off}",
+      "save": "Save losses"
+    },
+    "methods": {
+      "fifo": "Oldest units first",
+      "lowestGain": "Smallest taxable gain first"
+    },
+    "table": {
+      "heading": "Sales",
+      "sale": "Sale",
+      "bought": "Bought",
+      "units": "Units",
+      "proceeds": "Proceeds",
+      "cost": "Cost base",
+      "gain": "Gain or loss",
+      "discount": "Discount",
+      "saleName": "{holding}, {date}",
+      "jointShare": "{account} (your share)",
+      "methodLabel": "Units sold for {holding}, {date}",
+      "costBase": "Payment above the cost base",
+      "dateUnknown": "Not recorded",
+      "discountYes": "50%",
+      "discountNo": "None"
+    },
+    "empty": {
+      "title": "No sales in FY{year, number, ::group-off}",
+      "body": "Sales recorded in your investment accounts appear here. Super funds are left out."
+    },
+    "csv": {
+      "sold": "Sold",
+      "holding": "Holding",
+      "account": "Account",
+      "bought": "Bought",
+      "units": "Units",
+      "proceeds": "Proceeds",
+      "cost": "Cost base",
+      "gain": "Gain or loss",
+      "discount": "Discount"
+    },
+    "notModelled": "Not included: property and other assets, coins held in a crypto account, transfers to another person, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead."
   }
 }
