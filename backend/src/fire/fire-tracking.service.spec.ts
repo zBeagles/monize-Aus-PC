@@ -65,6 +65,10 @@ describe("toPoints", () => {
   it("hashes different assumptions differently", () => {
     const inputs = defaultFireInputs();
     expect(fingerprintOf(inputs)).toBe(fingerprintOf(defaultFireInputs()));
+    // It moves nothing recorded, so changing it is not a changed plan.
+    expect(fingerprintOf({ ...inputs, safeWithdrawalRate: 0.03 })).toBe(
+      fingerprintOf(inputs),
+    );
     expect(fingerprintOf({ ...inputs, annualExpenses: 1 })).not.toBe(
       fingerprintOf(inputs),
     );

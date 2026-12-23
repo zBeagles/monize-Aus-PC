@@ -47,6 +47,7 @@ function analysisFixture(overrides: Partial<FireAnalysis> = {}): FireAnalysis {
       plannedSpending: 60000,
       mostSpending: 59210,
       fireNumber: 1000000,
+      withdrawalRule: { rate: 0.035, amount: 1714285.71 },
       expectedThen: 980000,
       heldNow: 450000,
       coast: { year: 2033, balance: 870000 },
@@ -75,6 +76,7 @@ describe('FireAnalysisView', () => {
       volatility: 0.12,
     });
     expect(screen.getByText(/runs out in 2073 at 88/)).toBeInTheDocument();
+    expect(screen.getByText(/^Rule of thumb at 3\.50?%$/)).toBeInTheDocument();
     expect(screen.getByText('45%')).toBeInTheDocument();
     expect(screen.getByText(/^2033, with .*870,000/)).toBeInTheDocument();
     expect(screen.getByText('The year you stop (2035)')).toBeInTheDocument();

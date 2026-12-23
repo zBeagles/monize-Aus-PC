@@ -12,6 +12,7 @@ interface FireSummaryCardProps {
 
 interface Figure {
   key: string;
+  label?: string;
   value: string;
   tooltip?: string;
 }
@@ -23,7 +24,7 @@ interface Figure {
  */
 export function FireSummaryCard({ summary }: FireSummaryCardProps) {
   const t = useTranslations('fire.summary');
-  const { formatCurrency, formatNumber } = useNumberFormat();
+  const { formatCurrency, formatNumber, formatPercent } = useNumberFormat();
   const reached = summary.fireYear !== null;
 
   const figures: Figure[] = [
@@ -89,6 +90,12 @@ export function FireSummaryCard({ summary }: FireSummaryCardProps) {
             : t('additionalSuperNo'),
       tooltip: t('additionalSuperHelp'),
     },
+    {
+      key: 'withdrawalRule',
+      label: t('labels.withdrawalRule', { rate: formatPercent(summary.withdrawalRule.rate * 100) }),
+      value: formatCurrency(summary.withdrawalRule.amount),
+      tooltip: t('withdrawalRuleHelp', { times: formatNumber(1 / summary.withdrawalRule.rate, 1) }),
+    },
   ];
 
   return (
@@ -102,10 +109,10 @@ export function FireSummaryCard({ summary }: FireSummaryCardProps) {
       </h2>
       <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('todaysDollars')}</p>
       <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {figures.map(({ key, value, tooltip }) => (
+        {figures.map(({ key, label, value, tooltip }) => (
           <div key={key}>
             <dt className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-              {t(`labels.${key}`)}
+              {label ?? t(`labels.${key}`)}
               {tooltip && <InfoTooltip text={tooltip} />}
             </dt>
             <dd className="mt-1 text-lg font-semibold text-gray-900 dark:text-gray-100">{value}</dd>

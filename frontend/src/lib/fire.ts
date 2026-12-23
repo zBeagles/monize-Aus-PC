@@ -89,6 +89,7 @@ export function refusalReason(error: unknown): string | null {
 export function withRuleDefaults(inputs: FireInputs, defaults: FireInputs): FireInputs {
   return {
     ...inputs,
+    safeWithdrawalRate: inputs.safeWithdrawalRate ?? defaults.safeWithdrawalRate,
     superAccumulationTaxRate: inputs.superAccumulationTaxRate ?? defaults.superAccumulationTaxRate,
     transferBalanceCap: inputs.transferBalanceCap ?? defaults.transferBalanceCap,
     superMinimumWithdrawals: inputs.superMinimumWithdrawals ?? defaults.superMinimumWithdrawals,

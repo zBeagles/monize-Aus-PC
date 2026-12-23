@@ -137,6 +137,8 @@ export interface FireInputs {
   growthRateAccumulation: number;
   growthRateBridge: number;
   growthRateRetirement: number;
+  /** For the rule of thumb only. Absent in scenarios saved before it existed: 4% applies. */
+  safeWithdrawalRate?: number;
   superMustLastToAge: number;
   mortgage: FireMortgageInputs | null;
   adjustments: FireAdjustment[];
@@ -254,6 +256,12 @@ export interface FireYearRow {
   shortfall: number;
 }
 
+/** Yearly spending over the safe withdrawal rate: a rule of thumb, not the plan. */
+export interface FireWithdrawalRule {
+  rate: number;
+  amount: number;
+}
+
 export interface FireSummary {
   startYear: number;
   horizonEndYear: number;
@@ -271,6 +279,7 @@ export interface FireSummary {
   fundsRunOutYear: number | null;
   fundsRunOutAge: number | null;
   additionalSuperHelps: boolean | null;
+  withdrawalRule: FireWithdrawalRule;
   realRates: { accumulation: number; bridge: number; retirement: number };
 }
 
@@ -367,6 +376,7 @@ export interface FireTargets {
    * proportions the plan expects to hold them.
    */
   fireNumber: number | null;
+  withdrawalRule: FireWithdrawalRule;
   /** Total the plan expects to hold by then. */
   expectedThen: number;
   heldNow: number;

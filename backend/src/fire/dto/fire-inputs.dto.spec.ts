@@ -60,6 +60,17 @@ describe("FireInputsDto", () => {
     ]);
   });
 
+  it("takes a safe withdrawal rate from 1% to 10%, or none", async () => {
+    const given = (safeWithdrawalRate?: number) =>
+      errorsFor({ ...defaultFireInputs(), safeWithdrawalRate });
+    for (const rate of [undefined, 0.01, 0.035, 0.1]) {
+      await expect(given(rate)).resolves.toEqual([]);
+    }
+    for (const rate of [0, 0.0099, 0.1001]) {
+      await expect(given(rate)).resolves.toEqual(["safeWithdrawalRate"]);
+    }
+  });
+
   it("bounds the minimum withdrawals and lets an older scenario omit them", async () => {
     const base = defaultFireInputs();
     const given = (fromAge: number, rate: number) => ({

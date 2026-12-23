@@ -50,9 +50,13 @@ export function spendingWindow(
   };
 }
 
-/** Tells one set of assumptions from another without storing them. */
+/**
+ * Tells one set of assumptions from another without storing them. The safe
+ * withdrawal rate is left out: it moves no figure that is recorded.
+ */
 export function fingerprintOf(inputs: FireInputs): string {
-  return createHash("sha256").update(JSON.stringify(inputs)).digest("hex");
+  const { safeWithdrawalRate: _unused, ...assumptions } = inputs;
+  return createHash("sha256").update(JSON.stringify(assumptions)).digest("hex");
 }
 
 /**
