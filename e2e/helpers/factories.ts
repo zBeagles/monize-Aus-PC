@@ -247,6 +247,8 @@ export function createSplitTransaction(
     payeeName?: string;
     transactionDate?: string;
     tagIds?: string[];
+    /** The account's currency; USD unless the account is in another. */
+    currencyCode?: string;
   },
 ): Promise<CreatedTransaction> {
   return api.post<CreatedTransaction>('/transactions', {
@@ -254,7 +256,7 @@ export function createSplitTransaction(
     amount: data.amount,
     payeeName: data.payeeName ?? `E2E Split ${uniqueId()}`,
     transactionDate: data.transactionDate ?? new Date().toISOString().slice(0, 10),
-    currencyCode: 'USD',
+    currencyCode: data.currencyCode ?? 'USD',
     splits: data.splits,
     ...(data.tagIds !== undefined ? { tagIds: data.tagIds } : {}),
   });
