@@ -16,9 +16,9 @@ const side = (id: string, name: string, amount: number) => ({
 });
 const match = { from: side('a', 'Everyday', -50), to: side('b', 'Savings', 50) };
 
-async function mount(onLinked = vi.fn()) {
+async function mount(onLinked = vi.fn(), onView = vi.fn()) {
   await act(async () => {
-    render(<TransferMatchesCard reloadKey={1} onLinked={onLinked} />);
+    render(<TransferMatchesCard reloadKey={1} onLinked={onLinked} onView={onView} />);
   });
   return onLinked;
 }
@@ -33,6 +33,15 @@ describe('TransferMatchesCard', () => {
     api.getTransferMatches.mockResolvedValue([]);
     await mount();
     expect(screen.queryByTestId('transfer-matches')).toBeNull();
+  });
+
+  it('opens either side for review without linking', async () => {
+    const onView = vi.fn();
+    await mount(vi.fn(), onView);
+    fireEvent.click(screen.getByRole('button', { name: 'View Everyday' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View Savings' }));
+    expect(onView.mock.calls).toEqual([['a'], ['b']]);
+    expect(api.linkTransferMatch).not.toHaveBeenCalled();
   });
 
   it('links the pair the user confirms', async () => {

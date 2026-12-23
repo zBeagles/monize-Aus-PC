@@ -2682,7 +2682,6 @@ describe("CategoriesService", () => {
       expect(included).toEqual([
         "Business",
         "Charitable Donations",
-        "Franking Credits",
         "Investment Property Expenses",
         "Other Tax Deductions",
         "Taxes",
@@ -2694,7 +2693,6 @@ describe("CategoriesService", () => {
       expect(deductible).toEqual([
         "Business",
         "Charitable Donations",
-        "Franking Credits",
         "Investment Property Expenses",
         "Other Tax Deductions",
       ]);

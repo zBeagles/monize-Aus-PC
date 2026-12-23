@@ -427,6 +427,16 @@ export const builtInReports: Report[] = [
       </svg>
     ),
   },
+  {
+    id: 'unbalanced-splits',
+    category: 'maintenance',
+    color: 'bg-stone-500',
+    icon: (
+      <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m-4 0h8M5 7l14-2M5 7l-3 7a3.5 3.5 0 006 0L5 7zm14-2l-3 7a3.5 3.5 0 006 0l-3-7z" />
+      </svg>
+    ),
+  },
   // Budget
   {
     id: 'budget-vs-actual',

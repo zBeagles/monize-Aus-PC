@@ -36,6 +36,12 @@ export const SECURITY_TYPES = [
 export type SecurityType = (typeof SECURITY_TYPES)[number];
 
 /**
+ * The security type that makes an investment account a superannuation fund
+ * without a `superannuation_funds` row (see superannuation.service.ts).
+ */
+export const SUPER_FUND_SECURITY_TYPE: SecurityType = "SUPER_FUND";
+
+/**
  * Canonical country names for manual ETF/fund country allocations.
  *
  * Yahoo/MSN don't expose underlying country exposure for funds, so users (and

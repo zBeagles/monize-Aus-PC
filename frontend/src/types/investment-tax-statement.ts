@@ -64,3 +64,10 @@ export interface CreateInvestmentTaxStatementData extends Partial<StatementAmoun
 }
 
 export type UpdateInvestmentTaxStatementData = Partial<StatementAmounts>;
+
+/** One security's statements and what their AMIT figures did to its cost base. */
+export interface SecurityCostBase {
+  statements: InvestmentTaxStatement[];
+  /** Signed, in the security's currency: negative lowered the cost base. */
+  accounts: { accountId: string; amitEffect: number }[];
+}

@@ -204,6 +204,7 @@ describe("SuperannuationService", () => {
         householdMemberId: null,
         fundName: null,
         trackingMethod: "units",
+        detected: false,
       });
     });
 
@@ -245,6 +246,50 @@ describe("SuperannuationService", () => {
       const result = await service.listFunds(userId);
       expect(result[0].accountName).toBe("AustralianSuper");
       expect(scoped.manager.query.mock.calls[0][1]).toEqual([userId]);
+    });
+
+    it("lists an account holding a Super Fund security as a detected fund", async () => {
+      scoped.manager.query.mockResolvedValue([
+        {
+          ...fundRow,
+          id: "acc-detected",
+          account_id: "acc-detected",
+          detected: true,
+          tracking_method: "units",
+        },
+      ]);
+      const result = await service.listFunds(userId);
+      const [sql] = scoped.manager.query.mock.calls[0];
+      expect(sql).toContain("'SUPER_FUND'");
+      expect(sql).toContain("NOT EXISTS");
+      expect(result[0]).toMatchObject({
+        id: "acc-detected",
+        accountId: "acc-detected",
+        detected: true,
+        trackingMethod: "units",
+      });
+    });
+
+    it("counts a detected fund's trades in the fund's accounts", async () => {
+      scoped.manager.query
+        .mockResolvedValueOnce([
+          {
+            ...fundRow,
+            id: "acc-detected",
+            account_id: "acc-detected",
+            detected: true,
+            tracking_method: "units",
+          },
+        ])
+        .mockResolvedValue([]);
+      await service.summary(userId);
+      const sqls = scoped.manager.query.mock.calls.map((c) => String(c[0]));
+      expect(sqls.some((q) => q.includes("detected_funds AS"))).toBe(true);
+      expect(
+        sqls.some((q) =>
+          q.includes("SELECT d.account_id, d.account_id FROM detected_funds d"),
+        ),
+      ).toBe(true);
     });
   });
 

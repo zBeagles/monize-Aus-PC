@@ -1896,9 +1896,14 @@ export class AccountsService {
 
   /**
    * Close an account (soft delete). A linked investment pair closes together
-   * from either half.
+   * from either half. `requestedDate` is the day it was closed, today when
+   * absent; `assertCloseDate` bounds it.
    */
-  async close(userId: string, id: string): Promise<Account> {
+  async close(
+    userId: string,
+    id: string,
+    requestedDate?: string | null,
+  ): Promise<Account> {
     // M19: Use pessimistic_write lock to prevent race condition
     // between balance check and close
     return withScopedDb(this.dataSource, async (m) => {
@@ -1993,7 +1998,15 @@ export class AccountsService {
         }
       }
 
-      const closedDate = todayYMD();
+      const closedDate = requestedDate ? ensureYMD(requestedDate) : todayYMD();
+      if (requestedDate) {
+        await this.assertCloseDate(
+          m,
+          userId,
+          halves.map((half) => half.id),
+          closedDate,
+        );
+      }
       account.isClosed = true;
       account.closedDate = closedDate;
 
@@ -2008,6 +2021,53 @@ export class AccountsService {
 
       return saved;
     });
+  }
+
+  /**
+   * A chosen close date is not after the user's today, and not before the last
+   * movement on either ledger of the accounts closing: an account that moved
+   * after it closed is a contradiction. Runs under `close()`'s row lock.
+   */
+  private async assertCloseDate(
+    m: EntityManager,
+    userId: string,
+    accountIds: string[],
+    closedDate: string,
+  ): Promise<void> {
+    if (closedDate > todayYMD()) {
+      throw new BadRequestException(
+        tr(
+          "errors.accounts.closeDateInFuture",
+          "The close date cannot be after today",
+        ),
+      );
+    }
+    const [{ last }]: { last: string | null }[] = await m.query(
+      `SELECT TO_CHAR(MAX(day), 'YYYY-MM-DD') AS last
+         FROM (
+           SELECT transaction_date AS day
+             FROM transactions
+            WHERE account_id = ANY($1)
+              AND user_id = $2
+              AND ${ledgerMovementPredicate("")}
+           UNION ALL
+           SELECT transaction_date AS day
+             FROM investment_transactions
+            WHERE account_id = ANY($1)
+              AND user_id = $2
+              AND status != 'VOID'
+         ) movements`,
+      [accountIds, userId],
+    );
+    if (last && closedDate < last) {
+      throw new BadRequestException(
+        tr(
+          "errors.accounts.closeDateBeforeLastTransaction",
+          `The close date cannot be before the account's last transaction, dated ${last}`,
+          { date: last },
+        ),
+      );
+    }
   }
 
   /**

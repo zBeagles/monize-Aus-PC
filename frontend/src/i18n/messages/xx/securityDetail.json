@@ -510,5 +510,28 @@
     "onSale": {
       "title": "[XX-On sale now-XX]"
     }
+  },
+  "amit": {
+    "title": "[XX-Tax statements and AMIT cost base-XX]",
+    "none": "[XX-No tax statement is recorded for this security. Add its annual statement to apply the AMIT cost base changes.-XX]",
+    "manage": "[XX-Investment Tax Statements-XX]",
+    "loadFailed": "[XX-Failed to load the tax statements-XX]",
+    "ifSoldHint": "[XX-Gain if sold today uses the average cost after AMIT changes, at the latest price. It is before any capital gains discount, which depends on how long each parcel was held.-XX]",
+    "noAdjustment": "[XX-The statements for this security do not change its cost base.-XX]",
+    "columns": {
+      "account": "[XX-Account-XX]",
+      "before": "[XX-Cost base before AMIT-XX]",
+      "change": "[XX-AMIT change-XX]",
+      "now": "[XX-Cost base now-XX]",
+      "value": "[XX-Value today-XX]",
+      "gain": "[XX-Gain if sold-XX]",
+      "year": "[XX-Financial year-XX]",
+      "increase": "[XX-Increase-XX]",
+      "decrease": "[XX-Decrease-XX]",
+      "net": "[XX-Net change-XX]"
+    },
+    "yearsTitle": "[XX-By financial year-XX]",
+    "year": "[XX-FY{year}-XX]",
+    "returnOfCapitalWarning": "[XX-A return of capital is also recorded this year, so the cost base may be reduced twice.-XX]"
   }
 }

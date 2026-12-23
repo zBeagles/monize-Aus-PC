@@ -22,6 +22,7 @@ describe("BuiltInReportsController", () => {
       getRecurringExpenses: jest.fn(),
       getBillPaymentHistory: jest.fn(),
       getUncategorizedTransactions: jest.fn(),
+      getUnbalancedSplits: jest.fn(),
       getDuplicateTransactions: jest.fn(),
       getMonthlyComparison: jest.fn(),
       getMonthlyCategoryBreakdown: jest.fn(),
@@ -637,6 +638,25 @@ describe("BuiltInReportsController", () => {
         "user-1",
         "2024-01-01",
         "2024-12-31",
+      );
+    });
+  });
+
+  describe("getUnbalancedSplits()", () => {
+    it("delegates with the JWT user and a default limit", async () => {
+      const expected = { transactions: [], totalCount: 0 };
+      mockService.getUnbalancedSplits.mockResolvedValue(expected);
+
+      const result = await controller.getUnbalancedSplits(mockReq, {
+        endDate: "2024-12-31",
+      });
+
+      expect(result).toEqual(expected);
+      expect(mockService.getUnbalancedSplits).toHaveBeenCalledWith(
+        "user-1",
+        undefined,
+        "2024-12-31",
+        500,
       );
     });
   });

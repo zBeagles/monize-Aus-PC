@@ -61,6 +61,12 @@ After a successful restore, a **Restore Complete** dialog lists the number of re
 
 ![The Restore Complete dialog, with the number of records restored for each kind of data](images/backup-restore-summary.png)
 
+### The Golden Ledger (Regression Testing Only)
+
+Monize ships with a made-up household, the golden ledger, so that the figures it produces can be checked by hand against a written answer sheet. Under **Restore from Backup**, the **Restore the golden ledger** link loads that file into the restore form. Its tooltip says it is for regression testing only.
+
+It is restored like any other backup: you confirm your password and it **replaces all of your current data**. Use a fresh account, never one that holds real records. The household has everyday, savings and credit card accounts, a home loan with offset accounts, super for two people, a US dollar account, scheduled bills, ASX trades and a franking statement. On the Windows desktop app the file is installed with the app, in the `resources\frontend\public\regression` folder of the installation.
+
 ### How Restore Works
 
 A restore is all-or-nothing:

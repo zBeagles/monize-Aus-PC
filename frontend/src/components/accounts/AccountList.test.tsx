@@ -936,7 +936,7 @@ describe('AccountList', () => {
     fireEvent.click(confirmButton);
 
     await waitFor(() => {
-      expect(accountsApi.close).toHaveBeenCalledWith(account.id);
+      expect(accountsApi.close).toHaveBeenCalledWith(account.id, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
     });
 
     await waitFor(() => {
@@ -957,7 +957,7 @@ describe('AccountList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Account' }));
     await waitFor(() => {
-      expect(accountsApi.close).toHaveBeenCalledWith(account.id);
+      expect(accountsApi.close).toHaveBeenCalledWith(account.id, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
     });
   });
 
@@ -1218,7 +1218,7 @@ describe('AccountList', () => {
     await waitFor(() => {
       expect(accountsApi.close).toHaveBeenCalledTimes(1);
     });
-    expect(accountsApi.close).toHaveBeenCalledWith('broker-1');
+    expect(accountsApi.close).toHaveBeenCalledWith('broker-1', expect.any(String));
   });
 
   it('reads the net-worth exclusion of the cash half that holds a pair\'s balance', () => {
