@@ -68,19 +68,25 @@ interface PageHeaderProps {
    * (Investments, Transactions narrowed to one account) turns it off.
    */
   floatingBar?: boolean;
+  /**
+   * Controls to keep in reach once the title has scrolled away: drawn beside
+   * the pinned bar's "+", and below `xl` beside the title in the app header.
+   * Memoize them.
+   */
+  floatingActions?: ReactNode;
 }
 
 /**
  * Inline page header with title, subtitle, and action buttons.
  * Renders directly in the content area without a separate background bar.
  */
-export function PageHeader({ title, subtitle, eyebrow, actions, primaryAction, help, compactMobileActions, icon, titleAdornment, collapsedContext, collapsedSwitcher, floatingBar = true }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, eyebrow, actions, primaryAction, help, compactMobileActions, icon, titleAdornment, collapsedContext, collapsedSwitcher, floatingBar = true, floatingActions }: PageHeaderProps) {
   const t = useTranslations('layout');
   // Below `xl` the title is drawn large and handed to the app header once it
   // scrolls away, unless something on the page collapses in its place.
   const collapses = useContext(CollapsingTitleContext);
   const titleRef = useCollapsingHeaderTitle<HTMLHeadingElement>(
-    collapses ? { title, context: collapsedContext, switcher: collapsedSwitcher } : null,
+    collapses ? { title, context: collapsedContext, switcher: collapsedSwitcher, actions: floatingActions } : null,
   );
   // From `xl` up, where the title does not collapse into the app header, the
   // pinned bar takes the title's place once it has scrolled away.
@@ -171,7 +177,10 @@ export function PageHeader({ title, subtitle, eyebrow, actions, primaryAction, h
         <p className="min-w-0 truncate text-base font-semibold text-gray-900 dark:text-gray-100">
           {title}
         </p>
-        <FloatingAddButton />
+        <div className="flex flex-shrink-0 items-center gap-2">
+          {floatingActions}
+          <FloatingAddButton />
+        </div>
       </div>
     </FloatingPageBar>
   );

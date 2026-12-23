@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useCallback, useImperativeHandle, useRef, useLayoutEffect, type Ref } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Transaction, TransactionStatus } from '@/types/transaction';
@@ -21,6 +21,7 @@ import { useColumnHeaderActions } from '@/hooks/useColumnHeaderActions';
 import type { HideableColumn } from '@/lib/hidden-columns';
 import type { RowPressHandlers } from '@/hooks/useRowPress';
 import { TransactionRow } from './TransactionRow';
+import { NextUnreconciledButton } from './NextUnreconciledButton';
 import { InlineTransactionRow, type InlineEditLists } from './InlineTransactionRow';
 import { registerDateColumnPadding } from './register-date-columns';
 import {
@@ -59,7 +60,7 @@ import {
   sumMoney,
 } from '@/lib/format';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
-import { ArrowDownCircleIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { useUiStyle } from '@/hooks/useUiStyle';
 import {
   balanceRulePercents,
@@ -203,6 +204,11 @@ interface TransactionListProps {
   showToolbar?: boolean;
   /** Step to the next unreconciled row; omitted where the page offers none. */
   onNextUnreconciled?: () => void;
+  /**
+   * Handed the same step the toolbar's button takes, unsaved-edit check
+   * included, for a copy of that button drawn outside the list.
+   */
+  stepUnreconciledRef?: Ref<() => void>;
   /** Transaction id to flash and scroll to (e.g. arriving from a deep link). */
   highlightTransactionId?: string | null;
   /**
@@ -382,6 +388,7 @@ export function TransactionList({
   showToolbar = true,
   highlightTransactionId,
   onNextUnreconciled,
+  stepUnreconciledRef,
   showFxColumns = false,
   jointPermissionsByAccount,
 }: TransactionListProps) {
@@ -537,6 +544,7 @@ export function TransactionList({
     closeInlineEdit();
     onNextUnreconciled?.();
   };
+  useImperativeHandle(stepUnreconciledRef, () => handleNextUnreconciled);
   const hasInlineEdit = !!inlineEdit;
   const handleRowClick = useCallback(
     (transaction: Transaction) => {
@@ -1041,16 +1049,7 @@ export function TransactionList({
                 </span>
               )}
               {onNextUnreconciled && (
-                <button
-                  type="button"
-                  onClick={handleNextUnreconciled}
-                  className={`${LIST_TOOLBAR_BUTTON_CLASS} gap-1`}
-                  title={t('list.nextUnreconciled.title')}
-                  aria-label={t('list.nextUnreconciled.title')}
-                >
-                  <ArrowDownCircleIcon className="w-4 h-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">{t('list.nextUnreconciled.button')}</span>
-                </button>
+                <NextUnreconciledButton onClick={handleNextUnreconciled} />
               )}
               {onExport && (
                 <button

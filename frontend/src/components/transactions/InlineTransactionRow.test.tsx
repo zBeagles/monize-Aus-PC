@@ -35,6 +35,7 @@ describe('editing a register row in place', () => {
   const onEdit = vi.fn();
   const onRefresh = vi.fn();
   const onNextUnreconciled = vi.fn();
+  const stepRef: { current: (() => void) | null } = { current: null };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -49,6 +50,7 @@ describe('editing a register row in place', () => {
           onEdit={onEdit}
           onRefresh={onRefresh}
           onNextUnreconciled={onNextUnreconciled}
+          stepUnreconciledRef={stepRef}
           inlineEdit={{ payees: [], categories: [] }}
         />,
       );
@@ -173,6 +175,7 @@ describe('editing a register row in place', () => {
 
     fireEvent.change(description(), { target: { value: 'Milk' } });
     fireEvent.click(next);
+    act(() => stepRef.current?.());
     expect(onNextUnreconciled).not.toHaveBeenCalled();
     expect(description()).toHaveValue('Milk');
 

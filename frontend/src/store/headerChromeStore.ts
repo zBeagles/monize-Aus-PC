@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { create } from 'zustand';
 import type { EntitySwitcherItem } from '@/components/ui/EntitySwitcher';
 
@@ -32,6 +33,8 @@ export interface CollapsedHeaderTitle {
   context?: string;
   /** A caret after `context` that switches it. */
   switcher?: CollapsedHeaderSwitcher;
+  /** The page's own controls, drawn after the title. Memoize them. */
+  actions?: ReactNode;
   /** A headline figure, already formatted, drawn under the title. */
   figure?: string;
   /** Whether `figure` is a subtotal, so the header keeps the marker it had. */
