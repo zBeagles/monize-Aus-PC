@@ -68,6 +68,8 @@ For **Bucket** budgets, a **Buckets** panel above the category tables holds your
 
 Only categories found in your history are listed here. To budget for a category you have never used, create the budget first and add it later. Click **Next: Configure** to continue.
 
+A category can have only one line in a budget. Suggested amounts take refunds off spending and are never below zero.
+
 ### Step 3: Configure Options
 
 ![Budget wizard step 3: budget details, income, rollover, alert thresholds, flex groups and excluded accounts](images/budget-wizard-step3.png)

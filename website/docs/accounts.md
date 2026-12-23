@@ -13,7 +13,7 @@ Monize supports 11 account types:
 | **Transaction** | Transaction or current account | Day-to-day banking |
 | **Savings** | Savings account | Emergency fund, short-term savings |
 | **Credit Card** | Credit card account | Credit card spending and payments |
-| **Investment** | Brokerage account | Stocks, ETFs, mutual funds, bonds |
+| **Investment** | Brokerage account | Stocks, ETFs, managed funds, bonds |
 | **Loan** | Installment loan | Personal loans, auto loans |
 | **Line of Credit** | Line of credit | Revolving credit facilities |
 | **Mortgage** | Mortgage account | Home mortgage tracking |
@@ -516,7 +516,7 @@ Mark accounts as favourites to have them displayed on the Dashboard:
 
 When you create an **Investment** account with **Create as Cash + Brokerage pair (recommended)** turned on, Monize creates two linked ledgers:
 
-1. **Brokerage** -- Holds your securities (stocks, ETFs, mutual funds, bonds, etc.)
+1. **Brokerage** -- Holds your securities (stocks, ETFs, managed funds, bonds, etc.)
 2. **Cash** -- Tracks the cash balance within the brokerage, and is where transfers in and out land
 
 The pair appears as **one account** in the account list, pickers, reports, and on the dashboard, under the name you gave it, with its combined value and the investments and cash shown beneath. When you buy securities, the cash balance decreases. When you sell or receive dividends, the cash balance increases. Reconciling an investment account reconciles its cash ledger. The edit form reaches the cash ledger's opening balance, account number, and description in its **Cash account** section.

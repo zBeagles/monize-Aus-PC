@@ -15,10 +15,10 @@ Everything for your own backups is in **Settings > Backup & Restore**: open **Se
 You can download a full backup of your data at any time.
 
 1. Open **Settings > Backup & Restore**
-2. Under **Create Backup**, click **Download Backup**
+2. Under **Create Backup**, click **Export Backup**
 3. In the **Encrypt Backup** dialog, enter the password to encrypt the file with -- your login password (or your backup password, if you sign in with SSO)
 4. Click **Download**
-5. Your browser downloads a file named `monize-backup-YYYY-MM-DD.mzbe`, dated in your own time zone
+5. The file is named `monize-backup-YYYY-MM-DD.mzbe`, dated in your own time zone. The Windows app asks where to save it, starting in your Documents folder; a browser saves it as it does any download
 
 ![The Encrypt Backup dialog that asks for the password before a backup is downloaded](images/backup-encryption-download.png)
 
@@ -269,7 +269,7 @@ Saving applies the policy to every account at once. A line under the description
 
 The **Backup Storage** line shows where backups go, chosen by the server's `BACKUP_STORAGE_PROVIDER` setting: a **Local folder** (the default) or **S3-compatible object storage**. It also says how many backup files the store currently holds for your own account. Switching storage does not move existing backups.
 
-With a local folder, the **Backup Folder** must be an absolute path inside a directory the server allows (`/data/backups` by default; see [Docker Volume Configuration](#docker-volume-configuration)):
+With a local folder, the **Backup Folder** must be a full path. In Monize for Windows it can be any folder you can write to (see the note below):
 
 - Use **Browse...** to navigate the server's backup directories and click **Select This Folder**
 - Click **Validate** to confirm the folder exists and is writable
@@ -280,9 +280,6 @@ With a local folder, the **Backup Folder** must be an absolute path inside a dir
 With S3 storage there is no folder to choose: the bucket and key prefix are the deployment's, and each account's backups go under their own key prefix.
 
 If the configured storage cannot be written to, the page says *"This deployment has no backup storage"* before you set a schedule, rather than after the first failed run.
-
-> [!NOTE]
-> The folder must be writable by the backend process. In Docker deployments, you must map a host directory to the container path using a volume mount.
 
 > [!NOTE]
 > **Monize for Windows:** backups start in the `backups` folder inside the data folder (`%LOCALAPPDATA%\Monize\backups` unless you moved it), and can go to any folder you can write to: another drive, a mapped network drive or a NAS share. **Browse...** lists the drives on the PC when you go up past the top of one. For a share with no drive letter, type its path (for example `\\nas\backups`) into **Backup Folder**. Windows must already be able to open the share without asking for a password. There is no server S3 storage, so keep a copy off this disk.
@@ -471,28 +468,6 @@ A backup restores onto the same or a newer version of Monize. A backup taken und
 
 ---
 
-## Docker Volume Configuration
-
-> [!NOTE]
-> **Monize for Windows:** there is nothing to configure here; see [Backups and Disaster Recovery](windows.md#backups-and-disaster-recovery) for what to back up and how.
-
-When running Monize in Docker, the backend container runs with a read-only filesystem for security, so automatic backups need a host directory mapped into the container. The supplied `docker-compose` files already do this: `BACKUP_HOST_DIR` (default `./monize/backups`) is mapped to `BACKUP_CONTAINER_DIR` (default `/data/backups`) inside the backend container:
-
-```yaml
-services:
-  backend:
-    # ... existing configuration ...
-    volumes:
-      - ${BACKUP_HOST_DIR:-./monize/backups}:${BACKUP_CONTAINER_DIR:-/data/backups}
-```
-
-Then use `/data/backups` (or a folder inside it) as the backup folder on **Admin > Backups**. Folders outside `BACKUP_CONTAINER_DIR` are refused unless they are listed in the server's `BACKUP_ALLOWED_ROOTS` setting.
-
-> [!TIP]
-> Choose a host path that is included in your server's own backup strategy (e.g., a path covered by your NAS snapshots or cloud sync) for an extra layer of protection.
-
----
-
 ## Security
 
 Backup and restore operations include several security measures:
@@ -522,6 +497,6 @@ Backup and restore operations include several security measures:
 - **Check that your backups actually are encrypted** -- Look at **Settings > Backup & Restore**: it should say **Enabled**, and your backup files should end in `.mzbe`. A `.json.gz` file is readable by anyone who has it
 - **Save every backup password you have used, dated** -- A backup opens with the password in effect when it was written, not your current one. A lost password means a lost backup: there is no master override. See [Passwords, Keys, and What You Must Not Lose](#passwords-keys-and-what-you-must-not-lose)
 - **Back up `ENCRYPTION_KEY` with your other deployment secrets** -- If you run the server, store it wherever you keep `JWT_SECRET` and your database password. Losing it does not lock you out of your backup *files*, but it does make every stored API key and credential unreadable and stops automatic backups until each user signs in again
-- **Map the backup volume to durable storage** -- Point your Docker volume at a path that is covered by your server's own backup or sync strategy
+- **Put backups somewhere durable** -- Choose a folder on another drive or a network share, or one your own backup or sync tool covers
 - **Keep off-site copies** -- Periodically download a manual backup and store it separately from your server (e.g., cloud storage or external drive) for disaster recovery
 - **Set a quiet backup time** -- Schedule auto-backups during off-peak hours (e.g., 2:00 AM) to minimize any performance impact

@@ -73,7 +73,7 @@
 <h3 id="what-is-imported">What Is Imported<a class="hlink" href="#what-is-imported" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Accounts</strong> of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize&#x27;s linked cash and brokerage pair, matching how Money itself stores them. Money&#x27;s watch accounts (&quot;Investments to Watch&quot;) are created excluded from net worth, since they track quotes rather than money you hold.</li>
-<li><strong>Transactions</strong>, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped.</li>
+<li><strong>Transactions</strong>, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped. Where your file records which statement a transaction was on (Monize reads this when the file has it), that decides instead of Money&#x27;s cleared mark: a row with a statement entry is imported as <strong>Unreconciled</strong>, and a row without one as <strong>Reconciled</strong>.</li>
 <li><strong>Transfers</strong>, using Money&#x27;s own record of which two rows are the two sides. Nothing is matched by guesswork.</li>
 <li><strong>Tax flags on new categories.</strong> Each top-level category the import creates starts with the same <strong>Tax deductible</strong> and <strong>Tax excluded</strong> settings as the <a href="/docs/categories-and-payees#tax-excluded-categories">default categories</a>, matched on the category&#x27;s name whatever its capitalisation: for example Taxes and Charitable Donations stay in the Tax Summary, Retirement Income and every other expense category start excluded. A subcategory takes its parent&#x27;s. Categories you already have in Monize are not changed, and you can change any of them on its category form.</li>
 <li><strong>Loan and mortgage payments</strong>, with the principal leg wired to the loan account as a transfer split. Where the payments make it unambiguous, the loan&#x27;s funding account, payment amount and interest category are filled in too. Money&#x27;s <strong>Pmt Num</strong> arrives in the loan register&#x27;s reference number column.</li>
@@ -360,7 +360,7 @@
 <ul>
 <li>Enter the symbol under <strong>Or create new (symbol)</strong> (e.g., &quot;AAPL&quot;)</li>
 <li>Enter the <strong>Security name</strong> (e.g., &quot;Apple Inc.&quot;)</li>
-<li>Select the <strong>Security type</strong> (Stock, ETF, Mutual Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market, Other)</li>
+<li>Select the <strong>Security type</strong> (Stock, ETF, Managed Fund, Super Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market, Other)</li>
 <li>Choose the <strong>Exchange</strong> (e.g., &quot;NYSE&quot;, &quot;TSX&quot;) and the <strong>Currency</strong>; picking an exchange sets the currency it trades in</li>
 </ul>
 <h4 id="row-status-indicators">Row Status Indicators<a class="hlink" href="#row-status-indicators" aria-label="Link to this section">#</a></h4>

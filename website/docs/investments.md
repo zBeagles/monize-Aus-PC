@@ -27,7 +27,7 @@ Investment accounts in Monize are composed of two linked accounts:
 
 | Component | Purpose |
 |-----------|---------|
-| **Brokerage Account** | Holds your securities (stocks, ETFs, mutual funds, bonds) |
+| **Brokerage Account** | Holds your securities (stocks, ETFs, managed funds, bonds) |
 | **Cash Account** | Tracks the cash balance within the brokerage |
 
 When you create an investment account, both components are created automatically. The cash account is hidden from the main Accounts list but is managed through the Investments page.
@@ -329,7 +329,7 @@ Whichever of the two you edited last is what gets saved; reopening the transacti
 
 ## Securities Management
 
-Securities represent the stocks, ETFs, mutual funds, bonds, and other instruments you hold.
+Securities represent the stocks, ETFs, managed funds, super funds, bonds, and other instruments you hold.
 
 ### Accessing Securities
 
@@ -462,7 +462,7 @@ Click **Refresh** on the Investments page, the Securities page, a security's det
 You can add, edit, and delete individual price entries for any security. This is useful for:
 - Securities no provider can price (e.g., private funds, GICs)
 - Correcting incorrect price data
-- Adding NAV prices for mutual funds
+- Adding NAV prices for managed funds
 
 To manage prices:
 1. Open the security's detail page and its **Price history** tab

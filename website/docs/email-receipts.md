@@ -140,7 +140,7 @@ A **trade profile** reads a broker's "order filled" email and proposes the inves
 
 ### Reviewing and Approving Proposals
 
-Every proposal waits in the **AI review inbox** (**AI > AI Review Inbox**, or **Review the proposals** on the Overview); the **Email receipts** filter shows only these. Each request names the email it came from (**View email receipts** opens it) and the transaction it would change, and its **Apply this transaction edit?** card lists the result: the account, amount, date and payee, the split lines with their categories, the new description (the old one followed by the profile's name and the items) and the order number as **Ref #**. A proposal on a reconciled transaction says so.
+Every proposal waits in the **AI review inbox** (**AI > AI Review Inbox**, or **Review the proposals** on the Overview); the **Email receipts** filter shows only these. Each request names the email it came from (**View email receipts** opens it) and the transaction it would change. The receipt's detail shows the matched transaction as it is now beside what it will be if you approve, with **No change** against anything the proposal leaves alone, and its **Apply this transaction edit?** card lists the result: the account, amount, date and payee, the split lines with their categories, the new description (the old one followed by the profile's name and the items) and the order number as **Ref #**. A proposal on a reconciled transaction says so.
 
 - **Approve** rewrites the transaction as shown. **Approve** on the Emails tab does the same.
 - **Dismiss** leaves the transaction as it is.

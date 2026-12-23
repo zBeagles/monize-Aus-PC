@@ -212,7 +212,7 @@ When you reach the step, Monize looks up every security it could not match to on
 
 For each security, you can:
 - **Map to existing** -- Select from the dropdown of existing Monize securities (it starts at **Skip (no security)**)
-- **Or create new (symbol)** -- Enter the symbol, the **Security name**, the **Security type** (Stock, ETF, Mutual Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market or Other), the **Exchange** and the **Currency**. Picking an exchange sets the currency that exchange trades in
+- **Or create new (symbol)** -- Enter the symbol, the **Security name**, the **Security type** (Stock, ETF, Managed Fund, Super Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market or Other), the **Exchange** and the **Currency**. Picking an exchange sets the currency that exchange trades in
 - **Lookup** -- Search again by name or symbol. When several securities fit, you choose the right one from a list
 
 Your preferred exchanges (**Settings > Preferences**) are tried first.

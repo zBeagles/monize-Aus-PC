@@ -137,7 +137,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 ### What Is Imported
 
 - **Accounts** of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize's linked cash and brokerage pair, matching how Money itself stores them. Money's watch accounts ("Investments to Watch") are created excluded from net worth, since they track quotes rather than money you hold.
-- **Transactions**, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped.
+- **Transactions**, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped. Where your file records which statement a transaction was on (Monize reads this when the file has it), that decides instead of Money's cleared mark: a row with a statement entry is imported as **Unreconciled**, and a row without one as **Reconciled**.
 - **Transfers**, using Money's own record of which two rows are the two sides. Nothing is matched by guesswork.
 - **Tax flags on new categories.** Each top-level category the import creates starts with the same **Tax deductible** and **Tax excluded** settings as the [default categories](categories-and-payees.md#tax-excluded-categories), matched on the category's name whatever its capitalisation: for example Taxes and Charitable Donations stay in the Tax Summary, Retirement Income and every other expense category start excluded. A subcategory takes its parent's. Categories you already have in Monize are not changed, and you can change any of them on its category form.
 - **Loan and mortgage payments**, with the principal leg wired to the loan account as a transfer split. Where the payments make it unambiguous, the loan's funding account, payment amount and interest category are filled in too. Money's **Pmt Num** arrives in the loan register's reference number column.
@@ -528,7 +528,7 @@ For each security, you can:
 **Option B: Create a new security**
 - Enter the symbol under **Or create new (symbol)** (e.g., "AAPL")
 - Enter the **Security name** (e.g., "Apple Inc.")
-- Select the **Security type** (Stock, ETF, Mutual Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market, Other)
+- Select the **Security type** (Stock, ETF, Managed Fund, Super Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market, Other)
 - Choose the **Exchange** (e.g., "NYSE", "TSX") and the **Currency**; picking an exchange sets the currency it trades in
 
 #### Row Status Indicators
