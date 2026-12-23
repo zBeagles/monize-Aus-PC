@@ -91,6 +91,7 @@ export function withRuleDefaults(inputs: FireInputs, defaults: FireInputs): Fire
     ...inputs,
     superAccumulationTaxRate: inputs.superAccumulationTaxRate ?? defaults.superAccumulationTaxRate,
     transferBalanceCap: inputs.transferBalanceCap ?? defaults.transferBalanceCap,
+    superMinimumWithdrawals: inputs.superMinimumWithdrawals ?? defaults.superMinimumWithdrawals,
     capitalGains: inputs.capitalGains ?? defaults.capitalGains,
     agePension: inputs.agePension ?? defaults.agePension,
   };

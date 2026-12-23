@@ -142,6 +142,13 @@ export interface FireAgePensionInputs {
   workBonus: number;
 }
 
+/** The least paid out of pension-phase super a year, from an age on. */
+export interface FireMinimumWithdrawal {
+  fromAge: number;
+  /** Fraction of the balance as the year opens. */
+  rate: number;
+}
+
 export interface FireInputs {
   people: FirePersonInputs[];
   /** Household spending, excluding mortgage repayments. */
@@ -184,6 +191,11 @@ export interface FireInputs {
   superAccumulationTaxRate?: number;
   /** Most super each person can move into pension phase. Absent: the default. */
   transferBalanceCap?: number;
+  /**
+   * The minimum yearly withdrawal from super in pension phase, by age.
+   * Absent in scenarios saved before it existed: the default applies.
+   */
+  superMinimumWithdrawals?: FireMinimumWithdrawal[];
   /** Absent in scenarios saved before it existed: the default applies. */
   capitalGains?: FireCapitalGainsInputs;
   /** Absent in scenarios saved before it existed: the default applies. */
@@ -237,6 +249,8 @@ export interface FirePersonYear {
   /** Concessional less contributions tax plus non-concessional. */
   superContributions: number;
   superWithdrawals: number;
+  /** The least that had to be withdrawn; part of `superWithdrawals`. */
+  superMinimumWithdrawal: number;
   /** Savings added to (positive) or drawn from (negative) investments outside super. */
   nonSuperInvested: number;
   nonSuperStart: number;
@@ -322,6 +336,8 @@ export interface FireYearRow {
   /** Concessional less contributions tax plus non-concessional. */
   superContributions: number;
   superWithdrawals: number;
+  /** The least that had to be withdrawn; part of `superWithdrawals`. */
+  superMinimumWithdrawal: number;
   /**
    * The year's surplus added to investments outside super, split between the
    * people by `firstPersonInvestmentShare`; negative when spending drew on them.
@@ -339,7 +355,12 @@ export interface FireYearRow {
    * the second's.
    */
   bridgeRequired: number;
-  /** Sum needed when super is first reached to last to `superMustLastToAge`. */
+  /**
+   * The smallest sum that, held when super is first reached, lasts to
+   * `superMustLastToAge` with the Age Pension that sum itself would bring.
+   * It does not depend on what the household is on track to hold, except
+   * that a partner's super the pension's tests still leave out lowers it.
+   */
   superRequired: number;
   /**
    * Everyone's super grown, after its earnings tax, to the year super is

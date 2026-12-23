@@ -5,12 +5,13 @@ import { FireInputs } from "./fire-types";
 
 /**
  * The rules the source spreadsheet worked under: untaxed super earnings, the
- * 50% discount on every gain and no Age Pension.
+ * 50% discount on every gain, no Age Pension and no minimum withdrawals.
  */
 const SPREADSHEET_RULES: Partial<FireInputs> = {
   superAccumulationTaxRate: 0,
   capitalGains: { indexationFrom2027: false, minimumTaxRate: 0 },
   agePension: { ...defaultAgePension(), applies: false },
+  superMinimumWithdrawals: [],
 };
 
 /**

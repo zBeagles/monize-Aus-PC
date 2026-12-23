@@ -61,7 +61,7 @@ export interface SuperFundInput {
   householdMemberId: string | null;
   fundName: string | null;
   trackingMethod: SuperTrackingMethod;
-  /** The year's balances; `null` for a unit-tracked investment. */
+  /** The year's balances; `null` when none were read. */
   balances: SuperInvestmentYear | null;
 }
 
@@ -111,8 +111,8 @@ export interface SuperFundYear {
 
 /**
  * One fund: the investments sharing a name and an owner (superannuation.md
- * 5b). Its money figures are totals only when every investment is
- * balance-tracked in one currency (and, for `earnings`, has some).
+ * 5b). Its money figures are totals only when every investment has that
+ * figure in one currency.
  */
 export interface SuperFundGroup {
   key: string;
