@@ -146,7 +146,8 @@ const SECURITY_TYPE_LABELS: Record<string, string> = {
   STOCK: "Stock",
   EQUITY: "Equity",
   ETF: "ETF",
-  MUTUAL_FUND: "Mutual Fund",
+  MUTUAL_FUND: "Managed Fund",
+  SUPER_FUND: "Super Fund",
   BOND: "Bond",
   OPTION: "Option",
   GIC: "GIC",
@@ -156,7 +157,7 @@ const SECURITY_TYPE_LABELS: Record<string, string> = {
   OTHER: "Other",
 };
 
-/** Friendly display label for a raw security type (e.g. MUTUAL_FUND -> Mutual Fund). */
+/** Friendly display label for a raw security type (e.g. MUTUAL_FUND -> Managed Fund). */
 function formatSecurityType(raw: string | null): string {
   if (!raw) return "Stock";
   const known = SECURITY_TYPE_LABELS[raw.toUpperCase()];

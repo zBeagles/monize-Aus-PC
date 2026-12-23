@@ -195,6 +195,7 @@ const TYPE_COLOURS = {
   STOCK: CHART_SERIES[0],
   ETF: CHART_SERIES[1],
   MUTUAL_FUND: CHART_SERIES[8],
+  SUPER_FUND: CHART_SERIES[6],
   BOND: CHART_SERIES[4],
   CASH: chartColors.axis,
 } as const satisfies Record<string, string>;

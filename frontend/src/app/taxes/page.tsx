@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ChevronRightIcon, DocumentTextIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
+import { CalculatorIcon, ChevronRightIcon, DocumentTextIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -15,6 +15,12 @@ import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
  * card's guided-tour anchor, attached here and nowhere else.
  */
 const TAX_TOOLS = [
+  {
+    key: 'taxEstimate',
+    href: '/taxes/tax-estimate',
+    Icon: CalculatorIcon,
+    anchor: {},
+  },
   {
     key: 'payrollDeductions',
     href: '/taxes/payroll-deductions',

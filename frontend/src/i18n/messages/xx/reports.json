@@ -76,7 +76,8 @@
       "savings-rate": "[XX-Savings Rate-XX]",
       "health-score-history": "[XX-Health Score History-XX]",
       "flex-group-analysis": "[XX-Flex Group Analysis-XX]",
-      "seasonal-spending-map": "[XX-Seasonal Spending Map-XX]"
+      "seasonal-spending-map": "[XX-Seasonal Spending Map-XX]",
+      "debt-payoff-planner": "[XX-Debt Payoff Planner-XX]"
     },
     "descriptions": {
       "spending-by-category": "[XX-See where your money goes with a breakdown of expenses by category over time.-XX]",
@@ -101,7 +102,7 @@
       "realized-gains": "[XX-Track realized gains and losses from sold securities for tax planning and performance review.-XX]",
       "portfolio-value": "[XX-Visualize your total investment portfolio value with historical trends and period returns.-XX]",
       "investment-transactions": "[XX-Complete history of all investment transactions with filtering by action, account, and date.-XX]",
-      "security-type-allocation": "[XX-View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into holdings.-XX]",
+      "security-type-allocation": "[XX-View portfolio allocation by asset type (stocks, ETFs, managed funds, super funds, bonds) with drill-down into holdings.-XX]",
       "geographic-allocation": "[XX-Analyze portfolio geographic exposure by exchange and region for diversification insights.-XX]",
       "dividend-yield-growth": "[XX-Track dividend yield, per-security yields, year-over-year growth, and payment frequency analysis.-XX]",
       "security-performance": "[XX-Deep dive into a security's price history, transactions, and returns, or compare several securities and market indexes on one chart.-XX]",
@@ -126,7 +127,8 @@
       "savings-rate": "[XX-Track your savings rate (income minus expenses divided by income) over time vs your target.-XX]",
       "health-score-history": "[XX-Line chart of monthly budget health scores showing your financial trajectory over time.-XX]",
       "flex-group-analysis": "[XX-Stacked bar chart for each flex group showing component categories with group limit reference.-XX]",
-      "seasonal-spending-map": "[XX-Heatmap grid showing 12 months across all categories to identify seasonal spending patterns.-XX]"
+      "seasonal-spending-map": "[XX-Heatmap grid showing 12 months across all categories to identify seasonal spending patterns.-XX]",
+      "debt-payoff-planner": "[XX-All your debts together: which to pay first, what an extra amount each month does and when you would be debt free.-XX]"
     }
   },
   "detailHeader": {
@@ -2142,5 +2144,50 @@
     "item": "[XX-Item-XX]",
     "amount": "[XX-Amount-XX]",
     "share": "[XX-Share-XX]"
+  },
+  "debtPayoffPlanner": {
+    "empty": "[XX-No open loan, mortgage, credit card or line of credit owes money.-XX]",
+    "currency": "[XX-Currency-XX]",
+    "extra": "[XX-Extra each month-XX]",
+    "strategy": {
+      "MINIMUM": "[XX-Minimum repayments only-XX]",
+      "AVALANCHE": "[XX-Highest rate first-XX]",
+      "SNOWBALL": "[XX-Smallest balance first-XX]"
+    },
+    "explain": {
+      "AVALANCHE": "[XX-Extra money goes to the highest interest rate first, which usually costs the least interest. A loan with offset accounts stops getting it once they cover what is left, and goes last when that costs less interest. When a debt is finished, its repayment moves to the next one.-XX]",
+      "SNOWBALL": "[XX-Extra money goes to the smallest balance first, which clears individual debts sooner. When a debt is finished, its repayment moves to the next one.-XX]"
+    },
+    "incomplete": "[XX-Details are missing for: {names}. No debt-free date is given, and the order and dates below leave these debts out. Add the details under Your debts, or untick a debt to leave it out.-XX]",
+    "compare": "[XX-Compare the plans-XX]",
+    "plan": "[XX-Plan-XX]",
+    "debtFree": "[XX-Debt free-XX]",
+    "interest": "[XX-Interest from today-XX]",
+    "saved": "[XX-Interest saved-XX]",
+    "unknown": "[XX-Unknown-XX]",
+    "order": "[XX-Payoff order-XX]",
+    "debt": "[XX-Debt-XX]",
+    "owing": "[XX-Owing-XX]",
+    "rate": "[XX-Rate-XX]",
+    "paidOff": "[XX-Paid off-XX]",
+    "belowInterest": "[XX-Repayment does not cover interest; raise it-XX]",
+    "tooLong": "[XX-Not within the projection-XX]",
+    "yourDebts": "[XX-Your debts-XX]",
+    "yourDebtsHelp": "[XX-Untick a debt you do not want in the plan, such as a card you clear every month. Cards and lines of credit need a monthly repayment, which is used only here and not saved.-XX]",
+    "monthlyRepayment": "[XX-Monthly repayment for {name}-XX]",
+    "annualRate": "[XX-Annual rate for {name}-XX]",
+    "openAccount": "[XX-Open the account-XX]",
+    "reason": {
+      "paid-off": "[XX-Nothing is owing.-XX]",
+      "no-frequency": "[XX-Set the payment frequency on the account.-XX]",
+      "no-rate": "[XX-Set the interest rate on the account.-XX]",
+      "no-payment": "[XX-Set the payment amount on the account.-XX]",
+      "no-amortization": "[XX-Set the amortization period on the account.-XX]",
+      "no-payment-start": "[XX-Set the first payment date on the account.-XX]",
+      "no-principal": "[XX-Set the original principal or opening balance on the account.-XX]"
+    },
+    "balloon": "[XX-Ends with a lump sum payment-XX]",
+    "enterRate": "[XX-Enter the annual rate.-XX]",
+    "enterRepayment": "[XX-Enter a monthly repayment.-XX]"
   }
 }

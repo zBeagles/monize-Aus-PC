@@ -489,6 +489,7 @@ describe('SecurityForm', () => {
     });
     expect(optionValues).toContain('ETF');
     expect(optionValues).toContain('MUTUAL_FUND');
+    expect(optionValues).toContain('SUPER_FUND');
     expect(optionValues).toContain('BOND');
     expect(optionValues).toContain('OPTION');
     expect(optionValues).toContain('CRYPTO');
@@ -506,7 +507,8 @@ describe('SecurityForm', () => {
       expect(optionTexts).toContain('Stock');
     });
     expect(optionTexts).toContain('ETF');
-    expect(optionTexts).toContain('Mutual Fund');
+    expect(optionTexts).toContain('Managed Fund');
+    expect(optionTexts).toContain('Super Fund');
     expect(optionTexts).toContain('Bond');
     expect(optionTexts).toContain('Cryptocurrency');
   });

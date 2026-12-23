@@ -11,6 +11,7 @@ import {
   PaginatedTransactions,
   CreateTransferData,
   TransferResult,
+  TransferMatch,
   ReconciliationData,
   BulkReconcileResult,
   BulkUpdateData,
@@ -165,6 +166,35 @@ export const transactionsApi = {
 
     const response = await apiClient.get<PaginatedTransactions>('/transactions', {
       params: apiParams,
+      timeout: 60000,
+    });
+    return response.data;
+  },
+
+  /**
+   * The next unreconciled row down the register, under its filters and sort,
+   * and the page holding it. Searches below `afterTransactionId` when given,
+   * otherwise from the top of `page`. Never cached: it must see the latest
+   * statuses.
+   */
+  getNextUnreconciled: async (
+    params: TransactionsRegisterFilterParams & {
+      afterTransactionId?: string;
+      page: number;
+      limit: number;
+    },
+  ): Promise<{ transactionId: string | null; page: number | null; wrapped: boolean }> => {
+    const response = await apiClient.get<{
+      transactionId: string | null;
+      page: number | null;
+      wrapped: boolean;
+    }>('/transactions/next-unreconciled', {
+      params: {
+        ...buildRegisterFilterParams(params),
+        afterTransactionId: params.afterTransactionId,
+        page: params.page,
+        limit: params.limit,
+      },
       timeout: 60000,
     });
     return response.data;
@@ -628,6 +658,34 @@ export const transactionsApi = {
     );
     invalidateBalanceCaches();
     return response.data;
+  },
+
+  // ==================== Transfer Matching ====================
+
+  // Pairs of existing transactions that look like the two sides of one transfer.
+  getTransferMatches: async (params?: {
+    transactionId?: string;
+    otherAccountId?: string;
+  }): Promise<TransferMatch[]> => {
+    const response = await apiClient.get<TransferMatch[]>(
+      '/transactions/transfer-matches',
+      { params },
+    );
+    return response.data;
+  },
+
+  linkTransferMatch: async (match: TransferMatch): Promise<void> => {
+    await apiClient.post('/transactions/transfer-matches/link', {
+      fromTransactionId: match.from.id,
+      toTransactionId: match.to.id,
+    });
+    invalidateBalanceCaches();
+  },
+
+  // Keep both sides of a transfer as two ordinary transactions.
+  unlinkTransfer: async (transactionId: string): Promise<void> => {
+    await apiClient.post(`/transactions/${transactionId}/unlink-transfer`);
+    invalidateBalanceCaches();
   },
 
   // ==================== Reconciliation Methods ====================

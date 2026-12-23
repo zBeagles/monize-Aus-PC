@@ -1,3 +1,4 @@
+import { assertPayeeTransferAccount } from "./payee-transfer-account";
 import {
   Injectable,
   NotFoundException,
@@ -362,8 +363,18 @@ export class PayeesService {
         createPayeeDto.defaultCategoryId,
       );
 
+      await assertPayeeTransferAccount(
+        m,
+        userId,
+        createPayeeDto.defaultTransferAccountId,
+      );
+
       const payee = repo.create({
         ...createPayeeDto,
+        // One default or the other: a destination account replaces a category.
+        ...(createPayeeDto.defaultTransferAccountId
+          ? { defaultCategoryId: null }
+          : {}),
         website,
         // No website is "never looked for", which logo_fetched_at records as
         // null -- so the columns are only written when there was an address
@@ -397,6 +408,7 @@ export class PayeesService {
         email: saved.email,
         phone: saved.phone,
         defaultCategoryId: saved.defaultCategoryId,
+        defaultTransferAccountId: saved.defaultTransferAccountId,
         isActive: saved.isActive,
       },
       description: `Created payee "${saved.name}"`,
@@ -1172,6 +1184,7 @@ export class PayeesService {
       email: payee.email,
       phone: payee.phone,
       defaultCategoryId: payee.defaultCategoryId,
+      defaultTransferAccountId: payee.defaultTransferAccountId,
       isActive: payee.isActive,
     };
 
@@ -1211,6 +1224,19 @@ export class PayeesService {
       updateFields.name = updatePayeeDto.name;
     if (updatePayeeDto.defaultCategoryId !== undefined)
       updateFields.defaultCategoryId = updatePayeeDto.defaultCategoryId;
+    if (updatePayeeDto.defaultTransferAccountId !== undefined)
+      updateFields.defaultTransferAccountId =
+        updatePayeeDto.defaultTransferAccountId;
+    // One default or the other: whichever is newly set replaces the other.
+    if (updatePayeeDto.defaultTransferAccountId) {
+      updateFields.defaultCategoryId = null;
+    } else if (
+      payee.defaultTransferAccountId &&
+      updatePayeeDto.defaultCategoryId &&
+      updatePayeeDto.defaultCategoryId !== payee.defaultCategoryId
+    ) {
+      updateFields.defaultTransferAccountId = null;
+    }
     if (updatePayeeDto.notes !== undefined)
       updateFields.notes = updatePayeeDto.notes;
     if (updatePayeeDto.website !== undefined) {
@@ -1257,8 +1283,8 @@ export class PayeesService {
     // supplied, otherwise the existing one. Drives the optional backfill below
     // and is read from the DTO (not a save()-mutated entity).
     const effectiveCategoryId =
-      updatePayeeDto.defaultCategoryId !== undefined
-        ? updatePayeeDto.defaultCategoryId
+      updateFields.defaultCategoryId !== undefined
+        ? updateFields.defaultCategoryId
         : payee.defaultCategoryId;
 
     // Optionally apply the (new) default category to the payee's existing
@@ -1283,6 +1309,16 @@ export class PayeesService {
             m,
             userId,
             updatePayeeDto.defaultCategoryId,
+          );
+        }
+        if (
+          updatePayeeDto.defaultTransferAccountId !==
+          payee.defaultTransferAccountId
+        ) {
+          await assertPayeeTransferAccount(
+            m,
+            userId,
+            updatePayeeDto.defaultTransferAccountId,
           );
         }
         if (Object.keys(updateFields).length > 0) {
@@ -1373,6 +1409,7 @@ export class PayeesService {
       email: payee.email,
       phone: payee.phone,
       defaultCategoryId: payee.defaultCategoryId,
+      defaultTransferAccountId: payee.defaultTransferAccountId,
       isActive: payee.isActive,
     };
     // Lock, count and delete in one transaction: a reference committed while
@@ -1459,11 +1496,12 @@ export class PayeesService {
         where: { userId },
       });
 
+      // A default destination account counts as a default too.
       const payeesWithCategory = await repo.count({
-        where: {
-          userId,
-          defaultCategoryId: Not(IsNull()),
-        },
+        where: [
+          { userId, defaultCategoryId: Not(IsNull()) },
+          { userId, defaultTransferAccountId: Not(IsNull()) },
+        ],
       });
 
       const activePayees = await repo.count({
@@ -1719,6 +1757,12 @@ export class PayeesService {
       });
     }
 
+    const transferPayeeIds = new Set(
+      payeesWithCategories
+        .filter((p) => p.defaultTransferAccountId)
+        .map((p) => p.id),
+    );
+
     // Find the most used category for each payee that meets the threshold
     const suggestions: Array<{
       payeeId: string;
@@ -1770,6 +1814,8 @@ export class PayeesService {
       // Check if meets percentage threshold
       if (percentage >= minPercentage) {
         const current = currentCategoryMap.get(payeeId);
+        // A default destination account is a default already.
+        if (transferPayeeIds.has(payeeId)) continue;
         // Skip if already has this category assigned
         if (current?.id === topCategory.categoryId) continue;
 

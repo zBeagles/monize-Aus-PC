@@ -137,6 +137,8 @@ export interface QifParseResult {
    * The preview counts them and the import records each as a skipped row.
    */
   unreadableAmountRows?: import("./csv-parser").CsvUnreadableAmountRow[];
+  /** CSV only: rows the file itself describes as an estimate. */
+  estimatedRowCount?: number;
   /**
    * Investment-mode CSV parses only: every row left out because its action
    * needs data the row does not carry, in file order. The preview counts them
@@ -662,15 +664,22 @@ function isConclusiveDateFormat(dates: string[]): boolean {
     });
 }
 
+/**
+ * The order read when no date in the file proves one (every day and month is 12
+ * or less): Australian day first. An American order here would swap the two,
+ * which imports wrong dates and hides the possible duplicates.
+ */
+const AMBIGUOUS_DATE_FORMAT: DateFormat = "DD/MM/YYYY";
+
 function detectDateFormat(dates: string[]): DateFormat {
-  if (dates.length === 0) return "MM/DD/YYYY";
+  if (dates.length === 0) return AMBIGUOUS_DATE_FORMAT;
 
   // Normalize separators so apostrophe formats (e.g. DD/MM'YYYY) are handled
   // A date no order can read (13/45/2026) says nothing about the file's order.
   const normalizedDates = dates
     .map(normalizeDateSeparators)
     .filter(readableInAnyOrder);
-  if (normalizedDates.length === 0) return "MM/DD/YYYY";
+  if (normalizedDates.length === 0) return AMBIGUOUS_DATE_FORMAT;
 
   // Check for YYYY-MM-DD or YYYY-DD-MM format (ISO-like)
   const isoMatch = normalizedDates[0]?.match(
@@ -714,8 +723,7 @@ function detectDateFormat(dates: string[]): DateFormat {
     }
   }
 
-  // Default to MM/DD/YYYY (most common in QIF files)
-  return "MM/DD/YYYY";
+  return AMBIGUOUS_DATE_FORMAT;
 }
 
 /** YYYY-MM-DD, or "" when the text is no date of the calendar. */
@@ -1773,7 +1781,7 @@ export function parseQifFull(
     categoryDefs,
     tagDefs,
     accountBlocks,
-    detectedDateFormat: detectedDateFormat || "MM/DD/YYYY",
+    detectedDateFormat: detectedDateFormat || AMBIGUOUS_DATE_FORMAT,
     sampleDates,
     isMultiAccount: accountBlocks.length > 1 || categoryDefs.length > 0,
   };

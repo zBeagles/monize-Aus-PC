@@ -29,6 +29,17 @@ export class CreatePayeeDto {
   defaultCategoryId?: string | null;
 
   @ApiProperty({
+    example: "account-uuid",
+    required: false,
+    description:
+      "Account a new entry for this payee transfers to by default. Setting it clears the default category, and the reverse.",
+  })
+  @IsOptional()
+  @ValidateIf((o) => o.defaultTransferAccountId !== null)
+  @IsUUID()
+  defaultTransferAccountId?: string | null;
+
+  @ApiProperty({
     example: "Local coffee shop on Main Street",
     required: false,
     description: "Notes about the payee",

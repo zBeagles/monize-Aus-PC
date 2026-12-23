@@ -657,7 +657,7 @@ U-75.00
   });
 
   describe("parseQif - ambiguous date format (all parts <= 12)", () => {
-    it("defaults to MM/DD/YYYY when both parts are <= 12 and no format specified", () => {
+    it("defaults to DD/MM/YYYY when both parts are <= 12 and no format specified", () => {
       const qif = `!Type:Bank
 D01/02/2026
 T-50.00
@@ -666,11 +666,23 @@ D03/04/2026
 T-30.00
 ^`;
       const result = parseQif(qif);
-      // Both 01 and 02 are <= 12, so detection cannot disambiguate
-      // Default should be MM/DD/YYYY
-      expect(result.detectedDateFormat).toBe("MM/DD/YYYY");
-      expect(result.transactions[0].date).toBe("2026-01-02");
-      expect(result.transactions[1].date).toBe("2026-03-04");
+      expect(result.detectedDateFormat).toBe("DD/MM/YYYY");
+      expect(result.dateFormatConclusive).toBe(false);
+      expect(result.transactions[0].date).toBe("2026-02-01");
+      expect(result.transactions[1].date).toBe("2026-04-03");
+    });
+
+    it("reads a single new bank row day first, so it can pair with its entry", () => {
+      const result = parseQif("!Type:Bank\nD05/12/2026\nT-45.50\n^");
+      expect(result.transactions[0].date).toBe("2026-12-05");
+    });
+
+    it("reads an ambiguous multi-account export day first", () => {
+      const result = parseQifFull(
+        "!Account\nNEveryday\nTBank\n^\n!Type:Bank\nD05/12/2026\nT-45.50\n^",
+      );
+      expect(result.detectedDateFormat).toBe("DD/MM/YYYY");
+      expect(result.accountBlocks[0].transactions[0].date).toBe("2026-12-05");
     });
 
     it("parses ambiguous dates as DD/MM/YYYY when explicit format provided", () => {
@@ -1288,8 +1300,8 @@ PCity Of Calgary
 ^`;
       const result = parseQif(qif);
       expect(result.transactions).toHaveLength(2);
-      expect(result.transactions[0].date).toBe("2019-02-04");
-      expect(result.transactions[1].date).toBe("2019-10-01");
+      expect(result.transactions[0].date).toBe("2019-04-02");
+      expect(result.transactions[1].date).toBe("2019-01-10");
     });
 
     it("handles space-padded dates in DD/MM format", () => {
@@ -2758,7 +2770,7 @@ describe("parseQifFull - Quicken for Mac transfer files (.qmtf)", () => {
       "Housing:Mortgage:Interest",
     ]);
     expect(result.accountBlocks[0].transactions[0]).toMatchObject({
-      date: "2026-03-01",
+      date: "2026-01-03",
       amount: -812.4,
     });
   });
@@ -2781,7 +2793,7 @@ describe("unreadable amounts", () => {
     );
     expect(result.transactions).toHaveLength(1);
     expect(result.unreadableAmountRows).toEqual([
-      { rowNumber: 6, rawAmount: raw, date: "2026-01-03", payee: "Bad" },
+      { rowNumber: 6, rawAmount: raw, date: "2026-03-01", payee: "Bad" },
     ]);
   });
 
@@ -2826,7 +2838,7 @@ describe("unreadable amounts", () => {
     const block = result.accountBlocks[0];
     expect(block.transactions).toHaveLength(1);
     expect(block.unreadableAmountRows).toMatchObject([
-      { rowNumber: 9, rawAmount: "1,2,3.4.5", date: "2026-01-03" },
+      { rowNumber: 9, rawAmount: "1,2,3.4.5", date: "2026-03-01" },
     ]);
   });
 
@@ -3057,7 +3069,7 @@ describe("unreadable dates", () => {
       ),
     );
     expect(result.transactions).toHaveLength(1);
-    expect(result.transactions[0].date).toBe("2026-01-02");
+    expect(result.transactions[0].date).toBe("2026-02-01");
     expect(result.unreadableDateRows).toEqual([
       { rowNumber: 6, rawDate: raw, amount: -5, payee: "Bad" },
     ]);
@@ -3110,8 +3122,8 @@ describe("unreadable dates", () => {
     const result = parseQif(
       bank(record("D13/45/2026", "T1.00"), record("D01/02/2026", "T1.00")),
     );
-    expect(result.detectedDateFormat).toBe("MM/DD/YYYY");
-    expect(result.transactions[0].date).toBe("2026-01-02");
+    expect(result.detectedDateFormat).toBe("DD/MM/YYYY");
+    expect(result.transactions[0].date).toBe("2026-02-01");
     expect(result.unreadableDateRows).toHaveLength(1);
   });
 

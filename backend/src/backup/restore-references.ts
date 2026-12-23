@@ -83,7 +83,10 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
     parent_id: "categories",
     household_member_id: "household_members",
   },
-  payees: { default_category_id: "categories" },
+  payees: {
+    default_category_id: "categories",
+    default_transfer_account_id: "accounts",
+  },
   payee_aliases: { payee_id: "payees" },
   email_receipt_parsers: { payee_id: "payees" },
   accounts: {
@@ -229,6 +232,7 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   notification_reminders: { source_notification_id: "notifications" },
   monthly_account_balances: { account_id: "accounts" },
   payee_lookup_settings: { ai_provider_config_id: "ai_provider_configs" },
+  fire_progress: { scenario_id: "fire_scenarios" },
   monte_carlo_cash_flows: { scenario_id: "monte_carlo_scenarios" },
   gem_strategy_accounts: {
     strategy_id: "gem_strategies",

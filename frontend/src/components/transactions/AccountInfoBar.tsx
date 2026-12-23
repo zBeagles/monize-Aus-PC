@@ -33,7 +33,7 @@ interface AccountInfoBarProps {
    * bar in the band.
    */
   floating?: boolean;
-  /** Drawn last, at the right end: the floating bar's "+" for a new transaction. */
+  /** Drawn last, at the right end: the floating bar's own controls and its "+". */
   trailing?: ReactNode;
 }
 

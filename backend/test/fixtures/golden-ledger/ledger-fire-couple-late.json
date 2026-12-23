@@ -1,0 +1,93 @@
+{
+  "name": "Golden ledger, slice 4c (FIRE planner): the couple with Sam's super opening at 67",
+  "projectionStartYear": 2026,
+  "note": "Same household as slice 4b, with Sam's preservation age set to 67 (2050) so the planner must open each person's super in their own year (spec section 3, FIRE-2): Alex's super alone does not cover the years to 2050, so the bridge requirement rises. Run with the spreadsheet's rules (no super earnings tax, no new capital gains rules, no Age Pension).",
+  "inputs": {
+    "people": [
+      {
+        "name": "Alex",
+        "birthDate": "1980-03-15",
+        "preservationAgeOverride": 60,
+        "nonSuperBalance": 120000,
+        "superBalance": 210000,
+        "salary": 140000,
+        "otherIncome": 0,
+        "employerSuperRate": 0.12,
+        "salarySacrificeRate": 0.05,
+        "nonConcessionalRate": 0
+      },
+      {
+        "name": "Sam",
+        "birthDate": "1983-09-20",
+        "preservationAgeOverride": 67,
+        "nonSuperBalance": 60000,
+        "superBalance": 150000,
+        "salary": 95000,
+        "otherIncome": 0,
+        "employerSuperRate": 0.12,
+        "salarySacrificeRate": 0,
+        "nonConcessionalRate": 0
+      }
+    ],
+    "annualExpenses": 92000,
+    "inflationRate": 0.03,
+    "growthRateAccumulation": 0.07,
+    "growthRateBridge": 0.05,
+    "growthRateRetirement": 0.04,
+    "superMustLastToAge": 90,
+    "concessionalCap": 32500,
+    "contributionsTaxRate": 0.15,
+    "medicareLevyRate": 0.02,
+    "superEarningsTaxRate": 0,
+    "firstPersonInvestmentShare": 0.6,
+    "taxBrackets": [
+      {
+        "threshold": 0,
+        "rate": 0
+      },
+      {
+        "threshold": 18200,
+        "rate": 0.15
+      },
+      {
+        "threshold": 45000,
+        "rate": 0.3
+      },
+      {
+        "threshold": 135000,
+        "rate": 0.37
+      },
+      {
+        "threshold": 190000,
+        "rate": 0.45
+      }
+    ],
+    "adjustments": [
+      {
+        "label": "Sam goes part-time",
+        "kind": "SALARY",
+        "person": 1,
+        "fromYear": 2033,
+        "toYear": null,
+        "amount": -35000
+      },
+      {
+        "label": "Alex rental income",
+        "kind": "OTHER_INCOME",
+        "person": 0,
+        "fromYear": 2030,
+        "toYear": null,
+        "amount": 20000
+      }
+    ],
+    "returnMix": {
+      "frankedDividends": 0,
+      "unfrankedIncome": 0,
+      "discountedGains": 0,
+      "undiscountedGains": 0,
+      "unrealisedGains": 1
+    },
+    "medicareLevySurcharge": "off (applies: false)",
+    "division293": "default, not reached (income below 250,000)"
+  }
+}

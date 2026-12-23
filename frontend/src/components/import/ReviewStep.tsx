@@ -95,6 +95,7 @@ export function ReviewStep({
   const newSecuritiesCount = securityMappings.filter((m) => m.createNew).length;
   const totalTransactions = importFiles.reduce((sum, f) => sum + f.parsedData.transactionCount, 0);
   const investmentSummary = combineInvestmentSummaries(importFiles);
+  const estimatedRowCount = importFiles.reduce((sum, f) => sum + (f.parsedData.estimatedRowCount ?? 0), 0);
   const totalRejected = investmentSummary
     ? investmentSummary.rejectedRows.reduce((sum, r) => sum + r.count, 0)
     : 0;
@@ -144,6 +145,12 @@ export function ReviewStep({
 
           <UnreadableDatesNotice importFiles={importFiles} showFileNames={isBulkImport} />
           <UnreadableAmountsNotice importFiles={importFiles} showFileNames={isBulkImport} />
+
+          {estimatedRowCount > 0 && (
+            <p className="text-sm text-amber-600 dark:text-amber-400">
+              {t('review.estimatedRows', { count: estimatedRowCount })}
+            </p>
+          )}
 
           {categoryMappings.length > 0 && (
             <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">

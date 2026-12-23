@@ -8,6 +8,7 @@ import { AiModule } from "@/ai/ai.module";
 import { AiService } from "@/ai/ai.service";
 import { AiReviewModule } from "@/ai-review/ai-review.module";
 import { AiReviewRequestsService } from "@/ai-review/ai-review-requests.service";
+import { AiReviewApprovalService } from "@/ai-review/ai-review-approval.service";
 import { AiReviewWorkService } from "@/ai-review/ai-review-work.service";
 import { ASSISTANT_CLAIM_KEY } from "@/ai-review/ai-review-work.types";
 import { AiReviewQueueModule } from "@/ai-review/ai-review-queue.module";
@@ -30,6 +31,7 @@ import { EmailReceiptsService } from "@/email-receipts/receipts/email-receipts.s
 import { TransactionRulesModule } from "@/transaction-rules/transaction-rules.module";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { TransactionsService } from "@/transactions/transactions.service";
+import { EmailReceiptMailboxService } from "@/email-receipts/mailbox/email-receipt-mailbox.service";
 import { EmailReceiptExportImportService } from "@/email-receipts/exports/email-receipt-export-import.service";
 
 import {
@@ -1903,6 +1905,45 @@ describe("email receipts pipeline (integration)", () => {
       expect(await receiptRows()).toHaveLength(2);
     });
 
+    it("approving a PayPal proposal writes its description, payee and Ref # to the transaction, and the detail shows that change before it is approved", async () => {
+      await upload("paypal", PAYPAL);
+      const [row] = await db.query(
+        `SELECT id, ai_review_request_id FROM email_receipts ORDER BY received_at LIMIT 1`,
+      );
+      const detail = await asAlice(() => receipts.get(aliceId, row.id));
+      expect(detail?.currentTransaction).toMatchObject({
+        description: "CARD PURCHASE ORDER ABCD1234",
+        payeeName: null,
+        referenceNumber: null,
+        tagNames: [],
+        splits: null,
+      });
+      expect(detail?.proposedChange).toMatchObject({
+        payeeName: "Example Shop",
+        description:
+          "CARD PURCHASE ORDER ABCD1234 | PayPal export: Example Shop",
+        referenceNumber: "PAY0000000000001",
+        splits: null,
+      });
+
+      const result = await asAlice(() =>
+        module
+          .get(AiReviewApprovalService)
+          .approveBatch(aliceId, [row.ai_review_request_id]),
+      );
+      expect(result).toMatchObject({ approved: 1, failed: 0 });
+      const [tx] = await db.query(
+        `SELECT description, reference_number, payee_name FROM transactions WHERE id = $1`,
+        [txId],
+      );
+      expect(tx).toMatchObject({
+        description:
+          "CARD PURCHASE ORDER ABCD1234 | PayPal export: Example Shop",
+        reference_number: "PAY0000000000001",
+        payee_name: "Example Shop",
+      });
+    });
+
     it("never matches a transaction in an account of another currency", async () => {
       const eur = PAYPAL.replace(/"USD"/g, '"EUR"');
       await db.query(
@@ -1931,6 +1972,48 @@ describe("email receipts pipeline (integration)", () => {
       expect(
         (row.parsed.items as Array<{ amount: number }>).map((i) => i.amount),
       ).toEqual([93_800, 56_200]);
+    });
+  });
+
+  describe("uploads with no mail server", () => {
+    it("stores an export in a files row that is never polled or shown, and matches it", async () => {
+      await db.query(`DELETE FROM email_receipt_mailboxes`);
+      const csv = [
+        '"Date","Time","Time zone","Name","Type","Status","Currency","Amount","Transaction ID","Item Title"',
+        '"10/09/2026","10:00:00","AEST","Example Shop","Express Checkout Payment","Completed","USD","-15.00","PAY0000000000009",""',
+      ].join("\n");
+
+      const result = await asAlice(() =>
+        module
+          .get(EmailReceiptExportImportService)
+          .importExport(aliceId, "paypal", Buffer.from(csv)),
+      );
+
+      expect(result).toMatchObject({ stored: 1, processed: 1, error: null });
+      const [row] = await db.query(
+        `SELECT auth_method, enabled, password_enc, ai_mode FROM email_receipt_mailboxes`,
+      );
+      expect(row).toEqual({
+        auth_method: "files",
+        enabled: false,
+        password_enc: null,
+        ai_mode: "on_demand",
+      });
+      expect((await receiptRows())[0]).toMatchObject({
+        status: "review",
+        transaction_id: txId,
+      });
+      const mailboxes = module.get(EmailReceiptMailboxService);
+      expect(
+        await asAlice(() => mailboxes.getConnectedView(aliceId)),
+      ).toBeNull();
+      expect(
+        (await asAlice(() => receipts.overview(aliceId))).mailbox,
+      ).toBeNull();
+      await expect(
+        asAlice(() => mailboxes.remove(aliceId)),
+      ).rejects.toMatchObject({ status: 404 });
+      expect(await receiptRows()).toHaveLength(1);
     });
   });
 });

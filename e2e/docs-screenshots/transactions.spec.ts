@@ -294,7 +294,7 @@ test("transaction-attachments", async () => {
   await openRegister("?search=Avenida");
   const row = page.getByRole("row", { name: /Hotel Avenida Palace/ });
   await expect(row).toBeVisible({ timeout: 30_000 });
-  await row.getByRole("cell").nth(2).click();
+  await row.getByRole("button", { name: "Edit", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("button", { name: "Preview avenida-palace-invoice.png" }),

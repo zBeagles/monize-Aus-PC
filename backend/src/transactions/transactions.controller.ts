@@ -1,5 +1,6 @@
 import { IncomeExpenseSide } from "../common/income-expense-posting";
 import {
+  ParseIntPipe,
   applyDecorators,
   Controller,
   Get,
@@ -32,6 +33,7 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { Throttle } from "@nestjs/throttler";
 import { TransactionsService } from "./transactions.service";
+import { NextUnreconciled } from "./register-next-unreconciled";
 import {
   AllowDelegate,
   DelegatedAccountParam,
@@ -62,6 +64,8 @@ import { BulkCreateTransactionsDto } from "./dto/bulk-create.dto";
 import { TransactionBulkCreateService } from "./transaction-bulk-create.service";
 import { TransactionConversionService } from "./transaction-conversion.service";
 import { ConvertToTransferDto } from "./dto/convert-to-transfer.dto";
+import { LinkTransferMatchDto } from "./dto/link-transfer-match.dto";
+import { TransferMatchService } from "./transfer-match.service";
 import { MarkClearedDto } from "./dto/mark-cleared.dto";
 import { UpdateTransactionStatusDto } from "./dto/update-transaction-status.dto";
 import {
@@ -340,6 +344,7 @@ export class TransactionsController {
     private readonly jointRegister: JointRegisterService,
     private readonly bulkCreateService: TransactionBulkCreateService,
     private readonly conversionService: TransactionConversionService,
+    private readonly transferMatches: TransferMatchService,
   ) {}
 
   /**
@@ -820,6 +825,94 @@ export class TransactionsController {
       listing.jointAccountIds,
       listing.externalId,
       listing.reportSide,
+    );
+  }
+
+  @Get("next-unreconciled")
+  @ApiOperation({
+    summary:
+      "The next unreconciled transaction down the register, and the page that holds it",
+  })
+  @RegisterFilterApiQueries()
+  @ApiQuery({
+    name: "afterTransactionId",
+    required: false,
+    description: "Search below this row; otherwise from the top of `page`",
+  })
+  @ApiQuery({ name: "page", required: false })
+  @ApiQuery({ name: "limit", required: false })
+  @ApiResponse({ status: 200, description: "The row, or nulls when none" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @AllowDelegate()
+  async findNextUnreconciled(
+    @Request() req,
+    @Query("accountId") accountId?: string,
+    @Query("accountIds") accountIds?: string,
+    @Query("startDate") startDate?: string,
+    @Query("endDate") endDate?: string,
+    @Query("categoryId") categoryId?: string,
+    @Query("categoryIds") categoryIds?: string,
+    @Query("payeeId") payeeId?: string,
+    @Query("payeeIds") payeeIds?: string,
+    @Query("includeInvestmentBrokerage", new ParseBoolPipe({ optional: true }))
+    includeInvestmentBrokerage?: boolean,
+    @Query("search") search?: string,
+    @Query("amountFrom") amountFrom?: string,
+    @Query("amountTo") amountTo?: string,
+    @Query("tagIds") tagIdsParam?: string,
+    @Query("statuses") statusesParam?: string,
+    @Query("tagKey") tagKey?: string,
+    @Query("tagKeyOp") tagKeyOp?: string,
+    @Query("tagKeyValue") tagKeyValue?: string,
+    @Query("originalCurrencyCodes") originalCurrencyCodes?: string,
+    @Query("hasAttachments", new ParseBoolPipe({ optional: true }))
+    hasAttachments?: boolean,
+    @Query("sortBy") sortBy?: string,
+    @Query("sortDirection") sortDirection?: string,
+    @Query("externalId") externalId?: string,
+    @Query(
+      "reportSide",
+      new ParseEnumPipe(IncomeExpenseSide, { optional: true }),
+    )
+    reportSide?: IncomeExpenseSide,
+    @Query("afterTransactionId", new ParseUUIDPipe({ optional: true }))
+    afterTransactionId?: string,
+    @Query("page", new ParseIntPipe({ optional: true })) page?: number,
+    @Query("limit", new ParseIntPipe({ optional: true })) limit?: number,
+  ): Promise<NextUnreconciled> {
+    const listing = await this.resolveRegisterListing(req, {
+      accountId,
+      accountIds,
+      startDate,
+      endDate,
+      categoryId,
+      categoryIds,
+      payeeId,
+      payeeIds,
+      includeInvestmentBrokerage,
+      search,
+      amountFrom,
+      amountTo,
+      tagIds: tagIdsParam,
+      statuses: statusesParam,
+      tagKey,
+      tagKeyOp,
+      tagKeyValue,
+      originalCurrencyCodes,
+      hasAttachments,
+      sortBy,
+      sortDirection,
+      externalId,
+      reportSide,
+    });
+    if (listing === null) {
+      return { transactionId: null, page: null, wrapped: false };
+    }
+
+    return this.transactionsService.findNextUnreconciled(
+      listing.userId,
+      listing,
+      { afterTransactionId, page, limit },
     );
   }
 
@@ -1787,6 +1880,41 @@ export class TransactionsController {
 
   // ==================== Single Transaction CRUD (:id param routes) ====================
 
+  // Not `@AllowDelegate`: matching reads across every account the user owns,
+  // and linking writes to two of them. Declared before `:id` so it is matched.
+  @Get("transfer-matches")
+  @ApiOperation({
+    summary: "Suggest pairs of transactions that look like one transfer",
+  })
+  @ApiQuery({ name: "transactionId", required: false })
+  @ApiQuery({ name: "otherAccountId", required: false })
+  findTransferMatches(
+    @Request() req,
+    @Query("transactionId", new ParseUUIDPipe({ optional: true }))
+    transactionId?: string,
+    @Query("otherAccountId", new ParseUUIDPipe({ optional: true }))
+    otherAccountId?: string,
+  ) {
+    return this.transferMatches.findMatches(req.user.id, {
+      transactionId,
+      otherAccountId,
+    });
+  }
+
+  @Post("transfer-matches/link")
+  @ApiOperation({
+    summary: "Link two existing transactions as the legs of one transfer",
+  })
+  @ApiResponse({ status: 201, description: "The two rows are now a transfer" })
+  @ApiResponse({ status: 400, description: "The rows cannot be linked" })
+  linkTransferMatch(@Request() req, @Body() dto: LinkTransferMatchDto) {
+    return this.transferMatches.linkPair(
+      req.user.id,
+      dto.fromTransactionId,
+      dto.toTransactionId,
+    );
+  }
+
   @Get(":id")
   @ApiOperation({ summary: "Get a specific transaction by ID" })
   @ApiParam({ name: "id", description: "Transaction UUID" })
@@ -2132,6 +2260,17 @@ export class TransactionsController {
   // Owner-only, like the bulk routes: a conversion rewrites a row and creates
   // or removes its counterpart in one transaction, and neither the acting
   // delegate nor the joint register has a path for that pair of writes.
+
+  // Not `@AllowDelegate`: it writes to two accounts.
+  @Post(":id/unlink-transfer")
+  @ApiOperation({
+    summary: "Keep both sides of a transfer as two ordinary transactions",
+  })
+  @ApiResponse({ status: 201, description: "The two rows are unlinked" })
+  @ApiResponse({ status: 400, description: "This transfer cannot be unlinked" })
+  unlinkTransfer(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
+    return this.transferMatches.unlink(req.user.id, id);
+  }
 
   @Post(":id/convert-to-transfer")
   @ApiOperation({

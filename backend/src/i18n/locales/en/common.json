@@ -45,5 +45,9 @@
       "loanRepayment": "Loan repayment",
       "creditCardRepayment": "Credit card repayment"
     }
+  },
+  "superannuation": {
+    "earningsCategoryName": "Super investment earnings",
+    "statementDescription": "Investment earnings to the statement balance"
   }
 }

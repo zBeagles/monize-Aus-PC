@@ -16,6 +16,10 @@ import type { DensityLevel } from '@/hooks/useTableDensity';
  * then Type. The Account Name column yields width rather than disappearing
  * (`ACCOUNT_NAME_CELL_FLEX`).
  *
+ * The Owner column is drawn only once the household has people; it then joins
+ * after Type and Status, and the reconciliation pair and the text action
+ * buttons each wait for the extra width (`ACCOUNT_OWNER_COLUMN_WIDTH`).
+ *
  * The thresholds are measured, not estimated: the tier table rendered with the
  * app's compiled CSS in Chromium, at Normal density with icon actions (the
  * widest the table gets below `ACCOUNT_ACTION_LABELS_MIN_WIDTH`), in en, de, fr
@@ -32,6 +36,17 @@ export const ACCOUNT_COLUMN_TIER = {
   status: 'hidden @min-[800px]:table-cell',
   lastReconciled: 'hidden @min-[1200px]:table-cell',
   unreconciled: 'hidden @min-[1200px]:table-cell',
+} as const;
+
+/** The most the Owner column adds: its capped name plus the cell padding. */
+export const ACCOUNT_OWNER_COLUMN_WIDTH = 160;
+
+/** The tiers when the Owner column is drawn. */
+export const ACCOUNT_COLUMN_TIER_WITH_OWNER = {
+  ...ACCOUNT_COLUMN_TIER,
+  owner: 'hidden @min-[960px]:table-cell',
+  lastReconciled: 'hidden @min-[1360px]:table-cell',
+  unreconciled: 'hidden @min-[1360px]:table-cell',
 } as const;
 
 /**
@@ -58,8 +73,14 @@ export const ACCOUNT_ACTION_LABELS_MIN_WIDTH = 1400;
  * The density the row actions render at for a table `tableWidth` px wide;
  * `null` (not yet measured, or no ResizeObserver) keeps the chosen density.
  */
-export function accountActionDensity(density: DensityLevel, tableWidth: number | null): DensityLevel {
-  return density === 'normal' && tableWidth !== null && tableWidth < ACCOUNT_ACTION_LABELS_MIN_WIDTH
+export function accountActionDensity(
+  density: DensityLevel,
+  tableWidth: number | null,
+  hasOwnerColumn = false,
+): DensityLevel {
+  const minWidth =
+    ACCOUNT_ACTION_LABELS_MIN_WIDTH + (hasOwnerColumn ? ACCOUNT_OWNER_COLUMN_WIDTH : 0);
+  return density === 'normal' && tableWidth !== null && tableWidth < minWidth
     ? 'compact'
     : density;
 }

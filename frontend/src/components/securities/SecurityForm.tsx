@@ -76,6 +76,7 @@ const securityTypeOptions = [
   { value: 'STOCK', labelKey: 'form.types.stock' },
   { value: 'ETF', labelKey: 'form.types.etf' },
   { value: 'MUTUAL_FUND', labelKey: 'form.types.mutualFund' },
+  { value: 'SUPER_FUND', labelKey: 'form.types.superFund' },
   { value: 'BOND', labelKey: 'form.types.bond' },
   { value: 'OPTION', labelKey: 'form.types.option' },
   { value: 'CRYPTO', labelKey: 'form.types.crypto' },
@@ -575,11 +576,15 @@ export function SecurityForm({ security, defaults, onSubmit, onCancel, onDirtyCh
   };
 
   const isFundType =
-    watchedSecurityType === 'ETF' || watchedSecurityType === 'MUTUAL_FUND';
+    watchedSecurityType === 'ETF' ||
+    watchedSecurityType === 'MUTUAL_FUND' ||
+    watchedSecurityType === 'SUPER_FUND';
 
   const onFormSubmit = async (data: SecurityFormData) => {
     const isFund =
-      data.securityType === 'ETF' || data.securityType === 'MUTUAL_FUND';
+      data.securityType === 'ETF' ||
+      data.securityType === 'MUTUAL_FUND' ||
+      data.securityType === 'SUPER_FUND';
 
     // Editor weights are percentages; persist as decimal 0-1. Drop blank rows.
     const countrySlices = toAllocationSlices(countryRows);

@@ -23,7 +23,10 @@ import {
   In,
   SelectQueryBuilder,
 } from "typeorm";
-import { assetValueChangeExclusionSql } from "../common/asset-value-change-filter.util";
+import {
+  assetValueChangeExclusionSql,
+  superFundAccountExclusionSql,
+} from "../common/asset-value-change-filter.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { Transaction, TransactionStatus } from "./entities/transaction.entity";
@@ -2615,7 +2618,10 @@ export class TransactionAnalyticsService {
      * ledger filter does: the register's filter surface expands a subtree,
      * the assistant's breakdown matches the ids it was given.
      */
-    { expandSubtree = true }: { expandSubtree?: boolean } = {},
+    {
+      expandSubtree = true,
+      excludeSuperFunds = false,
+    }: { expandSubtree?: boolean; excludeSuperFunds?: boolean } = {},
   ): Promise<RawGroupRow[]> {
     if (
       (filters.payeeIds?.length ?? 0) > 0 ||
@@ -2652,6 +2658,7 @@ export class TransactionAnalyticsService {
       filters.includeUnreconciledBeforeStart === true && filters.startDate;
     const filterSql = postingFilterSql("p", {
       user: "$1",
+      excludeSuperFunds,
       ...(filters.startDate && !unreconciledBefore
         ? { from: bind(filters.startDate) }
         : {}),
@@ -2838,7 +2845,7 @@ export class TransactionAnalyticsService {
           where,
           groupExpr,
           // The ledger rows above match the ids exactly.
-          { expandSubtree: false },
+          { expandSubtree: false, excludeSuperFunds: true },
         );
       };
 
@@ -3186,6 +3193,7 @@ export class TransactionAnalyticsService {
       joinSplitsForAnalytics(qb);
       applyInvestmentTransactionFilters(qb, "periodAccount", "t");
       qb.andWhere(investmentLinkedSplitExclusion("ts"));
+      qb.andWhere(superFundAccountExclusionSql("t.user_id", "t.account_id"));
 
       // Expenses are the signed sum over rows of both signs, negated, so a
       // refund in a category reduces what was spent there instead of being
@@ -3196,6 +3204,12 @@ export class TransactionAnalyticsService {
       if (direction === "expenses") {
         amountExpr = `-${SPLIT_AMOUNT}`;
         qb.andWhere(`${SPLIT_AMOUNT} <> 0`);
+        // An uncategorized posting is spending only when money went out: an
+        // uncategorized inflow is income, never a refund of Uncategorized, as
+        // Spending by Category reads it (UNCATEGORIZED_OUTFLOW, #2710 L-22).
+        qb.andWhere(
+          `(${SPLIT_CATEGORY_ID} IS NOT NULL OR ${SPLIT_AMOUNT} < 0)`,
+        );
       } else if (direction === "income") {
         amountExpr = SPLIT_AMOUNT;
         qb.andWhere(`${SPLIT_AMOUNT} > 0`);
@@ -3267,6 +3281,7 @@ export class TransactionAnalyticsService {
              0 AS "provisionalCount"`,
             postingWhere,
             "p.category_id",
+            { excludeSuperFunds: true },
           )),
         );
       }

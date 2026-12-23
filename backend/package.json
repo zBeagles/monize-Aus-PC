@@ -1,6 +1,6 @@
 {
   "name": "monize-backend",
-  "version": "1.5.2",
+  "version": "1.6.1",
   "description": "Personal Finance Management System - Backend API",
   "author": "",
   "private": true,
@@ -133,7 +133,10 @@
       "chokidar": "^4.0.3"
     },
     "glob": "^14.0.6",
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "mailparser": {
+      "htmlparser2": "^12.0.0"
+    }
   },
   "jest": {
     "workerIdleMemoryLimit": "1GB",

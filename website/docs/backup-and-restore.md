@@ -69,7 +69,7 @@ A restore is all-or-nothing:
 2. **Replace.** In one database transaction, all of your existing data is removed and the backup's data is inserted in dependency order, with links between records (parent categories, linked accounts, transfers and so on) reconnected at the end.
 3. **Commit.** If any step fails, the entire transaction is rolled back and no data is changed.
 
-If the connection drops before the server answers, Monize tells you so: reload the page to see whether the restore applied before trying again. A restore that was interrupted by a server restart can be retried after about 15 minutes, and the message says how long to wait.
+A large backup can take several minutes to restore. Monize waits for the server however long it takes, so keep the page open. If the connection drops before the server answers, Monize tells you so, and the restore may still be running on the server: do not start another one. Wait a few minutes, then reload the page to see whether it applied. A restore that was interrupted by a server restart can be retried after about 15 minutes, and the message says how long to wait.
 
 The largest backup a server accepts for restore depends on how much memory the server has; an administrator can adjust the limits. A file over the limit is refused before anything changes.
 
@@ -285,7 +285,7 @@ If the configured storage cannot be written to, the page says *"This deployment 
 > The folder must be writable by the backend process. In Docker deployments, you must map a host directory to the container path using a volume mount.
 
 > [!NOTE]
-> **Monize for Windows:** backups can only go into the `backups` folder inside the data folder (`%LOCALAPPDATA%\Monize\backups` unless you moved it), on the same disk as the database, and there is no server S3 storage. Keep a copy elsewhere: an off-site S3 copy below, your own backup tool, or the [full backup script](windows.md#full-backup-script).
+> **Monize for Windows:** backups start in the `backups` folder inside the data folder (`%LOCALAPPDATA%\Monize\backups` unless you moved it), and can go to any folder you can write to: another drive, a mapped network drive or a NAS share. **Browse...** lists the drives on the PC when you go up past the top of one. For a share with no drive letter, type its path (for example `\\nas\backups`) into **Backup Folder**. Windows must already be able to open the share without asking for a password. There is no server S3 storage, so keep a copy off this disk.
 
 ### Frequency and Timing
 

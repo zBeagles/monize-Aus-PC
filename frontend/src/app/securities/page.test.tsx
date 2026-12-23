@@ -281,7 +281,7 @@ describe('SecuritiesPage', () => {
   it('renders the subtitle', async () => {
     render(<SecuritiesPage />);
     await waitFor(() => {
-      expect(screen.getByText(/Manage your stocks, ETFs, mutual funds/i)).toBeInTheDocument();
+      expect(screen.getByText(/Manage your stocks, ETFs, managed funds/i)).toBeInTheDocument();
     });
   });
 

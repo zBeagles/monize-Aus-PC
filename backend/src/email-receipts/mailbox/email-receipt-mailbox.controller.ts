@@ -71,7 +71,7 @@ export class EmailReceiptMailboxController {
     summary: "Get my receipts mailbox settings (an empty body when none)",
   })
   get(@Request() req: { user: { id: string } }) {
-    return this.mailbox.getView(req.user.id);
+    return this.mailbox.getConnectedView(req.user.id);
   }
 
   @Put()

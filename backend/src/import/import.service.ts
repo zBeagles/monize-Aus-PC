@@ -96,6 +96,7 @@ import { assertAccountCurrencyKindIn } from "../accounts/account-currency-kind.u
 import { TransactionsService } from "../transactions/transactions.service";
 import {
   fileDuplicateRows,
+  investmentCashRows,
   ImportDuplicateDecisionRefusedException,
   ImportDuplicatesChangedException,
   loanCategoryNames,
@@ -104,6 +105,18 @@ import {
   planFileDuplicates,
   type FileDuplicatePlan,
 } from "./import-duplicates";
+import {
+  adoptImportedEarningsCategory,
+  SUPER_EARNINGS_CATEGORY,
+} from "../superannuation/super-balance.queries";
+
+/** The account an investment import's cash rows are posted to. */
+function cashAccountIdOf(account: Account): string {
+  return account.accountSubType === AccountSubType.INVESTMENT_BROKERAGE &&
+    account.linkedAccountId
+    ? account.linkedAccountId
+    : account.id;
+}
 
 @Injectable()
 export class ImportService {
@@ -1202,6 +1215,7 @@ export class ImportService {
       investmentMode: dto.columnMapping.investmentMode,
       actionColumn: dto.columnMapping.actionColumn,
       securityColumn: dto.columnMapping.securityColumn,
+      defaultSecurity: dto.columnMapping.defaultSecurity,
       quantityColumn: dto.columnMapping.quantityColumn,
       priceColumn: dto.columnMapping.priceColumn,
       commissionColumn: dto.columnMapping.commissionColumn,
@@ -1223,8 +1237,9 @@ export class ImportService {
   /**
    * The possible duplicates of a parsed file in its destination account
    * (docs/specs/import-duplicate-review.md section 5), paired by the functions
-   * the import uses inside its transaction. Read-only. An investment file, or a
-   * brokerage account, has none: its rows are not compared.
+   * the import uses inside its transaction. Read-only. An investment file's cash
+   * rows are compared with the brokerage's linked cash account; its trades, and
+   * any other file aimed at a brokerage account, are not compared.
    */
   private async findFileDuplicates(
     userId: string,
@@ -1246,30 +1261,30 @@ export class ImportService {
         currencyCode: account.currencyCode,
         rows: [],
       };
+      const isInvestment = result.accountType === "INVESTMENT";
       if (
-        result.accountType === "INVESTMENT" ||
+        !isInvestment &&
         account.accountSubType === AccountSubType.INVESTMENT_BROKERAGE
       ) {
         return answer;
       }
+      const rows = isInvestment
+        ? investmentCashRows(result.transactions)
+        : result.transactions;
+      const comparedAccountId = isInvestment
+        ? cashAccountIdOf(account)
+        : accountId;
       const decimals = await loadMoneyDecimals(manager, account.currencyCode);
-      const held = await loadHeldExternalIds(
-        manager,
-        accountId,
-        result.transactions,
-      );
+      const held = await loadHeldExternalIds(manager, comparedAccountId, rows);
       const pairs = await pairFileRows(
         manager,
         userId,
-        accountId,
-        result.transactions,
+        comparedAccountId,
+        rows,
         held,
         loanCategoryNames(categoryMappings),
       );
-      return {
-        ...answer,
-        rows: fileDuplicateRows(result.transactions, pairs, decimals),
-      };
+      return { ...answer, rows: fileDuplicateRows(rows, pairs, decimals) };
     });
   }
 
@@ -1445,6 +1460,7 @@ export class ImportService {
       openingBalance: result.openingBalance,
       openingBalanceDate: result.openingBalanceDate,
       investmentSummary: result.investmentSummary,
+      estimatedRowCount: result.estimatedRowCount,
       ...(result.unreadableDateRows
         ? {
             unreadableDates: {
@@ -1648,6 +1664,8 @@ export class ImportService {
           settledScheduleIds,
           importResult,
           transferDupCounts: new Map<string, number>(),
+          // Only an investment CSV parse has a summary.
+          skipHeldTrades: result.investmentSummary !== undefined,
           // One lookup for every bank id the file carries, not one per row.
           heldExternalIds: isInvestment
             ? new Map()
@@ -1666,18 +1684,20 @@ export class ImportService {
         // The possible duplicates and what the person decided about them
         // (docs/specs/import-duplicate-review.md section 5), before the first
         // write: a decision about a pair that is not the one checked refuses
-        // the whole import here. An investment file's rows are not compared.
-        const duplicatePlans = isInvestment
-          ? new Map<number, FileDuplicatePlan>()
-          : await planFileDuplicates(
-              manager,
-              userId,
-              accountId,
-              result.transactions,
-              ctx.heldExternalIds,
-              duplicateDecisions,
-              loanCategoryNames(categoryMappings),
-            );
+        // the whole import here. An investment file's cash rows are compared
+        // with the account its cash lands in.
+        const duplicatePlans: Map<number, FileDuplicatePlan> =
+          await planFileDuplicates(
+            manager,
+            userId,
+            isInvestment ? cashAccountIdOf(account) : accountId,
+            isInvestment
+              ? investmentCashRows(result.transactions)
+              : result.transactions,
+            ctx.heldExternalIds,
+            duplicateDecisions,
+            loanCategoryNames(categoryMappings),
+          );
 
         // Create new entities
         await this.entityCreator.createCategories(
@@ -1756,9 +1776,7 @@ export class ImportService {
                 ? undefined
                 : ctx.heldExternalIds.get(replacedKey);
             try {
-              if (isInvestment) {
-                await this.investmentProcessor.processTransaction(ctx, qifTx);
-              } else if (
+              if (
                 duplicate === undefined ||
                 (await this.applyDuplicatePlan(
                   ctx,
@@ -1772,7 +1790,11 @@ export class ImportService {
                     ? duplicate.existing.id
                     : undefined;
                 try {
-                  await this.regularProcessor.processTransaction(ctx, qifTx);
+                  await (
+                    isInvestment
+                      ? this.investmentProcessor
+                      : this.regularProcessor
+                  ).processTransaction(ctx, qifTx);
                 } finally {
                   ctx.supersedes = undefined;
                 }
@@ -1823,6 +1845,13 @@ export class ImportService {
 
         // See the multi-account import: checked once, after the whole file.
         await ctx.bond?.guard.verify();
+
+        await adoptImportedEarningsCategory(
+          manager,
+          userId,
+          cashAccountIdOf(account),
+          SUPER_EARNINGS_CATEGORY,
+        );
 
         await this.rebuildImportedHoldings(manager, userId, affectedAccountIds);
       });

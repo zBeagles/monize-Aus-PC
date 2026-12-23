@@ -31,6 +31,7 @@ async function world(): Promise<World> {
   const runtime = fakeRuntime();
   const controller = createShellController({
     createRuntime: () => Promise.resolve(runtime),
+    loadingLine: () => "",
     reportStartupError: () => undefined,
     ui: {
       showSplash: () => undefined,

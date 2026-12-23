@@ -10,6 +10,10 @@
       "investmentTaxStatements": {
         "title": "Investment Tax Statements",
         "description": "Enter each holding's end-of-year tax statement (franking credits, capital gains, foreign income and AMIT cost base changes) so the Tax Summary uses the statement instead of the cash you received."
+      },
+      "taxEstimate": {
+        "title": "Tax Estimate",
+        "description": "See the tax you are likely to owe or get back this financial year, after what has already been paid."
       }
     }
   },
@@ -158,12 +162,19 @@
       "toggle": "{name} is a super fund",
       "preservationDate": "Access date",
       "preservationDateHelp": "The date your super can be accessed. Until then it is preserved and cannot normally be withdrawn. This is usually your preservation age, which is 60 for anyone born on or after 1 July 1964. Leave it empty if you do not know; the fund then shows the access date as not set.",
-      "saveDate": "Save date",
+      "saveDate": "Save details",
       "emptyTitle": "No investment accounts yet",
       "emptyBody": "Create an investment account for each super fund, then turn it on here.",
       "owner": "Owner of {name}",
       "ownerHelp": "Choose who owns each fund. Caps apply to each person, so each person's contributions are counted against their own caps.",
-      "noPeopleHelp": "If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps."
+      "noPeopleHelp": "If you keep super for more than one person, add each person under Settings, Household. You can then choose who owns each fund and see each person's caps.",
+      "fundName": "Fund name",
+      "fundNameOf": "Fund name of {name}",
+      "method": "Tracked by",
+      "methodOf": "How {name} is tracked",
+      "methodUnits": "Units and prices",
+      "methodBalance": "Statement balance",
+      "investmentsHelp": "A fund can hold several investments: create one investment account for each, turn it on, and give them the same fund name. Use units and prices where the fund shows units, and statement balance where it only shows an amount."
     },
     "settings": {
       "title": "Caps and categories",
@@ -182,11 +193,33 @@
       "settingsSaved": "Superannuation settings saved",
       "settingsSaveFailed": "Failed to save superannuation settings",
       "fundSaved": "Super fund updated",
-      "fundSaveFailed": "Failed to update the super fund"
+      "fundSaveFailed": "Failed to update the super fund",
+      "balanceRecorded": "Recorded {amount} of investment earnings",
+      "balanceUnchanged": "The balance already matches, so nothing was recorded",
+      "balanceFailed": "Failed to record the balance"
     },
     "people": {
       "unassigned": "Not assigned",
       "unassignedHelp": "No one is chosen as the owner of these funds, so their contributions are not counted towards anyone's caps. Choose an owner for each fund under Super funds below."
+    },
+    "statement": {
+      "help": "Enter the balance from your statement or app. The difference from what is recorded is added as investment earnings. Enter statements oldest first, and set the account's opening balance before the first one.",
+      "date": "Statement date",
+      "balance": "Statement balance",
+      "balanceOf": "Statement balance of {name}",
+      "record": "Record balance"
+    },
+    "balances": {
+      "title": "Balances and earnings",
+      "investment": "Fund and investment",
+      "opening": "Opening",
+      "earnings": "Earnings",
+      "closing": "Closing",
+      "return": "Return (estimate)",
+      "unitsTracked": "Tracked by units: see Investments for its performance",
+      "statementTo": "Earnings to {date}",
+      "noStatement": "No earnings recorded this year",
+      "note": "A fund total is shown only when every investment in it states a balance in one currency, and its earnings only once each has a statement this year. Closing is today's balance for the current year."
     }
   },
   "statements": {
@@ -258,6 +291,92 @@
       "updateFailed": "Failed to update the tax statement",
       "deleted": "Tax statement deleted",
       "deleteFailed": "Failed to delete the tax statement"
+    }
+  },
+  "estimate": {
+    "title": "Tax Estimate",
+    "subtitle": "The likely bill or refund for one person and financial year. An estimate, not tax advice.",
+    "backToTaxes": "Back to Taxes",
+    "financialYear": "Financial year",
+    "yearOption": "FY{year, number, ::group-off}",
+    "person": "Person",
+    "loading": "Working out the estimate...",
+    "toasts": {
+      "saved": "Estimate updated",
+      "saveFailed": "Failed to save your answers"
+    },
+    "unavailable": {
+      "title": "No estimate yet",
+      "unsupportedYear": "Tax rates for FY{year, number, ::group-off} are not included in this version.",
+      "financialYearNotJuly": "Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.",
+      "currencyNotAud": "The estimate needs Australian dollars. Set your default currency to AUD under Settings, Preferences.",
+      "choosePerson": "Choose a person. Tax is worked out for each person separately.",
+      "missingRates": "Some amounts have no exchange rate into AUD ({currencies}). Add the rates under Tools, Currencies.",
+      "notStarted": "This financial year has not started yet."
+    },
+    "result": {
+      "bill": "Estimated amount to pay",
+      "refund": "Estimated refund",
+      "square": "Nothing to pay or refund",
+      "projected": "A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.",
+      "recorded": "Based on the amounts recorded, with no projection.",
+      "notModelled": "Not included: the seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.",
+      "sections": {
+        "income": "Taxable income",
+        "tax": "Tax",
+        "paid": "Already paid"
+      },
+      "lines": {
+        "categoryIncome": "Income recorded",
+        "statementIncome": "Investment tax statements",
+        "otherIncome": "Other income you entered",
+        "netCapitalGain": "Net capital gain you entered",
+        "income": "Total income",
+        "recordedDeductions": "Deductions recorded",
+        "otherDeductions": "Other deductions you entered",
+        "standardDeductionTopUp": "Standard work deduction",
+        "taxableIncome": "Taxable income",
+        "incomeTax": "Income tax",
+        "lowIncomeOffset": "Low income tax offset",
+        "medicareLevy": "Medicare levy",
+        "medicareSurcharge": "Medicare levy surcharge",
+        "foreignTaxOffset": "Foreign income tax offset",
+        "studyLoanRepayment": "Study loan repayment",
+        "totalTax": "Total tax",
+        "taxWithheld": "Tax withheld",
+        "tfnWithheld": "TFN amounts withheld",
+        "paygInstalments": "PAYG instalments",
+        "frankingCredits": "Franking credits",
+        "totalPaid": "Total paid"
+      }
+    },
+    "form": {
+      "paidHeading": "Tax already paid",
+      "incomeHeading": "Income and deductions",
+      "circumstancesHeading": "Your circumstances",
+      "withheldCategories": "Categories holding tax withheld from pay",
+      "withheldPlaceholder": "Choose categories",
+      "withheldHelp": "Record each pay as a split: the gross salary as income and the tax as an expense in one of these categories. If you only record take-home pay, enter the tax as other tax withheld and add the same amount as other income.",
+      "extraTaxWithheld": "Other tax withheld (full year)",
+      "paygInstalments": "PAYG instalments",
+      "fullYearHelp": "Enter full-year amounts that are not recorded in your accounts.",
+      "extraIncome": "Other income",
+      "netCapitalGain": "Net capital gain (after discount and losses)",
+      "extraDeductions": "Other deductions",
+      "earnsWages": "Earns salary or wages",
+      "workRelatedDeductions": "Work-related deductions for the full year",
+      "workRelatedHelp": "Leave blank to count every deduction as work-related. Gifts, union fees, income protection and tax agent fees are not, so enter the work-related amount if your deductions include any of them.",
+      "projectToFullYear": "Project the current year to a full year",
+      "privateHospitalCover": "Has private hospital cover",
+      "hasSpouse": "Has a partner",
+      "spouseIncome": "Partner's income for surcharge purposes",
+      "dependentChildren": "Dependent children",
+      "studyLoan": "Has a study or training loan",
+      "studyLoanBalance": "Loan balance (optional)",
+      "reportableSuper": "Salary sacrifice and other reportable super",
+      "reportableFringeBenefits": "Reportable fringe benefits",
+      "netInvestmentLoss": "Net investment loss (negative gearing)",
+      "submit": "Save and recalculate"
     }
   }
 }

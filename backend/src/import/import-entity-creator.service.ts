@@ -23,6 +23,7 @@ import {
   IMPORT_CURRENCY_BY_EXCHANGE,
   importExchangeName,
 } from "../securities/exchange-maps";
+import { SUPER_EARNINGS_CATEGORY } from "../superannuation/super-balance.queries";
 
 /** The trading currency of a mapped security's exchange (`EXCHANGE_TABLE`). */
 function getCurrencyFromExchange(
@@ -187,9 +188,13 @@ export class ImportEntityCreatorService {
     name: string,
     parentId: string | null,
   ): Promise<{ id: string; inserted: boolean }> {
+    // The one name the importer knows is money earned, not spent. Both values
+    // are literals here, never file text.
+    const type =
+      name === SUPER_EARNINGS_CATEGORY && !parentId ? "income" : "expense";
     const rows: unknown = await manager.query(
       `INSERT INTO categories (user_id, name, parent_id, category_type)
-       VALUES ($1, $2, $3, 'expense')
+       VALUES ($1, $2, $3, '${type}')
        ON CONFLICT DO NOTHING
        RETURNING id`,
       [userId, name, parentId],

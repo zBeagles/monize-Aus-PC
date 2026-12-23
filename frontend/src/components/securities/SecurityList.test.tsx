@@ -131,7 +131,7 @@ describe('SecurityList', () => {
     ];
 
     render(<SecurityList securities={securities} onEdit={onEdit} onToggleActive={onToggleActive} onOpen={onOpen} />);
-    expect(screen.getByText('Mutual Fund')).toBeInTheDocument();
+    expect(screen.getByText('Managed Fund')).toBeInTheDocument();
   });
 
   it('renders exchange and currency columns in normal density', () => {
