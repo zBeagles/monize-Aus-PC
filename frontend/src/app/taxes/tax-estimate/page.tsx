@@ -8,6 +8,7 @@ import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
+import { TaxEstimateBrackets } from '@/components/taxes/TaxEstimateBrackets';
 import { TaxEstimateForm } from '@/components/taxes/TaxEstimateForm';
 import { TaxEstimateResult } from '@/components/taxes/TaxEstimateResult';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -27,9 +28,6 @@ import type { Category } from '@/types/category';
 import type { TaxEstimate, TaxEstimateInputs } from '@/types/tax-estimate';
 
 const logger = createLogger('TaxEstimate');
-
-/** The current financial year and the ones before it that rates are held for. */
-const YEARS_OFFERED = 2;
 
 export default function TaxEstimatePage() {
   return (
@@ -76,10 +74,14 @@ function TaxEstimateContent() {
     result !== null && result.financialYear === year && result.householdMemberId === memberId;
   const result = matches(savedResult) ? savedResult : matches(data) ? data : null;
 
-  const handleSubmit = async (inputs: TaxEstimateInputs) => {
+  // Every year from the current one back to the first with records.
+  const firstYear = Math.min(data?.firstYear ?? year, year);
+  const years = Array.from({ length: currentYear - firstYear + 1 }, (_, i) => currentYear - i);
+
+  const persist = async (request: () => Promise<TaxEstimate>) => {
     setIsSaving(true);
     try {
-      setSavedResult(await taxEstimateApi.save(year, memberId, inputs));
+      setSavedResult(await request());
       toast.success(t('toasts.saved'));
     } catch (saveError) {
       toast.error(getErrorMessage(saveError, t('toasts.saveFailed')));
@@ -88,6 +90,9 @@ function TaxEstimateContent() {
       setIsSaving(false);
     }
   };
+
+  const handleSubmit = (inputs: TaxEstimateInputs) =>
+    persist(() => taxEstimateApi.save(year, memberId, inputs));
 
   const change = (apply: () => void) => {
     setSavedResult(null);
@@ -110,7 +115,7 @@ function TaxEstimateContent() {
           <div className="w-full sm:w-60">
             <Select
               label={t('financialYear')}
-              options={Array.from({ length: YEARS_OFFERED }, (_, i) => currentYear - i).map((y) => ({
+              options={years.map((y) => ({
                 value: String(y),
                 label: t('yearOption', { year: y }),
               }))}
@@ -137,7 +142,20 @@ function TaxEstimateContent() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <TaxEstimateResult result={result} />
-            <div className={`${CARD_CLASS} p-6`}>
+            <div className="space-y-6">
+              {result.rates && (
+                <div className={`${CARD_CLASS} p-6`}>
+                  <TaxEstimateBrackets
+                    key={`${result.financialYear}:${JSON.stringify(result.rates)}`}
+                    year={result.financialYear}
+                    rates={result.rates}
+                    isSaving={isSaving}
+                    onSave={(rates) => persist(() => taxEstimateApi.saveRates(year, memberId, rates))}
+                    onReset={() => persist(() => taxEstimateApi.resetRates(year, memberId))}
+                  />
+                </div>
+              )}
+              <div className={`${CARD_CLASS} p-6`}>
               <TaxEstimateForm
                 key={`${result.financialYear}:${result.householdMemberId ?? 'self'}`}
                 inputs={result.inputs}
@@ -145,6 +163,7 @@ function TaxEstimateContent() {
                 isSaving={isSaving}
                 onSubmit={handleSubmit}
               />
+              </div>
             </div>
           </div>
         )}

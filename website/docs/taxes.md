@@ -157,6 +157,12 @@ The rules list shows the next period's maximum under the current one when they d
 
 It starts from the same figures as the Tax Summary (recorded income, deductible expenses and investment tax statements), works out income tax, the low income tax offset, the Medicare levy and surcharge and any study loan repayment, then takes off the tax already paid and franking credits.
 
+### Years and tax brackets
+
+You can pick any financial year back to your first recorded transaction, no earlier than FY2000 (1999-00). The **Tax brackets** section shows that year's resident brackets and Medicare levy rate. Change them and press **Save brackets** to use your own for that year, or **Use the standard brackets** to go back.
+
+For earlier years the estimate also applies that year's low income offsets, Medicare levy surcharge and temporary levies (the flood levy and budget repair levy). Study loan repayments are only worked out from FY2026.
+
 ### Tax withheld from your pay
 
 Record each pay as a split transaction: the gross salary as income, and the tax withheld as an expense in a category such as "PAYG Withholding". Choose that category under **Categories holding tax withheld from pay**. If you only record take-home pay, enter the tax in **Other tax withheld** and add the same amount to **Other income**.
@@ -167,7 +173,7 @@ By default the year in progress is projected to a full year from the days that h
 
 ### What is not included
 
-The seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets and part-year residency. Capital gains from share sales are only included if you type the net capital gain. Rates are included for FY2026 and FY2027, and your financial year must start in July with AUD as your default currency. When the household has more than one person, each is estimated separately.
+The seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets and part-year residency. Capital gains from share sales are only included if you type the net capital gain. Your financial year must start in July with AUD as your default currency. When the household has more than one person, each is estimated separately.
 
 ---
 

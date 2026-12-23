@@ -82,6 +82,7 @@ export interface TaxEstimateLines {
   lowIncomeOffset: number;
   medicareLevy: number;
   medicareSurcharge: number;
+  otherLevies: number;
   foreignTaxOffset: number;
   studyLoanRepayment: number;
   totalTax: number;
@@ -102,8 +103,20 @@ export type TaxEstimateUnavailableStatus =
   | "missingRates"
   | "notStarted";
 
+/** One year's brackets and levy rate: the legislated ones unless replaced. */
+export interface TaxEstimateYearRates {
+  brackets: { threshold: number; rate: number }[];
+  medicareLevyRate: number;
+}
+
 export interface TaxEstimateResponse {
   financialYear: number;
+  /** The first financial year with rates and ledger records. */
+  firstYear: number;
+  /** `null` for a year no rates are held for. */
+  rates: (TaxEstimateYearRates & { custom: boolean }) | null;
+  /** False where study loan repayments are not worked out for the year. */
+  studyLoanIncluded: boolean;
   startDate: string;
   endDate: string;
   householdMemberId: string | null;
