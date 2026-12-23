@@ -161,6 +161,8 @@ The **Mailbox** tab's **Import archived emails** reads exported emails: `.eml`, 
 
 A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. The **Mailbox** tab's **Import PayPal and Amazon exports** card reads what was bought from a PayPal activity download or an Amazon order history, both as `.csv` files. Choose **PayPal** or **Amazon**, choose the file, then choose **Import**. **How to download the export** explains where to get each file.
 
+![The Import PayPal and Amazon exports card on the Mailbox tab](images/email-receipts-paypal-amazon.png)
+
 Each purchase becomes a receipt in the **Emails** list and goes through the same review as an email:
 
 - It is matched to a transaction of exactly the same amount, dated up to 3 days before or after the purchase. Where several fit, the nearest date is proposed and the others are shown; where two are equally near, you choose.

@@ -119,7 +119,7 @@ test("accounts-list", async () => {
 
 test("accounts-institutions", async () => {
   await openPage("/institutions");
-  await expect(page.getByText("TD Canada Trust").first()).toBeVisible();
+  await expect(page.getByText("Commonwealth Bank").first()).toBeVisible();
   await docShot(page, "accounts-institutions");
 });
 
@@ -274,7 +274,7 @@ test("crypto-transfer-fee-split", async () => {
     await table.click();
   // The sale: the split whose lines are the transfer and the network fee.
   const row = page
-    .getByRole("row", { name: /Split \(2\) → Primary Chequing/ })
+    .getByRole("row", { name: /Split \(2\).*Everyday Account/ })
     .first();
   await expect(row).toBeVisible({ timeout: 90_000 });
   await settled();
@@ -321,7 +321,7 @@ test("account-asset-detail", async () => {
 });
 
 test("account-investment-detail", async () => {
-  await openPage(`/accounts/${accountId("RRSP - Retirement - Brokerage")}`);
+  await openPage(`/accounts/${accountId("Super - Retirement - Brokerage")}`);
   await expect(page.getByText("Investment Income")).toBeVisible();
   await settled();
   await docShot(page, "account-investment-detail");
@@ -393,4 +393,24 @@ test("page-floating-bar", async () => {
   await waitForReady(page);
   await docShot(page, "page-floating-bar", undefined, { floatingBars: true });
   await page.evaluate(() => window.scrollTo(0, 0));
+});
+
+test("account-mortgage-offset", async () => {
+  // Link a savings account to the mortgage for the picture, then unlink it.
+  await page.goto("/dashboard");
+  const api = apiFor(page);
+  const accounts = await api.get<{ id: string; name: string }[]>("/accounts");
+  const savings = accounts.find((a) => a.name === "Emergency Fund")!;
+  await api.patch(`/accounts/${savings.id}`, {
+    offsetLoanAccountId: ids.mortgage,
+  });
+  try {
+    await openPage(`/accounts/${ids.mortgage}`);
+    const offset = page.getByRole("heading", { name: /offset/i }).first();
+    await expect(offset).toBeVisible({ timeout: 60_000 });
+    await scrollUnderHeader(page, cardOf(offset));
+    await docShot(page, "account-mortgage-offset", cardOf(offset));
+  } finally {
+    await api.patch(`/accounts/${savings.id}`, { offsetLoanAccountId: null });
+  }
 });

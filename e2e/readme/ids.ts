@@ -1,5 +1,5 @@
 import type { ApiClient } from '../helpers/api';
-import { need, security, loadLookups, indexByName, type Named } from './seed-lookup';
+import { need, has, security, loadLookups, indexByName, type Named } from './seed-lookup';
 
 // The records the pictures open by id. Looked up by name, so the specs after
 // `01-seed` need no state from it beyond the data it left on the server.
@@ -21,14 +21,18 @@ export async function loadIds(api: ApiClient): Promise<Ids> {
   const budgets = indexByName(await api.get<Named[]>('/budgets'));
   const budget = [...budgets.values()][0];
   if (!budget) throw new Error('The instance has no budget. Run readme/01-seed.spec.ts first.');
+  // The documentation pictures rename the demo data to Australian names
+  // (docs-screenshots/australianise.mjs); the README pictures keep the originals.
+  const either = <T>(index: Map<string, T>, demo: string, australian: string, kind: string) =>
+    need(index, has(index, australian) ? australian : demo, kind);
   return {
-    chequing: need(lookups.accounts, 'Primary Chequing', 'account').id,
+    chequing: either(lookups.accounts, 'Primary Chequing', 'Everyday Account', 'account').id,
     mortgage: need(lookups.accounts, 'Home Mortgage', 'account').id,
     vehicle: need(lookups.accounts, 'Vehicle', 'account').id,
     carLoan: need(lookups.accounts, 'Car Loan', 'account').id,
     visa: need(lookups.accounts, 'Visa Rewards', 'account').id,
     voo: security(lookups, 'VOO').id,
-    tim: need(lookups.payees, 'Tim Hortons', 'payee').id,
+    tim: either(lookups.payees, 'Tim Hortons', "Gloria Jean's", 'payee').id,
     restaurants: need(lookups.categories, 'Restaurants', 'category').id,
     budget: budget.id,
   };

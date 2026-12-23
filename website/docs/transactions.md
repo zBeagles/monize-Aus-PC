@@ -424,6 +424,8 @@ Accounts other people share with you as [joint accounts](shared-access.md#transf
 
 If you import both accounts, one transfer can arrive as two separate transactions. When the Transactions page finds two with exactly opposite amounts, in the same currency, in different accounts and no more than three days apart, it lists them under **Possible transfers**. Choose **Link as transfer** to make them the two sides of one transfer. Both transactions are kept and no balance changes. **Not a transfer** hides the suggestion until the page is reloaded. Reconciled transactions are never suggested.
 
+![The Possible transfers card above the register, with a pair to link](images/transfer-matches.png)
+
 If a link was wrong, edit either side and choose **Unlink, keep both**. Both transactions stay and no balance changes. Changing a transfer into an ordinary transaction is different: it removes the other side.
 
 The same check runs when you change an existing transaction into a transfer without changing its account, date or amount. If the destination account already holds the other side, you are asked whether to link it or create a new one. Choosing to link does not save your other edits.

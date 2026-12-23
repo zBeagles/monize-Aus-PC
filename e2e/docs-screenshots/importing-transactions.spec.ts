@@ -22,7 +22,7 @@ let context: BrowserContext;
 let page: Page;
 
 /** A saved CSV mapping, so the Saved Mappings box shows one. Created once. */
-const SAVED_MAPPING = "Primary Chequing CSV";
+const SAVED_MAPPING = "Everyday Account CSV";
 
 test.beforeAll(async ({ browser }) => {
   context = await openDocsSession(browser);
@@ -112,7 +112,7 @@ test.describe("the CSV wizard", () => {
     await page.getByRole("button", { name: "+ Create new account" }).click();
     const card = stepCard(page, "Select Destination Account");
     await expect(card.getByText("Create New Account")).toBeVisible();
-    await card.getByLabel("Account name").fill("Joint Chequing");
+    await card.getByLabel("Account name").fill("Joint Everyday");
     await docShot(page, "import-create-account", card);
     await card.getByRole("button", { name: "Cancel" }).click();
   });
@@ -160,7 +160,7 @@ test("import-csv-type-column", async () => {
       content: [
         "Date,Payee,Type,Amount,Account",
         "2026-10-01,Acme Corp,Income,2450.00,",
-        "2026-10-03,Loblaws,Expense,84.12,",
+        "2026-10-03,Woolworths,Expense,84.12,",
         "2026-10-08,To savings,Transfer-Out,500.00,Emergency Fund",
         "2026-10-20,From savings,Transfer-In,200.00,Emergency Fund",
       ].join("\n"),
@@ -205,10 +205,10 @@ test("import-csv-investment-mapping", async () => {
       content: [
         "Trade Date,Action,Symbol,Description,Quantity,Price,Commission,Amount",
         "2026-10-01,Buy,VOO,Vanguard S&P 500 ETF,4,512.40,0.00,-2049.60",
-        "2026-10-06,Buy,XIU,iShares S&P/TSX 60 Index ETF,50,36.10,4.95,-1809.95",
+        "2026-10-06,Buy,VAS,iShares S&P/ASX 60 Index ETF,50,36.10,4.95,-1809.95",
         "2026-10-15,Dividend,VOO,Vanguard S&P 500 ETF,,,,18.20",
         "2026-10-20,Contribution,,Cash contribution,,,,1000.00",
-        "2026-10-28,Sell,XIU,iShares S&P/TSX 60 Index ETF,10,36.85,4.95,363.55",
+        "2026-10-28,Sell,VAS,iShares S&P/ASX 60 Index ETF,10,36.85,4.95,363.55",
       ].join("\n"),
     },
   ]);
@@ -224,9 +224,9 @@ test("import-csv-investment-mapping", async () => {
 test("import-select-account-bulk", async () => {
   await openImport(page);
   await upload(page, [
-    { name: "Primary Chequing.qif", content: bankQif() },
-    { name: "Visa Rewards.qif", content: bankQif("Primary Chequing") },
-    { name: "Old Savings.qif", content: bankQif("Primary Chequing") },
+    { name: "Everyday Account.qif", content: bankQif() },
+    { name: "Visa Rewards.qif", content: bankQif("Everyday Account") },
+    { name: "Old Savings.qif", content: bankQif("Everyday Account") },
   ]);
   const card = stepCard(page, "Select Destination Accounts");
   await expect(card).toBeVisible({ timeout: 60_000 });
@@ -238,7 +238,7 @@ test("import-select-account-bulk", async () => {
 test("import-map-securities", async () => {
   await openImport(page);
   await upload(page, [
-    { name: "RRSP - Retirement.qif", content: INVESTMENT_QIF },
+    { name: "Super - Retirement.qif", content: INVESTMENT_QIF },
   ]);
   await expect(stepCard(page, "Select Destination Account")).toBeVisible({
     timeout: 60_000,

@@ -100,7 +100,7 @@ LFood:Groceries
 </ol>
 <h3 id="step-2-select-destination-account">Step 2: Select Destination Account<a class="hlink" href="#step-2-select-destination-account" aria-label="Link to this section">#</a></h3>
 <p>For each QIF file, specify which Monize account the transactions should be imported into.</p>
-<figure><img src="/docs/images/import-select-account.png" alt="Select Destination Account" width="576" height="393" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-select-account.light.png" alt="Select Destination Account" width="576" height="393" loading="lazy" decoding="async" class="shot-light"/><figcaption>Select Destination Account</figcaption></figure>
+<figure><img src="/docs/images/import-select-account.png" alt="Select Destination Account" width="576" height="395" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-select-account.light.png" alt="Select Destination Account" width="576" height="395" loading="lazy" decoding="async" class="shot-light"/><figcaption>Select Destination Account</figcaption></figure>
 <h4 id="file-information">File Information<a class="hlink" href="#file-information" aria-label="Link to this section">#</a></h4>
 <p>A gray information box shows:</p>
 <ul>
@@ -118,7 +118,7 @@ LFood:Groceries
 <blockquote>
 <p><strong>Auto-Matching:</strong> Monize matches QIF file names to account names automatically, so <code>Visa.qif</code> lands on your &quot;Visa&quot; account. When several files are uploaded together, each gets its own dropdown; files matched by name are shown in green and guesses in amber.</p>
 </blockquote>
-<figure><img src="/docs/images/import-select-account-bulk.png" alt="Select Destination Accounts for several QIF files" width="896" height="574" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-select-account-bulk.light.png" alt="Select Destination Accounts for several QIF files" width="896" height="574" loading="lazy" decoding="async" class="shot-light"/><figcaption>Select Destination Accounts for several QIF files</figcaption></figure>
+<figure><img src="/docs/images/import-select-account-bulk.png" alt="Select Destination Accounts for several QIF files" width="896" height="600" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-select-account-bulk.light.png" alt="Select Destination Accounts for several QIF files" width="896" height="600" loading="lazy" decoding="async" class="shot-light"/><figcaption>Select Destination Accounts for several QIF files</figcaption></figure>
 <h4 id="creating-a-new-account">Creating a New Account<a class="hlink" href="#creating-a-new-account" aria-label="Link to this section">#</a></h4>
 <p>If the destination account does not exist:</p>
 <ol>
@@ -134,7 +134,7 @@ LFood:Groceries
 </blockquote>
 <h3 id="step-3-map-categories">Step 3: Map Categories<a class="hlink" href="#step-3-map-categories" aria-label="Link to this section">#</a></h3>
 <p>Quicken uses colon-separated category paths (e.g., <code>Food:Groceries</code>, <code>Auto:Fuel</code>, <code>Fees &amp; Charges:Bank Fee</code>). Monize automatically parses this hierarchy and matches each path against your existing categories.</p>
-<figure><img src="/docs/images/import-quicken-map-categories.png" alt="Map Categories for a Quicken file: a new category under an existing parent" width="896" height="746" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-quicken-map-categories.light.png" alt="Map Categories for a Quicken file: a new category under an existing parent" width="896" height="746" loading="lazy" decoding="async" class="shot-light"/><figcaption>Map Categories for a Quicken file: a new category under an existing parent</figcaption></figure>
+<figure><img src="/docs/images/import-quicken-map-categories.png" alt="Map Categories for a Quicken file: a new category under an existing parent" width="896" height="748" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-quicken-map-categories.light.png" alt="Map Categories for a Quicken file: a new category under an existing parent" width="896" height="748" loading="lazy" decoding="async" class="shot-light"/><figcaption>Map Categories for a Quicken file: a new category under an existing parent</figcaption></figure>
 <p>A summary line counts the categories that need attention and those matched, and they are displayed in three groups:</p>
 <ol>
 <li><strong>Needs attention</strong> (amber border) -- Categories that could not be auto-matched. Require your input.</li>
@@ -159,7 +159,7 @@ LFood:Groceries
 <p>For example, importing categories <code>Food:Groceries</code>, <code>Food:Restaurants</code>, and <code>Food:Coffee</code> creates one &quot;Food&quot; parent with three children.</p>
 <h3 id="step-4-map-securities">Step 4: Map Securities<a class="hlink" href="#step-4-map-securities" aria-label="Link to this section">#</a></h3>
 <p>This step appears only for investment QIF files containing security references.</p>
-<figure><img src="/docs/images/import-map-securities.png" alt="Map Securities" width="896" height="746" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-map-securities.light.png" alt="Map Securities" width="896" height="746" loading="lazy" decoding="async" class="shot-light"/><figcaption>Map Securities</figcaption></figure>
+<figure><img src="/docs/images/import-map-securities.png" alt="Map Securities" width="896" height="748" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-map-securities.light.png" alt="Map Securities" width="896" height="748" loading="lazy" decoding="async" class="shot-light"/><figcaption>Map Securities</figcaption></figure>
 <p>When you reach the step, Monize looks up every security it could not match to one of yours (the line &quot;Looking up securities...&quot; shows while it runs) and fills in what it finds. A row shows a green border once it is ready and an amber one while it needs attention.</p>
 <p>For each security, you can:</p>
 <ul>
@@ -170,7 +170,7 @@ LFood:Groceries
 <p>Your preferred exchanges (<strong>Settings &gt; Preferences</strong>) are tried first.</p>
 <h3 id="step-5-map-transfer-accounts">Step 5: Map Transfer Accounts<a class="hlink" href="#step-5-map-transfer-accounts" aria-label="Link to this section">#</a></h3>
 <p>This step appears when the QIF file references transfers to other accounts (using Quicken&#x27;s <code>[Account Name]</code> notation). It is skipped for investment files, whose transfers go through the linked cash account.</p>
-<figure><img src="/docs/images/import-map-accounts.png" alt="Map Transfer Accounts" width="896" height="338" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-map-accounts.light.png" alt="Map Transfer Accounts" width="896" height="338" loading="lazy" decoding="async" class="shot-light"/><figcaption>Map Transfer Accounts</figcaption></figure>
+<figure><img src="/docs/images/import-map-accounts.png" alt="Map Transfer Accounts" width="896" height="340" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-map-accounts.light.png" alt="Map Transfer Accounts" width="896" height="340" loading="lazy" decoding="async" class="shot-light"/><figcaption>Map Transfer Accounts</figcaption></figure>
 <p>For each referenced account (names that match one of your accounts are filled in already):</p>
 <ul>
 <li><strong>Map to existing</strong> -- Select from the dropdown of existing Monize accounts</li>
@@ -186,7 +186,7 @@ LFood:Groceries
 <li>Target accounts</li>
 <li>Categories, transfer accounts and securities: how many are mapped and how many will be created</li>
 </ul>
-<figure><img src="/docs/images/import-review-step.png" alt="Review Import" width="576" height="610" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-review-step.light.png" alt="Review Import" width="576" height="610" loading="lazy" decoding="async" class="shot-light"/><figcaption>Review Import</figcaption></figure>
+<figure><img src="/docs/images/import-review-step.png" alt="Review Import" width="576" height="732" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/import-review-step.light.png" alt="Review Import" width="576" height="732" loading="lazy" decoding="async" class="shot-light"/><figcaption>Review Import</figcaption></figure>
 <p>Click <strong>Import Transactions</strong> to execute. Each file is imported inside a database transaction -- if the import fails, none of its changes are kept. A single transaction that cannot be imported is counted as an error and the rest of the file still imports.</p>
 <h3 id="step-7-import-complete">Step 7: Import Complete<a class="hlink" href="#step-7-import-complete" aria-label="Link to this section">#</a></h3>
 <p>After import, Monize displays:</p>

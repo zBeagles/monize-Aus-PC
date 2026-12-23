@@ -278,9 +278,12 @@ export BASE_URL=http://localhost:3001
 npm run docs:admin            # first: the first account registered becomes the instance admin
 # the e2e stack skips the demo seed the production entrypoint runs; run it once
 docker compose -p monize-docs -f ../docker-compose.e2e.yml exec -e DEMO_MODE=true backend node dist/database/seed.js
-npm run docs:screenshots                                          # showcase seed, then every picture, both themes
-npm run docs:screenshots -- docs-screenshots/warranties.spec.ts   # one page's pictures
-npm run docs:screenshots -- -g warranties-list                    # one picture, both themes
+npm run docs:screenshots -- --project=seed                        # the showcase seed on its own
+# the demo data is Canadian: rename it and move it to Australian dollars, once
+node docs-screenshots/australianise.mjs | docker compose -p monize-docs -f ../docker-compose.e2e.yml exec -T postgres psql -U monize_user -d monize -v ON_ERROR_STOP=1
+npm run docs:screenshots -- --no-deps                             # every picture, both themes
+npm run docs:screenshots -- --no-deps docs-screenshots/warranties.spec.ts   # one page's pictures
+npm run docs:screenshots -- --no-deps -g warranties-list                    # one picture, both themes
 docker compose -p monize-docs -f ../docker-compose.e2e.yml down -v
 ```
 

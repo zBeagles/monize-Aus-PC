@@ -37,7 +37,7 @@ const JORDAN = {
   firstName: "Jordan",
   lastName: "Lee",
 };
-const JORDAN_ACCOUNT = "Jordan's Chequing";
+const JORDAN_ACCOUNT = "Jordan's Everyday";
 const PRIYA = {
   email: "priya.shah@monize.example",
   password: E2E_DEFAULT_PASSWORD,
@@ -63,12 +63,12 @@ interface Grant {
 
 const JORDAN_GRANTS: Grant[] = [
   // Vacation Fund only: a joint share marks the account Joint on every screen
-  // that shows it, and Primary Chequing is in most of the other pictures.
+  // that shows it, and Everyday Account is in most of the other pictures.
   { account: "Vacation Fund", canCreate: true, canEdit: true, isJoint: true },
   { account: "Mastercard" },
 ];
 const PRIYA_GRANTS: Grant[] = [
-  { account: "Primary Chequing" },
+  { account: "Everyday Account" },
   { account: "Emergency Fund" },
   { account: "Visa Rewards" },
   { account: "Home Mortgage" },
@@ -105,11 +105,11 @@ async function ensureSharingShowcase(owner: ApiClient): Promise<void> {
     const jordan = createApiClient(jordanRequestContext);
     const own = await jordan.get<Named[]>("/accounts");
     if (!own.some((a) => a.name === JORDAN_ACCOUNT)) {
-      await jordan.patch("/users/preferences", { defaultCurrency: "CAD" });
+      await jordan.patch("/users/preferences", { defaultCurrency: "AUD" });
       await jordan.post("/accounts", {
         name: JORDAN_ACCOUNT,
         accountType: "CHEQUING",
-        currencyCode: "CAD",
+        currencyCode: "AUD",
         openingBalance: 2450,
       });
     }
@@ -329,7 +329,7 @@ test.describe("what Jordan sees", () => {
     ).toBeVisible({
       timeout: 30_000,
     });
-    await expect(jordanPage.getByText(JORDAN_ACCOUNT)).toBeVisible();
+    await expect(jordanPage.getByText(JORDAN_ACCOUNT).first()).toBeVisible();
     await docShot(jordanPage, "shared-access-joint-grantee");
   });
 

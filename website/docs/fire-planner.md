@@ -10,6 +10,8 @@ Every figure is in **today's dollars**: you enter growth rates before inflation,
 
 **FIRE Planner** is in the **Tools** menu. It is available to the account owner only.
 
+![The FIRE planner with a saved scenario and its results](images/fire-planner-page.png)
+
 ## How the Prediction Works
 
 At the start of each year, the planner asks two questions:
@@ -35,6 +37,8 @@ Each year is in one of three phases, shown in the workings: **Working** until th
 - **Money runs out**: the first year after FIRE that spending could not be paid from any balance, or the last projected year if the money lasts.
 - **Would more super help?** **Yes** means your outside investments cover the years until preservation age but super alone would not last, so contributing more to super would bring FIRE forward.
 
+![The Projected balances chart, marking the FIRE year and the preservation year](images/fire-planner-projection.png)
+
 **Projected balances** charts your outside-super investments and super each year, with the FIRE year, the preservation year and the year super must last to marked. **Show workings** opens the year-by-year table: the year, each person's age, the phase, salary, other income, income tax (on salary and other income alone, with the Medicare levy), investment growth outside super, investment tax (the extra tax the investment income adds on top of your own income, worked through your own tax brackets, less its franking credits, which are refunded if they are more than the tax), super growth after the tax on super earnings, spending, the net of your changes over time in the years any applies (extra salary or income adds, extra spending subtracts), both balances, what was needed to bridge to super, the super needed, and any shortfall. Select a year to open all of that year's workings directly beneath its row, and select it again to close them; several years can be open at once. **Refresh** beside the table works the projection out again, and the time beside it says when the figures on screen were last worked out. Every amount is in today's dollars; switch on **Show amounts before inflation is taken off** to see each year's amounts grown by your inflation rate instead. When large figures would not fit, the table's text gets smaller rather than the table scrolling sideways, and the table scrolls within the screen so its scroll bar is always in view. The workings come in sections, each ending in a subtotal: **Taxable income** (salary, other income, the changes over time to each, and the investment income paid out that year: the taxable part of the outside-super return, with franked dividends grossed up by their credits, the taxable part of gains held over a year, other realised gains and the taxable gain on what you withdraw), **Other and investments outside super** (salary sacrificed to super, any Age Pension, then the outside-super balance at the start of the year, what the year's savings added to it or spending drew from it, its growth, and the taxes paid from it, ending at the end-of-year balance), **Taxes** (income tax and the Medicare levy, investment tax, the Medicare levy surcharge and Division 293 tax), **Expenses** (living expenses, the changes over time to spending, and mortgage repayments) and **Super** (the start of the year, concessional contributions (the employer's super guarantee and salary sacrifice, before tax), the contributions tax taken from them on deposit, non-concessional contributions (paid from after-tax income, so not taxed on deposit; only their earnings are taxed), withdrawals, growth before the super earnings tax, the earnings tax, and growth after it, ending at the end-of-year balance). The **FIRE test** follows, with each part of the test. With two people each section has a column for each person and a **Total** column; spending, the mortgage and the FIRE test are the household's and show only in the total.
 
 ## Your Assumptions
@@ -42,6 +46,8 @@ Each year is in one of three phases, shown in the workings: **Working** until th
 ### People
 
 Up to two people, each with a date of birth, their investments outside super (not the equity in your home), their super, a gross salary (before salary sacrifice, without employer super), other income, the employer super rate, salary sacrifice and after-tax super contributions as a percentage of salary. **Preservation age** starts at 60, the age for anyone born after 30 June 1964; clear the box to use the age set by law for the date of birth instead.
+
+![The People assumptions for one person](images/fire-planner-assumptions.png)
 
 For the starting balances, pick the Monize accounts that hold each person's investments in **Investment accounts outside super** and their super funds in **Super accounts**. The planner uses each account's current value, the same figure the Accounts page shows (an investment account at the market value of its holdings), converted into your reporting currency; the value appears under the picker. Anything you hold outside Monize goes in **Other investments not in Monize** and **Other super not in Monize**, which are added on top. An account can be picked only once, in one box for one person; the accounts already picked in a box are listed first, so a saved choice is easy to untick. If an account cannot be valued, because a security has no price or there is no exchange rate for its currency, the planner says which account and what to add rather than guessing. With two people, **Share of excess savings per year invested by person 1** decides whose name each year's surplus is invested in (the rest goes to person 2), which affects the tax on their earnings.
 
@@ -91,6 +97,8 @@ The **Advanced analysis** tab adds life stages to the scenario, then tests the p
 ### Testing Your Plan
 
 Leave **Year you stop full-time work** blank to test your FIRE year, or enter another year, then select **Run analysis**. If you change anything afterwards, the page says the results are out of date until you run it again.
+
+![The What would it take results for the year being tested](images/fire-planner-analysis.png)
 
 **What would it take?** answers these for the year being tested:
 
