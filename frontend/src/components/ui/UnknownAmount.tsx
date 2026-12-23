@@ -36,6 +36,10 @@ interface UnknownAmountProps {
    * currency, and its price and total are denominated in that currency. No rate
    * is missing, so `displayFx` would send the reader to the Currencies page over
    * a conversion nobody asked for; what is missing is the security on the row.
+   *
+   * `noStatement` is the seventh: everything measured is super tracked by
+   * statement balance and no statement falls in the period, so what it earned
+   * is unknown until the reader enters the next one.
    */
   reason?:
     | 'scheduledFx'
@@ -44,7 +48,8 @@ interface UnknownAmountProps {
     | 'noBaseline'
     | 'staleQuote'
     | 'noCashBalance'
-    | 'unknownCurrency';
+    | 'unknownCurrency'
+    | 'noStatement';
   /**
    * A tooltip the caller composed from its own catalog, for a cause that has no
    * entry under `common.unknownAmount`. Wins over `reason`.

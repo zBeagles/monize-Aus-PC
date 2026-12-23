@@ -11,7 +11,9 @@ import { withScopedDb } from "../common/db/scoped-db";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { preferredCurrency } from "../common/default-currency.util";
 import { loadExternalFlowSubtotals } from "../securities/external-flow.util";
+import { stripPairSuffix } from "../accounts/account-name.util";
 import { loadFirstInvestmentDate } from "./investment-inception.util";
+import { loadStatementBalanceAccounts } from "./statement-balance-accounts.util";
 import {
   UNFILTERED_INVESTMENT_SCOPE_SQL,
   resolveInvestmentScopeAccountIds,
@@ -98,6 +100,25 @@ export type PeriodResultWindow =
       baselineDate?: undefined;
     }
   | { period?: undefined; startDate: string; baselineDate?: string };
+
+/** A super investment whose value is the balance its fund last stated. */
+export interface StatementFund {
+  accountId: string;
+  name: string;
+  /** Its earnings are known up to here; null when none was ever recorded. */
+  lastStatementDate: string | null;
+}
+
+/** The newest statement in the scope, for the decision. */
+export function newestStatementDate(
+  funds: readonly StatementFund[],
+): string | null {
+  return funds.reduce<string | null>(
+    (newest, { lastStatementDate: date }) =>
+      date !== null && (newest === null || date > newest) ? date : newest,
+    null,
+  );
+}
 
 /** What `GET /net-worth/investments-period-result` answers. */
 export interface PortfolioPeriodResult {
@@ -186,6 +207,12 @@ export interface PortfolioPeriodResult {
   investedComplete: boolean;
   /** Why an invested figure is withheld; the same closed set as `reasons`. */
   investedReasons: PeriodResultReason[];
+  /**
+   * The super investments tracked by statement balance counted in the invested
+   * figures. Their earnings arrive on their statement dates, so a surface says
+   * how old each one is (`docs/specs/superannuation.md` 5f).
+   */
+  statementFunds: StatementFund[];
 }
 
 /**
@@ -281,50 +308,57 @@ export class PortfolioPeriodResultService {
     // from the latest accepted close on or before it, and the price loaders
     // carry one pre-window observation, so the first point does not depend on
     // how wide a window the caller asked for.
-    const [series, flowRows, investedRows, unmeasuredFlows, pricedDays] =
-      await Promise.all([
-        this.netWorth.getDailyInvestments(
+    const [
+      series,
+      flowRows,
+      investedRows,
+      unmeasuredFlows,
+      pricedDays,
+      statementFunds,
+    ] = await Promise.all([
+      this.netWorth.getDailyInvestments(
+        userId,
+        from,
+        end,
+        opts.accountIds,
+        currency,
+        // One opt-out for the whole answer: the value series and the flow fold
+        // read the same rates and must not disagree about whether to fetch.
+        { fetchMissing: opts.fetchMissing },
+      ),
+      loadExternalFlowSubtotals(
+        (sql, params) =>
+          withScopedDb(this.dataSource, (m) => m.query(sql, params)),
+        {
           userId,
-          from,
-          end,
-          opts.accountIds,
-          currency,
-          // One opt-out for the whole answer: the value series and the flow fold
-          // read the same rates and must not disagree about whether to fetch.
-          { fetchMissing: opts.fetchMissing },
-        ),
-        loadExternalFlowSubtotals(
-          (sql, params) =>
-            withScopedDb(this.dataSource, (m) => m.query(sql, params)),
-          {
-            userId,
-            // Exclusive: a flow dated on the baseline is already inside MV(b).
-            afterDate: from,
-            throughDate: end,
-            accountIds: cashScope,
-            // A trade on the scope whose cash leg transfers into a sleeve settled
-            // inside, not across the boundary (the QIF/CSV import's shape).
-            investmentScope: scope.map((row) => row.id),
-            perDay: true,
-          },
-        ),
-        // The invested part's own capital and income, over the same window and
-        // the whole scope: investment rows live on the brokerage sleeves, which
-        // the cash boundary above deliberately excludes.
-        this.loadInvestedRows(userId, scope, from, end),
-        this.countUnmeasuredFlows(userId, from, end, {
-          scope: scope.map((row) => row.id),
-          cashScope,
-        }),
-        // Which SESSION the opening value came from. `from` is the series' first
-        // point (`enumerateDaysYMD` opens on it), so this is asked beside the
-        // series rather than after it.
-        this.netWorth.getLastPricedDays(
-          userId,
-          [from],
-          scope.map((row) => row.id),
-        ),
-      ]);
+          // Exclusive: a flow dated on the baseline is already inside MV(b).
+          afterDate: from,
+          throughDate: end,
+          accountIds: cashScope,
+          // A trade on the scope whose cash leg transfers into a sleeve settled
+          // inside, not across the boundary (the QIF/CSV import's shape).
+          investmentScope: scope.map((row) => row.id),
+          perDay: true,
+        },
+      ),
+      // The invested part's own capital and income, over the same window and
+      // the whole scope: investment rows live on the brokerage sleeves, which
+      // the cash boundary above deliberately excludes.
+      this.loadInvestedRows(userId, scope, from, end),
+      this.countUnmeasuredFlows(userId, from, end, {
+        scope: scope.map((row) => row.id),
+        cashScope,
+      }),
+      // Which SESSION the opening value came from. `from` is the series' first
+      // point (`enumerateDaysYMD` opens on it), so this is asked beside the
+      // series rather than after it.
+      this.netWorth.getLastPricedDays(
+        userId,
+        [from],
+        scope.map((row) => row.id),
+      ),
+      this.statementFunds(userId, scope, end),
+    ]);
 
     if (series.length === 0) return empty;
 
@@ -358,6 +392,7 @@ export class PortfolioPeriodResultService {
       startIndex: 0,
       endIndex: series.length - 1,
       flowsByDay: invested.byDay,
+      lastStatementDate: newestStatementDate(statementFunds),
     });
 
     return {
@@ -374,6 +409,7 @@ export class PortfolioPeriodResultService {
         withFlowUnpricedSecurities(series, invested.byDay),
       ),
       ...investedDecision,
+      statementFunds,
     };
   }
 
@@ -531,6 +567,7 @@ export class PortfolioPeriodResultService {
       unknownCashAccountIds: [],
       incompleteRanges: EMPTY_INCOMPLETE_RANGES,
       ...NO_INVESTED_PERIOD,
+      statementFunds: [],
     };
   }
 
@@ -556,6 +593,26 @@ export class PortfolioPeriodResultService {
         accountIds: scope.map((row) => row.id),
       },
     );
+  }
+
+  /** The scope's super investments tracked by statement balance, as of `end`. */
+  async statementFunds(
+    userId: string,
+    scope: readonly ScopeAccount[],
+    end: string,
+  ): Promise<StatementFund[]> {
+    const accounts = await loadStatementBalanceAccounts(
+      (sql, params) =>
+        withScopedDb(this.dataSource, (m) => m.query(sql, params)),
+      { userId, accountIds: scope.map((row) => row.id), throughDate: end },
+    );
+    return accounts
+      .filter((account) => account.firstDate !== null)
+      .map((account) => ({
+        accountId: account.accountId,
+        name: stripPairSuffix(account.name),
+        lastStatementDate: account.lastStatementDate,
+      }));
   }
 
   /**

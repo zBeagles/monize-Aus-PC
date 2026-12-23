@@ -299,6 +299,50 @@ describe('InvestmentPerformanceReport', () => {
     });
   });
 
+  it('reports super tracked by statement balance with no other holding', async () => {
+    mockGetPortfolioSummary.mockResolvedValue({
+      holdings: [],
+      holdingsByAccount: [],
+      allocation: [],
+      totalPortfolioValue: 117000,
+      totalCostBasis: 0,
+      totalGainLoss: 0,
+      totalGainLossPercent: 0,
+    });
+    mockGetInvestmentAccounts.mockResolvedValue([]);
+    mockPeriodResult.mockResolvedValue({
+      ...PERIOD,
+      statementFunds: [
+        { accountId: 'super-1', name: 'Example Super', lastStatementDate: '2026-06-30' },
+      ],
+    });
+    mockSecurityPeriodResults.mockResolvedValue(
+      securityResults([
+        periodRow('super-1', {
+          symbol: null,
+          name: 'Example Super',
+          statementBalance: 117000,
+          startQuantity: 0,
+          endQuantity: 0,
+          startClose: null,
+          endClose: null,
+          priceChangePercent: null,
+          investmentPnl: 8500,
+          investmentReturnPercent: 7.83,
+        }),
+      ]),
+    );
+    render(<InvestmentPerformanceReport />);
+    const row = (await screen.findByText('Example Super')).closest('tr')!;
+    expect(row).toHaveTextContent('Super, statement balance');
+    expect(row).toHaveTextContent('$117000.00');
+    expect(row).toHaveTextContent('+$8500.00');
+    expect(row).not.toHaveTextContent('sold in this period');
+    expect(row).not.toHaveTextContent('N/A');
+    expect(screen.queryByText(/No investment holdings found/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('statement-funds-note')).toBeInTheDocument();
+  });
+
   it('handles error in loadData gracefully', async () => {
     mockGetPortfolioSummary.mockRejectedValue(new Error('boom'));
     mockGetInvestmentAccounts.mockRejectedValue(new Error('boom'));

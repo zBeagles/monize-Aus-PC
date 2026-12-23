@@ -39,13 +39,19 @@ export interface PerformanceHoldingRow {
   period: SecurityPeriodResult | null;
   /** Sold out inside the window: measured over it, but held no longer. */
   closed: boolean;
+  /**
+   * Super tracked by statement balance: a balance with no shares, cost or
+   * price, so those columns do not apply to it.
+   */
+  statementBalance: boolean;
 }
 
 /**
  * Today's holdings, one per security, each beside its figures for the window,
  * followed by every security the window measured that is no longer held. A
  * position sold inside the window is a row, so the rows add up to the
- * period's gain on the cards above them.
+ * period's gain on the cards above them. So is super tracked by statement
+ * balance, which the portfolio summary does not list among the holdings.
  */
 export function buildPerformanceRows(
   holdings: HoldingWithMarketValue[],
@@ -67,28 +73,32 @@ export function buildPerformanceRows(
       accountBreakdowns: holding.accountBreakdowns,
       period: bySecurity.get(holding.securityId) ?? null,
       closed: false,
+      statementBalance: false,
     }),
   );
   const heldIds = new Set(held.map((row) => row.securityId));
   const closed = (results?.securities ?? [])
     .filter((row) => !heldIds.has(row.securityId))
-    .map(
-      (row): PerformanceHoldingRow => ({
+    .map((row): PerformanceHoldingRow => {
+      const statement = row.statementBalance !== undefined;
+      return {
         securityId: row.securityId,
-        symbol: row.symbol,
-        name: row.name,
+        // A super fund has no ticker; its own name is what identifies it.
+        symbol: statement ? row.name : row.symbol,
+        name: statement ? null : row.name,
         currencyCode: row.securityCurrency ?? '',
         quantity: row.endQuantity,
         // No shares are held, so there is no cost to average.
         averageCost: null,
         currentPrice: row.endClose,
         // Holding nothing is worth nothing: a known zero, not an unknown.
-        marketValue: row.endQuantity === 0 ? 0 : null,
+        marketValue: row.statementBalance ?? (row.endQuantity === 0 ? 0 : null),
         accountBreakdowns: [],
         period: row,
-        closed: true,
-      }),
-    );
+        closed: !statement,
+        statementBalance: statement,
+      };
+    });
   return [...held, ...closed];
 }
 

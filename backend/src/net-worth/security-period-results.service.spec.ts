@@ -77,6 +77,8 @@ describe("SecurityPeriodResultsService", () => {
     mocks.manager.query.mockImplementation(
       async (sql: string, params: unknown[]) => {
         queries.push({ sql, params });
+        // No super tracked by statement balance in the scope.
+        if (/^\s*WITH sb AS/.test(sql) && !sql.includes("MIN(it.")) return [];
         if (sql.includes("it.action AS action")) return investedRows;
         if (sql.includes("FROM exchange_rates")) return [];
         throw new Error(`unexpected query: ${sql}`);
@@ -113,6 +115,7 @@ describe("SecurityPeriodResultsService", () => {
           }),
         ],
         securities: new Map([["sec-a", security("sec-a", "AAA")]]),
+        statementAccounts: [],
       })),
       loadValuationSeries: jest.fn(async () => ({
         stored: new Map(

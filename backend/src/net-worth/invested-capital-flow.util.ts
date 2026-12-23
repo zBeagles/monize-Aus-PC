@@ -40,13 +40,17 @@ import {
 import { investmentEffectStatusSql } from "../securities/investment-row-effects.util";
 import { SeriesRateGap } from "./series-rate-fill";
 import { PricePoint, positionCloseAsOf } from "./position-price.util";
+import { loadStatementFlowRows } from "./statement-balance-accounts.util";
 
 /** One day's subtotal for one currency, action and security, as the loader returns it. */
 export interface InvestedFlowRow {
   date: string;
   currency: string;
   action: string;
-  /** The security the rows moved; null only for a row that names none. */
+  /**
+   * The security the rows moved; null only for a row that names none. For a
+   * super investment tracked by statement balance, the account holding it.
+   */
   securityId: string | null;
   /** Sum of the executed totals, for the actions that carry one. */
   total: number;
@@ -158,7 +162,7 @@ export async function loadInvestedCapitalFlowRows(
     ]),
   );
 
-  return rows.map((row) => ({
+  const trades = rows.map((row) => ({
     date: row.date,
     currency: row.currency,
     action: row.action,
@@ -168,6 +172,23 @@ export async function loadInvestedCapitalFlowRows(
     price: row.price === null ? null : Number(row.price),
     commission: Number(row.commission) || 0,
   }));
+  // Super tracked by statement balance is in `IV` with no trade behind it, so
+  // what crossed its edge is read from its ledger
+  // (`docs/specs/superannuation.md` 5f).
+  const statement = await loadStatementFlowRows(query, options);
+  return [
+    ...trades,
+    ...statement.map((row) => ({
+      date: row.date,
+      currency: row.currency,
+      action: row.action,
+      securityId: row.accountId,
+      total: row.total,
+      quantity: 0,
+      price: null,
+      commission: 0,
+    })),
+  ];
 }
 
 /** One day of the invested part's flows, in the reporting currency. */
