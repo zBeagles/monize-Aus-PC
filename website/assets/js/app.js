@@ -184,7 +184,7 @@ var TOUR = [
   shots:'tags-page:Tags for cross-category labelling|currencies-page:Currencies and daily exchange rates'},
  {id:'settings', em:'⚙️', name:'Settings & admin', url:'/settings',
   desc:'Preferences, language, two-factor authentication, trusted devices, SSO and user administration.',
-  shots:'settings-page:Preferences, language and security|2fa-setup:TOTP two-factor setup|trusted-devices:Trusted device management|oidc-login:Single sign-on via OIDC|admin-user-management:Admin user management'}
+  shots:'settings-page:Preferences, language and security|2fa-setup:TOTP two-factor setup|trusted-devices:Trusted device management|admin-user-management:Admin user management'}
 ];
 
 var REPORTS = 'Spending by Category|Spending;Spending by Payee|Spending;Monthly Spending Trend|Spending;Monthly Breakdown|Spending;Year Over Year Comparison|Spending;Income vs Expenses|Income;Income by Source|Income;Cash Flow Statement|Income;Net Worth Over Time|Net Worth;Account Balances|Net Worth;Tax Summary|Tax;Debt Payoff Timeline|Debt;Loan Amortization Schedule|Debt;Credit Utilization|Debt;Loan Overpayment Simulator|Debt;Investment Performance|Investment;Gains, Dividends & Interest|Investment;Sector Weightings|Investment;Realized Gains & Losses|Investment;Portfolio Value Over Time|Investment;Investment Transaction History|Investment;Security Type Allocation|Investment;Geographic/Exchange Allocation|Investment;Dividend Yield & Growth|Investment;Security Performance|Investment;Currency Exposure|Investment;Monte Carlo Simulation|Investment;GEM Strategy|Investment;Recurring Expenses Tracker|Insights;Spending Anomalies|Insights;Weekend vs Weekday Spending|Insights;Monthly Comparison|Insights;Foreign Currency Transaction Fees|Insights;Uncategorized Transactions|Maintenance;Duplicate Transaction Finder|Maintenance;Budget vs Actual|Budget;Budget Health Score|Budget;Seasonal Spending Patterns|Budget;Budget Trend|Budget;Category Performance|Budget;Savings Rate|Budget;Health Score History|Budget;Flex Group Analysis|Budget;Seasonal Spending Map|Budget;Upcoming Bills Calendar|Bills;Bill Payment History|Bills';
@@ -313,7 +313,7 @@ var GALLERY = [
  ['import','import-map-securities','Import: map securities'],['import','import-review-step','Import: review'],
  ['import','import-complete-step','Import: reconciled'],
  ['admin','settings-page','Settings'],['admin','2fa-setup','Two-factor setup'],
- ['admin','trusted-devices','Trusted devices'],['admin','oidc-login','OIDC sign-in'],
+ ['admin','trusted-devices','Trusted devices'],
  ['admin','admin-user-management','User administration']
 ];
 

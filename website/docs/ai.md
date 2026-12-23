@@ -5,29 +5,7 @@ Monize includes an AI assistant that can answer natural language questions about
 
 ## Setting Up AI
 
-Before using AI features, you need at least one configured AI provider -- either a central provider set up by the administrator, or a personal provider you configure yourself.
-
-### Central AI Provider
-
-An administrator can configure a shared AI provider at the server level so that all users have access to AI features without needing their own API keys. This is done by setting environment variables on the server.
-
-| Variable | Description |
-|----------|-------------|
-| `AI_DEFAULT_PROVIDER` | Provider type: `anthropic`, `openai`, `ollama`, or `openai-compatible` |
-| `AI_DEFAULT_API_KEY` | API key for the provider |
-| `AI_DEFAULT_MODEL` | Optional -- specific model to use (falls back to the provider's default) |
-| `AI_DEFAULT_BASE_URL` | Optional -- custom base URL for OpenAI-compatible or Ollama providers |
-
-For example, in your `.env` file:
-
-```
-AI_DEFAULT_PROVIDER=anthropic
-AI_DEFAULT_API_KEY=sk-ant-...
-```
-
-When a central provider is configured, all users can use the AI assistant and financial insights immediately, and **AI Settings** says *"System Default AI Provider Available"*. Users who configure their own provider use their personal provider instead of the central one.
-
-How much work the central provider may do to answer one question is set with `AI_QUERY_MAX_ITERATIONS` (default 5), `AI_QUERY_MAX_TOOL_CALLS` (15), `AI_QUERY_TIMEOUT_MINUTES` (20), `AI_QUERY_MAX_INPUT_TOKENS` (200,000) and `AI_QUERY_MAX_TOOL_RESULT_CHARS` (50,000). A personal provider sets its own limits in its form (see [Query Limits](#query-limits)).
+Before using AI features, you need at least one configured AI provider that you configure yourself. (A shared provider set by server settings is not possible in the Windows app.)
 
 ### Adding a Provider
 
@@ -43,9 +21,9 @@ How much work the central provider may do to answer one question is set with `AI
 
 ![The Add AI Provider form](images/ai-provider-form.png)
 
-You can configure multiple providers (up to 10 by default; `AI_MAX_PROVIDERS_PER_USER` changes it) and assign priority levels: a lower number is a higher priority. Monize will fall back to the next provider if the primary one is unavailable.
+You can configure multiple providers (up to 10) and assign priority levels: a lower number is a higher priority. Monize will fall back to the next provider if the primary one is unavailable.
 
-Each provider card shows its status (**Active** or **Inactive**), priority, model, a masked key and any cost rates, with **Disable** / **Enable**, **Edit** and **Delete**. Deleting a provider removes its saved API key with it. When `ENCRYPTION_KEY` is not configured on the server, cloud providers cannot be added, because their API keys could not be stored securely; Ollama still works.
+Each provider card shows its status (**Active** or **Inactive**), priority, model, a masked key and any cost rates, with **Disable** / **Enable**, **Edit** and **Delete**. Deleting a provider removes its saved API key with it.
 
 ### Supported Providers
 
@@ -61,7 +39,7 @@ Each provider card shows its status (**Active** or **Inactive**), priority, mode
 For OpenAI-compatible providers, you can set a custom **Base URL** to point at your preferred endpoint.
 
 > [!NOTE]
-> A private or local base URL (`localhost`, `192.168.x.x`, a container name) works only for an administrator, or when the server operator lists that address in `AI_PRIVATE_BASE_URL_ALLOWLIST`. Otherwise the provider must use a public address. This stops any signed-up user from making the server call machines on its own network.
+> A private or local base URL (`localhost`, `192.168.x.x`, a container name) works only for an administrator. Otherwise the provider must use a public address. This stops any signed-up user from making the server call machines on its own network.
 
 ### Testing Your Connection
 
@@ -242,48 +220,15 @@ Monize supports two ways to authenticate an MCP client. Pick based on whether yo
 | **OAuth ("Add Connector")** | Public deployments | **Yes** | Click-through |
 | **Personal Access Token + local bridge** | Self-hosted / LAN-only / VPN-only | No | Manual config file |
 
-> [!IMPORTANT]
-> Claude Desktop's built-in **Add Connector** flow only works when your Monize instance is exposed on the public internet behind HTTPS. The connector handshake requires Claude Desktop to reach your Monize URL directly, and self-signed certificates or non-routable hostnames (e.g., `http://localhost:3001`, `http://192.168.x.x`, or `*.local` mDNS names) are rejected. If your instance is private, use the [Personal Access Token + Local Bridge](#option-2-personal-access-token--local-bridge) method instead.
-
-> [!NOTE]
-> **Monize for Windows:** only the [Personal Access Token + Local Bridge](#option-2-personal-access-token--local-bridge) method works, and only from an AI client on the same PC, because Monize is reachable at `http://127.0.0.1` alone. Use the address the tray menu's **Open in browser** opens as your Monize URL.
-
 ### Option 1: OAuth (Claude Desktop "Add Connector")
 
-This is the easiest method when your Monize instance is publicly reachable. Tokens are issued through a browser-based consent flow and managed automatically by Claude Desktop -- you never copy or paste a token, and revocation is per-app rather than per-token.
-
-**What you'll need:**
-
-- Monize running behind a public HTTPS URL (e.g., `https://monize.example.com`).
-- The `PUBLIC_APP_URL` environment variable on the backend set to that same URL. The OAuth issuer, MCP resource URL, and consent redirects are all derived from `PUBLIC_APP_URL`, so it must match exactly what Claude Desktop will see in the browser.
-- Claude Desktop signed in to your Monize account in a browser tab on the same machine. The consent flow piggybacks on your existing web session.
-
-**Steps:**
-
-1. In Claude Desktop, open **Settings > Connectors**.
-2. Click **Add custom connector** (or **Add Connector**).
-3. Enter your Monize URL: `https://monize.example.com` (no trailing path -- the connector resolves the MCP and OAuth metadata endpoints automatically via `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`).
-4. Claude Desktop opens your browser to Monize's consent screen. Its heading names where the authorization will be sent (for example, *claude.ai wants access to your Monize account*), and the line below it gives the name the application chose for itself. Anyone can register an application under any name, so check the address, not the name.
-5. Review the requested scopes (`monize:read`, `monize:write`) and click **Allow access**.
-6. The browser redirects back to Claude Desktop, which stores the access + refresh tokens internally.
-
-After consent, Claude Desktop automatically refreshes tokens (default access-token lifetime is 1 hour, refresh-token lifetime is 14 days). You can revoke access from either side:
-
-- **From Claude Desktop:** remove the connector in **Settings > Connectors**.
-- **From Monize:** click **Revoke** beside the app in **Settings > Connected Apps** (see [Connected Apps](settings-and-security.md#connected-apps)). It stops working immediately. Changing your password, or an admin disabling the account or resetting its password in **Admin > User Management**, revokes every app at once.
-
-**Security notes:**
-
-- All grants are PKCE-protected (S256). The OAuth flow rejects the legacy implicit and password grant types entirely.
-- Applications register themselves, so Monize cannot vouch for an application's name. Registration refuses a name that claims to be Monize or hides characters that change how it reads, and an application may only receive authorizations over `https`, or over plain `http` on the same computer (`localhost`, `127.0.0.1`).
-- Tokens are audience-bound to your Monize MCP URL. A token issued for `https://monize.example.com/api/v1/mcp` cannot be replayed against a different Monize instance.
-- Disabling a user in **Admin > User Management** immediately invalidates every existing OAuth access token, refresh token, and grant for that user, in addition to refresh tokens and PATs.
+Not available in Monize for Windows: the connector needs Monize on a public HTTPS address. Use Option 2.
 
 ### Option 2: Personal Access Token + Local Bridge
 
-Use this method when your Monize instance is private (LAN-only, behind a VPN, accessed via Tailscale/Cloudflare Tunnel, etc.) and Claude Desktop's connector flow can't reach it.
+Use this method from an AI client on the same PC as Monize.
 
-This method works because Claude Desktop spawns a local subprocess (the "bridge") on your machine, and that subprocess connects to your private Monize URL using whatever network access your machine has. Nothing has to be publicly exposed.
+This method works because Claude Desktop spawns a local subprocess (the "bridge") on your machine, and that subprocess connects to Monize on your PC. Nothing has to be publicly exposed.
 
 **Step 1: Generate a Personal Access Token**
 
@@ -316,7 +261,7 @@ Add the following entry under `mcpServers`. The `mcp-remote` package (from `@mod
       "args": [
         "-y",
         "mcp-remote",
-        "https://monize.lan/api/v1/mcp",
+        "http://127.0.0.1:<port>/api/v1/mcp",
         "--header",
         "Authorization: Bearer pat_your_token_here"
       ]
@@ -325,15 +270,14 @@ Add the following entry under `mcpServers`. The `mcp-remote` package (from `@mod
 }
 ```
 
-Replace `https://monize.lan/api/v1/mcp` with your Monize URL (LAN, VPN, tunnel -- whatever your machine can reach) and `pat_your_token_here` with the token you generated.
+Replace `<port>` with the port shown by **Open in browser** in the tray menu, and `pat_your_token_here` with the token you generated.
 
 **Step 3: Restart Claude Desktop**
 
 Fully quit and relaunch Claude Desktop. The Monize tools should appear in the tool picker once the bridge connects.
 
-**Notes for self-hosted users:**
+**Notes:**
 
-- If you use a self-signed TLS certificate, you may need to add `NODE_EXTRA_CA_CERTS` to the entry's `env` block pointing at your CA bundle.
 - PATs do not auto-rotate. Tokens expire after 90 days by default, so create a new one before then (or choose another expiry when you generate it), and rotate manually on a schedule.
 - You can revoke a PAT instantly from **Settings > API Access** without restarting Claude Desktop -- the next request from the bridge fails authentication and Claude Desktop surfaces the error.
 
@@ -447,7 +391,7 @@ The exact commands (with your instance URL pre-filled, and **Copy** buttons) app
 With Claude CLI:
 
 ```bash
-claude mcp add --transport http monize https://monize.example.com/api/v1/mcp --header "Authorization: Bearer <your-token>"
+claude mcp add --transport http monize http://127.0.0.1:<port>/api/v1/mcp --header "Authorization: Bearer <your-token>"
 ```
 
 Restart Claude with auto-approval so it doesn't prompt for every Monize tool call:
@@ -460,12 +404,12 @@ Or with Codex -- add this to `~/.codex/config.toml`, set `MONIZE_TOKEN` to your 
 
 ```toml
 [mcp_servers.monize]
-url = "https://monize.example.com/api/v1/mcp"
+url = "http://127.0.0.1:<port>/api/v1/mcp"
 bearer_token_env_var = "MONIZE_TOKEN"
 default_tools_approval_mode = "auto"
 ```
 
-Replace `https://monize.example.com/api/v1/mcp` with your own instance URL.
+Replace `<port>` with the port shown by **Open in browser** in the tray menu.
 
 **Step 4 -- Start the agent loop.** Give the agent this instruction so it listens for prompts from Monize:
 
@@ -522,8 +466,8 @@ Monize takes several measures to protect your financial data when using AI featu
 | **Aggregated Data First** | The AI receives aggregated summaries by default; individual transactions are sent only when a question asks for them |
 | **Encrypted API Keys** | Provider API keys are encrypted at rest using AES-256-GCM with per-key random salts |
 | **Local Provider Option** | Use Ollama to run models locally -- your data never leaves your machine |
-| **Rate Limiting** | AI endpoints are rate-limited (10 queries/min, 5 test connections/min); MCP requests are limited to 30/min. AI and MCP write operations are additionally capped per user per day (default 50, configurable via `MCP_DAILY_WRITE_LIMIT`) |
-| **SSRF Protection** | Custom base URLs are validated to prevent server-side request forgery; private addresses are refused unless allowed by an administrator |
+| **Rate Limiting** | AI endpoints are rate-limited (10 queries/min, 5 test connections/min); MCP requests are limited to 30/min. AI and MCP write operations are additionally capped per user per day (default 50) |
+| **SSRF Protection** | Custom base URLs are validated to prevent server-side request forgery; private addresses are refused except for administrators |
 | **Prompt Injection Prevention** | Financial data is delimited to prevent prompt injection attacks |
 | **Scoped MCP Tokens** | Personal access tokens have configurable scopes (read, write) and can be revoked at any time |
 | **Write Approval** | Every change the assistant or an MCP client proposes is shown for your approval before anything is saved |

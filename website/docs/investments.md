@@ -558,7 +558,7 @@ For the recommended QIF import order, see [Recommended Import Order](importing-f
 
 ## Issues
 ### Backfilling historical security price info does not complete
-You may encounter an issue where backfilling historical security price info doesn't work, possibly because of price provider rate limits. For a single security, open its **Price history** tab and click **Force Update Prices**. To re-load every security at once, press F12 to open the browser developer tools while logged in as a Monize administrator. Go to the console and run:
+You may encounter an issue where backfilling historical security price info doesn't work, possibly because of price provider rate limits. For a single security, open its **Price history** tab and click **Force Update Prices**. To re-load every security at once, press Ctrl+Shift+I to open the developer tools while signed in as a Monize administrator. Go to the console and run:
 ```
 fetch('/api/v1/securities/prices/backfill', {
   method: 'POST',
@@ -566,7 +566,7 @@ fetch('/api/v1/securities/prices/backfill', {
 }).then(r => r.json()).then(console.log)
 ```
 ### Backfilling historical price info from transaction info
-Similarly, since version 1.5.8 Monize can use security transaction history to populate the security prices. This doesn't run on existing data automatically, but an administrator can trigger it from the browser console:
+Similarly, Monize can use security transaction history to populate the security prices. This doesn't run on existing data automatically, but an administrator can trigger it from the developer tools console:
 ```
 fetch('/api/v1/securities/prices/backfill-transactions', {
   method: 'POST',

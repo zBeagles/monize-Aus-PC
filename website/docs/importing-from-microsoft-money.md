@@ -55,7 +55,7 @@ If you have been trying Monize out and want to start over from Money, the review
 
 **`.mbf` backup archives are not supported.** Restore the backup in Money first and import the resulting `.mny`.
 
-**Check the file size limit if you self-host.** The default ceiling is 300 MB, set by `MNY_IMPORT_LIMIT_MB`. See [Troubleshooting the .mny Import](#troubleshooting-the-mny-import) if a large upload fails.
+**Check the file size.** The limit is 300 MB. See [Troubleshooting the .mny Import](#troubleshooting-the-mny-import) if a large upload fails.
 
 **Read the Money file once.** Monize refuses to import a file whose exact bytes it already imported into your account, so a second click cannot double your data. To import the same file again, use **Start fresh**.
 
@@ -199,12 +199,10 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "The uploaded Money file is no longer available" | Uploaded files are kept 24 hours. Upload it again |
 | "An import is already running" | Wait for it to finish -- possibly in another tab |
 
-#### Self-Hosting Failures
+#### Large Files
 
-Two failures look like the app is broken and are configuration:
-
-- **The upload is refused as too large.** The frontend passes a Money file to the backend through its own upload route, which refuses anything over `MNY_IMPORT_LIMIT_MB` (default 300). The variable must be set on the **frontend** as well as the backend.
-- **The server is killed partway through every attempt.** It is running out of memory. A Money file is held in memory while it is read, so the backend needs roughly twice the file size available. See `helm/README.md` for the sizing rules.
+- **The upload is refused as too large.** A Money file may be up to 300 MB.
+- **The import stops partway every time.** The PC is running short of memory. A Money file is held in memory while it is read and needs about twice its size free, so close other programs and try again.
 
 ---
 
@@ -795,7 +793,7 @@ The QIF format and Microsoft Money export have limitations. The following data m
 | **Loan amortization** | Not exported | Loan payment transactions are imported, but amortization schedules must be set up manually |
 | **Account numbers** | Not in QIF | QIF format does not include account numbers |
 | **Cheque images** | Not in QIF | Physical cheque images cannot be exported. Attachments are not imported from `.mny` either |
-| **Online banking links** | Not applicable | Monize does not use online banking connections |
+| **Online banking links** | Not applicable | Not in a QIF file. Set up [Bank Sync](settings-and-security.md#bank-sync) in Monize |
 | **Planner/forecast data** | Not exported | Financial plans must be recreated |
 | **Invoices/customers** | Not exported | Business data is not supported |
 

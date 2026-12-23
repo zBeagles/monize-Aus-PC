@@ -36,18 +36,13 @@ When you first open Monize, you see the sign-in page.
 ![Create your account](images/registration-page.png)
 
 > [!IMPORTANT]
-> **The first account registered on a new server becomes its administrator.**
-> Register your own account before you share the address with anyone else. The
+> **The first account registered becomes the administrator.**
+> Register your own account before you let anyone else use Monize. The
 > administrator sees an extra **Admin** menu (see [Settings and Security](settings-and-security.md)).
-
-What happens next depends on how the server is set up:
-
-- **Email verification.** When the server can send email (SMTP is configured), every account after the first that gives an email address is sent a verification link instead of being signed in. The **Check your email** screen offers **Resend verification email**; click the link in the email, then sign in.
-- **Single sign-on.** When OIDC is configured, the page also offers **Sign up with SSO**, and an administrator can turn off local registration altogether, in which case the link does not appear.
 
 Once your account is created, two short screens follow before the dashboard:
 
-1. **Secure Your Account** offers to set up two-factor authentication: re-enter your password (an account without one just clicks **Continue**), scan the QR code with an authenticator app, and enter its 6-digit code. Click **Skip for now** to do it later from **Settings > Security**. If the administrator requires two-factor authentication, there is no skip button.
+1. **Secure Your Account** offers to set up two-factor authentication: re-enter your password (an account without one just clicks **Continue**), scan the QR code with an authenticator app, and enter its 6-digit code. Click **Skip for now** to do it later from **Settings > Security**.
 
    ![Secure Your Account: the optional two-factor setup after registration](images/getting-started-secure-account.png)
 
@@ -129,7 +124,8 @@ Click the **Tools** dropdown to access additional features:
 | **Superannuation** | Your super funds, the year's contributions against the caps, and what each fund deducts. See [Superannuation](superannuation.md) |
 | **Rules** | Fill in categories, payees and tags automatically when a transaction is created or imported. See [Rules](rules.md) |
 | **Email Receipts** | Turn order confirmations from a mailbox into itemized transactions (see [Email Receipts](email-receipts.md)) |
-| **Import Transactions** | Import CSV, OFX/QFX and QIF files, or a whole Microsoft Money file |
+| **Shared Expenses** | Money you spend with other people, and who owes whom. See [Shared Expenses](shared-expenses.md) |
+| **Import Transactions** | Import CSV, OFX/QFX and QIF files, or a whole Microsoft Money or KMyMoney file |
 
 ![The Tools menu](images/tools-dropdown.png)
 
@@ -220,7 +216,7 @@ Monize is a **Progressive Web App (PWA)**, which means it can be installed direc
 ### Before You Install
 
 > [!NOTE]
-> **Monize for Windows:** the app already has its own window. To install Monize as a browser app on the same PC, choose **Open in browser** in the tray menu and install it from there; `http://127.0.0.1` counts as local, so the browser offers it. Phones and other devices cannot reach the Windows app.
+> **Monize for Windows:** the app already has its own window. To install Monize as a browser app on the same PC, choose **Open in browser** in the tray menu and install it from there; `http://127.0.0.1` counts as local, so the browser offers it. Phones and other devices on your home network can use Monize too, once you turn on **Allow other devices on my network** (see [Using Monize on Other Devices](windows.md#using-monize-on-other-devices)).
 
 - Monize must be accessed over **HTTPS** (or over `http://localhost` for local development). Browsers will not offer installation on plain HTTP URLs.
 - Use a modern browser that supports PWAs (Chrome, Edge, Safari, Firefox, Brave, Opera, or Samsung Internet).

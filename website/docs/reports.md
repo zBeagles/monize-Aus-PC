@@ -1,6 +1,6 @@
 # Reports
 
-Monize includes 48 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
+Monize includes 49 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
 
 ---
 

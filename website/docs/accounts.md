@@ -240,7 +240,7 @@ The Balance always stays in view. On a narrower window the columns to its left m
 
 Click an account to open its transactions. Investment accounts open their [detail page](#account-detail-pages), and so does every account if you choose **Show its dashboard** under **Default Account View** in [Settings -> Preferences](settings-and-security.md#preferences). **Details** always opens the detail page.
 
-**Close** is only available when the account's balance is zero, and **Delete** only for accounts with no transactions that no bill or deposit uses (see [Deleting Accounts](#deleting-accounts)).
+**Close** works with a balance left in the account (see [Closing Accounts](#closing-accounts)). **Delete** works only for accounts with no transactions that no bill or deposit uses (see [Deleting Accounts](#deleting-accounts)).
 
 ### Summary Card
 

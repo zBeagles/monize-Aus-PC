@@ -340,7 +340,7 @@ Set a **Base Monthly Income** to establish the baseline. The wizard suggests it 
 
 ## Alerts
 
-Monize checks every active budget once a day and raises alerts before you overspend. Alerts appear under the notifications bell in the header, and the most serious ones can also be emailed to you.
+Monize checks every active budget once a day and raises alerts before you overspend. Alerts appear under the notifications bell in the header.
 
 ### Alert Types
 
@@ -385,17 +385,7 @@ Each alert in the panel has an X button that appears on hover. Clicking it:
 
 ### Email Notifications
 
-Budget emails are set up in **Settings > Notifications**, under **Budget Notifications**. Email must be enabled for your account and your administrator must have configured email for the instance.
-
-| Email Type | Description |
-|------------|-------------|
-| **Immediate alerts** | Critical budget alerts (over budget, income shortfall) are sent as soon as they are raised, regardless of digest settings |
-| **Weekly Budget Digest** | A weekly summary of your budget alerts and status. Turn it on with the **Weekly Budget Digest** switch; the **Digest day** setting chooses the day |
-| **Monthly summary** | Sent when a period closes, with total budget against actual spending, savings achieved, and the health score |
-
-The **Budgets** row of the "How to notify me" grid in the same section controls whether budget reports and alerts are emailed at all.
-
----
+Monize for Windows cannot send email, so budget reports and alerts are not emailed. They appear in the notification bell, and as Windows notifications if the **Budgets** row of **How to notify me** under [Settings > Notifications](settings-and-security.md#notifications) allows it.
 
 ## Period Management
 

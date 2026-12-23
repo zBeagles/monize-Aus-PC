@@ -23,8 +23,8 @@ Monize Aus is a personal finance application that runs on your own Windows PC, w
 **Getting data in**
 
 - **Transaction Import** -- Import CSV, OFX/QFX, and QIF files with smart column auto-matching, saved presets, automatic payee matching, OFX re-imports that skip rows already imported, and full-file multi-account QIF support. See [Importing Transactions](importing-transactions.md)
-- **Bank Sync** -- Pull booked transactions straight from your bank through Open Banking (Enable Banking), with a preview before anything is imported
-- **Email Receipts** -- Read order confirmations from a Gmail, Microsoft 365 or any IMAP mailbox and turn them into itemized transactions matched to what your bank already shows, including brokerage trade confirmations. See [Email Receipts](email-receipts.md)
+- **Bank Sync** -- Pull booked transactions straight from your bank through SimpleFIN, with a preview before anything is imported
+- **Email Receipts** -- Read order confirmations from a Gmail or other IMAP mailbox and turn them into itemized transactions matched to what your bank already shows, including brokerage trade confirmations. See [Email Receipts](email-receipts.md)
 - **Microsoft Money Full-File Import** -- Read a `.mny` file directly: accounts, transactions, transfers, splits, investments, price history, exchange rates and scheduled bills, with every balance reconciled against the file afterwards. See [Importing from Microsoft Money](importing-from-microsoft-money.md)
 - **KMyMoney Full-File Import** -- Read a `.kmy` or `.xml` file directly: accounts, the full category tree, transactions, transfers, splits, investments, price history, exchange rates and scheduled transactions, with every balance and holding reconciled against figures computed from the file. See [Importing from KMyMoney](importing-from-kmymoney.md)
 - **Quicken Migration** -- Bring your history across from Quicken through QIF. See [Importing from Quicken](importing-from-quicken.md)
@@ -49,10 +49,9 @@ Monize Aus is a personal finance application that runs on your own Windows PC, w
 **Sharing, safety and administration**
 
 - **Shared Access and Joint Accounts** -- Give a spouse, accountant or bookkeeper scoped access to chosen accounts, or share an account jointly so it appears in the other person's own account list. See [Shared Access](shared-access.md)
-- **Emergency Access** -- Designate trusted contacts who automatically receive a magic link to take over your account if you go inactive for an extended period. See [Emergency Access](emergency-access.md)
-- **Encrypted Backups** -- Manual and scheduled backups encrypted with your own password by default, restorable from Settings, with optional off-site copies to S3 storage or email and a de-identified support backup for bug reports. See [Backup and Restore](backup-and-restore.md)
-- **Notifications** -- Choose per type whether you are told by email, as a Windows notification or only in the notification bell, with reminders you can repeat or stop. See [Settings and Security](settings-and-security.md)
-- **Security** -- Two-factor authentication with backup codes, single sign-on (OIDC), "Remember Me" extended sessions, password breach checking, account lockout, refresh token rotation, rate limiting, and comprehensive security headers. See [Settings and Security](settings-and-security.md)
+- **Encrypted Backups** -- Manual and scheduled backups encrypted with your own password by default, restorable from Settings, with optional off-site copies to S3 storage and a de-identified support backup for bug reports. See [Backup and Restore](backup-and-restore.md)
+- **Notifications** -- Choose per type whether you are told by a Windows notification or only in the notification bell, with reminders you can repeat or stop. See [Settings and Security](settings-and-security.md)
+- **Security** -- Two-factor authentication with backup codes, "Remember Me" extended sessions, password breach checking, account lockout, refresh token rotation, rate limiting, and comprehensive security headers. See [Settings and Security](settings-and-security.md)
 - **English, your formats** -- The interface is in English (Australian spelling, or US, Canadian or UK spelling if you prefer), with date, number and currency formatting you choose. See [Language](settings-and-security.md#language)
 - **Guided Tours** -- Short walkthroughs of the main features, available any time from Settings
 - **On Your Own PC** -- Your financial data stays on your computer, with an admin area for users, notifications and automatic backups. See [Monize for Windows](windows.md)
@@ -109,5 +108,4 @@ Monize Aus is a personal finance application that runs on your own Windows PC, w
 | Share my accounts with a spouse, accountant, or family member | [Shared Access](shared-access.md) |
 | Share a transaction account with my spouse so it shows up in their own account list | [Shared Access > Joint Accounts](shared-access.md#joint-accounts) |
 | Transfer money between my account and one shared with me | [Shared Access > Transfers Between Two People's Accounts](shared-access.md#transfers-between-two-peoples-accounts) |
-| Designate a trusted contact to take over my account in an emergency | [Emergency Access](emergency-access.md) |
 | Search this guide from any screen without leaving what I am doing | [Getting Started > Getting Help in the App](getting-started.md#getting-help-in-the-app) |

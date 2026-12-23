@@ -494,7 +494,7 @@ The QIF format and Quicken export have limitations. The following data must be r
 | **Loan amortization** | Not exported | Loan payment transactions are imported, but schedules must be set up manually |
 | **Account numbers** | Not in QIF | QIF format does not include account numbers |
 | **Attachments** | Not in QIF | Receipt images or attached documents cannot be exported |
-| **Online banking links** | Not applicable | Monize does not use online banking connections |
+| **Online banking links** | Not applicable | Not in a QIF file. Set up [Bank Sync](settings-and-security.md#bank-sync) in Monize |
 
 ---
 

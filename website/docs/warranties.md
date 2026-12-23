@@ -123,7 +123,7 @@ Open claims are counted on the list and on the detail page. A claim never change
 
 Monize reminds you **30 days** and **7 days** before a warranty ends, and **on the day** it expires. Each reminder is sent once; nothing is sent after the day of expiry, or for an archived or lifetime warranty. If you change the end date, the reminders start again for the new date. A reminder opens the warranty's detail page, and like any notification it can be snoozed or repeated from the notification centre.
 
-How a reminder reaches you is set on the **Warranty reminders** row of **How to notify me** in [Settings > Notifications](settings-and-security.md#notifications): it is always in the bell, it is in the email report by default, and alert email and the Windows notification are off until you turn them on.
+How a reminder reaches you is set on the **Warranty reminders** row of **How to notify me** in [Settings > Notifications](settings-and-security.md#notifications): it is always in the bell, and the Windows notification is off until you turn it on. Monize for Windows cannot send email, so the email columns do not deliver.
 
 ![The How to notify me table in Settings, with its Warranty reminders row](images/warranties-reminder-settings.png)
 

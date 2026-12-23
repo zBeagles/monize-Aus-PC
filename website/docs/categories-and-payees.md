@@ -286,7 +286,7 @@ They render the same controls, so it does not matter which you use. The full ref
 
 Google Places answers a payee lookup from Google's business directory. It needs an API key from a Google Cloud project with **Places API (New)** enabled, restricted **by IP address** rather than by HTTP referrer -- Monize calls Google from the server, not from your browser.
 
-The step-by-step setup, the monthly request limit and its 1,000-request default, the server-wide `GOOGLE_PLACES_API_KEY` alternative, and troubleshooting are documented on the settings page:
+The step-by-step setup, the monthly request limit and its 1,000-request default and troubleshooting are documented on the settings page:
 
 > **[Setting up Google Places](settings-and-security.md#setting-up-google-places)** -- on the [Settings and Security](settings-and-security.md) page.
 
