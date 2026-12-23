@@ -747,6 +747,34 @@ export class AiReviewRequestsService {
   }
 
   /**
+   * Replace the stored proposal of an open request that waits for approval. ONE
+   * conditional UPDATE: it matches only a `proposed` request that has not run
+   * out, so a request approved, dismissed or expired meanwhile is left as it is
+   * and gets false.
+   */
+  async replaceProposal(
+    userId: string,
+    id: string,
+    proposal: Record<string, unknown>,
+  ): Promise<boolean> {
+    return withScopedDb(this.dataSource, async (m) => {
+      const rows = returnedRows<{ id: string }>(
+        await m.query(
+          `UPDATE ai_review_requests
+              SET proposal = $3::jsonb
+            WHERE id = $1
+              AND user_id = $2
+              AND status = 'proposed'
+              AND expires_at > CURRENT_TIMESTAMP
+           RETURNING id`,
+          [id, userId, JSON.stringify(proposal)],
+        ),
+      );
+      return rows.length > 0;
+    });
+  }
+
+  /**
    * Store the proposal of the agent that holds the claim and move the request to
    * `proposed`. ONE conditional UPDATE: it matches only a `claimed` request
    * whose `claimed_by` is this caller and whose life has not run out, so an

@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@/test/render";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within, fireEvent, waitFor } from "@/test/render";
 import { ProposedChangeView } from "./ProposedChangeView";
 
 const current = {
@@ -123,5 +123,26 @@ describe("ProposedChangeView", () => {
     expect(within(category).getByText("2 split lines")).toBeInTheDocument();
     expect(within(category).queryByText("None")).not.toBeInTheDocument();
     expect(within(category).getByText(/Tools/)).toBeInTheDocument();
+  });
+
+  it('lets the person change the payee, description and Ref # in If approved, and saves what they typed', async () => {
+    const onSave = vi.fn(async () => undefined);
+    render(
+      <ProposedChangeView
+        current={current}
+        change={{ payeeName: 'Example Shop', categoryName: null, description: null, referenceNumber: null, splits: null, tagNames: [] }}
+        onSave={onSave}
+      />,
+    );
+    const payee = screen.getByRole('textbox', { name: 'Payee to set' });
+    expect(payee).toHaveValue('Example Shop');
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    fireEvent.change(payee, { target: { value: 'Edited Shop' } });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({ payeeName: 'Edited Shop', description: '', referenceNumber: '' }),
+    );
   });
 });

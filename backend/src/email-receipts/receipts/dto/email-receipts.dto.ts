@@ -218,6 +218,31 @@ export class LinkEmailReceiptDto {
 }
 
 /**
+ * Body of `PATCH /email-receipts/:id/proposal`: the fields of the open proposal
+ * the person changes. A field left out keeps what the proposal says; a blank
+ * value takes that change out of it.
+ */
+export class EditEmailReceiptProposalDto {
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  payeeName?: string;
+
+  @ApiPropertyOptional({ maxLength: 750 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(750)
+  description?: string;
+
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  referenceNumber?: string;
+}
+
+/**
  * Body of `POST /email-receipts/:id/ask-ai`. The transaction is optional: an
  * email that already has one is asked about as it is. A blank or null value
  * means "none", as in the other forms of this module.

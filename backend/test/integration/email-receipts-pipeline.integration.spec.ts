@@ -1944,6 +1944,28 @@ describe("email receipts pipeline (integration)", () => {
       });
     });
 
+    it("a person edits the payee of an open proposal, the detail shows the edit, and approval writes the edited payee", async () => {
+      await upload("paypal", PAYPAL);
+      const [row] = await db.query(
+        `SELECT id, ai_review_request_id FROM email_receipts ORDER BY received_at LIMIT 1`,
+      );
+      const edited = await asAlice(() =>
+        receipts.editProposal(aliceId, row.id, { payeeName: "Edited Shop" }),
+      );
+      expect(edited.proposedChange).toMatchObject({ payeeName: "Edited Shop" });
+
+      await asAlice(() =>
+        module
+          .get(AiReviewApprovalService)
+          .approveBatch(aliceId, [row.ai_review_request_id]),
+      );
+      const [tx] = await db.query(
+        `SELECT payee_name FROM transactions WHERE id = $1`,
+        [txId],
+      );
+      expect(tx.payee_name).toBe("Edited Shop");
+    });
+
     it("never matches a transaction in an account of another currency", async () => {
       const eur = PAYPAL.replace(/"USD"/g, '"EUR"');
       await db.query(
