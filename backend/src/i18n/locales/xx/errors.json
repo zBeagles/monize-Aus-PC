@@ -614,7 +614,7 @@
     "retireYearRange": "[XX-Choose a year to stop work between {{ from }} and {{ to }}-XX]",
     "adjustmentPerson": "[XX-A change to income names a person who is not in this scenario-XX]",
     "adjustmentYears": "[XX-A change's last year cannot be before its first year-XX]",
-    "accountPickedTwice": "[XX-An account can count only once: pick it for one person and one balance-XX]",
+    "accountPickedTwice": "[XX-An account can count only once: pick it in one place only-XX]",
     "accountNotFound": "[XX-An account picked for the FIRE planner no longer exists. Remove it from the scenario.-XX]",
     "accountUnpriced": "[XX-{{ name }} holds a security with no current price. Update its price on the Securities page, or remove the account from the scenario.-XX]",
     "accountNoRate": "[XX-{{ name }} is in {{ from }} and there is no exchange rate to {{ to }}. Add one on the Currencies page, or remove the account from the scenario.-XX]"

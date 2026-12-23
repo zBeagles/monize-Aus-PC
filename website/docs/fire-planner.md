@@ -82,9 +82,18 @@ A change adds its amount to spending, salary or other income every year from its
 
 ### Age Pension
 
-The planner adds the Age Pension from age 67, after the assets test and the income test, and counts it when working out when you can stop. Say whether you own your home, and enter **other assets** such as a car and contents; leave out the home. Investments outside super count, and so does the super of anyone who is 67 or drawing on it. Two people are tested as a couple, and each is paid half once they reach 67. The pension is shown untaxed.
+The planner adds the Age Pension from age 67, after the assets test and the income test, and counts it when working out when you can stop. Investments outside super count, and so does the super of anyone who is 67 or drawing on it. Two people are tested as a couple, and each is paid half once they reach 67. The pension is shown untaxed.
 
 **Super needed** in the workings is the smallest amount that lasts to the age you set, with the Age Pension someone holding that amount would be paid. It does not rise because you are on track to have more. For a couple, it can be lower while the younger partner's super is not yet counted by the Age Pension tests.
+
+Tell it what else you own so the assets test is complete:
+
+- **Main home**: pick the Monize account for the home you live in. The assets test leaves it out, along with up to 2 hectares of land it is on, and uses the lower limits for homeowners. If your home is not in Monize, switch on **We own our home** instead.
+- **Other exempt assets**: anything else the test leaves out, such as a prepaid funeral or a refundable aged care deposit. [Services Australia](https://www.servicesaustralia.gov.au/individuals/services/centrelink/age-pension/who-can-get-it/assets-test/asset-types) lists what counts.
+- **Other assets that count, and loans on them**: cars, contents, an investment property and any loan secured on one, which comes off its value. Do not pick the loan on your main home.
+- **Other assets not in Monize**: the total of anything else that counts.
+
+Their current value is used for every year. An account can be picked in one place only. The page names accounts that are not picked anywhere, and says where each kind belongs. Accounts another Monize user shares with you cannot be picked: type their value instead. In a year's workings, **Assets counted by the Age Pension assets test** shows the total the pension was worked out from.
 
 **Show rates and thresholds** opens every figure behind it: the full pension, the assets and income allowed, how fast the pension falls, the deeming rates, the Work Bonus and the qualifying age. They start at the 20 September 2026 figures and are yearly amounts. Change any of them, or **Reset to the starting figures**. Switch off **Include the Age Pension** to plan without it. If you had entered the pension as other income or a change over time, remove that so it is not counted twice.
 

@@ -1,4 +1,5 @@
 import { downloadBlob } from "./download";
+import { pickedAccountIds } from "./fire";
 import {
   FIRE_RETURN_MIX_KEYS,
   MAX_FIRE_ADJUSTMENTS,
@@ -88,19 +89,13 @@ function looksLikeInputs(v: unknown): v is FireInputs {
   ].every((k) => isNum(v[k]));
 }
 
-const pickedIds = (inputs: FireInputs): string[] =>
-  inputs.people.flatMap((p) => [
-    ...(p.nonSuperAccountIds ?? []),
-    ...(p.superAccountIds ?? []),
-  ]);
-
 export function buildFireScenarioFile(
   name: string,
   inputs: FireInputs,
   accounts: Account[] | null = null,
 ): FireScenarioFile {
   const byId = new Map((accounts ?? []).map((a) => [a.id, a.name]));
-  const named = [...new Set(pickedIds(inputs))].flatMap((id) => {
+  const named = [...new Set(pickedAccountIds(inputs))].flatMap((id) => {
     const accountName = byId.get(id);
     return accountName ? [{ id, name: accountName }] : [];
   });
@@ -212,5 +207,21 @@ export function matchFileAccounts(
     if (p.superAccountIds) next.superAccountIds = resolveAll(p.superAccountIds);
     return next;
   });
-  return { inputs: { ...inputs, people }, unmatched };
+  const pension = inputs.agePension;
+  const agePension = pension && {
+    ...pension,
+    ...(pension.homeAccountId && {
+      homeAccountId: resolveAll([pension.homeAccountId])?.[0] ?? null,
+    }),
+    ...(pension.exemptAccountIds && {
+      exemptAccountIds: resolveAll(pension.exemptAccountIds),
+    }),
+    ...(pension.otherAssetAccountIds && {
+      otherAssetAccountIds: resolveAll(pension.otherAssetAccountIds),
+    }),
+  };
+  return {
+    inputs: { ...inputs, people, ...(agePension && { agePension }) },
+    unmatched,
+  };
 }

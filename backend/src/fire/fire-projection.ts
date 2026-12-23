@@ -200,6 +200,7 @@ export function projectFire(
       salary: roundMoney(flows.salary),
       otherIncome: roundMoney(flows.otherIncome),
       agePension: roundMoney(flows.agePension),
+      agePensionAssets: roundMoney(flows.agePensionAssets),
       oneOffAmount: roundMoney(model.oneOffFor(year)),
       salaryChanges: roundMoney(flows.salaryChanges),
       otherIncomeChanges: roundMoney(flows.otherIncomeChanges),
