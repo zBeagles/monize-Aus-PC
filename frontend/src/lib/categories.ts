@@ -30,11 +30,15 @@ export const categoriesApi = {
 
   // Get all categories. `withUsage` adds usageCount (what a delete refuses
   // for); only the Categories page, which shows it, asks.
-  getAll: async (options: { withUsage?: boolean } = {}): Promise<Category[]> => {
+  getAll: async (
+    options: { withUsage?: boolean; includeHidden?: boolean } = {},
+  ): Promise<Category[]> => {
     // The usage variant is never cached: a new rule, budget line or schedule
     // changes it without touching a category, so a cached copy would lie.
     if (options.withUsage === true) {
-      const response = await apiClient.get<Category[]>('/categories', { params: { usage: true } });
+      const response = await apiClient.get<Category[]>('/categories', {
+        params: { usage: true, ...(options.includeHidden && { includeHidden: true }) },
+      });
       return response.data;
     }
     return dedupe(
@@ -68,7 +72,14 @@ export const categoriesApi = {
     return response.data;
   },
 
-  // Delete category. With `reassignTo` (a category id or null for
+  // Bring a hidden default category back into use.
+  unhide: async (id: string): Promise<void> => {
+    await apiClient.post(`/categories/${id}/unhide`);
+    invalidateCache('categories:');
+    invalidateCache('budgets:');
+  },
+
+  // Delete category (a default one is hidden instead). With `reassignTo` (a category id or null for
   // uncategorized) its rows move first, in the same server transaction as the
   // delete, so a refused delete has moved nothing.
   delete: async (id: string, reassignTo?: string | null): Promise<void> => {

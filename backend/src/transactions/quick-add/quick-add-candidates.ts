@@ -127,7 +127,7 @@ export async function loadQuickAddCandidates(
   }));
 
   const categoryRows = await m.getRepository(Category).find({
-    where: { userId },
+    where: { userId, isHidden: false },
     select: {
       id: true,
       name: true,

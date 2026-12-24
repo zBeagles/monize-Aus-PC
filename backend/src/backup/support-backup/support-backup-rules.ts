@@ -136,6 +136,8 @@ export const RULES: Record<string, TableRules> = {
     tax_excluded: keep,
     household_member_id: keep,
     is_system: keep,
+    default_key: keep,
+    is_hidden: keep,
     created_at: keep,
   },
   payees: {

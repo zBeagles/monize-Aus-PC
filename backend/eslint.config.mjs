@@ -65,6 +65,10 @@ const WITH_CONTEXT_ALLOWLIST = [
   "src/auth/strategies/jwt.strategy.ts",
   "src/auth/token.service.ts",
   "src/backup/auto-backup.service.ts",
+  // At each start: a system-context read of who has categories, then each
+  // person's missing defaults added under their own context. No request behind
+  // it (docs/specs/default-categories.md).
+  "src/categories/default-categories-startup.service.ts",
   // The off-machine copy of a completed artifact: dispatched on the tail of a
   // backup run, so it seeds the owner's own withUserContext -- no bypass.
   "src/backup/offsite/backup-offsite-dispatch.service.ts",

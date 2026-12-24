@@ -8,6 +8,7 @@ import { ScheduledTransaction } from "../scheduled-transactions/entities/schedul
 import { ScheduledTransactionSplit } from "../scheduled-transactions/entities/scheduled-transaction-split.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { CategoriesService } from "./categories.service";
+import { DefaultCategoriesStartupService } from "./default-categories-startup.service";
 import { JointCategoriesService } from "./joint-categories.service";
 import { CategoryDetailService } from "./category-detail.service";
 import { CategoriesController } from "./categories.controller";
@@ -34,7 +35,12 @@ import { DelegationModule } from "../delegation/delegation.module";
     // load orders -- see `src/module-graph.spec.ts`.
     forwardRef(() => DelegationModule),
   ],
-  providers: [CategoriesService, CategoryDetailService, JointCategoriesService],
+  providers: [
+    CategoriesService,
+    CategoryDetailService,
+    JointCategoriesService,
+    DefaultCategoriesStartupService,
+  ],
   controllers: [CategoriesController],
   exports: [CategoriesService],
 })

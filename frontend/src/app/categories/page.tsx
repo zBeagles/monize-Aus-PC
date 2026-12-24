@@ -66,7 +66,7 @@ function CategoriesContent() {
     // Writes live in `run` so they land after the request, not during the effect.
     const run = async () => {
       try {
-        const data = await categoriesApi.getAll({ withUsage: true });
+        const data = await categoriesApi.getAll({ withUsage: true, includeHidden: true });
         setCategories(data);
       } catch (error) {
         toast.error(getErrorMessage(error, t('toasts.loadFailed')));
@@ -93,7 +93,7 @@ function CategoriesContent() {
 
   const refreshCategories = useCallback(async () => {
     try {
-      const data = await categoriesApi.getAll({ withUsage: true });
+      const data = await categoriesApi.getAll({ withUsage: true, includeHidden: true });
       setCategories(data);
     } catch (error) {
       toast.error(getErrorMessage(error, t('toasts.loadFailed')));
@@ -179,10 +179,12 @@ function CategoriesContent() {
     }
   }, [sortField, setSortField, setSortDirection]);
 
-  const incomeCount = categories.filter(isIncomeCategory).length;
-  const expenseCount = categories.filter(isExpenseCategory).length;
-  const transferCount = categories.filter(isTransferCategory).length;
-  const topLevelCount = categories.filter((c) => !c.parentId).length;
+  // Hidden categories are listed, greyed, but not counted or offered.
+  const activeCategories = useMemo(() => categories.filter((c) => !c.isHidden), [categories]);
+  const incomeCount = activeCategories.filter(isIncomeCategory).length;
+  const expenseCount = activeCategories.filter(isExpenseCategory).length;
+  const transferCount = activeCategories.filter(isTransferCategory).length;
+  const topLevelCount = activeCategories.filter((c) => !c.parentId).length;
 
   usePageAddAction(t('page.newButton'), openCreate);
 
@@ -203,7 +205,7 @@ function CategoriesContent() {
           <SummaryCard
             lead
             label={t('page.summaryTotal')}
-            value={categories.length}
+            value={activeCategories.length}
             icon={SummaryIcons.tag}
           />
           <SummaryCard
@@ -260,7 +262,7 @@ function CategoriesContent() {
                 aria-pressed={filterType === type}
                 className={toolbarSegmentClass(filterType === type)}
               >
-                {type === 'all' ? t('page.filterAll', { count: categories.length }) :
+                {type === 'all' ? t('page.filterAll', { count: activeCategories.length }) :
                  type === 'expense' ? t('page.filterExpenses', { count: expenseCount }) :
                  type === 'transfer' ? t('page.filterTransfers', { count: transferCount }) :
                  t('page.filterIncome', { count: incomeCount })}
@@ -276,7 +278,7 @@ function CategoriesContent() {
           </h2>
           <CategoryForm
             category={editingItem}
-            categories={categories}
+            categories={activeCategories}
             onSubmit={handleFormSubmit}
             onCancel={close}
             onDirtyChange={setFormDirty}

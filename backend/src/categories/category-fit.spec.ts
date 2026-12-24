@@ -217,3 +217,33 @@ describe("the fit helper (INV-CATEGORY-001)", () => {
     ).rejects.toMatchObject({ message: "zz" });
   });
 });
+
+describe("a hidden category", () => {
+  const hidden = {
+    id: "c1",
+    name: "Food",
+    categoryType: "expense",
+    isHidden: true,
+  };
+  const manager = {
+    query: jest.fn().mockResolvedValue([]),
+    find: jest.fn().mockResolvedValue([hidden]),
+    getRepository: jest.fn().mockReturnValue({
+      findOne: jest.fn().mockResolvedValue(hidden),
+      find: jest.fn().mockResolvedValue([hidden]),
+    }),
+  } as unknown as EntityManager;
+
+  it("cannot be chosen, as a deleted one cannot", async () => {
+    for (const attempt of [
+      fitCategory(manager, "user-1", "c1", "category"),
+      fitCategories(manager, "user-1", [
+        { categoryId: "c1", holder: "category" },
+      ]),
+      assertCategoryTakesCategoryRow(manager, "user-1", "c1"),
+      assertCategoriesTakeCategoryRows(manager, "user-1", ["c1"]),
+    ]) {
+      await expect(attempt).rejects.toBeInstanceOf(NotFoundException);
+    }
+  });
+});

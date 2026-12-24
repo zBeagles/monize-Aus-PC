@@ -22,6 +22,7 @@ const mockCategoriesApi = {
   getUsage: vi.fn().mockResolvedValue({ count: 0, movableCount: 0 }),
   reassignTransactions: vi.fn().mockResolvedValue(undefined),
   delete: vi.fn().mockResolvedValue(undefined),
+  unhide: vi.fn().mockResolvedValue(undefined),
 };
 
 vi.mock('@/lib/categories', () => ({
@@ -29,6 +30,7 @@ vi.mock('@/lib/categories', () => ({
     getUsage: (...args: any[]) => mockCategoriesApi.getUsage(...args),
     reassignTransactions: (...args: any[]) => mockCategoriesApi.reassignTransactions(...args),
     delete: (...args: any[]) => mockCategoriesApi.delete(...args),
+    unhide: (...args: any[]) => mockCategoriesApi.unhide(...args),
   },
 }));
 
@@ -73,6 +75,34 @@ describe('CategoryList', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     household.members = [];
+  });
+
+  it('offers Hide, not Delete, on a default category', () => {
+    render(
+      <CategoryList
+        categories={[makeCategory({ id: 'c1', name: 'Food', defaultKey: 'food' })]}
+        onEdit={onEdit}
+        onRefresh={onRefresh}
+      />,
+    );
+    expect(screen.getByText('Default')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('offers only Unhide on a hidden category, and brings it back', async () => {
+    render(
+      <CategoryList
+        categories={[makeCategory({ id: 'c1', name: 'Food', defaultKey: 'food', isHidden: true })]}
+        onEdit={onEdit}
+        onRefresh={onRefresh}
+      />,
+    );
+    expect(screen.getByText('Hidden')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unhide' }));
+    await waitFor(() => expect(mockCategoriesApi.unhide).toHaveBeenCalledWith('c1'));
+    expect(onRefresh).toHaveBeenCalled();
   });
 
   it('has no Owner column until the household has people', () => {

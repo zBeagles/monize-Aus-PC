@@ -34,7 +34,10 @@ interface CategoryDetailHeaderProps {
   onBack: () => void;
   onViewTransactions: () => void;
   onEdit: () => void;
+  /** Delete, or hide for a default category. */
   onDelete: () => void;
+  /** Bring a hidden default back into use. */
+  onUnhide: () => void;
   /** Categories the caret beside the name can jump to. */
   categories: readonly Category[];
 }
@@ -55,6 +58,7 @@ export function CategoryDetailHeader({
   onViewTransactions,
   onEdit,
   onDelete,
+  onUnhide,
   categories,
 }: CategoryDetailHeaderProps) {
   const t = useTranslations('categoryDetail');
@@ -132,19 +136,30 @@ export function CategoryDetailHeader({
               {t('header.systemBadge')}
             </Badge>
           )}
+          {category.defaultKey && (
+            <Badge className="ui-detail-pill">{t('header.defaultBadge')}</Badge>
+          )}
+          {category.isHidden && (
+            <Badge className="ui-detail-pill">{t('header.hiddenBadge')}</Badge>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={onViewTransactions}>
             {t('header.viewTransactions')}
           </Button>
-          {!category.isSystem && (
+          {category.isHidden && (
+            <Button variant="outline" size="sm" onClick={onUnhide}>
+              {t('header.unhide')}
+            </Button>
+          )}
+          {!category.isSystem && !category.isHidden && (
             <>
               <Button variant="outline" size="sm" onClick={onEdit}>
                 {t('header.edit')}
               </Button>
               <Button variant="outline" size="sm" onClick={onDelete}>
-                {t('header.delete')}
+                {category.defaultKey ? t('header.hide') : t('header.delete')}
               </Button>
             </>
           )}

@@ -48,7 +48,11 @@
     "deleteFailed": "Failed to delete category",
     "createFailed": "Failed to create category",
     "updateFailed": "Failed to update category",
-    "importFailed": "Failed to import default categories"
+    "importFailed": "Failed to import default categories",
+    "hidden": "Category hidden",
+    "unhidden": "Category unhidden",
+    "hideFailed": "Failed to hide category",
+    "unhideFailed": "Failed to unhide category"
   },
   "form": {
     "nameLabel": "Category Name",
@@ -102,7 +106,12 @@
     "systemBadge": "(System)",
     "inheritedColorTitle": "Inherited from parent",
     "viewTransactionsTitle": "View transactions in this category",
-    "badgeTransfer": "Transfer"
+    "badgeTransfer": "Transfer",
+    "defaultBadge": "Default",
+    "defaultBadgeTitle": "Default category: it can be hidden but never deleted",
+    "hiddenBadge": "Hidden",
+    "hide": "Hide",
+    "unhide": "Unhide"
   },
   "deleteDialog": {
     "title": "Delete \"{name}\"",
@@ -112,7 +121,12 @@
     "leaveUncategorized": "Leave uncategorized",
     "safeToDelete": "This category is not used. It can be safely deleted.",
     "usageUnknown": "Could not check where this category is used. If something still uses it, the delete is refused and nothing changes.",
-    "cannotUndo": "This action cannot be undone."
+    "cannotUndo": "This action cannot be undone.",
+    "hideTitle": "Hide \"{name}\"",
+    "safeToHide": "This category is not used. It can be safely hidden.",
+    "hideUsageUnknown": "Could not check where this category is used. If something still uses it, hiding is refused and nothing changes.",
+    "hideNote": "This is a default category, so it is hidden rather than deleted. You can unhide it later; moved transactions stay where you move them.",
+    "hideConfirm": "Hide"
   },
   "validation": {
     "nameRequired": "Category name is required"

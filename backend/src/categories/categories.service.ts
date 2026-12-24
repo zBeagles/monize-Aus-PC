@@ -21,6 +21,8 @@ import { UpdateCategoryDto } from "./dto/update-category.dto";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { toCountMap } from "../common/count-map.util";
 import { getDefaultCategories } from "./country-category-additions";
+import { defaultKeyOf } from "./default-category-plan";
+import { clearSuperRoleCategory, unhideCategory } from "./hidden-category";
 import { defaultTaxDeductible, defaultTaxExcluded } from "./default-categories";
 import { isSupportedLocale } from "../i18n/config";
 import { ImportDefaultsDto } from "./dto/import-defaults.dto";
@@ -86,6 +88,21 @@ export class CategoriesService {
     }
   }
 
+  private assertNotHidden(category: {
+    name: string;
+    isHidden?: boolean;
+  }): void {
+    if (category.isHidden) {
+      throw new BadRequestException(
+        tr(
+          "errors.categories.hidden",
+          `${category.name} is hidden. Unhide it first.`,
+          { name: category.name },
+        ),
+      );
+    }
+  }
+
   async create(
     userId: string,
     createCategoryDto: CreateCategoryDto,
@@ -104,6 +121,7 @@ export class CategoriesService {
 
     if (createCategoryDto.parentId) {
       const parent = await this.findOne(userId, createCategoryDto.parentId);
+      this.assertNotHidden(parent);
       const parentType = categoryTypeOf(parent);
       this.assertChildTypeMatches(requestedType, parentType, parent.name);
       type = parentType;
@@ -117,6 +135,23 @@ export class CategoriesService {
         memberFields.householdMemberId,
       );
       const repo = m.getRepository(Category);
+      // The name is still the hidden default's: say so rather than make a twin.
+      const hidden = await repo.count({
+        where: {
+          userId,
+          name: rest.name,
+          parentId: createCategoryDto.parentId ?? IsNull(),
+          isHidden: true,
+        },
+      });
+      if (hidden > 0) {
+        throw new BadRequestException(
+          tr(
+            "errors.categories.hiddenNameExists",
+            "A hidden default category already has this name. Unhide it on the Categories page instead.",
+          ),
+        );
+      }
       const category = repo.create({
         ...rest,
         ...memberFields,
@@ -241,7 +276,8 @@ export class CategoriesService {
     includeSystem = false,
     // The usage counts cost a query per reference kind; only the list pages
     // that show them ask (`GET /categories?usage=true`).
-    options: { withUsage?: boolean } = {},
+    // Hidden defaults are out of use; only the Categories page asks for them.
+    options: { withUsage?: boolean; includeHidden?: boolean } = {},
   ): Promise<(Category & { transactionCount: number; usageCount?: number })[]> {
     const categoriesWithCounts = await withScopedDb(
       this.dataSource,
@@ -256,6 +292,9 @@ export class CategoriesService {
           queryBuilder.andWhere("category.isSystem = :isSystem", {
             isSystem: false,
           });
+        }
+        if (!options.includeHidden) {
+          queryBuilder.andWhere("category.isHidden = false");
         }
 
         const categories = await queryBuilder.getMany();
@@ -358,7 +397,7 @@ export class CategoriesService {
   > {
     const categories = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).find({
-        where: { userId, categoryType: type },
+        where: { userId, categoryType: type, isHidden: false },
         order: { name: "ASC" },
       }),
     );
@@ -589,6 +628,7 @@ export class CategoriesService {
         ),
       );
     }
+    this.assertNotHidden(category);
 
     if (updateCategoryDto.parentId) {
       if (updateCategoryDto.parentId === id) {
@@ -599,7 +639,10 @@ export class CategoriesService {
           ),
         );
       }
-      await this.findOne(userId, updateCategoryDto.parentId);
+      const newParent = await this.findOne(userId, updateCategoryDto.parentId);
+      if (updateCategoryDto.parentId !== category.parentId) {
+        this.assertNotHidden(newParent);
+      }
 
       // H16: Check for circular parent reference through the hierarchy
       const allCategories = await withScopedDb(this.dataSource, (m) =>
@@ -851,7 +894,9 @@ export class CategoriesService {
   }
 
   /**
-   * Delete a category. With `reassignTo` (a category id or `uncategorized`) its
+   * Delete a category, or hide it when it is a default one
+   * (docs/specs/default-categories.md): the same checks, the same move of its
+   * rows and the same clearing of preferences, but the row stays. With `reassignTo` (a category id or `uncategorized`) its
    * rows are moved first, in the same transaction as the in-use check, so a
    * refusal rolls the move back and a refused delete has moved nothing.
    */
@@ -867,9 +912,13 @@ export class CategoriesService {
       );
     }
 
+    const hide = Boolean(category.defaultKey);
+    if (hide && category.isHidden) return;
+
+    // A delete cascades to every child; hiding leaves hidden ones where they are.
     const childCount = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).count({
-        where: { parentId: id, userId },
+        where: { parentId: id, userId, ...(hide && { isHidden: false }) },
       }),
     );
 
@@ -892,6 +941,8 @@ export class CategoriesService {
       householdMemberId: category.householdMemberId ?? null,
       parentId: category.parentId,
       isSystem: category.isSystem,
+      // The undo and redo of a hide flip the flag instead of re-inserting.
+      ...(hide && { hidden: true }),
     };
 
     // Lock, count and delete in one transaction: a reference committed while
@@ -982,7 +1033,10 @@ export class CategoriesService {
         };
         if (hasMovedRows(investmentOnly)) movedRows = investmentOnly;
       }
-      const references = await findCategoryReferences(m, userId, id);
+      const references = (await findCategoryReferences(m, userId, id)).filter(
+        // Counted above: only hidden children are left under a hidden default.
+        (r) => !(hide && r.kind === "subcategories"),
+      );
       if (references.length > 0) {
         const summary = recordInUseSummary(references);
         throw recordInUseException(
@@ -999,7 +1053,13 @@ export class CategoriesService {
         { userId, defaultCategoryId: id },
         { defaultCategoryId: null },
       );
-      await m.remove(Category, locked);
+      if (hide) {
+        // What a delete's foreign keys clear, cleared by hand.
+        await clearSuperRoleCategory(m, userId, id);
+        await m.update(Category, { id, userId }, { isHidden: true });
+      } else {
+        await m.remove(Category, locked);
+      }
     });
 
     this.actionHistoryService.record(userId, {
@@ -1009,10 +1069,20 @@ export class CategoriesService {
       // The moved ids let the undo move them back; an entry over the history's
       // size limit is not recorded at all, which is safer than a wrong undo.
       beforeData: movedRows ? { ...beforeData, movedRows } : beforeData,
-      description: `Deleted category "${beforeData.name}"`,
-      descriptionKey: "deletedCategory",
+      description: `${hide ? "Hid" : "Deleted"} category "${beforeData.name}"`,
+      descriptionKey: hide ? "hidCategory" : "deletedCategory",
       descriptionParams: { name: beforeData.name },
     });
+  }
+
+  /** Bring a hidden default back into use, with any hidden parent above it. */
+  async unhide(userId: string, id: string): Promise<Category> {
+    const category = await this.findOne(userId, id);
+    await withScopedDb(this.dataSource, async (m) => {
+      await lockCategoryOwnerExclusive(m, userId);
+      await unhideCategory(m, userId, id);
+    });
+    return { ...category, isHidden: false };
   }
 
   /**
@@ -1335,7 +1405,12 @@ export class CategoriesService {
       const repo = m.getRepository(Category);
       if (parentName) {
         const parent = await repo.findOne({
-          where: { userId, name: parentName, parentId: IsNull() },
+          where: {
+            userId,
+            name: parentName,
+            parentId: IsNull(),
+            isHidden: false,
+          },
         });
 
         if (!parent) {
@@ -1343,12 +1418,12 @@ export class CategoriesService {
         }
 
         return repo.findOne({
-          where: { userId, name, parentId: parent.id },
+          where: { userId, name, parentId: parent.id, isHidden: false },
         });
       }
 
       return repo.findOne({
-        where: { userId, name },
+        where: { userId, name, isHidden: false },
       });
     });
   }
@@ -1415,6 +1490,7 @@ export class CategoriesService {
               categoryType: type,
               taxExcluded: defaultTaxExcluded(type, cat.name),
               taxDeductible: defaultTaxDeductible(type, cat.name),
+              defaultKey: defaultKeyOf(defaultCategoryNameKey(cat.name)),
             }),
           );
           categoryCount++;
@@ -1426,6 +1502,9 @@ export class CategoriesService {
                 parentId: savedParent.id,
                 name: localizeSubcategory(cat.name, subName),
                 categoryType: type,
+                defaultKey: defaultKeyOf(
+                  defaultSubcategoryNameKey(cat.name, subName),
+                ),
               }),
             );
             categoryCount++;

@@ -320,13 +320,21 @@ CREATE TABLE categories (
     -- outside investment accounts (docs/specs/household-members.md); NULL is
     -- not assigned, and a child inherits its parent's. FK added after household_members.
     household_member_id UUID,
+    -- The default-catalog entry this category is (docs/specs/default-categories.md);
+    -- NULL for one the person made. A default is hidden, never deleted.
+    default_key VARCHAR(150),
+    is_hidden BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(user_id, name, parent_id),
     CONSTRAINT chk_categories_category_type
-        CHECK (category_type IN ('income', 'expense', 'transfer'))
+        CHECK (category_type IN ('income', 'expense', 'transfer')),
+    CONSTRAINT chk_categories_hidden_is_default
+        CHECK (NOT is_hidden OR default_key IS NOT NULL)
 );
 
 CREATE INDEX idx_categories_user ON categories(user_id);
+CREATE UNIQUE INDEX uq_categories_user_default_key
+    ON categories(user_id, default_key) WHERE default_key IS NOT NULL;
 CREATE INDEX idx_categories_parent ON categories(parent_id);
 CREATE INDEX idx_categories_name_trgm ON categories USING gin (name gin_trgm_ops);
 CREATE INDEX idx_categories_household_member_id ON categories(household_member_id)

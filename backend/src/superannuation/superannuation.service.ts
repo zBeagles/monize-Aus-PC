@@ -311,6 +311,7 @@ export class SuperannuationService {
       where: {
         userId,
         parentId: IsNull(),
+        isHidden: false,
         name: In(Object.values(SUPER_CATEGORY_NAMES)),
       },
     });

@@ -42,7 +42,7 @@ export async function categoryRowFit(
       const category = await manager.findOne(Category, {
         where: { id: categoryId, userId },
       });
-      if (category == null) return "none";
+      if (category == null || category.isHidden) return "none";
       return isTransferCategory(category) ? "transfer" : "fits";
     })();
     cache.set(categoryId, fit);

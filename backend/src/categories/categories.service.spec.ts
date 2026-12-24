@@ -595,7 +595,7 @@ describe("CategoriesService", () => {
       categoriesRepository.find.mockResolvedValue([]);
       await service.findByCategoryType("user-1", "transfer");
       expect(categoriesRepository.find).toHaveBeenCalledWith({
-        where: { userId: "user-1", categoryType: "transfer" },
+        where: { userId: "user-1", categoryType: "transfer", isHidden: false },
         order: { name: "ASC" },
       });
 
@@ -730,7 +730,9 @@ describe("CategoriesService", () => {
 
       await service.findAll("user-1", true);
 
-      expect(qb.andWhere).not.toHaveBeenCalled();
+      // Only the hidden filter: system rows stay in.
+      expect(qb.andWhere).toHaveBeenCalledTimes(1);
+      expect(qb.andWhere).toHaveBeenCalledWith("category.isHidden = false");
     });
   });
 
@@ -1255,7 +1257,7 @@ describe("CategoriesService", () => {
       const result = await service.findByType("user-1", true);
 
       expect(categoriesRepository.find).toHaveBeenCalledWith({
-        where: { userId: "user-1", categoryType: "income" },
+        where: { userId: "user-1", categoryType: "income", isHidden: false },
         order: { name: "ASC" },
       });
       expect(result).toEqual(
@@ -1273,7 +1275,7 @@ describe("CategoriesService", () => {
       const result = await service.findByType("user-1", false);
 
       expect(categoriesRepository.find).toHaveBeenCalledWith({
-        where: { userId: "user-1", categoryType: "expense" },
+        where: { userId: "user-1", categoryType: "expense", isHidden: false },
         order: { name: "ASC" },
       });
       expect(result).toEqual([
@@ -1752,6 +1754,80 @@ describe("CategoriesService", () => {
       });
 
       expect(result.autoSign).toBe(false);
+    });
+  });
+
+  describe("a default category is hidden, not deleted", () => {
+    const groceries = { ...mockCategory, defaultKey: "food.sub.groceries" };
+    const noReferences = () =>
+      txManager.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          sql.startsWith("SELECT id FROM accounts") ? [] : [{ count: 0 }],
+        ),
+      );
+
+    it("hides it, keeps the row and clears its preferences", async () => {
+      categoriesRepository.findOne.mockResolvedValue({ ...groceries });
+      noReferences();
+
+      await service.remove("user-1", "cat-1");
+
+      expect(txManager.remove).not.toHaveBeenCalled();
+      expect(txManager.update).toHaveBeenCalledWith(
+        Category,
+        { id: "cat-1", userId: "user-1" },
+        { isHidden: true },
+      );
+      expect(txManager.update).toHaveBeenCalledWith(
+        Payee,
+        { userId: "user-1", defaultCategoryId: "cat-1" },
+        { defaultCategoryId: null },
+      );
+      expect(txManager.query).toHaveBeenCalledWith(
+        expect.stringContaining("SET tax_category_id = NULL"),
+        ["user-1", "cat-1"],
+      );
+    });
+
+    it("refuses while transactions use it, as a delete does", async () => {
+      categoriesRepository.findOne.mockResolvedValue({ ...groceries });
+      txManager.query.mockImplementation((sql: string) =>
+        Promise.resolve(
+          sql.includes("FROM transactions WHERE")
+            ? [{ count: 2 }]
+            : sql.startsWith("SELECT id FROM accounts")
+              ? []
+              : [{ count: 0 }],
+        ),
+      );
+
+      await expect(service.remove("user-1", "cat-1")).rejects.toThrow(
+        ConflictException,
+      );
+      expect(txManager.update).not.toHaveBeenCalled();
+    });
+
+    it("is blocked by visible subcategories only", async () => {
+      categoriesRepository.findOne.mockResolvedValue({ ...groceries });
+      categoriesRepository.count.mockResolvedValue(1);
+
+      await expect(service.remove("user-1", "cat-1")).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(categoriesRepository.count).toHaveBeenCalledWith({
+        where: { parentId: "cat-1", userId: "user-1", isHidden: false },
+      });
+    });
+
+    it("refuses to edit one that is hidden", async () => {
+      categoriesRepository.findOne.mockResolvedValue({
+        ...groceries,
+        isHidden: true,
+      });
+
+      await expect(
+        service.update("user-1", "cat-1", { name: "Food shop" }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -2515,7 +2591,7 @@ describe("CategoriesService", () => {
       const result = await service.findByName("user-1", "Groceries");
 
       expect(categoriesRepository.findOne).toHaveBeenCalledWith({
-        where: { userId: "user-1", name: "Groceries" },
+        where: { userId: "user-1", name: "Groceries", isHidden: false },
       });
       expect(result).toEqual(mockCategory);
     });
@@ -2537,10 +2613,20 @@ describe("CategoriesService", () => {
       const result = await service.findByName("user-1", "Organic", "Food");
 
       expect(categoriesRepository.findOne).toHaveBeenNthCalledWith(1, {
-        where: { userId: "user-1", name: "Food", parentId: expect.anything() },
+        where: {
+          userId: "user-1",
+          name: "Food",
+          parentId: expect.anything(),
+          isHidden: false,
+        },
       });
       expect(categoriesRepository.findOne).toHaveBeenNthCalledWith(2, {
-        where: { userId: "user-1", name: "Organic", parentId: "parent-1" },
+        where: {
+          userId: "user-1",
+          name: "Organic",
+          parentId: "parent-1",
+          isHidden: false,
+        },
       });
       expect(result).toEqual(mockChildCategory);
     });

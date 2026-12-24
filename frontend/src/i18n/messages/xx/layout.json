@@ -100,6 +100,7 @@
       "createdCategory": "[XX-Created category \"{name}\"-XX]",
       "updatedCategory": "[XX-Updated category \"{name}\"-XX]",
       "deletedCategory": "[XX-Deleted category \"{name}\"-XX]",
+      "hidCategory": "[XX-Hid category \"{name}\"-XX]",
       "createdInstitution": "[XX-Created institution \"{name}\"-XX]",
       "updatedInstitution": "[XX-Updated institution \"{name}\"-XX]",
       "deletedInstitution": "[XX-Deleted institution \"{name}\"-XX]",
