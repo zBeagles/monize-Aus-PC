@@ -277,6 +277,22 @@ export class FireAgePensionDto implements FireAgePensionInputs {
   @Amount(0)
   otherAssets: number;
 
+  @IsOptional()
+  @IsUUID("all")
+  homeAccountId?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FIRE_LINKED_ACCOUNTS)
+  @IsUUID("all", { each: true })
+  exemptAccountIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FIRE_LINKED_ACCOUNTS)
+  @IsUUID("all", { each: true })
+  otherAssetAccountIds?: string[];
+
   @IsInt()
   @Min(50)
   @Max(100)

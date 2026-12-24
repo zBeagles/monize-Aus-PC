@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { CalculatorIcon, ChevronRightIcon, DocumentTextIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
+import { ArrowTrendingUpIcon, CalculatorIcon, ChevronRightIcon, DocumentTextIcon, ReceiptPercentIcon } from '@heroicons/react/24/outline';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -19,6 +19,12 @@ const TAX_TOOLS = [
     key: 'taxEstimate',
     href: '/taxes/tax-estimate',
     Icon: CalculatorIcon,
+    anchor: {},
+  },
+  {
+    key: 'capitalGains',
+    href: '/taxes/capital-gains',
+    Icon: ArrowTrendingUpIcon,
     anchor: {},
   },
   {

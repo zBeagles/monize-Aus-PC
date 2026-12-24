@@ -2,7 +2,7 @@
 
 This design shipped: the spec and task list landed in PR #1027, every task of
 the task list is done, and the feature is in release 1.14.0
-(`docs/release-notes/1.14.0.md`). The plan is retired and this document is
+(upstream Monize's 1.14.0 release notes). The plan is retired and this document is
 kept as the specification the code is held to.
 
 ## Goal

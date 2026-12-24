@@ -88,6 +88,10 @@ Figures are a year, in today's dollars, starting at the rates of 20 September 20
 
 - `rate = max(0, min(assets test, income test))` on the household's opening balances. Two people are tested as a couple, and each who has reached the qualifying age gets half.
 - Assets: investments outside super, `otherAssets`, and the super of anyone past the qualifying age or in pension phase. Income: deemed income on those financial assets, other income and salary less the Work Bonus.
+- `otherAssets` is the amount typed plus the current value of the Monize accounts picked in `otherAssetAccountIds` (section 4a's value; not deemed, so the form offers only property, other and loan accounts). A loan is negative, so it comes off; the total, typed amount included, never goes below zero. Loans are netted against these assets as a whole, so one larger than its own asset also reduces the others, which the law does not allow. The figure is held level in today's dollars and a loan is not paid down.
+- `homeAccountId` and `exemptAccountIds` are left out of the test and never valued. A home makes the household homeowners. The exemptions the form names (the home with up to 2 hectares, prepaid funerals, aged care refundable deposits) are from Services Australia and the Social Security Guide 4.6.2.10; which accounts are exempt is the owner's to say.
+- An account counts in one place only: picked twice, here or under a person, it refuses the projection (`errors.fire.accountPickedTwice`). With the Age Pension switched off these picks are ignored.
+- A row reports what was counted as `agePensionAssets`, 0 while nobody has reached the qualifying age.
 - It is paid into the year's cash untaxed. A full pensioner owes no tax after the seniors offset, which is not modelled, so a part pensioner with much other income is shown slightly too little tax.
 
 ## 4d. Minimum super withdrawals (`fire-super-minimum.ts`)
@@ -143,6 +147,7 @@ Fills yearly spending from the owner's records. The window is whole months only:
 | Spending window | whole months only, twelve at most, none yet is `null`; transfers and voids out (integration) |
 | Progress | one row a month updated in place, changed assumptions marked, refusals named, removed with its scenario (integration) |
 | Life stages and analysis | sums done by hand with no growth or tax: each target, the coast year, crash order, one-offs in and after the bridge (`fire-analysis.spec.ts`) |
+| Plan's withdrawal rate | by hand with no growth, the same on both pages, the most that survives every past run and a dollar more that does not, none held, none long enough |
 | Tax helpers | brackets, levy, franking credits, taxable share, preservation table boundaries, PMT |
 | Validation | nullable fields required, bounds, at most two people, unknown fields refused |
 
@@ -164,6 +169,9 @@ Fills yearly spending from the owner's records. The window is whole months only:
 | Extra savings, extra today, FIRE number | the smallest whole dollar that lasts, by bisection up to 10 million; `null` beyond it |
 | FIRE number | the total needed at the retirement year, inside and outside super in the proportions the plan expects |
 | Most spending | the largest yearly spending from the retirement year, before dated changes |
+| Plan's withdrawal rate | most spending over the total held as the retirement year opens; the projection's `summary` answers it for the FIRE year (`null` when never reached). Spending counts what the Age Pension, other income and one-off amounts pay for, and leaves out the home loan and dated changes, which are paid on top |
+| Rate by chance of lasting | the same with the largest spending that lasts in at least 99%, 95%, 90% and 80% of the random runs, for the same futures |
+| Past markets rate | the same with the largest spending that lasts through every past-market run; `null` with none long enough |
 | Coast FIRE | the first year from which surplus pay can be spent and voluntary contributions stopped, employer super going on, with no year short |
 
 In a year the return is below inflation nothing is paid out as dividends or realised gains, so a loss earns no tax refund outside super and claws back no franking credit; after 2027 holdings worth less than their indexed cost net that loss off the earlier gain. A fund's loss does lower its tax, as a credit against later earnings would. Super that falls while being drawn to nothing leaves what it could not pay as a shortfall.

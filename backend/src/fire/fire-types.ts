@@ -129,6 +129,18 @@ export interface FireAgePensionInputs {
   homeowner: boolean;
   /** Assessable assets outside the planner: a car, contents. Not the home. */
   otherAssets: number;
+  /**
+   * The Monize account that is the main home, which the assets test leaves
+   * out. Picking one makes the household homeowners.
+   */
+  homeAccountId?: string | null;
+  /** Other Monize accounts the assets test leaves out, such as a prepaid funeral. */
+  exemptAccountIds?: string[];
+  /**
+   * Monize accounts whose current value the assets test counts on top of
+   * `otherAssets`: a car, another property, and any loan secured on one.
+   */
+  otherAssetAccountIds?: string[];
   qualifyingAge: number;
   single: FireAgePensionLimits;
   couple: FireAgePensionLimits;
@@ -273,6 +285,11 @@ export interface FireYearRow {
    * planner does not model, covers a pension with little other income.
    */
   agePension: number;
+  /**
+   * What the Age Pension assets test counts as the year opens; 0 in a year
+   * nobody is old enough to be tested.
+   */
+  agePensionAssets: number;
   /** One-off amounts received this year, added to savings. */
   oneOffAmount: number;
   /**
@@ -375,6 +392,18 @@ export interface FireYearRow {
   shortfall: number;
 }
 
+/**
+ * A safe withdrawal rate worked out from the plan: the most it could spend in
+ * the retirement year, and that as a share of everything held as the year
+ * opens. The Age Pension and other income pay for part of the spending.
+ * `spending` null when not even spending nothing lasts, `rate` null too when
+ * nothing is held.
+ */
+export interface FireWithdrawalRate {
+  rate: number | null;
+  spending: number | null;
+}
+
 export interface FireSummary {
   startYear: number;
   horizonEndYear: number;
@@ -402,6 +431,8 @@ export interface FireSummary {
    * FIRE is not reached.
    */
   additionalSuperHelps: boolean | null;
+  /** At the expected returns, in the FIRE year; null when FIRE is not reached. */
+  withdrawalRate: FireWithdrawalRate | null;
   realRates: {
     accumulation: number;
     bridge: number;
@@ -424,6 +455,8 @@ export interface FireLinkedBalance {
 export interface FireProjectionResult extends FireProjection {
   /** One per person, in input order. */
   linkedBalances: FireLinkedBalance[];
+  /** What the accounts picked as other assets add to the assets test, less loans. */
+  linkedOtherAssets: number;
   /** The currency the linked balances (and the whole projection) are in. */
   currency: string;
 }
@@ -486,6 +519,8 @@ export interface FireRandomResult {
   medianRanOutAge: number | null;
   /** Total held at the start of each year: the 10th, 50th and 90th in 100. */
   bands: { year: number; low: number; middle: number; high: number }[];
+  /** The most spending that lasts in each share of the runs, safest first. */
+  ratesByChance: (FireWithdrawalRate & { chance: number })[];
 }
 
 /** Amounts are whole dollars; null where no amount up to the limit works. */
@@ -502,6 +537,10 @@ export interface FireTargets {
    * proportions the plan expects to hold them.
    */
   fireNumber: number | null;
+  /** At the expected returns: `mostSpending` over `expectedThen`. */
+  withdrawalRate: FireWithdrawalRate;
+  /** Lasting through every past run of markets; null when none is long enough. */
+  pastMarketsRate: FireWithdrawalRate | null;
   /** Total the plan expects to hold by then. */
   expectedThen: number;
   heldNow: number;

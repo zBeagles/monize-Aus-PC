@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import type { FireAnalysis } from '@/types/fire';
+import type { FireAnalysis, FireWithdrawalRate } from '@/types/fire';
 
 interface FireTargetsCardProps {
   analysis: FireAnalysis;
@@ -19,6 +19,12 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
   const year = String(retireYear);
   const lasts = expected.ranOutYear === null;
   const money = (v: number | null) => (v === null ? t('noAmount') : formatCurrency(v, currency));
+  const ownRate = ({ rate, spending }: FireWithdrawalRate) =>
+    spending === null
+      ? t('noSpending')
+      : rate === null
+        ? t('nothingHeld')
+        : t('ownRate', { rate: formatPercent(rate * 100), spending: formatCurrency(spending, currency) });
   const extra = (v: number | null) => (v === 0 ? t('nothingMore') : money(v));
 
   const figures = [
@@ -32,6 +38,11 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
     },
     { key: 'extraToday', value: extra(targets.extraToday) },
     { key: 'mostSpending', value: targets.mostSpending === null ? t('noSpending') : money(targets.mostSpending) },
+    { key: 'withdrawalRate', value: ownRate(targets.withdrawalRate) },
+    {
+      key: 'pastMarketsRate',
+      value: targets.pastMarketsRate === null ? t('noPastPeriod') : ownRate(targets.pastMarketsRate),
+    },
     { key: 'fireNumber', value: money(targets.fireNumber) },
     {
       key: 'progress',
@@ -74,7 +85,10 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
             <dt className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
               {t(`labels.${key}`, { year })}
               <InfoTooltip
-                text={t(`tips.${key}`, { year, spending: formatCurrency(targets.plannedSpending, currency) })}
+                text={t(`tips.${key}`, {
+                  year,
+                  spending: formatCurrency(targets.plannedSpending, currency),
+                })}
               />
             </dt>
             <dd className="mt-1 text-lg font-semibold text-gray-900 dark:text-gray-100">{value}</dd>

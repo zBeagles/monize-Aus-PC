@@ -63,6 +63,7 @@ export class FireService {
     return {
       ...projectFire(resolved.inputs, now.getFullYear()),
       linkedBalances: resolved.linkedBalances,
+      linkedOtherAssets: resolved.linkedOtherAssets,
       currency: resolved.currency,
     };
   }

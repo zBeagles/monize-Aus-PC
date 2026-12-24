@@ -8,6 +8,7 @@ import type { FireInputs } from '@/types/fire';
 
 const defaults = fireInputsFixture();
 const pension = defaults.agePension!;
+const unlinked = { accounts: null, linkedOtherAssets: null };
 
 function older(): FireInputs {
   const inputs = fireInputsFixture();
@@ -21,7 +22,7 @@ function older(): FireInputs {
 
 describe('FireAgePensionSection', () => {
   it('keeps the thresholds folded away until asked for', () => {
-    render(<FireAgePensionSection inputs={defaults} onChange={vi.fn()} defaults={defaults} />);
+    render(<FireAgePensionSection inputs={defaults} onChange={vi.fn()} defaults={defaults} {...unlinked} />);
     expect(screen.queryByText('Full pension with supplements')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Show rates and thresholds' }));
     expect(screen.getByText('Full pension with supplements')).toBeInTheDocument();
@@ -33,7 +34,7 @@ describe('FireAgePensionSection', () => {
   it("shows a couple the couple's figures and changes only those", () => {
     const onChange = vi.fn();
     const couple = { ...defaults, people: [defaults.people[0], defaults.people[0]] };
-    render(<FireAgePensionSection inputs={couple} onChange={onChange} defaults={defaults} />);
+    render(<FireAgePensionSection inputs={couple} onChange={onChange} defaults={defaults} {...unlinked} />);
     fireEvent.click(screen.getByRole('button', { name: 'Show rates and thresholds' }));
     const field = screen.getByLabelText('Full pension with supplements');
     fireEvent.change(field, { target: { value: '50000' } });
@@ -51,7 +52,7 @@ describe('FireAgePensionSection', () => {
       ...defaults,
       agePension: { ...pension, homeowner: false, otherAssets: 5000, qualifyingAge: 70, assetsTaper: 0.1 },
     };
-    render(<FireAgePensionSection inputs={changed} onChange={onChange} defaults={defaults} />);
+    render(<FireAgePensionSection inputs={changed} onChange={onChange} defaults={defaults} {...unlinked} />);
     fireEvent.click(screen.getByRole('button', { name: 'Show rates and thresholds' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset to the starting figures' }));
     expect(onChange).toHaveBeenCalledWith(
@@ -62,7 +63,7 @@ describe('FireAgePensionSection', () => {
   it('hides everything but the switch when the pension is left out', () => {
     const off = { ...defaults, agePension: { ...pension, applies: false } };
     const onChange = vi.fn();
-    render(<FireAgePensionSection inputs={off} onChange={onChange} defaults={defaults} />);
+    render(<FireAgePensionSection inputs={off} onChange={onChange} defaults={defaults} {...unlinked} />);
     expect(screen.queryByRole('button', { name: 'Show rates and thresholds' })).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: 'Include the Age Pension' }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ agePension: pension }));

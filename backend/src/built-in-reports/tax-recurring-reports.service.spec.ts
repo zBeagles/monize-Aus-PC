@@ -493,6 +493,7 @@ describe("TaxRecurringReportsService", () => {
         ]);
         expect(result.taxStatements).toEqual({
           count: 1,
+          capitalGains: [{ total: 40, net: 20 }],
           figures: {
             nonPrimaryProductionIncome: 40,
             frankedDistributions: 150,

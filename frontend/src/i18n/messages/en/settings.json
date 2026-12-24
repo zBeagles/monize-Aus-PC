@@ -178,9 +178,8 @@
     "lockReconciledLabel": "Lock reconciled transactions",
     "lockReconciledTooltip": "While this is off, Monize warns you before an edit that would change a reconciled transaction's date or amount and then lets it through. While it is on, reconciled transactions cannot be edited, deleted or unreconciled at all. Turn it off again to make a correction.",
     "internetAccessLabel": "Allow internet access",
-    "internetAccessTooltip": "Master switch for everything that contacts an internet service: online price and exchange rate lookups, the payee contact lookup, automatic bank sync, receipt mailbox checks, daily AI insights and the AI wording of the dashboard trivia. While it is off they all stay off, whatever their own setting says. Off by default.",
-    "internetAccessOffHelp": "Internet access is off, so this stays off. Turn on Allow internet access to choose it.",
-    "internetAccessOffNote": "Off while Allow internet access is off (Settings > Preferences).",
+    "internetAccessTooltip": "Master switch for everything that contacts an internet service: online price and exchange rate lookups, the payee contact lookup, automatic bank sync, receipt mailbox checks, daily AI insights and the AI wording of the dashboard trivia. Off by default. Changing it leaves every switch below off.",
+    "internetAccessOffNote": "Off while Allow internet access is off (Settings > Tools and Security).",
     "allowExternalLookupsLabel": "Look up prices and exchange rates online",
     "allowExternalLookupsTooltip": "When on, Monize fetches security prices, exchange rates, bond rates, news pictures and institution logos from internet services. When off (the default), nothing is looked up online and Monize uses the prices and rates you enter yourself.",
     "investmentDescriptionAsCashPayeeLabel": "Show investment description as cash payee",
@@ -1093,7 +1092,7 @@
     "preferences": "Preferences",
     "tours": "Guided Tours",
     "notifications": "Notifications",
-    "security": "Security",
+    "security": "Tools and Security",
     "sharedAccess": "Shared Access",
     "emergencyAccess": "Emergency Access",
     "apiAccess": "API Access",
@@ -1514,7 +1513,7 @@
       "enabled": "Automatic payee contact lookup enabled",
       "disabled": "Automatic payee contact lookup disabled",
       "saveFailed": "Could not update the payee contact lookup setting",
-      "noSource": "Switch on a source above to look payees up automatically. With both off, nothing can answer a lookup."
+      "noSource": "Switch on a source under Payee Lookup to look payees up automatically. With both off, nothing can answer a lookup."
     },
     "order": {
       "title": "Which source answers first",
@@ -1527,7 +1526,8 @@
       "aiProviderAny": "Any provider, in priority order",
       "moveUp": "Move up",
       "moveDown": "Move down"
-    }
+    },
+    "automaticLink": "Automatic lookup is switched in Settings > Tools and Security"
   },
   "bankSync": {
     "backLink": "Back to Settings",
@@ -1666,7 +1666,6 @@
       },
       "validUntil": "Access valid until {date}",
       "expiresSoon": "Expires soon",
-      "autoSync": "Sync automatically once a day",
       "autoSyncOn": "Automatic sync turned on",
       "autoSyncOff": "Automatic sync turned off",
       "autoSyncFailed": "Could not change automatic sync",
@@ -1706,7 +1705,10 @@
       "tagOperationTypeHelp": "Each imported transaction gets a tag named after the bank's operation type, such as Card payment or Incoming transfer, so rules and reports can use it.",
       "tagOperationTypeOn": "Operation type tags turned on",
       "tagOperationTypeOff": "Operation type tags turned off",
-      "tagOperationTypeFailed": "Could not change the operation type tags"
+      "tagOperationTypeFailed": "Could not change the operation type tags",
+      "autoSyncStateOn": "Daily automatic sync is on.",
+      "autoSyncStateOff": "Daily automatic sync is off.",
+      "autoSyncLink": "Change it in Tools and Security"
     },
     "profileNotes": {
       "title": "How this bank's API works",
@@ -1965,6 +1967,30 @@
       "renamed": "Name saved",
       "saveFailed": "Could not save the person",
       "removeFailed": "Could not remove the person"
+    }
+  },
+  "internet": {
+    "heading": "Tools and Security",
+    "description": "Everything that lets Monize use the internet is switched here.",
+    "offHelp": "Internet access is off, so everything below is off and cannot be changed. Turning it on leaves them off until you switch each one on.",
+    "payeeSourcesLink": "Choose where payee details are looked up",
+    "bankSync": {
+      "title": "Automatic bank sync",
+      "toggleLabel": "Sync {bank} automatically once a day",
+      "none": "No bank is connected.",
+      "loadFailed": "Could not load your bank connections.",
+      "manage": "Open Bank Sync"
+    },
+    "mailbox": {
+      "title": "Receipt mailbox",
+      "toggleLabel": "Read the receipt mailbox automatically",
+      "none": "No mailbox is connected.",
+      "loadFailed": "Could not load your receipt mailbox.",
+      "manage": "Open Email Receipts",
+      "enabled": "Automatic mailbox reading turned on",
+      "disabled": "Automatic mailbox reading turned off",
+      "saveFailed": "Could not change automatic mailbox reading",
+      "help": "Controls only the automatic reading: when on, Monize reads the mailbox every 15 minutes. Turning it off does not disconnect the mailbox, and Poll now reads it whether this is on or off."
     }
   }
 }

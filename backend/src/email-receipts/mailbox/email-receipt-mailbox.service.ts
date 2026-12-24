@@ -191,7 +191,7 @@ export class EmailReceiptMailboxService {
               oauthProvider: null,
               oauthRefreshTokenEnc: null,
               folder,
-              enabled: dto.enabled,
+              enabled: dto.enabled ?? false,
               aiMode: dto.aiMode,
               autoApply: dto.autoApply,
               profileProposalsCountTowardAiLimit:
@@ -219,7 +219,7 @@ export class EmailReceiptMailboxService {
             security: dto.security,
             username,
             folder,
-            enabled: dto.enabled,
+            ...(dto.enabled === undefined ? {} : { enabled: dto.enabled }),
             aiMode: dto.aiMode,
             autoApply: dto.autoApply,
             ...(dto.profileProposalsCountTowardAiLimit === undefined

@@ -114,9 +114,13 @@ export class UpsertEmailReceiptMailboxDto {
   @IsNoControlCharacters()
   folder?: string;
 
-  @ApiProperty({ description: "Whether the mailbox is polled." })
+  @ApiPropertyOptional({
+    description:
+      "Whether the mailbox is polled. Left as stored when not sent; a new mailbox starts off.",
+  })
+  @IsOptional()
   @IsBoolean()
-  enabled: boolean;
+  enabled?: boolean;
 
   @ApiProperty({ enum: EMAIL_RECEIPT_AI_MODES })
   @IsIn(EMAIL_RECEIPT_AI_MODES)

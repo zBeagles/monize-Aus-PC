@@ -101,6 +101,7 @@ export const RULES: Record<string, TableRules> = {
     show_whats_new: keep,
     tour_progress: keep, // guided-tour completion state; opaque ids + status, no PII
     tax_estimate_inputs: konst({}), // income and family answers
+    capital_gains_settings: konst({}), // capital losses from earlier years
     default_quote_provider: keep,
     recent_transactions_limit: keep,
     ai_bubble_enabled: keep,

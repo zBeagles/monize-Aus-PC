@@ -949,7 +949,7 @@ Five pull requests into `main`, in order, each with its steps ticked and the
 commit that did it. PR 5 (this one) carried the contract docs, the website
 pages and their screenshots, the end-to-end specs
 (`e2e/tests/transfer-categories.spec.ts`), the corrected tool and DTO text,
-release notes and a What's new entry (`docs/release-notes/1.22.0.md`), the
+release notes and a What's new entry (upstream Monize's 1.22.0 release notes), the
 full-locale pass, and the owed follow-up to drop `categories.is_income` in the
 next release (#2478).
 
@@ -1008,6 +1008,6 @@ Done when a report or budget with no Transfer category returns the figures it re
 - [x] Website docs, retaken screenshots, help links. (94cf64503, 572c91b3c)
 - [x] E2E specs from section 14. (8452e2264, 4b994c8e2)
 - [x] Full-locale i18n pass. (435d33b83)
-- [x] Release notes and What's new (the What's new digest is `docs/release-notes/1.22.0.md`). (70783f308)
+- [x] Release notes and What's new (the What's new digest is upstream Monize's 1.22.0 release notes). (70783f308)
 - [x] The `is_income` column drop in the next release: #2478, with the trigger's mirror and the API's `isIncome`. (the #2478 pull request)
 - [x] Retire the plan pair into this specification. (0edb383cd)

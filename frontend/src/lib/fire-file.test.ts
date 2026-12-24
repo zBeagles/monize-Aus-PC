@@ -107,6 +107,36 @@ describe("fire scenario file", () => {
       expect(result.unmatched).toEqual(["Missing Fund", "nameless"]);
     });
 
+    it("matches the accounts picked for the Age Pension too", () => {
+      const base = withPicks(["a1"], []);
+      const inputs = {
+        ...base,
+        agePension: {
+          ...base.agePension!,
+          homeAccountId: "h-old",
+          exemptAccountIds: ["gone"],
+          otherAssetAccountIds: ["car"],
+        },
+      };
+      const result = matchFileAccounts(
+        inputs,
+        [
+          { id: "h-old", name: "House" },
+          { id: "gone", name: "Funeral bond" },
+        ],
+        [acct("a1", "Shares"), acct("h-new", "House"), acct("car", "Car")],
+      );
+      expect(result.inputs.agePension).toMatchObject({
+        homeAccountId: "h-new",
+        exemptAccountIds: [],
+        otherAssetAccountIds: ["car"],
+      });
+      expect(result.unmatched).toEqual(["Funeral bond"]);
+      expect(
+        buildFireScenarioFile("x", inputs, [acct("car", "Car")]).accounts,
+      ).toEqual([{ id: "car", name: "Car" }]);
+    });
+
     it("does not guess between two accounts with the same name", () => {
       const result = matchFileAccounts(
         withPicks(["x"], []),

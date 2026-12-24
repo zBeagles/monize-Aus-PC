@@ -186,6 +186,13 @@ export class UserPreference {
   @Column({ name: "tax_estimate_inputs", type: "jsonb", default: {} })
   taxEstimateInputs: Record<string, any>;
 
+  // Opening capital losses and each sale's parcel choice
+  // (docs/specs/capital-gains-tax.md section 10). Written only by the capital
+  // gains service, so it is left out of the serialized preferences.
+  @Exclude()
+  @Column({ name: "capital_gains_settings", type: "jsonb", default: {} })
+  capitalGainsSettings: Record<string, any>;
+
   @Column({
     name: "default_quote_provider",
     type: "varchar",
