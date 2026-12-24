@@ -48,6 +48,7 @@ import { ModuleRef } from "@nestjs/core";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { CurrenciesService } from "../currencies/currencies.service";
 import { ExternalLookupPolicy } from "../external-lookups/external-lookup-policy";
+import { switchOffInternetFeatures } from "../external-lookups/reset-internet-toggles";
 import { BackupEncryptionService } from "../backup/backup-encryption.service";
 import { AutoBackupService } from "../backup/auto-backup.service";
 import { DemoModeService } from "../common/demo-mode.service";
@@ -406,7 +407,8 @@ export class UsersService {
         const merges =
           dto.viewDefaults !== undefined ||
           dto.hiddenTableColumns !== undefined ||
-          dto.dashboardWidgetConfig !== undefined;
+          dto.dashboardWidgetConfig !== undefined ||
+          dto.internetAccessEnabled !== undefined;
         const before = await repo.findOne({
           where: { userId },
           ...(merges && {
@@ -452,6 +454,20 @@ export class UsersService {
             ...(before?.hiddenTableColumns ?? {}),
             ...dto.hiddenTableColumns,
           } as UserPreference["hiddenTableColumns"];
+        }
+        // A change of the master internet switch, in either direction, leaves
+        // every other internet toggle off: the user switches each one back on.
+        // A toggle sent in the same request is honoured while the master ends
+        // up on. Resending the stored master value changes nothing.
+        if (
+          dto.internetAccessEnabled !== undefined &&
+          dto.internetAccessEnabled !== (before?.internetAccessEnabled === true)
+        ) {
+          const on = dto.internetAccessEnabled;
+          patch.allowExternalLookups = on && dto.allowExternalLookups === true;
+          patch.payeeContactLookupEnabled =
+            on && dto.payeeContactLookupEnabled === true;
+          await switchOffInternetFeatures(manager, userId);
         }
         // Copy the value out now, not after the write: reading it from `before`
         // later would depend on that object not having been touched by the

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { isLiabilityAccountType, type Account } from '@/types/account';
+import { accountsInUse } from '@/lib/fire';
 import { MoneyField, PercentField, WholeField } from './FireFields';
 import { MAX_FIRE_LINKED_ACCOUNTS, MAX_FIRE_PEOPLE, type FireInputs, type FirePersonInputs } from '@/types/fire';
 
@@ -23,16 +24,22 @@ interface FirePeopleSectionProps {
 }
 
 /**
- * The accounts a person can count: every asset account, open ones first, and
+ * The accounts a box can offer: every asset account (or every type `offered`
+ * says yes to), open ones first, and
  * any closed one already picked so a saved choice is never silently dropped.
  * What is already picked is listed first, ticked, so it is easy to find and
  * take off; a picked account Monize no longer has is listed too, under
  * `missingLabel`, so it can still be removed.
  */
-export function accountOptions(accounts: Account[], picked: string[], missingLabel: string): MultiSelectOption[] {
+export function accountOptions(
+  accounts: Account[],
+  picked: string[],
+  missingLabel: string,
+  offered: (type: Account['accountType']) => boolean = (type) => !isLiabilityAccountType(type),
+): MultiSelectOption[] {
   const known = new Set(accounts.map((a) => a.id));
   const listed = accounts
-    .filter((a) => !isLiabilityAccountType(a.accountType) && (!a.isClosed || picked.includes(a.id)))
+    .filter((a) => picked.includes(a.id) || (offered(a.accountType) && !a.isClosed))
     .sort((a, b) => Number(a.isClosed) - Number(b.isClosed) || a.name.localeCompare(b.name))
     .map((a): MultiSelectOption => ({ value: a.id, label: a.name }));
   const pickedSet = new Set(picked);
@@ -51,17 +58,10 @@ export function accountOptions(accounts: Account[], picked: string[], missingLab
 export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linkedBalances }: FirePeopleSectionProps) {
   const t = useTranslations('fire.people');
   const { formatCurrency } = useNumberFormat();
-  // An account counts once: what another slot already holds is not offered here.
-  const takenElsewhere = (index: number, slot: 'nonSuper' | 'super'): Set<string> =>
-    new Set(
-      inputs.people.flatMap((p, i) => [
-        ...(i === index && slot === 'nonSuper' ? [] : (p.nonSuperAccountIds ?? [])),
-        ...(i === index && slot === 'super' ? [] : (p.superAccountIds ?? [])),
-      ]),
-    );
-  const optionsFor = (index: number, slot: 'nonSuper' | 'super', picked: string[]) => {
+  // An account counts once: what another box already holds is not offered here.
+  const taken = accountsInUse(inputs);
+  const optionsFor = (picked: string[]) => {
     if (!accounts) return [];
-    const taken = takenElsewhere(index, slot);
     // What this box already holds always stays in its list, even if another
     // box holds it too, so it can be unticked here.
     return accountOptions(accounts, picked, t('accountMissing')).filter(
@@ -126,7 +126,7 @@ export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linke
                 <MultiSelect
                   label={t('nonSuperAccounts')}
                   placeholder={accounts ? t('noAccountsPicked') : t('accountsUnavailable')}
-                  options={optionsFor(index, 'nonSuper', person.nonSuperAccountIds ?? [])}
+                  options={optionsFor(person.nonSuperAccountIds ?? [])}
                   value={person.nonSuperAccountIds ?? []}
                   disabled={!accounts}
                   showSearch
@@ -144,7 +144,7 @@ export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linke
                 <MultiSelect
                   label={t('superAccounts')}
                   placeholder={accounts ? t('noAccountsPicked') : t('accountsUnavailable')}
-                  options={optionsFor(index, 'super', person.superAccountIds ?? [])}
+                  options={optionsFor(person.superAccountIds ?? [])}
                   value={person.superAccountIds ?? []}
                   disabled={!accounts}
                   showSearch

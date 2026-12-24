@@ -38,6 +38,11 @@ export class TaxStatementTotals {
   count: number;
   /** Each figure's sum, keyed by field (13U, 13C, 13Q, 13R, 18A, ...). */
   figures: Record<string, number>;
+  /**
+   * Each statement's total (18H) and net (18A) capital gain, which can only be
+   * taken apart one statement at a time (docs/specs/capital-gains-tax.md).
+   */
+  capitalGains: Array<{ total: number; net: number }>;
   /** 13U + 13C + 13Q + 18A + 20E: what the statements add to income. */
   assessableIncome: number | null;
   knownAssessableIncome: number;

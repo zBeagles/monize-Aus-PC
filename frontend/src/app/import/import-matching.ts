@@ -180,7 +180,7 @@ export function matchFilenameToAccount(
 }
 
 /** The server's name for a super fund's earnings category (SUPER_EARNINGS_CATEGORY). */
-const SUPER_EARNINGS_CATEGORY = 'Super investment earnings';
+const SUPER_EARNINGS_CATEGORY = 'Super Investment Returns';
 
 /** Build category mappings from QIF categories */
 export function buildCategoryMappings(

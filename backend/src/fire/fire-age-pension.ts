@@ -33,6 +33,14 @@ export function deemedIncome(
   );
 }
 
+/** What the assets test counts: everything but the home and other exempt assets. */
+export function assessableAssets(
+  rules: FireAgePensionInputs,
+  year: Pick<AgePensionYear, "nonSuper" | "assessedSuper">,
+): number {
+  return year.nonSuper + year.assessedSuper + rules.otherAssets;
+}
+
 /**
  * Each person's Age Pension for the year. The assets test and the income test
  * each reduce the maximum rate and the lower result is paid. Two people are
@@ -50,7 +58,7 @@ export function agePensionFor(
 
   const limits = year.ages.length > 1 ? rules.couple : rules.single;
   const financial = year.nonSuper + year.assessedSuper;
-  const assets = financial + rules.otherAssets;
+  const assets = assessableAssets(rules, year);
   const assetsFree = rules.homeowner
     ? limits.assetsFreeHomeowner
     : limits.assetsFreeNonHomeowner;

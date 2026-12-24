@@ -97,11 +97,11 @@ describe("super fund transactions (integration)", () => {
     await save({ type: "earnings", amount: 41 });
     const written = await ledger();
     expect(written.map((r) => [Number(r.amount), r.category])).toEqual([
-      [-30, "Super: contributions tax"],
-      [-6, "Super: fees"],
-      [-5, "Super: fees"],
-      [41, "Super investment earnings"],
-      [200, "Super: employer (SG)"],
+      [-30, "Contribution Tax"],
+      [-6, "Super Fees"],
+      [-5, "Super Fees"],
+      [41, "Super Investment Returns"],
+      [200, "Super Contributions (SG)"],
     ]);
     expect(await balance()).toBe(1200);
 

@@ -107,6 +107,11 @@ export interface ReplayStep {
    * position's currency, or null when the row could not state one.
    */
   acquired?: number | null;
+  /**
+   * COST_BASE_ADJUSTMENT: the signed amount in the position's currency, applied
+   * or not; null when it could not be converted.
+   */
+  adjustment?: number | null;
   /** SELL (and REDEEM) and RETURN_OF_CAPITAL: what the row realized. */
   disposal?: {
     /** The basis relieved: a sale's share of the average, a return's part of the basis. */
@@ -473,6 +478,7 @@ export function replayPositionBasis(
             position.currencyCode !== from)
         ) {
           position.basisGap ??= "mixed_basis_currency";
+          step.adjustment = null;
           if (raw !== null && raw < 0) {
             step.disposal = {
               basisRelieved: 0,
@@ -485,6 +491,7 @@ export function replayPositionBasis(
           break;
         }
         const signed = raw < 0 ? -magnitude : magnitude;
+        step.adjustment = signed;
         const before = position.costBasis;
         const effect = applyCostBaseAdjustment(
           position.costBasis,

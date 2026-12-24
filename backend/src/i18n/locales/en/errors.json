@@ -616,7 +616,7 @@
     "retireYearRange": "Choose a year to stop work between {{ from }} and {{ to }}",
     "adjustmentPerson": "A change to income names a person who is not in this scenario",
     "adjustmentYears": "A change's last year cannot be before its first year",
-    "accountPickedTwice": "An account can count only once: pick it for one person and one balance",
+    "accountPickedTwice": "An account can count only once: pick it in one place only",
     "accountNotFound": "An account picked for the FIRE planner no longer exists. Remove it from the scenario.",
     "accountUnpriced": "{{ name }} holds a security with no current price. Update its price on the Securities page, or remove the account from the scenario.",
     "accountNoRate": "{{ name }} is in {{ from }} and there is no exchange rate to {{ to }}. Add one on the Currencies page, or remove the account from the scenario."
@@ -831,7 +831,7 @@
     "comparisonSelectionEmpty": "Select at least one security or market index to compare",
     "exchangeRateNotPositive": "Exchange rate must be greater than zero",
     "embeddedSplitAmountMismatch": "This split records {{ amount }}, but {{ action }} {{ quantity }} @ {{ price }} converts to {{ expected }} at a rate of {{ rate }}. Use that amount, or state the exchange rate you meant.",
-    "externalLookupsDisabled": "Internet lookups are turned off. Turn on Allow internet access and Look up prices and exchange rates online in Settings, under Preferences, to read prices from a web page.",
+    "externalLookupsDisabled": "Internet lookups are turned off. Turn on Allow internet access and Look up prices and exchange rates online in Settings, under Tools and Security, to read prices from a web page.",
     "quoteTableInvalidUrl": "Enter a full http or https address without a user name or password.",
     "quoteTablePrivateAddress": "The address points to a private or local network, which is not allowed.",
     "quoteTableTooManyRedirects": "The page redirected too many times.",
@@ -1222,6 +1222,9 @@
   "householdMembers": {
     "notFound": "Household member with ID {{ id }} not found",
     "nameConflict": "A person named \"{{ name }}\" is already in your household"
+  },
+  "capitalGains": {
+    "saleNotFound": "Sale not found"
   },
   "investmentTaxStatements": {
     "adjustmentCurrencyMismatch": "The AMIT cost base figures cannot be applied: {symbol} is in {securityCurrency} but the account is in {accountCurrency}. Leave the AMIT figures at zero and adjust the cost base another way.",

@@ -1,3 +1,22 @@
+# Answer sheet checksums
+
+Each `expected*.json` below is a hand-derived answer sheet. `src/common/golden-ledger-derivations.guard.spec.ts` fails when a sheet no longer matches the checksum on its row, or when a sheet has no row. So a figure cannot change without this file changing too: edit the derivation in the section for that slice, then replace the checksum with the one the failure prints. A checksum copied across without the derivation having been read defeats the point; a reviewer should see both in the diff.
+
+| Answer sheet | SHA-256 (first 16) |
+| --- | --- |
+| expected-bills.json | 520a57f07054ec56 |
+| expected-fire-couple-late.json | ec389ee0a1e8217a |
+| expected-fire-couple-supertax.json | c5939e4e2561174c |
+| expected-fire-couple.json | 31745e5288af6d7b |
+| expected-fire.json | dad8159794950943 |
+| expected-franking.json | 532c601f309d0c81 |
+| expected-loan.json | c8a1740c7df54eb8 |
+| expected-super.json | 1c5a40bde9bc9ef3 |
+| expected-tax.json | d9fb6f51ea89ae07 |
+| expected-trades.json | c82cf27e4178648d |
+| expected-usd.json | 11513e1cc05c3d08 |
+| expected.json | a1f5f88eb0238970 |
+
 # Golden ledger derivations (slice 1: banking)
 
 Status: DRAFT. Every figure below is worked by hand from `ledger.json`, in AUD, as of 2026-07-15. Nothing here was read from the app. Each disagreement found when the app is first compared is settled by Beagle before this file is frozen. Financial year (FY) runs 1 July to 30 June.

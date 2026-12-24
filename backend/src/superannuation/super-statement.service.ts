@@ -116,6 +116,7 @@ export class SuperStatementService {
             SUPER_EARNINGS_CATEGORY,
           ),
           type: "income",
+          taxExcluded: true,
         })
       ).id;
     return { account: found.account, categoryId };

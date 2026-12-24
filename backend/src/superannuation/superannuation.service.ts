@@ -1,9 +1,11 @@
+import { SUPER_CATEGORY_NAMES } from "../categories/default-categories";
+import { Category } from "../categories/entities/category.entity";
 import {
   BadRequestException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource, EntityManager, IsNull } from "typeorm";
+import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { AccountBalancesReportService } from "../accounts/account-balances-report.service";
 import {
   Account,
@@ -158,8 +160,9 @@ export class SuperannuationService {
   }
 
   /**
-   * Makes a category the role's marker where the owner has chosen none. A
-   * choice already made is never replaced.
+   * Saves a category as the role's marker where the owner has chosen none. A
+   * choice already saved is never replaced; before the first save the settings
+   * only propose the categories of the default names.
    */
   async adoptRoleCategory(
     userId: string,
@@ -168,9 +171,13 @@ export class SuperannuationService {
   ): Promise<void> {
     await withScopedDb(this.dataSource, async (m) => {
       const { saved, ...settings } = await this.readSettings(m, userId);
-      if (settings[roleField(role)]) return;
+      if (saved && settings[roleField(role)]) return;
       // One category marking two kinds would count its rows twice.
-      if (SUPER_ROLES.some((r) => settings[roleField(r)] === categoryId)) {
+      if (
+        SUPER_ROLES.some(
+          (r) => r !== role && settings[roleField(r)] === categoryId,
+        )
+      ) {
         throw duplicateRoleCategory();
       }
       const repo = m.getRepository(SuperannuationSettings);
@@ -338,6 +345,21 @@ export class SuperannuationService {
     });
   }
 
+  /** The owner's top-level default super categories, by name. */
+  private async defaults(
+    m: EntityManager,
+    userId: string,
+  ): Promise<Map<string, string>> {
+    const found = await m.getRepository(Category).find({
+      where: {
+        userId,
+        parentId: IsNull(),
+        name: In(Object.values(SUPER_CATEGORY_NAMES)),
+      },
+    });
+    return new Map(found.map((c) => [c.name, c.id]));
+  }
+
   private async readSettings(
     m: EntityManager,
     userId: string,
@@ -345,8 +367,17 @@ export class SuperannuationService {
     const row = await m
       .getRepository(SuperannuationSettings)
       .findOne({ where: { userId } });
+    // Before the first save, a role is the default category of its name.
+    const byName = row
+      ? new Map<string, string>()
+      : await this.defaults(m, userId);
     const roleFields = Object.fromEntries(
-      SUPER_ROLES.map((r) => [roleField(r), row?.[roleField(r)] ?? null]),
+      SUPER_ROLES.map((r) => [
+        roleField(r),
+        row
+          ? (row[roleField(r)] ?? null)
+          : (byName.get(SUPER_CATEGORY_NAMES[r]) ?? null),
+      ]),
     ) as SuperRoleCategoriesFields;
     if (row) {
       return {

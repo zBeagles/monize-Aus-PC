@@ -71,7 +71,10 @@ describe("SuperannuationService", () => {
 
   beforeEach(() => {
     accounts = { findOne: jest.fn() };
-    categories = { count: jest.fn().mockResolvedValue(1) };
+    categories = {
+      count: jest.fn().mockResolvedValue(1),
+      find: jest.fn().mockResolvedValue([]),
+    };
     currencies = { findOne: jest.fn().mockResolvedValue({ code: "AUD" }) };
     prefs = {
       findOne: jest.fn().mockResolvedValue({ defaultCurrency: "AUD" }),
@@ -108,6 +111,22 @@ describe("SuperannuationService", () => {
           currencyCode: "AUD",
           employerCategoryId: null,
           saved: false,
+        }),
+      );
+    });
+
+    it("reads each role as the default category of its name before a save", async () => {
+      categories.find.mockResolvedValue([
+        { id: "cat-sg", name: "Super Contributions (SG)" },
+        { id: "cat-fees", name: "Super Fees" },
+      ]);
+      const result = await service.getSettings(userId);
+      expect(result).toEqual(
+        expect.objectContaining({
+          employerCategoryId: "cat-sg",
+          feesCategoryId: "cat-fees",
+          salarySacrificeCategoryId: null,
+          insuranceCategoryId: null,
         }),
       );
     });

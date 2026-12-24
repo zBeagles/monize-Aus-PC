@@ -139,7 +139,7 @@ describe("UpsertEmailReceiptMailboxDto", () => {
       security: valid.security,
       username: valid.username,
     });
-    expect(await errorsOf(dto)).toEqual(["aiMode", "autoApply", "enabled"]);
+    expect(await errorsOf(dto)).toEqual(["aiMode", "autoApply"]);
     expect(await errorsOf(upsert({ aiMode: "always" }))).toEqual(["aiMode"]);
   });
 

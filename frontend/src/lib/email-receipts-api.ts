@@ -350,6 +350,18 @@ export const emailReceiptsApi = {
       return response.data === '' || response.data === null ? null : response.data;
     },
 
+    /**
+     * Change the payee, description or Ref # of the open proposal before it is
+     * approved. A blank value takes that change out of the proposal.
+     */
+    editProposal: async (
+      id: string,
+      change: { payeeName?: string; description?: string; referenceNumber?: string },
+    ): Promise<EmailReceiptDetail> => {
+      const response = await apiClient.patch<EmailReceiptDetail>(`${RECEIPTS}/${id}/proposal`, change);
+      return response.data;
+    },
+
     link: async (id: string, transactionId: string): Promise<EmailReceiptDetail> => {
       const response = await apiClient.post<EmailReceiptDetail>(`${RECEIPTS}/${id}/link`, { transactionId });
       return response.data;

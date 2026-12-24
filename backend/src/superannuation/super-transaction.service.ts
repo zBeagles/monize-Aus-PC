@@ -5,6 +5,12 @@ import {
 } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { CategoriesService } from "../categories/categories.service";
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  defaultTaxDeductible,
+  defaultTaxExcluded,
+  SUPER_CATEGORY_NAMES,
+} from "../categories/default-categories";
 import { Category } from "../categories/entities/category.entity";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
@@ -23,17 +29,6 @@ import { SuperannuationService } from "./superannuation.service";
 export interface SuperTransactionResult {
   transactionId: string;
 }
-
-/** What a role's category is called when the fund form has to create it. */
-export const SUPER_ROLE_CATEGORY_NAMES: Record<SuperRole, string> = {
-  employer: "Super: employer (SG)",
-  salarySacrifice: "Super: salary sacrifice",
-  personalConcessional: "Super: personal (deductible)",
-  nonConcessional: "Super: after-tax contribution",
-  fees: "Super: fees",
-  insurance: "Super: insurance",
-  tax: "Super: contributions tax",
-};
 
 const isDeduction = (role: SuperRole): boolean =>
   (DEDUCTION_ROLES as readonly SuperRole[]).includes(role);
@@ -174,20 +169,30 @@ export class SuperTransactionService {
 
     const settings = await this.superannuation.getSettings(userId);
     const chosen = settings[roleField(dto.type)];
-    if (chosen) return chosen;
-    const name = tr(
-      `common.superannuation.roleCategoryNames.${dto.type}`,
-      SUPER_ROLE_CATEGORY_NAMES[dto.type],
-    );
+    if (chosen) {
+      // Before the first save this is only the category of the default name,
+      // and the returns read the saved role.
+      if (!settings.saved) {
+        await this.superannuation.adoptRoleCategory(userId, dto.type, chosen);
+      }
+      return chosen;
+    }
+    // The name the settings also look for, so it is not translated.
+    const name = SUPER_CATEGORY_NAMES[dto.type];
     const existing = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).findOne({ where: { userId, name } }),
     );
+    const type = DEFAULT_EXPENSE_CATEGORIES.some((c) => c.name === name)
+      ? "expense"
+      : "income";
     const id =
       existing?.id ??
       (
         await this.categoriesService.create(userId, {
           name,
-          type: isDeduction(dto.type) ? "expense" : "income",
+          type,
+          taxExcluded: defaultTaxExcluded(type, name),
+          taxDeductible: defaultTaxDeductible(type, name),
         })
       ).id;
     await this.superannuation.adoptRoleCategory(userId, dto.type, id);

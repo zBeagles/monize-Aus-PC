@@ -11,6 +11,8 @@ export interface ResolvedFireInputs {
   /** The inputs with each person's balances raised by their picked accounts. */
   inputs: FireInputs;
   linkedBalances: FireLinkedBalance[];
+  /** What the accounts picked as other assets add to the assets test. */
+  linkedOtherAssets: number;
   currency: string;
 }
 
@@ -32,12 +34,28 @@ export async function resolveLinkedBalances(
     nonSuper: p.nonSuperAccountIds ?? [],
     super: p.superAccountIds ?? [],
   }));
-  const all = picked.flatMap((p) => [...p.nonSuper, ...p.super]);
-  if (new Set(all).size !== all.length) {
+  const pension = inputs.agePension;
+  const otherAssets = pension?.applies
+    ? (pension.otherAssetAccountIds ?? [])
+    : [];
+  const all = [
+    ...picked.flatMap((p) => [...p.nonSuper, ...p.super]),
+    ...otherAssets,
+  ];
+  // The home and other exempt accounts are never valued: only that they are
+  // not counted elsewhere as well matters.
+  const exempt = pension?.applies
+    ? [
+        ...(pension.homeAccountId ? [pension.homeAccountId] : []),
+        ...(pension.exemptAccountIds ?? []),
+      ]
+    : [];
+  const named = [...all, ...exempt];
+  if (new Set(named).size !== named.length) {
     throw new BadRequestException(
       tr(
         "errors.fire.accountPickedTwice",
-        "An account can count only once: pick it for one person and one balance",
+        "An account can count only once: pick it in one place only",
       ),
     );
   }
@@ -46,8 +64,9 @@ export async function resolveLinkedBalances(
   // every account just to ignore it would slow each keystroke's projection.
   if (all.length === 0) {
     return {
-      inputs,
+      inputs: withAssessedAssets(inputs, 0),
       linkedBalances: inputs.people.map(() => ({ nonSuper: 0, super: 0 })),
+      linkedOtherAssets: 0,
       currency: await reportingCurrency(),
     };
   }
@@ -77,9 +96,12 @@ export async function resolveLinkedBalances(
     super: sumMoney(p.super.map(valueOf)),
   }));
 
+  // A loan is negative, so it comes off what it was borrowed for.
+  const linkedOtherAssets = sumMoney(otherAssets.map(valueOf));
+
   return {
     inputs: {
-      ...inputs,
+      ...withAssessedAssets(inputs, linkedOtherAssets),
       people: inputs.people.map((person, i) => ({
         ...person,
         nonSuperBalance: roundMoney(
@@ -89,7 +111,24 @@ export async function resolveLinkedBalances(
       })),
     },
     linkedBalances,
+    linkedOtherAssets,
     currency,
+  };
+}
+
+/** The inputs with the accounts picked for the Age Pension's tests applied. */
+function withAssessedAssets(inputs: FireInputs, linked: number): FireInputs {
+  const pension = inputs.agePension;
+  if (!pension) return inputs;
+  return {
+    ...inputs,
+    agePension: {
+      ...pension,
+      homeowner: pension.homeowner || Boolean(pension.homeAccountId),
+      // Linked loans can be secured on an asset that was typed. Whatever they
+      // come to, they do not reduce the plan's own investments and super.
+      otherAssets: roundMoney(Math.max(0, pension.otherAssets + linked)),
+    },
   };
 }
 

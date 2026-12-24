@@ -90,7 +90,8 @@ export function FirePlanner() {
     accountsApi
       .getAll(true)
       .then((list) => {
-        if (!cancelled) setAccounts(list);
+        // The server values the owner's own accounts, not ones shared to them.
+        if (!cancelled) setAccounts(list.filter((a) => !a.isJoint));
       })
       .catch((error) => {
         if (!cancelled) logger.error(error);
@@ -249,7 +250,13 @@ export function FirePlanner() {
                 />
                 <FireAssumptionsSection inputs={draft} onChange={setDraft} />
                 <FireAdjustmentsSection inputs={draft} onChange={setDraft} startYear={startYear} />
-                <FireAgePensionSection inputs={draft} onChange={setDraft} defaults={defaults} />
+                <FireAgePensionSection
+                  inputs={draft}
+                  onChange={setDraft}
+                  defaults={defaults}
+                  accounts={accounts}
+                  linkedOtherAssets={projection && !stale ? projection.linkedOtherAssets : null}
+                />
                 <FireTaxSection inputs={draft} onChange={setDraft} defaults={defaults} />
                 {projection && result && (
                   <FireYearTable

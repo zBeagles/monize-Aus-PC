@@ -804,7 +804,7 @@ describe("EmailReceiptsController", () => {
           "bulkApprovable",
         ].includes(name),
     );
-    expect(routes).toHaveLength(6);
+    expect(routes).toHaveLength(7);
     for (const name of routes) {
       const args = Reflect.getMetadata(
         ROUTE_ARGS_METADATA,

@@ -1,5 +1,5 @@
 import { roundMoney, sumMoney } from "../common/round.util";
-import { agePensionFor } from "./fire-age-pension";
+import { agePensionFor, assessableAssets } from "./fire-age-pension";
 import {
   afterBuying,
   afterSelling,
@@ -130,6 +130,7 @@ export interface YearFlows {
   salary: number;
   otherIncome: number;
   agePension: number;
+  agePensionAssets: number;
   salaryChanges: number;
   otherIncomeChanges: number;
   salarySacrifice: number;
@@ -242,7 +243,7 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
   const pensionPhase = ages.map((age, i) =>
     inPensionPhase(age, retired, args.superAccessible[i]),
   );
-  const pensions = agePensionFor(inputs.agePension, {
+  const tested = {
     ages,
     nonSuper: sum(balances.nonSuper),
     assessedSuper: sum(
@@ -253,7 +254,13 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     ),
     salaries,
     otherIncomes: others,
-  });
+  };
+  const pensions = agePensionFor(inputs.agePension, tested);
+  const agePensionAssets =
+    inputs.agePension.applies &&
+    ages.some((age) => age >= inputs.agePension.qualifyingAge)
+      ? assessableAssets(inputs.agePension, tested)
+      : 0;
   afterTax += sum(pensions);
 
   // What pension phase must pay out, whether or not the household needs it.
@@ -563,6 +570,7 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
     salary: sum(salaries),
     otherIncome: otherIncomeTotal,
     agePension: sum(pensions),
+    agePensionAssets,
     salaryChanges: salaryChangesTotal,
     otherIncomeChanges: otherIncomeChangesTotal,
     salarySacrifice: sum(sacrifices),

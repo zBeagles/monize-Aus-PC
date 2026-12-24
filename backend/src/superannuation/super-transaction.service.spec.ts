@@ -19,7 +19,7 @@ describe("SuperTransactionService", () => {
   let funds: unknown[];
   let trades: unknown[];
   let row: Record<string, unknown> | null;
-  let settings: Record<string, string | null>;
+  let settings: Record<string, string | boolean | null>;
   const categories = { findOne: jest.fn() };
   const transactions = { create: jest.fn(), update: jest.fn() };
   const categoriesService = { create: jest.fn() };
@@ -38,7 +38,11 @@ describe("SuperTransactionService", () => {
     ];
     trades = [];
     row = { id: "tx-1", isTransfer: false, isSplit: false };
-    settings = { employerCategoryId: "cat-sg", feesCategoryId: "cat-fee" };
+    settings = {
+      saved: true,
+      employerCategoryId: "cat-sg",
+      feesCategoryId: "cat-fee",
+    };
     const scoped = createScopedDbMocks([
       [Category, categories],
       [Transaction, { findOne: jest.fn(async () => row) }],
@@ -86,8 +90,10 @@ describe("SuperTransactionService", () => {
   it("creates and adopts a category for a role that has none", async () => {
     await service.create("user-1", "acc-1", { ...base, type: "tax" });
     expect(categoriesService.create).toHaveBeenCalledWith("user-1", {
-      name: "Super: contributions tax",
+      name: "Contribution Tax",
       type: "expense",
+      taxExcluded: true,
+      taxDeductible: false,
     });
     expect(superannuation.adoptRoleCategory).toHaveBeenCalledWith(
       "user-1",
@@ -98,6 +104,34 @@ describe("SuperTransactionService", () => {
       amount: -100,
       categoryId: "cat-new",
     });
+  });
+
+  it("files a member's own contribution as the default catalog does", async () => {
+    await service.create("user-1", "acc-1", {
+      ...base,
+      type: "personalConcessional",
+    });
+    expect(categoriesService.create).toHaveBeenCalledWith("user-1", {
+      name: "Super Contributions (Concessional)",
+      type: "expense",
+      taxExcluded: false,
+      taxDeductible: true,
+    });
+    // Money into the fund all the same.
+    expect(transactions.create.mock.calls[0][1].amount).toBe(100);
+  });
+
+  it("saves a role the settings only propose by name", async () => {
+    await service.create("user-1", "acc-1", { ...base, type: "fees" });
+    expect(superannuation.adoptRoleCategory).not.toHaveBeenCalled();
+    settings = { ...settings, saved: false };
+    await service.create("user-1", "acc-1", { ...base, type: "fees" });
+    expect(superannuation.adoptRoleCategory).toHaveBeenCalledWith(
+      "user-1",
+      "fees",
+      "cat-fee",
+    );
+    expect(categoriesService.create).not.toHaveBeenCalled();
   });
 
   it("reuses a category of that name", async () => {

@@ -1793,6 +1793,7 @@ CREATE TABLE user_preferences (
     show_whats_new BOOLEAN DEFAULT true, -- settings kill-switch for the What's New auto-popup
     tour_progress JSONB NOT NULL DEFAULT '{}', -- guided-tour completion, keyed by opaque tour id: { status, version?, updatedAt }
     tax_estimate_inputs JSONB NOT NULL DEFAULT '{}', -- tax estimate answers, keyed "<year>:<member id or self>", and replaced brackets keyed "rates:<year>"
+    capital_gains_settings JSONB NOT NULL DEFAULT '{}', -- opening capital losses and how each sale is matched to parcels
     default_quote_provider VARCHAR(20) NOT NULL DEFAULT 'yahoo',
     recent_transactions_limit SMALLINT NOT NULL DEFAULT 5,
     ai_bubble_enabled BOOLEAN DEFAULT false, -- opt-in app-wide floating AI chat bubble

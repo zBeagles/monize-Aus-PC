@@ -1,6 +1,6 @@
 {
   "title": "[XX-FIRE planner-XX]",
-  "subtitle": "[XX-When you could stop working and still pay your way, using Australian super rules and your own assumptions-XX]",
+  "subtitle": "[XX-Financial independence, retire early (FIRE): when you could stop working and still pay your way, using Australian super rules and your own assumptions-XX]",
   "loading": "[XX-Loading your FIRE planner...-XX]",
   "loadFailed": "[XX-The FIRE planner could not be loaded. Check your connection to the server and reload the page.-XX]",
   "projecting": "[XX-Working out your projection...-XX]",
@@ -51,6 +51,9 @@
     "additionalSuperNo": "[XX-No-XX]",
     "nonSuperAtPreservationHelp": "[XX-Investments outside super at the start of the year super can first be reached. They top up super if super alone falls short.-XX]",
     "fundsRunOutHelp": "[XX-The first year after FIRE that spending could not be paid from any balance.-XX]",
+    "withdrawalRateValue": "[XX-{rate}, or {spending} a year-XX]",
+    "withdrawalRateNone": "[XX-Not available-XX]",
+    "withdrawalRateHelp": "[XX-The most you could spend in your FIRE year, as a share of everything you expect to hold then, for the money to last at your expected returns. The Age Pension, other income and any one-off amounts pay for part of that spending. The home loan and changes over time come on top. Markets rarely follow the average, so treat it as about an even chance: Advanced analysis shows the rate for a safer chance.-XX]",
     "additionalSuperHelp": "[XX-Yes means your outside investments cover the years until preservation age but super alone would not last, so contributing more to super would bring FIRE forward.-XX]",
     "labels": {
       "yearsToFire": "[XX-Time to FIRE-XX]",
@@ -60,6 +63,7 @@
       "nonSuperAtPreservation": "[XX-Outside super at preservation-XX]",
       "fundsRunOut": "[XX-Money runs out-XX]",
       "additionalSuper": "[XX-Would more super help?-XX]",
+      "withdrawalRate": "[XX-Your plan's withdrawal rate (SWR), at expected returns-XX]",
       "agePension": "[XX-Age Pension-XX]"
     },
     "agePensionNever": "[XX-Not paid-XX]",
@@ -174,6 +178,7 @@
       "nonSuperTaxesPaid": "[XX-Taxes paid from investments outside super-XX]",
       "nonSuperEnd": "[XX-Outside super at end of year-XX]",
       "agePension": "[XX-Age Pension (not taxed)-XX]",
+      "agePensionAssets": "[XX-Assets counted by the Age Pension assets test-XX]",
       "oneOffAmount": "[XX-One-off amounts received-XX]"
     }
   },
@@ -224,13 +229,13 @@
   },
   "assumptions": {
     "title": "[XX-Spending and growth-XX]",
-    "help": "[XX-Growth rates are before inflation; the planner takes inflation off for you.-XX]",
+    "help": "[XX-Growth rates are before inflation; the planner takes inflation off for you. They are what your investments earn, not what you spend, so do not enter a safe withdrawal rate (SWR) in them. The planner works one out for you in the results.-XX]",
     "annualExpenses": "[XX-Yearly spending, excluding the mortgage-XX]",
     "inflationRate": "[XX-Inflation-XX]",
     "superMustLastToAge": "[XX-Super must last until age-XX]",
     "growthRateAccumulation": "[XX-Growth while working-XX]",
-    "growthRateBridge": "[XX-Growth from FIRE to preservation age (SWR)-XX]",
-    "growthRateRetirement": "[XX-Growth once super can be reached (SWR)-XX]",
+    "growthRateBridge": "[XX-Growth from FIRE to preservation age-XX]",
+    "growthRateRetirement": "[XX-Growth once super can be reached-XX]",
     "mortgageTitle": "[XX-Home loan-XX]",
     "noMortgage": "[XX-No home loan. If you rent, include rent in your yearly spending.-XX]",
     "addMortgage": "[XX-Add a home loan-XX]",
@@ -266,8 +271,6 @@
     "title": "[XX-Age Pension-XX]",
     "help": "[XX-Paid from the qualifying age, reduced by whichever of the assets test and income test cuts it more. If you entered the Age Pension as a change over time or other income, remove it there so it is not counted twice.-XX]",
     "applies": "[XX-Include the Age Pension-XX]",
-    "homeowner": "[XX-We own our home-XX]",
-    "otherAssets": "[XX-Other assets (car, contents), not your home-XX]",
     "showThresholds": "[XX-Show rates and thresholds-XX]",
     "hideThresholds": "[XX-Hide rates and thresholds-XX]",
     "thresholdsHelpSingle": "[XX-A year, for a single person. They start at the 20 September 2026 figures; nothing is looked up online.-XX]",
@@ -285,7 +288,23 @@
     "incomeTaper": "[XX-Pension lost on income above that-XX]",
     "deemingLowerRate": "[XX-Lower deeming rate-XX]",
     "deemingUpperRate": "[XX-Upper deeming rate-XX]",
-    "reset": "[XX-Reset to the starting figures-XX]"
+    "reset": "[XX-Reset to the starting figures-XX]",
+    "assets": {
+      "home": "[XX-Main home-XX]",
+      "homeowner": "[XX-We own our home-XX]",
+      "exempt": "[XX-Other exempt assets-XX]",
+      "counted": "[XX-Other assets that count, and loans on them-XX]",
+      "typed": "[XX-Other assets not in Monize-XX]",
+      "help": "[XX-The assets test leaves out your main home and up to 2 hectares of land it is on, prepaid funerals and refundable aged care deposits. It counts almost everything else you own, such as cars, contents and other property, less any loan secured on it. Do not pick the loan on your main home. Investments and super picked under People are already counted, except super held by someone under the qualifying age who is not drawing on it.-XX]",
+      "nonePicked": "[XX-Nothing picked-XX]",
+      "accountsUnavailable": "[XX-Accounts could not be loaded-XX]",
+      "accountMissing": "[XX-Account no longer in Monize-XX]",
+      "linkedPending": "[XX-Working out the current value...-XX]",
+      "linkedValue": "[XX-Counts as {amount} after loans-XX]",
+      "unplacedProperty": "[XX-Not in the assets test yet: {names}{more, plural, =0 {} other { and # more}}. Pick each one in a box above.-XX]",
+      "unplacedMoney": "[XX-Not counted anywhere yet: {names}{more, plural, =0 {} other { and # more}}. Pick each one under People so the plan and the assets test both count it.-XX]",
+      "unplacedLoans": "[XX-Loans not taken off: {names}{more, plural, =0 {} other { and # more}}. Pick one only if it is secured on an asset that counts.-XX]"
+    }
   },
   "tax": {
     "title": "[XX-Tax and super-XX]",
@@ -420,6 +439,9 @@
     "noFireYear": "[XX-This plan does not reach FIRE, so there is no year to test. Enter the year you want to stop full-time work and run it again.-XX]"
   },
   "targets": {
+    "ownRate": "[XX-{rate}, or {spending} a year-XX]",
+    "nothingHeld": "[XX-Nothing saved by then-XX]",
+    "noPastPeriod": "[XX-No past period is long enough-XX]",
     "title": "[XX-What would it take to stop in {year}?-XX]",
     "lasts": "[XX-Stopping full-time work in {year} at {age}, the money lasts at your expected returns.-XX]",
     "runsOut": "[XX-Stopping full-time work in {year} at {age}, the money runs out in {outYear} at {outAge} at your expected returns.-XX]",
@@ -433,6 +455,8 @@
       "extraToday": "[XX-Or extra invested today-XX]",
       "mostSpending": "[XX-Most you could spend a year-XX]",
       "fireNumber": "[XX-FIRE number for {year}-XX]",
+      "withdrawalRate": "[XX-Your plan's withdrawal rate (SWR), at expected returns-XX]",
+      "pastMarketsRate": "[XX-Rate that survived past markets-XX]",
       "progress": "[XX-Progress to your FIRE number-XX]",
       "expectedThen": "[XX-Expected by {year}-XX]",
       "coast": "[XX-Coast FIRE-XX]"
@@ -440,8 +464,10 @@
     "tips": {
       "extraSavings": "[XX-After-tax savings to add outside super every year until {year}, on top of what the plan already saves.-XX]",
       "extraToday": "[XX-The amount that, invested outside super now, would do the same job.-XX]",
-      "mostSpending": "[XX-Living costs a year from {year} that the money can just support, before any changes over time and the home loan. The plan spends {spending}.-XX]",
-      "fireNumber": "[XX-The total you need at the start of {year}, inside and outside super in the proportions the plan expects.-XX]",
+      "mostSpending": "[XX-Living costs a year from {year} that the money can just support, before any changes over time and the home loan. The plan spends {spending}. This is like a safe withdrawal rate (SWR), but in dollars, at your expected returns, and counting any Age Pension and other income.-XX]",
+      "fireNumber": "[XX-The total you need at the start of {year}, inside and outside super in the proportions the plan expects. It is worked out from your own plan, not from a safe withdrawal rate (SWR).-XX]",
+      "withdrawalRate": "[XX-The most you could spend in {year}, as a share of everything you expect to hold then, for the money to last at your expected returns. The Age Pension, other income and any one-off amounts pay for part of that spending. The home loan and changes over time come on top. Treat it as about an even chance: see the rates by chance of lasting under If returns are random.-XX]",
+      "pastMarketsRate": "[XX-The same, but low enough to have lasted through every past run of Australian markets since 1950 that is long enough for your plan. It uses the part held in shares you set above. The past may not repeat.-XX]",
       "progress": "[XX-What you hold today as a share of the FIRE number, before any growth.-XX]",
       "expectedThen": "[XX-What the plan expects you to hold, inside and outside super, at the start of {year}.-XX]",
       "coast": "[XX-The first year you could stop saving and spend all your pay, while the employer still pays super, and still stop work in {year}. Enter a later year to see how much sooner you could coast.-XX]"
@@ -455,7 +481,10 @@
       "result": "[XX-Result-XX]",
       "left": "[XX-Left at the start of {year}-XX]",
       "crash": "[XX-Crash-XX]",
-      "worst": "[XX-Five worst starts-XX]"
+      "worst": "[XX-Five worst starts-XX]",
+      "chance": "[XX-Chance of lasting-XX]",
+      "rate": "[XX-Safe withdrawal rate (SWR)-XX]",
+      "spending": "[XX-Spending a year-XX]"
     },
     "crashTitle": "[XX-If markets crash-XX]",
     "crashHelp": "[XX-Everything invested, super included, falls by the amount you set in one year. Other years earn your expected returns, with no quick recovery.-XX]",
@@ -471,6 +500,9 @@
     "randomResult": "[XX-The money lasted in {share} of {runs} random runs.-XX]",
     "randomRanOut": "[XX-Half of the runs that failed had run out by age {age}.-XX]",
     "randomHelp": "[XX-Each year after you stop gets a random return around the growth rate you entered. Years do not affect each other, so long slumps are rarer than in real markets.-XX]",
+    "noRate": "[XX-Not available-XX]",
+    "ratesTitle": "[XX-Safe withdrawal rate by chance of lasting-XX]",
+    "ratesHelp": "[XX-The most you could spend a year in the same random runs, as a share of everything you expect to hold when you stop. The Age Pension, other income and any one-off amounts pay for part of that spending. The home loan and changes over time come on top.-XX]",
     "chartLabel": "[XX-Chart of total savings each year in the random runs-XX]",
     "high": "[XX-Good (1 in 10 do better)-XX]",
     "middle": "[XX-Middle-XX]",
