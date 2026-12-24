@@ -1,5 +1,6 @@
 import apiClient from './api';
 import { dedupe, invalidateCache } from './apiCache';
+import { PAYEE_LOOKUP_CHANGED_EVENT } from './payee-lookup-events';
 import type {
   PayeeLookupKeyTestResult,
   PayeeLookupSettings,
@@ -36,6 +37,7 @@ export const payeeLookupApi = {
       data,
     );
     invalidateCache('payee-lookup:');
+    window.dispatchEvent(new Event(PAYEE_LOOKUP_CHANGED_EVENT));
     return response.data;
   },
 
