@@ -1,5 +1,8 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
+import { AiReviewWorkService } from "../../ai-review/ai-review-work.service";
+import { tr } from "../../i18n/translate";
+import type { EditEmailReceiptProposalDto } from "./dto/email-receipts.dto";
 import { returnedRows } from "../../common/db/query-result";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { EmailReceipt } from "../entities/email-receipt.entity";
@@ -301,6 +304,7 @@ export class EmailReceiptsService {
     private readonly dataSource: DataSource,
     private readonly pipeline: EmailReceiptPipelineService,
     private readonly tradeLinks: EmailReceiptTradeLinkService,
+    private readonly work: AiReviewWorkService,
   ) {}
 
   /**
@@ -800,6 +804,37 @@ export class EmailReceiptsService {
    * the pipeline proposes from it. Ownership, transfer and VOID are checked by
    * the pipeline inside the transaction that stores the link.
    */
+  /**
+   * Change the payee, description or Ref # of the email's open proposal before
+   * it is approved. Only a proposal that waits for approval can be changed;
+   * the approval then applies the changed card.
+   */
+  async editProposal(
+    userId: string,
+    id: string,
+    dto: EditEmailReceiptProposalDto,
+  ): Promise<EmailReceiptDetail> {
+    const detail = await this.get(userId, id);
+    if (!detail.aiReviewRequestId) {
+      throw new BadRequestException(
+        tr(
+          "errors.emailReceipts.noProposalToEdit",
+          "This email has no proposal to change.",
+        ),
+      );
+    }
+    await this.work.editProposal(userId, detail.aiReviewRequestId, {
+      ...(dto.payeeName === undefined ? {} : { payeeName: dto.payeeName }),
+      ...(dto.description === undefined
+        ? {}
+        : { description: dto.description }),
+      ...(dto.referenceNumber === undefined
+        ? {}
+        : { referenceNumber: dto.referenceNumber }),
+    });
+    return this.get(userId, id);
+  }
+
   async link(
     userId: string,
     id: string,

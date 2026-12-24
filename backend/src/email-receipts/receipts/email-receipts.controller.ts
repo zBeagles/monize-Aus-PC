@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Request,
@@ -26,6 +27,7 @@ import {
   BulkEmailReceiptsDto,
   EmailReceiptStatusCountsDto,
   ListEmailReceiptDomainsDto,
+  EditEmailReceiptProposalDto,
   LinkEmailReceiptDto,
   ListEmailReceiptsDto,
   ProcessBatchEmailReceiptsDto,
@@ -288,6 +290,19 @@ export class EmailReceiptsController {
     @Param("id", ParseUUIDPipe) id: string,
   ) {
     return this.receipts.reprocess(req.user.id, id);
+  }
+
+  @Patch(":id/proposal")
+  @ApiOperation({
+    summary:
+      "Change the payee, description or Ref # of the open proposal before approving it",
+  })
+  editProposal(
+    @Request() req: { user: { id: string } },
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: EditEmailReceiptProposalDto,
+  ) {
+    return this.receipts.editProposal(req.user.id, id, dto);
   }
 
   @Post(":id/link")

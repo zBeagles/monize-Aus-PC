@@ -38,7 +38,9 @@ import {
   AI_REVIEW_MAX_TAG_NAME_LENGTH,
   AI_REVIEW_MAX_TAG_NAMES,
   AI_REVIEW_PARSER_EMAIL_TEXT_MAX_CHARS,
+  AI_REVIEW_PROPOSAL_EDIT_FIELDS,
   AiReviewAgentTrade,
+  AiReviewProposalEdit,
   aiReviewAgentTradeSchema,
   AiReviewInboxItem,
   AiReviewProposalInput,
@@ -1104,6 +1106,68 @@ export class AiReviewWorkService {
       }
       throw err;
     }
+  }
+
+  /**
+   * The person changes the payee, description or Ref # of an open proposal
+   * before approving it. A blank value takes that change out of the proposal.
+   * The card is built against the transaction as it is now, so a change the
+   * transaction refuses is refused here and the stored proposal is kept.
+   */
+  async editProposal(
+    userId: string,
+    requestId: string,
+    change: AiReviewProposalEdit,
+  ): Promise<PendingAiAction> {
+    const request = await this.requests.getForUser(userId, requestId);
+    const stored = request?.proposal as Partial<StoredAiReviewProposal> | null;
+    if (
+      !request ||
+      request.kind === "email_trade" ||
+      request.kind === "email_parser_draft" ||
+      !stored?.input
+    ) {
+      throw new BadRequestException(
+        tr(
+          "errors.aiReview.noApprovableProposal",
+          "This request has no proposal to approve here.",
+        ),
+      );
+    }
+    if (
+      request.status !== "proposed" ||
+      request.expiresAt.getTime() <= Date.now()
+    ) {
+      throw new ConflictException(
+        tr(
+          "errors.aiReview.notProposed",
+          "This AI review request is no longer waiting for approval, so its proposal was not applied.",
+        ),
+      );
+    }
+    const input: AiReviewProposalInput = { ...stored.input };
+    for (const field of AI_REVIEW_PROPOSAL_EDIT_FIELDS) {
+      const value = change[field];
+      if (value === undefined) continue;
+      const text = value.trim();
+      if (text === "") delete input[field];
+      else input[field] = text;
+    }
+    const action = await this.buildCard(userId, request, input);
+    const saved = await this.requests.replaceProposal(userId, requestId, {
+      ...stored,
+      input,
+      action,
+    });
+    if (!saved) {
+      throw new ConflictException(
+        tr(
+          "errors.aiReview.notProposed",
+          "This AI review request is no longer waiting for approval, so its proposal was not applied.",
+        ),
+      );
+    }
+    return action;
   }
 
   /** The person dismisses a request that is still open. */

@@ -1,28 +1,48 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
+import { getErrorMessage } from "@/lib/errors";
 import type {
   EmailReceiptCurrentTransaction,
   EmailReceiptProposedChange,
 } from "@/types/email-receipts";
 
+/** The three fields a person may change before the proposal is approved. */
+export interface ProposedChangeEdit {
+  payeeName: string;
+  description: string;
+  referenceNumber: string;
+}
+
 interface ProposedChangeViewProps {
   current: EmailReceiptCurrentTransaction;
   change: EmailReceiptProposedChange;
+  /** When given, the payee, description and Ref # of "If approved" can be changed here. */
+  onSave?: (edit: ProposedChangeEdit) => Promise<void>;
 }
 
 /**
  * The matched transaction as it is now, beside what it will be if the open
  * proposal is approved. A field the proposal does not set reads "No change",
- * so nothing is shown as changing that will not.
+ * so nothing is shown as changing that will not. With `onSave`, the three
+ * fields the person may change are inputs under "If approved".
  */
 export function ProposedChangeView({
   current,
   change,
+  onSave,
 }: ProposedChangeViewProps) {
   const t = useTranslations("emailReceipts.detail.proposedChange");
   const { formatCurrency } = useNumberFormat();
+  const [draft, setDraft] = useState<ProposedChangeEdit>({
+    payeeName: change.payeeName ?? "",
+    description: change.description ?? "",
+    referenceNumber: change.referenceNumber ?? "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const none = t("none");
   const noChange = t("noChange");
@@ -32,12 +52,37 @@ export function ProposedChangeView({
   const tagsAfter = Array.from(
     new Set([...current.tagNames, ...change.tagNames]),
   );
+  const dirty =
+    draft.payeeName !== (change.payeeName ?? "") ||
+    draft.description !== (change.description ?? "") ||
+    draft.referenceNumber !== (change.referenceNumber ?? "");
 
-  const rows: { label: string; now: string; after: string | null }[] = [
+  const handleSave = async () => {
+    if (!onSave) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(draft);
+    } catch (err) {
+      setError(getErrorMessage(err, t("saveFailed")));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const editable = onSave !== undefined;
+  type EditKey = keyof ProposedChangeEdit;
+  const rows: {
+    label: string;
+    now: string;
+    after: string | null;
+    edit?: { key: EditKey; aria: string };
+  }[] = [
     {
       label: t("payee"),
       now: current.payeeName ?? none,
       after: change.payeeName,
+      edit: { key: "payeeName", aria: t("editPayee") },
     },
     {
       label: t("category"),
@@ -50,11 +95,13 @@ export function ProposedChangeView({
       label: t("description"),
       now: current.description ?? none,
       after: change.description,
+      edit: { key: "description", aria: t("editDescription") },
     },
     {
       label: t("reference"),
       now: current.referenceNumber ?? none,
       after: change.referenceNumber,
+      edit: { key: "referenceNumber", aria: t("editReference") },
     },
     {
       label: t("tags"),
@@ -65,7 +112,9 @@ export function ProposedChangeView({
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t("intro")}</p>
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        {editable ? t("editHelp") : t("intro")}
+      </p>
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="text-gray-500 dark:text-gray-400">
@@ -126,7 +175,20 @@ export function ProposedChangeView({
                 )}
               </td>
               <td className="py-1">
-                {row.label === t("category") && splits ? (
+                {row.edit && editable ? (
+                  <input
+                    type="text"
+                    aria-label={row.edit.aria}
+                    value={draft[row.edit.key]}
+                    onChange={(event) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        [row.edit!.key]: event.target.value,
+                      }))
+                    }
+                    className="w-full rounded-md border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
+                  />
+                ) : row.label === t("category") && splits ? (
                   <>
                     <span>{t("splitLines", { count: splits.length })}</span>
                     <ul className="mt-0.5 space-y-0.5">
@@ -155,6 +217,26 @@ export function ProposedChangeView({
           ))}
         </tbody>
       </table>
+      {editable && (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={!dirty || saving}
+            className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {saving ? t("saving") : t("save")}
+          </button>
+          {error && (
+            <span
+              role="alert"
+              className="text-sm text-red-600 dark:text-red-400"
+            >
+              {error}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

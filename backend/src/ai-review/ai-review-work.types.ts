@@ -64,6 +64,21 @@ export const EMAIL_RECEIPTS_CLAIM_KEY = "email-receipts";
 export const EMAIL_RECEIPTS_AI_CLAIM_KEY = "email-receipts-ai";
 
 /** One category line of a proposal, exactly as `manage_transactions` takes it. */
+/** The proposal fields a person may change before approving (`editProposal`). */
+export const AI_REVIEW_PROPOSAL_EDIT_FIELDS = [
+  "payeeName",
+  "description",
+  "referenceNumber",
+] as const;
+
+/**
+ * The changes a person makes to an open proposal. A field left out keeps what
+ * the proposal says; a blank string takes that change out of it.
+ */
+export type AiReviewProposalEdit = Partial<
+  Record<(typeof AI_REVIEW_PROPOSAL_EDIT_FIELDS)[number], string>
+>;
+
 export interface AiReviewSplitLine {
   categoryName: string;
   amount: number;

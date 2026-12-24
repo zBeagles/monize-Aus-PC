@@ -1061,6 +1061,14 @@
       "noChange": "[XX-No change-XX]",
       "none": "[XX-None-XX]",
       "splitLines": "[XX-{count, plural, one {# split line} other {# split lines}}-XX]",
+      "editHelp": "[XX-Change what approving sets. A blank field takes that change out of the proposal.-XX]",
+      "save": "[XX-Save changes-XX]",
+      "saving": "[XX-Saving...-XX]",
+      "saveFailed": "[XX-Could not change the proposal-XX]",
+      "saved": "[XX-Proposal changed-XX]",
+      "editPayee": "[XX-Payee to set-XX]",
+      "editDescription": "[XX-Description to set-XX]",
+      "editReference": "[XX-Reference to set-XX]",
       "splitLine": "[XX-{category}: {amount}-XX]"
     },
     "reasons": {
