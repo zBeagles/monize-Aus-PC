@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { payeeLookupApi } from '@/lib/payee-lookup';
+import { PAYEE_LOOKUP_CHANGED_EVENT } from '@/lib/payee-lookup-events';
 import type { PayeeLookupStatus } from '@/types/payee-lookup';
 
 export interface ContactLookupAvailability {
@@ -109,6 +110,26 @@ export function useContactLookupAvailable(): ContactLookupAvailability {
       });
     return () => {
       active = false;
+    };
+  }, []);
+
+  // A settings save elsewhere on the same screen changes the answer.
+  useEffect(() => {
+    let active = true;
+    const reread = () => {
+      void payeeLookupApi
+        .getStatus()
+        .then((status) => {
+          if (active) setState(fromStatus(status));
+        })
+        .catch(() => {
+          if (active) setState(UNAVAILABLE);
+        });
+    };
+    window.addEventListener(PAYEE_LOOKUP_CHANGED_EVENT, reread);
+    return () => {
+      active = false;
+      window.removeEventListener(PAYEE_LOOKUP_CHANGED_EVENT, reread);
     };
   }, []);
 

@@ -1287,8 +1287,62 @@ describe("UsersService", () => {
 
       expect(externalLookupPolicy.setForUser).toHaveBeenCalledWith("user-1", {
         internetAccess: false,
-        lookups: true,
+        lookups: false,
       });
+    });
+
+    it.each([
+      ["off", true, false],
+      ["back on", false, true],
+    ])(
+      "leaves every other internet toggle off when the master switch is turned %s",
+      async (_name, stored, sent) => {
+        preferencesRow.seed({
+          ...mockPreferences,
+          internetAccessEnabled: stored,
+          allowExternalLookups: true,
+          payeeContactLookupEnabled: true,
+        });
+
+        await service.updatePreferences("user-1", {
+          internetAccessEnabled: sent,
+        });
+
+        expect(preferencesRow.row()).toMatchObject({
+          internetAccessEnabled: sent,
+          allowExternalLookups: false,
+          payeeContactLookupEnabled: false,
+        });
+        for (const statement of [
+          "UPDATE bank_sync_connections SET auto_sync = false",
+          "UPDATE email_receipt_mailboxes SET enabled = false",
+        ]) {
+          expect(mockQueryRunner.query).toHaveBeenCalledWith(
+            expect.stringContaining(statement),
+            ["user-1"],
+          );
+        }
+      },
+    );
+
+    it("keeps the toggles when the stored master value is resent", async () => {
+      preferencesRow.seed({
+        ...mockPreferences,
+        internetAccessEnabled: true,
+        allowExternalLookups: true,
+      });
+
+      await service.updatePreferences("user-1", {
+        internetAccessEnabled: true,
+      });
+
+      expect(preferencesRow.row()).toMatchObject({
+        allowExternalLookups: true,
+      });
+      expect(mockQueryRunner.query).not.toHaveBeenCalledWith(
+        expect.stringContaining("bank_sync_connections"),
+        expect.anything(),
+      );
     });
 
     it("leaves the internet lookup gate alone when the choice is not sent", async () => {

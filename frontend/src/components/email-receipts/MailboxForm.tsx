@@ -52,7 +52,6 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
   const [password, setPassword] = useState('');
   const [settings, setSettings] = useState<MailboxSettingsValues>({
     folder: mailbox?.folder ?? 'INBOX',
-    enabled: mailbox?.enabled ?? false,
     aiMode: mailbox?.aiMode ?? 'off',
     autoApply: mailbox?.autoApply ?? false,
     profileProposalsCountTowardAiLimit: mailbox?.profileProposalsCountTowardAiLimit ?? true,
@@ -77,7 +76,6 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
     security !== view.security ||
     username.trim() !== view.username ||
     settings.folder.trim() !== view.folder ||
-    settings.enabled !== view.enabled ||
     settings.aiMode !== view.aiMode ||
     settings.autoApply !== view.autoApply ||
     settings.profileProposalsCountTowardAiLimit !== view.profileProposalsCountTowardAiLimit;
@@ -94,7 +92,6 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
     setPassword('');
     setSettings({
       folder: next.folder,
-      enabled: next.enabled,
       aiMode: next.aiMode,
       autoApply: next.autoApply,
       profileProposalsCountTowardAiLimit: next.profileProposalsCountTowardAiLimit,
@@ -110,7 +107,6 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
       username: username.trim(),
       ...(hasPassword ? { password } : {}),
       ...(settings.folder.trim() !== '' ? { folder: settings.folder.trim() } : {}),
-      enabled: settings.enabled,
       aiMode: settings.aiMode,
       autoApply: settings.autoApply,
       profileProposalsCountTowardAiLimit: settings.profileProposalsCountTowardAiLimit,

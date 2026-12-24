@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
@@ -81,10 +82,7 @@ export function BankSyncConnectionCard({
   const syncAllHintId = useId();
   const notesId = useId();
   const [notesOpen, setNotesOpen] = useState(false);
-  const [autoSync, setAutoSync] = useState(connection.autoSync);
   const online = usePreferencesStore((s) => internetAccessOn(s.preferences));
-  const tInternet = useTranslations("settings.preferences");
-  const [savingAutoSync, setSavingAutoSync] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [matching, setMatching] = useState(false);
   const [renewing, setRenewing] = useState(false);
@@ -99,11 +97,6 @@ export function BankSyncConnectionCard({
   const [savingTagOperationType, setSavingTagOperationType] = useState(false);
 
   // The server's value wins whenever a reload brings a different one.
-  const [seenAutoSync, setSeenAutoSync] = useState(connection.autoSync);
-  if (seenAutoSync !== connection.autoSync) {
-    setSeenAutoSync(connection.autoSync);
-    setAutoSync(connection.autoSync);
-  }
   const [seenTagOperationType, setSeenTagOperationType] = useState(
     connection.tagOperationType,
   );
@@ -168,23 +161,6 @@ export function BankSyncConnectionCard({
     const others = new Set(linkedAccountIds);
     others.delete(ownAccountId);
     return others;
-  };
-
-  const handleAutoSync = async (next: boolean) => {
-    if (savingAutoSync) return;
-    const previous = autoSync;
-    setAutoSync(next);
-    setSavingAutoSync(true);
-    try {
-      await bankSyncApi.updateConnection(connection.id, { autoSync: next });
-      toast.success(next ? t("autoSyncOn") : t("autoSyncOff"));
-    } catch (error) {
-      // Back to the value THIS change replaced.
-      setAutoSync(previous);
-      toast.error(getErrorMessage(error, t("autoSyncFailed")));
-    } finally {
-      setSavingAutoSync(false);
-    }
   };
 
   const handleTagOperationType = async (next: boolean) => {
@@ -407,26 +383,12 @@ export function BankSyncConnectionCard({
       )}
 
       {showAutoSync && (
-        <div className="mt-3">
-          <div className="flex items-center gap-3">
-            {/* The master internet switch stops the daily sync: shown off
-                and disabled while it is off, the stored choice kept. */}
-            <ToggleSwitch
-              checked={autoSync && online}
-              onChange={handleAutoSync}
-              disabled={disabled || savingAutoSync || !online}
-              label={t("autoSync")}
-            />
-            <span className="text-sm text-gray-700 dark:text-gray-300">
-              {t("autoSync")}
-            </span>
-          </div>
-          {!online && (
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-              {tInternet("internetAccessOffNote")}
-            </p>
-          )}
-        </div>
+        <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">
+          {connection.autoSync && online ? t("autoSyncStateOn") : t("autoSyncStateOff")}{" "}
+          <Link href="/settings#security" className="text-blue-600 hover:underline dark:text-blue-400">
+            {t("autoSyncLink")}
+          </Link>
+        </p>
       )}
 
       {!simplefin && showAutoSync && (
