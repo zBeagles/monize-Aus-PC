@@ -88,6 +88,10 @@ Figures are a year, in today's dollars, starting at the rates of 20 September 20
 
 - `rate = max(0, min(assets test, income test))` on the household's opening balances. Two people are tested as a couple, and each who has reached the qualifying age gets half.
 - Assets: investments outside super, `otherAssets`, and the super of anyone past the qualifying age or in pension phase. Income: deemed income on those financial assets, other income and salary less the Work Bonus.
+- `otherAssets` is the amount typed plus the current value of the Monize accounts picked in `otherAssetAccountIds` (section 4a's value; not deemed, so the form offers only property, other and loan accounts). A loan is negative, so it comes off; the total, typed amount included, never goes below zero. Loans are netted against these assets as a whole, so one larger than its own asset also reduces the others, which the law does not allow. The figure is held level in today's dollars and a loan is not paid down.
+- `homeAccountId` and `exemptAccountIds` are left out of the test and never valued. A home makes the household homeowners. The exemptions the form names (the home with up to 2 hectares, prepaid funerals, aged care refundable deposits) are from Services Australia and the Social Security Guide 4.6.2.10; which accounts are exempt is the owner's to say.
+- An account counts in one place only: picked twice, here or under a person, it refuses the projection (`errors.fire.accountPickedTwice`). With the Age Pension switched off these picks are ignored.
+- A row reports what was counted as `agePensionAssets`, 0 while nobody has reached the qualifying age.
 - It is paid into the year's cash untaxed. A full pensioner owes no tax after the seniors offset, which is not modelled, so a part pensioner with much other income is shown slightly too little tax.
 
 ## 4d. Minimum super withdrawals (`fire-super-minimum.ts`)

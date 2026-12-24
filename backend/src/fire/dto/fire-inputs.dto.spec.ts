@@ -41,6 +41,25 @@ describe("FireInputsDto", () => {
     ]);
   });
 
+  it("takes the Age Pension's accounts as ids only", async () => {
+    const base = defaultFireInputs();
+    const id = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
+    const given = (value: string | null) => ({
+      ...base,
+      agePension: {
+        ...base.agePension,
+        homeAccountId: value,
+        exemptAccountIds: [id],
+        otherAssetAccountIds: [value ?? id],
+      },
+    });
+    await expect(errorsFor(given(null))).resolves.toEqual([]);
+    await expect(errorsFor(given("house"))).resolves.toEqual([
+      "agePension.homeAccountId",
+      "agePension.otherAssetAccountIds",
+    ]);
+  });
+
   it("bounds the minimum withdrawals and lets an older scenario omit them", async () => {
     const base = defaultFireInputs();
     const given = (fromAge: number, rate: number) => ({

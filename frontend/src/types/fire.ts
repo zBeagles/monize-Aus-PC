@@ -108,6 +108,12 @@ export interface FireAgePensionInputs {
   applies: boolean;
   homeowner: boolean;
   otherAssets: number;
+  /** The Monize account that is the main home; picking one means homeowner. */
+  homeAccountId?: string | null;
+  /** Other Monize accounts the assets test leaves out. */
+  exemptAccountIds?: string[];
+  /** Monize accounts whose value counts on top of `otherAssets`, loans included. */
+  otherAssetAccountIds?: string[];
   qualifyingAge: number;
   single: FireAgePensionLimits;
   couple: FireAgePensionLimits;
@@ -204,6 +210,8 @@ export interface FireYearRow {
   /** One-off amounts received this year, added to savings. */
   oneOffAmount: number;
   agePension: number;
+  /** What the Age Pension assets test counts; 0 before anyone is old enough. */
+  agePensionAssets: number;
   /** How far the dated changes moved salary, other income and spending this year. */
   salaryChanges: number;
   otherIncomeChanges: number;
@@ -285,6 +293,8 @@ export interface FireProjection {
   years: FireYearRow[];
   /** What each person's picked accounts are worth now, in input order. */
   linkedBalances: { nonSuper: number; super: number }[];
+  /** What the accounts picked as other assets add to the Age Pension assets test. */
+  linkedOtherAssets: number;
   /** The reporting currency the whole projection is in. */
   currency: string;
 }

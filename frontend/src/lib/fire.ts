@@ -97,6 +97,22 @@ export function withRuleDefaults(inputs: FireInputs, defaults: FireInputs): Fire
   };
 }
 
+/** Every Monize account the scenario names, the Age Pension's included even while it is switched off. */
+export function pickedAccountIds(inputs: FireInputs): string[] {
+  const pension = inputs.agePension;
+  return [
+    ...inputs.people.flatMap((p) => [...(p.nonSuperAccountIds ?? []), ...(p.superAccountIds ?? [])]),
+    ...(pension?.homeAccountId ? [pension.homeAccountId] : []),
+    ...(pension?.exemptAccountIds ?? []),
+    ...(pension?.otherAssetAccountIds ?? []),
+  ];
+}
+
+/** The accounts already in use, each of which can count only once. */
+export function accountsInUse(inputs: FireInputs): Set<string> {
+  return new Set(pickedAccountIds(inputs.agePension?.applies ? inputs : { ...inputs, agePension: undefined }));
+}
+
 /** Spending over `months` averaged to a year, to the whole dollar: it is an estimate. */
 export function annualSpending(totals: number[], months: number): number {
   return Math.round((sumMoney(totals) * 12) / months);

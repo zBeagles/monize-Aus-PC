@@ -116,6 +116,7 @@ export function FireYearDetail({ row, names = [], scale = 1 }: FireYearDetailPro
   const other = [
     personal('salarySacrifice', (p) => p.salarySacrifice, row.salarySacrifice),
     personal('agePension', (p) => p.agePension, row.agePension),
+    ...(row.agePensionAssets > 0 ? [household('agePensionAssets', row.agePensionAssets)] : []),
     personal('nonSuperStart', (p) => p.nonSuperStart, row.nonSuperStart),
     ...(row.oneOffAmount > 0 ? [household('oneOffAmount', row.oneOffAmount)] : []),
     personal('nonSuperInvested', (p) => p.nonSuperInvested, row.nonSuperInvested),

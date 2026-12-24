@@ -129,6 +129,18 @@ export interface FireAgePensionInputs {
   homeowner: boolean;
   /** Assessable assets outside the planner: a car, contents. Not the home. */
   otherAssets: number;
+  /**
+   * The Monize account that is the main home, which the assets test leaves
+   * out. Picking one makes the household homeowners.
+   */
+  homeAccountId?: string | null;
+  /** Other Monize accounts the assets test leaves out, such as a prepaid funeral. */
+  exemptAccountIds?: string[];
+  /**
+   * Monize accounts whose current value the assets test counts on top of
+   * `otherAssets`: a car, another property, and any loan secured on one.
+   */
+  otherAssetAccountIds?: string[];
   qualifyingAge: number;
   single: FireAgePensionLimits;
   couple: FireAgePensionLimits;
@@ -273,6 +285,11 @@ export interface FireYearRow {
    * planner does not model, covers a pension with little other income.
    */
   agePension: number;
+  /**
+   * What the Age Pension assets test counts as the year opens; 0 in a year
+   * nobody is old enough to be tested.
+   */
+  agePensionAssets: number;
   /** One-off amounts received this year, added to savings. */
   oneOffAmount: number;
   /**
@@ -438,6 +455,8 @@ export interface FireLinkedBalance {
 export interface FireProjectionResult extends FireProjection {
   /** One per person, in input order. */
   linkedBalances: FireLinkedBalance[];
+  /** What the accounts picked as other assets add to the assets test, less loans. */
+  linkedOtherAssets: number;
   /** The currency the linked balances (and the whole projection) are in. */
   currency: string;
 }

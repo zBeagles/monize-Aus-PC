@@ -6,7 +6,9 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { FirePensionAssets } from './FirePensionAssets';
 import { MoneyField, PercentField, WholeField } from './FireFields';
+import type { Account } from '@/types/account';
 import type { FireAgePensionInputs, FireAgePensionLimits, FireInputs } from '@/types/fire';
 
 interface FireAgePensionSectionProps {
@@ -14,6 +16,10 @@ interface FireAgePensionSectionProps {
   onChange: (inputs: FireInputs) => void;
   /** The server's defaults: the rates and thresholds the reset goes back to. */
   defaults: FireInputs;
+  /** The owner's Monize accounts to pick from; null when they could not be loaded. */
+  accounts: Account[] | null;
+  /** What the accounts picked as other assets come to, from the last projection; null while unknown. */
+  linkedOtherAssets: number | null;
 }
 
 const LIMIT_KEYS: ReadonlyArray<keyof FireAgePensionLimits> = [
@@ -28,7 +34,13 @@ const LIMIT_KEYS: ReadonlyArray<keyof FireAgePensionLimits> = [
  * The Age Pension: whether to count it, what the household owns that decides
  * the test it faces, and, folded away, every rate and threshold behind it.
  */
-export function FireAgePensionSection({ inputs, onChange, defaults }: FireAgePensionSectionProps) {
+export function FireAgePensionSection({
+  inputs,
+  onChange,
+  defaults,
+  accounts,
+  linkedOtherAssets,
+}: FireAgePensionSectionProps) {
   const t = useTranslations('fire.agePension');
   const [open, setOpen] = useState(false);
   const contentId = useId();
@@ -43,6 +55,7 @@ export function FireAgePensionSection({ inputs, onChange, defaults }: FireAgePen
   const reset = () => {
     if (!defaults.agePension) return;
     const { applies, homeowner, otherAssets } = pension;
+    // `set` keeps the picked accounts: the defaults do not name any.
     set({ ...defaults.agePension, applies, homeowner, otherAssets });
   };
 
@@ -56,21 +69,13 @@ export function FireAgePensionSection({ inputs, onChange, defaults }: FireAgePen
       </div>
       {pension.applies && (
         <>
-          <div className="mt-3 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-            <ToggleSwitch
-              label={t('homeowner')}
-              checked={pension.homeowner}
-              onChange={(homeowner) => set({ homeowner })}
-            />
-            <span aria-hidden="true">{t('homeowner')}</span>
-          </div>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <MoneyField
-              label={t('otherAssets')}
-              value={pension.otherAssets}
-              onChange={(otherAssets) => set({ otherAssets })}
-            />
-          </div>
+          <FirePensionAssets
+            inputs={inputs}
+            pension={pension}
+            onChange={set}
+            accounts={accounts}
+            linkedOtherAssets={linkedOtherAssets}
+          />
 
           <button
             type="button"

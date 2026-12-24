@@ -178,6 +178,7 @@
       "nonSuperTaxesPaid": "Taxes paid from investments outside super",
       "nonSuperEnd": "Outside super at end of year",
       "agePension": "Age Pension (not taxed)",
+      "agePensionAssets": "Assets counted by the Age Pension assets test",
       "oneOffAmount": "One-off amounts received"
     }
   },
@@ -270,8 +271,6 @@
     "title": "Age Pension",
     "help": "Paid from the qualifying age, reduced by whichever of the assets test and income test cuts it more. If you entered the Age Pension as a change over time or other income, remove it there so it is not counted twice.",
     "applies": "Include the Age Pension",
-    "homeowner": "We own our home",
-    "otherAssets": "Other assets (car, contents), not your home",
     "showThresholds": "Show rates and thresholds",
     "hideThresholds": "Hide rates and thresholds",
     "thresholdsHelpSingle": "A year, for a single person. They start at the 20 September 2026 figures; nothing is looked up online.",
@@ -289,7 +288,23 @@
     "incomeTaper": "Pension lost on income above that",
     "deemingLowerRate": "Lower deeming rate",
     "deemingUpperRate": "Upper deeming rate",
-    "reset": "Reset to the starting figures"
+    "reset": "Reset to the starting figures",
+    "assets": {
+      "home": "Main home",
+      "homeowner": "We own our home",
+      "exempt": "Other exempt assets",
+      "counted": "Other assets that count, and loans on them",
+      "typed": "Other assets not in Monize",
+      "help": "The assets test leaves out your main home and up to 2 hectares of land it is on, prepaid funerals and refundable aged care deposits. It counts almost everything else you own, such as cars, contents and other property, less any loan secured on it. Do not pick the loan on your main home. Investments and super picked under People are already counted, except super held by someone under the qualifying age who is not drawing on it.",
+      "nonePicked": "Nothing picked",
+      "accountsUnavailable": "Accounts could not be loaded",
+      "accountMissing": "Account no longer in Monize",
+      "linkedPending": "Working out the current value...",
+      "linkedValue": "Counts as {amount} after loans",
+      "unplacedProperty": "Not in the assets test yet: {names}{more, plural, =0 {} other { and # more}}. Pick each one in a box above.",
+      "unplacedMoney": "Not counted anywhere yet: {names}{more, plural, =0 {} other { and # more}}. Pick each one under People so the plan and the assets test both count it.",
+      "unplacedLoans": "Loans not taken off: {names}{more, plural, =0 {} other { and # more}}. Pick one only if it is secured on an asset that counts."
+    }
   },
   "tax": {
     "title": "Tax and super",
