@@ -172,6 +172,28 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
             </LineChart>
           </ResponsiveContainer>
         </div>
+        <h3 className="mt-6 text-sm font-medium text-gray-900 dark:text-gray-100">{t('ratesTitle')}</h3>
+        <p className={helpClass}>{t('ratesHelp')}</p>
+        <div className="mt-3 overflow-x-auto">
+          <table className={TABLE_CLASS}>
+            <thead>
+              <tr>
+                <Th>{t('columns.chance')}</Th>
+                <Th align="right">{t('columns.rate')}</Th>
+                <Th align="right">{t('columns.spending')}</Th>
+              </tr>
+            </thead>
+            <tbody className={TABLE_BODY_CLASS}>
+              {random.ratesByChance.map(({ chance, rate, spending }) => (
+                <tr key={chance}>
+                  <Td>{formatPercent(chance * 100, 0)}</Td>
+                  <Td align="right">{rate === null ? t('noRate') : formatPercent(rate * 100, 1)}</Td>
+                  <Td align="right">{spending === null ? t('noRate') : money(spending)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </>
   );

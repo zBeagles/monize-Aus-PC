@@ -160,11 +160,6 @@ export interface FireInputs {
   growthRateBridge: number;
   /** Nominal growth once super can be reached. */
   growthRateRetirement: number;
-  /**
-   * Share of savings spent in the first year of retirement, for the rule of
-   * thumb only: nothing in the projection uses it. Absent: the default.
-   */
-  safeWithdrawalRate?: number;
   /** Age of the oldest person by which super alone must have lasted. */
   superMustLastToAge: number;
   mortgage: FireMortgageInputs | null;
@@ -380,10 +375,16 @@ export interface FireYearRow {
   shortfall: number;
 }
 
-/** Yearly spending over the safe withdrawal rate: a rule of thumb, not the plan. */
-export interface FireWithdrawalRule {
-  rate: number;
-  amount: number;
+/**
+ * A safe withdrawal rate worked out from the plan: the most it could spend in
+ * the retirement year, and that as a share of everything held as the year
+ * opens. The Age Pension and other income pay for part of the spending.
+ * `spending` null when not even spending nothing lasts, `rate` null too when
+ * nothing is held.
+ */
+export interface FireWithdrawalRate {
+  rate: number | null;
+  spending: number | null;
 }
 
 export interface FireSummary {
@@ -413,7 +414,8 @@ export interface FireSummary {
    * FIRE is not reached.
    */
   additionalSuperHelps: boolean | null;
-  withdrawalRule: FireWithdrawalRule;
+  /** At the expected returns, in the FIRE year; null when FIRE is not reached. */
+  withdrawalRate: FireWithdrawalRate | null;
   realRates: {
     accumulation: number;
     bridge: number;
@@ -498,6 +500,8 @@ export interface FireRandomResult {
   medianRanOutAge: number | null;
   /** Total held at the start of each year: the 10th, 50th and 90th in 100. */
   bands: { year: number; low: number; middle: number; high: number }[];
+  /** The most spending that lasts in each share of the runs, safest first. */
+  ratesByChance: (FireWithdrawalRate & { chance: number })[];
 }
 
 /** Amounts are whole dollars; null where no amount up to the limit works. */
@@ -514,7 +518,10 @@ export interface FireTargets {
    * proportions the plan expects to hold them.
    */
   fireNumber: number | null;
-  withdrawalRule: FireWithdrawalRule;
+  /** At the expected returns: `mostSpending` over `expectedThen`. */
+  withdrawalRate: FireWithdrawalRate;
+  /** Lasting through every past run of markets; null when none is long enough. */
+  pastMarketsRate: FireWithdrawalRate | null;
   /** Total the plan expects to hold by then. */
   expectedThen: number;
   heldNow: number;

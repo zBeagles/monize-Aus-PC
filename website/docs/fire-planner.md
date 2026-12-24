@@ -28,14 +28,22 @@ Treat 4% as a starting point, not a promise:
 
 - It was tested on United States markets, before tax and fees.
 - It assumes 30 years. For 40 to 50 years or more, one [guide for early retirees](https://choosefi.com/financial-independence/early-retirement-4-percent-rule) suggests 3.25% to 3.5%.
-- A [2016 Morningstar study for Australian retirees](https://www.firstlinks.com.au/safe-withdrawal-rates-australian-retirees/) put the rate at 2.5% to be almost certain of lasting 30 years, and 3.9% for an 80% chance.
+- A [2016 Morningstar study for Australian retirees](https://www.firstlinks.com.au/safe-withdrawal-rates-australian-retirees/) found about 2.5% was safe over Australian history, after a 1% yearly fee. Looking ahead, it put 2.8% at a 99% chance of lasting, and 3.9% at 80%.
 - It leaves out the Age Pension, and the years before you can reach your super.
 
-### Setting Your Own Rate
+### Your Plan's Own Rate
 
-Enter a **Safe withdrawal rate** from 1% to 10% under **Spending and growth**. It starts at 4% and is saved with the scenario. The planner divides your yearly spending by it and shows the answer as **Rule of thumb at 4%** (or your own rate), in the results at the top and under [Testing Your Plan](#testing-your-plan). A lower rate is more cautious and needs more savings.
+You do not enter a withdrawal rate. The planner works it out from your plan: the most you could spend in the year you stop, as a share of everything you expect to hold then. If you expect to hold $1,500,000 and could spend $66,000 a year, the rate is 4.4%.
 
-**The rate does not change your FIRE year.** The planner works out every year of your own plan instead, with your tax, super, Age Pension and changes in spending. The rule of thumb leaves those out, along with the home loan, so the two can differ widely. Compare it with your **FIRE number**, which is the planner's own answer to the same question. The growth rates you enter are what your investments earn, not a withdrawal rate.
+It is worked out in three ways:
+
+- **At your expected returns.** This is in the results for your FIRE year. Markets rarely follow the average, so treat it as about an even chance of lasting, not a safe one.
+- **By chance of lasting.** Under [Testing Your Plan](#testing-your-plan), a table shows the rate, and the spending a year, that lasted in 99%, 95%, 90% and 80% of 1,000 random runs. A higher chance means a lower rate.
+- **What survived past markets.** The rate that would have lasted through every past run of Australian markets long enough for your plan. This is the closest to how the 4% rule was worked out. Australian shares did well over those years, so it can be higher than the others.
+
+Your rate can be above 4%. The Age Pension, other income and any one-off amounts pay for part of the spending, and your plan may be shorter than 30 years. The home loan and changes over time are paid on top of it. It fits the year and savings it was worked out for, so it moves when your plan does.
+
+The rate is an answer, not a setting: your FIRE year comes from every year of your own plan, not from the rate. The growth rates you enter are what your investments earn, not a withdrawal rate.
 
 ## How the Prediction Works
 
@@ -60,6 +68,7 @@ Each year is in one of three phases, shown in the workings: **Working** until th
 - **Age Pension**: the first year any would be paid.
 - **Outside super at preservation**: the investments outside super at the start of that year, which top up super if super alone falls short.
 - **Money runs out**: the first year after FIRE that spending could not be paid from any balance, or the last projected year if the money lasts.
+- **Your plan's withdrawal rate (SWR), at expected returns**: the most you could spend in your FIRE year, as a share of what you expect to hold then. See [Your Plan's Own Rate](#your-plans-own-rate).
 - **Would more super help?** **Yes** means your outside investments cover the years until preservation age but super alone would not last, so contributing more to super would bring FIRE forward.
 
 **Projected balances** charts your outside-super investments and super each year, with the FIRE year, the preservation year and the year super must last to marked. **Show workings** opens the year-by-year table: the year, each person's age, the phase, salary, other income, income tax (on salary and other income alone, with the Medicare levy), investment growth outside super, investment tax (the extra tax the investment income adds on top of your own income, worked through your own tax brackets, less its franking credits, which are refunded if they are more than the tax), super growth after the tax on super earnings, spending, the net of your changes over time in the years any applies (extra salary or income adds, extra spending subtracts), both balances, what was needed to bridge to super, the super needed, and any shortfall. Select a year to open all of that year's workings directly beneath its row, and select it again to close them; several years can be open at once. **Refresh** beside the table works the projection out again, and the time beside it says when the figures on screen were last worked out. Every amount is in today's dollars; switch on **Show amounts before inflation is taken off** to see each year's amounts grown by your inflation rate instead. When large figures would not fit, the table's text gets smaller rather than the table scrolling sideways, and the table scrolls within the screen so its scroll bar is always in view. The workings come in sections, each ending in a subtotal: **Taxable income** (salary, other income, the changes over time to each, and the investment income paid out that year: the taxable part of the outside-super return, with franked dividends grossed up by their credits, the taxable part of gains held over a year, other realised gains and the taxable gain on what you withdraw), **Other and investments outside super** (salary sacrificed to super, any Age Pension, then the outside-super balance at the start of the year, what the year's savings added to it or spending drew from it, its growth, and the taxes paid from it, ending at the end-of-year balance), **Taxes** (income tax and the Medicare levy, investment tax, the Medicare levy surcharge and Division 293 tax), **Expenses** (living expenses, the changes over time to spending, and mortgage repayments) and **Super** (the start of the year, concessional contributions (the employer's super guarantee and salary sacrifice, before tax), the contributions tax taken from them on deposit, non-concessional contributions (paid from after-tax income, so not taxed on deposit; only their earnings are taxed), the minimum withdrawal for your age, any further withdrawals to pay the bills, growth before the super earnings tax, the earnings tax, and growth after it, ending at the end-of-year balance). The **FIRE test** follows, with each part of the test. With two people each section has a column for each person and a **Total** column; spending, the mortgage and the FIRE test are the household's and show only in the total.
@@ -78,7 +87,6 @@ For the starting balances, pick the Monize accounts that hold each person's inve
 - **Work it out from my spending** fills in yearly spending from your own transactions. It lists what you spent in each category over the last twelve whole months (fewer if your records are newer), all ticked. Untick anything you will not spend each year, then select **Use ... a year** to put the yearly average in the box. The figures match the Spending by Category report, so transfers are not counted. That includes loan repayments recorded as transfers. If you enter your home loan below, untick home loan interest so it is not counted twice.
 - **Super must last until age**: the oldest person's age by which super, with what is left outside super, must still cover your spending (90 to start with).
 - **Inflation** (3% to start with) and three growth rates (8%, 6% and 5% to start with): **Growth while working**, **Growth from FIRE to preservation age**, and **Growth once super can be reached**. A lower rate after FIRE reflects a more cautious portfolio. These are what your investments earn, not a [safe withdrawal rate](#what-fire-and-swr-mean).
-- **Safe withdrawal rate**: 4% to start with, from 1% to 10%. It only sets the [rule of thumb](#setting-your-own-rate) shown beside your plan.
 - **Home loan**: the amount owing, interest rate, years remaining and any extra yearly repayments. The repayment stays fixed in dollars, so it shrinks in today's dollars each year, and stops when the loan is paid off. These figures are typed in, not read from a mortgage in Monize, so an [offset account](accounts.md#offset-accounts) does not lower the interest here. To allow for one, enter the amount owing less the offset balance, and then do not also pick the offset account as an investment outside super.
 
 ### Changes Over Time
@@ -128,7 +136,7 @@ Leave **Year you stop full-time work** blank to test your FIRE year, or enter an
 
 - **Extra savings needed a year** until then, **or extra invested today**.
 - **Most you could spend a year** once you stop, before changes over time and the home loan.
-- **Rule of thumb** at your [safe withdrawal rate](#setting-your-own-rate), to compare with the FIRE number.
+- **Your plan's withdrawal rate (SWR), at expected returns**, and the **rate that survived past markets**, explained in [Your Plan's Own Rate](#your-plans-own-rate).
 - **FIRE number**: the total you need when you stop, inside and outside super in the proportions the plan expects. **Progress** is what you hold today as a share of it.
 - **Coast FIRE**: the first year you could stop saving and spend all your pay, and still stop work in the year being tested. Enter a later year to see how much sooner you could coast.
 
@@ -138,7 +146,7 @@ Three stress tests then show whether the money lasts until the age you set under
 
 - **If markets crash**: everything invested falls by the amount you set in the year you stop, or 5 or 10 years later. Other years earn your expected returns.
 - **If past Australian markets repeat**: replays every run of years since 1950 that is long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. **Part held in shares** sets how much follows the market; the rest only keeps up with inflation. The share figures before 1980 are less certain.
-- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer.
+- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer. **Safe withdrawal rate by chance of lasting** lists the most you could spend a year for a 99%, 95%, 90% and 80% chance, from the same runs.
 
 > [!NOTE]
 > The tests start from the year you stop work; years before that earn your expected rate. They are estimates, not forecasts or financial advice.

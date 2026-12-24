@@ -185,6 +185,64 @@ describe("analyseFire", () => {
     expect(none.history.sequences[0].marketYear).toBe(1950);
   });
 
+  it("works out the plan's own withdrawal rate", () => {
+    // Nothing grows: 1,200,000 over 24 years is 50,000 a year, or 1/24.
+    const level = { rate: 50_000 / 1_200_000, spending: 50_000 };
+    const flat = analyse(plain(), 2026, { ...OPTIONS, shareOfShares: 0 });
+    expect(flat.targets.withdrawalRate).toEqual(level);
+    expect(flat.targets.pastMarketsRate).toEqual(level);
+    // What is held decides it, not what is spent now.
+    const thrifty = plain({}, { annualExpenses: 20_000 });
+    expect(analyse(thrifty).targets.withdrawalRate).toEqual(level);
+    expect(projectFire(thrifty, 2026).summary.withdrawalRate).toEqual(level);
+  });
+
+  it("answers it for the FIRE year on the projection", () => {
+    const inputs = plain({ nonSuperBalance: 130_000, salary: 60_000 });
+    const { summary } = projectFire(inputs, 2026);
+    expect(summary.withdrawalRate).toEqual(
+      analyse(inputs, summary.fireYear!).targets.withdrawalRate,
+    );
+    const never = plain({ nonSuperBalance: 0, superBalance: 0 });
+    expect(projectFire(never, 2026).summary.withdrawalRate).toBeNull();
+  });
+
+  it("finds the most that every past run of markets could pay for", () => {
+    const { rate, spending } = analyse(plain()).targets.pastMarketsRate!;
+    expect(rate).toBe(spending! / 1_200_000);
+    const failures = (annualExpenses: number) =>
+      analyse(plain({}, { annualExpenses })).history.sequences.filter(
+        (s) => s.ranOutYear !== null,
+      ).length;
+    expect(failures(spending!)).toBe(0);
+    expect(failures(spending! + 1)).toBeGreaterThan(0);
+  });
+
+  it("ties each chance of lasting to the most that could be spent", () => {
+    const { ratesByChance, runs } = analyse(plain()).random;
+    expect(ratesByChance.map((r) => r.chance)).toEqual([0.99, 0.95, 0.9, 0.8]);
+    const lasted = (annualExpenses: number) =>
+      analyse(plain({}, { annualExpenses })).random.lasted;
+    const { chance, rate, spending } = ratesByChance[1];
+    expect(rate).toBe(spending! / 1_200_000);
+    expect(lasted(spending!)).toBeGreaterThanOrEqual(chance * runs);
+    expect(lasted(spending! + 1)).toBeLessThan(chance * runs);
+    const spendings = ratesByChance.map((r) => r.spending!);
+    expect(spendings).toEqual([...spendings].sort((a, b) => a - b));
+  });
+
+  it("has no rate with nothing held, or no past run long enough", () => {
+    const nothing = analyse(plain({ nonSuperBalance: 0, superBalance: 0 }));
+    expect(nothing.targets.withdrawalRate.rate).toBeNull();
+    expect(nothing.targets.pastMarketsRate!.rate).toBeNull();
+    const long = analyse(
+      plain({ birthDate: "2000-01-01" }, { superMustLastToAge: 110 }),
+    );
+    expect(long.history.sequences).toEqual([]);
+    expect(long.targets.pastMarketsRate).toBeNull();
+    expect(long.targets.withdrawalRate.rate).not.toBeNull();
+  });
+
   it("gives the expected path when nothing is random, and repeats itself", () => {
     const calm = analyse(plain(), 2026, { ...OPTIONS, volatility: 0 }).random;
     expect(calm.lasted).toBe(calm.runs);
@@ -195,6 +253,10 @@ describe("analyseFire", () => {
       high: 1_150_000,
     });
     expect(calm.bands).toHaveLength(25);
+    // With nothing random every chance is the expected rate.
+    expect(calm.ratesByChance.map((r) => r.spending)).toEqual([
+      50_000, 50_000, 50_000, 50_000,
+    ]);
     const wild = analyse(plain()).random;
     expect(wild).toEqual(analyse(plain()).random);
     expect(wild.lasted).toBeGreaterThan(0);
