@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { Category } from "./entities/category.entity";
 
 /**
  * Unhide a category and every hidden category above it. Also how an import, or
@@ -45,4 +46,38 @@ export async function clearSuperRoleCategory(
       [userId, categoryId],
     );
   }
+}
+
+/** Whether a hidden default under `parentId` already has this name, in any case. */
+export async function hiddenNameTaken(
+  m: EntityManager,
+  userId: string,
+  name: string,
+  parentId: string | null,
+): Promise<boolean> {
+  const wanted = name.trim().toLowerCase();
+  const hidden =
+    (await m.getRepository(Category).find({
+      where: { userId, isHidden: true },
+      select: ["id", "name", "parentId"],
+    })) ?? [];
+  return hidden.some(
+    (c) =>
+      (c.parentId ?? null) === parentId &&
+      c.name.trim().toLowerCase() === wanted,
+  );
+}
+
+/** What a delete's foreign keys and `remove()` clear, for a category being hidden. */
+export async function clearHiddenPreferences(
+  m: EntityManager,
+  userId: string,
+  categoryId: string,
+): Promise<void> {
+  await m.query(
+    `UPDATE payees SET default_category_id = NULL
+      WHERE user_id = $1 AND default_category_id = $2`,
+    [userId, categoryId],
+  );
+  await clearSuperRoleCategory(m, userId, categoryId);
 }

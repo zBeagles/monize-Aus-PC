@@ -13,14 +13,18 @@ least one category of their own:
 1. A category that already carries a `default_key` keeps it, whatever it is now
    called or wherever it was moved.
 2. Otherwise an entry adopts the unmarked category of its name (any English
-   spelling) under its own parent. A subcategory whose name the catalog uses
-   once also adopts that name elsewhere, when exactly one such category exists.
+   spelling) under its own parent. Failing that, a parent entry adopts the
+   category holding at least two, and half, of its default subcategories, and an
+   entry whose name the catalog uses once adopts that name elsewhere, when
+   exactly one such category exists.
 3. A generic entry still missing is created, with the catalog's tax settings.
-   An adopted category keeps the person's settings.
+   An adopted category keeps the person's settings. Under a hidden parent the
+   new subcategory is hidden too; under a parent of another type none is added.
 
-A default renamed before it was ever marked cannot be recognised, so the
-original name is added beside it. Country-overlay entries are adopted, never
-added. A person with no category is left for "Import default categories".
+A default renamed before it was ever marked, and not recognised by its
+subcategories, cannot be told apart, so the original name is added beside it.
+Country-overlay entries are adopted, never added. The same runs after a backup
+restore and after an import. A person with no category is left for "Import default categories".
 
 ## Hiding
 
@@ -36,6 +40,7 @@ refuses it, and preferences that a delete clears are cleared. A hidden category:
 - is unhidden when an import files a row under its name.
 
 Undoing a hide unhides; undoing the creation of a category that has since become
-a default hides it.
+a default hides it. Undoing an older deletion of a category whose name a default
+has since taken brings that default back and moves the rows onto it.
 
 Reset and restore still remove every category.

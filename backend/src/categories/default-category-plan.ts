@@ -101,13 +101,14 @@ export interface ExistingCategory {
   name: string;
   categoryType: CategoryType;
   defaultKey?: string | null;
+  isHidden?: boolean;
 }
 
 export interface DefaultCategoryPlan {
   /** Existing categories that are a default and are not yet marked as one. */
   marks: { id: string; key: string }[];
   /** Missing generic defaults; a child after its parent. */
-  creates: DefaultEntry[];
+  creates: (DefaultEntry & { hidden: boolean })[];
 }
 
 const fold = (name: string): string => name.trim().toLowerCase();
@@ -115,14 +116,16 @@ const fold = (name: string): string => name.trim().toLowerCase();
 /**
  * A category already marked keeps its entry whatever it is now called. Failing
  * that, an entry adopts the unmarked category of its name (any spelling in
- * `namesOf`) under its own parent; a subcategory whose name the catalog uses
- * only once also adopts that name wherever the person moved it.
+ * `namesOf`) under its own parent. Then, for one renamed or moved: a parent
+ * entry adopts the category holding most of its default subcategories, and an
+ * entry whose name the catalog uses once adopts that name wherever it is.
  */
 export function planDefaultCategories(
   existing: readonly ExistingCategory[],
   namesOf: (entry: DefaultEntry) => readonly string[],
 ): DefaultCategoryPlan {
   const entries = allDefaultEntries();
+  const byId = new Map(existing.map((c) => [c.id, c]));
   const idByKey = new Map<string, string>();
   const taken = new Set<string>();
   for (const category of existing) {
@@ -133,20 +136,49 @@ export function planDefaultCategories(
   }
 
   const nameUses = new Map<string, number>();
+  const childrenOfEntry = new Map<string, DefaultEntry[]>();
   for (const entry of entries) {
     nameUses.set(fold(entry.name), (nameUses.get(fold(entry.name)) ?? 0) + 1);
+    if (entry.parentKey) {
+      childrenOfEntry.set(entry.parentKey, [
+        ...(childrenOfEntry.get(entry.parentKey) ?? []),
+        entry,
+      ]);
+    }
   }
 
   const marks: { id: string; key: string }[] = [];
-  const creates: DefaultEntry[] = [];
+  const creates: (DefaultEntry & { hidden: boolean })[] = [];
   const creating = new Set<string>();
+  const hiddenCreates = new Set<string>();
+
+  /** The unmarked category that holds most of a parent entry's children. */
+  const holderOfChildren = (
+    entry: DefaultEntry,
+    free: readonly ExistingCategory[],
+  ): ExistingCategory | undefined => {
+    const wanted = childrenOfEntry.get(entry.key) ?? [];
+    if (wanted.length === 0) return undefined;
+    const names = new Set(wanted.flatMap((e) => namesOf(e).map(fold)));
+    const scored = free
+      .filter((c) => c.categoryType === entry.type)
+      .map((c) => ({
+        category: c,
+        score: existing.filter(
+          (child) => child.parentId === c.id && names.has(fold(child.name)),
+        ).length,
+      }))
+      // Two at least, and half of them: one shared "Other" proves nothing.
+      .filter((s) => s.score >= 2 && s.score * 2 >= wanted.length)
+      .sort((a, b) => b.score - a.score);
+    return scored[0]?.category;
+  };
 
   for (const entry of entries) {
     if (idByKey.has(entry.key)) continue;
     const names = new Set(namesOf(entry).map(fold));
-    const free = existing.filter(
-      (c) => !taken.has(c.id) && names.has(fold(c.name)),
-    );
+    const unmarked = existing.filter((c) => !taken.has(c.id));
+    const free = unmarked.filter((c) => names.has(fold(c.name)));
     const parentId = entry.parentKey
       ? (idByKey.get(entry.parentKey) ?? null)
       : null;
@@ -155,9 +187,12 @@ export function planDefaultCategories(
       entry.parentKey && !parentId
         ? []
         : free.filter((c) => c.parentId === parentId);
-    let match =
+    let match: ExistingCategory | undefined =
       siblings.find((c) => c.categoryType === entry.type) ?? siblings[0];
-    if (!match && entry.parentKey && nameUses.get(fold(entry.name)) === 1) {
+    if (!match && !entry.parentKey) {
+      match = holderOfChildren(entry, unmarked);
+    }
+    if (!match && nameUses.get(fold(entry.name)) === 1) {
       const elsewhere = free.filter((c) => c.categoryType === entry.type);
       if (elsewhere.length === 1) match = elsewhere[0];
     }
@@ -167,12 +202,20 @@ export function planDefaultCategories(
       marks.push({ id: match.id, key: entry.key });
       continue;
     }
-    const parentAvailable =
-      !entry.parentKey || parentId !== null || creating.has(entry.parentKey);
-    if (entry.generic && parentAvailable) {
-      creating.add(entry.key);
-      creates.push(entry);
+    if (!entry.generic) continue;
+    let hidden = false;
+    if (entry.parentKey) {
+      const parent = parentId ? byId.get(parentId) : undefined;
+      if (!parent && !creating.has(entry.parentKey)) continue;
+      // The database gives a child its parent's type, so one adopted under
+      // another type gets no new children.
+      if (parent && parent.categoryType !== entry.type) continue;
+      // Under a hidden parent, a new subcategory arrives hidden too.
+      hidden = parent?.isHidden === true || hiddenCreates.has(entry.parentKey);
     }
+    creating.add(entry.key);
+    if (hidden) hiddenCreates.add(entry.key);
+    creates.push({ ...entry, hidden });
   }
 
   return { marks, creates };

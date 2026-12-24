@@ -186,6 +186,8 @@ function CategoriesContent() {
   const transferCount = activeCategories.filter(isTransferCategory).length;
   const topLevelCount = activeCategories.filter((c) => !c.parentId).length;
 
+  const shownCount = filteredCategories.filter((c) => !c.isHidden).length;
+
   usePageAddAction(t('page.newButton'), openCreate);
 
   return (
@@ -318,9 +320,9 @@ function CategoriesContent() {
         </div>
 
         {/* Total count */}
-        {filteredCategories.length > 0 && (
+        {shownCount > 0 && (
           <div className="mt-4 text-sm text-gray-500 dark:text-gray-400 text-center">
-            {filteredCategories.length !== 1 ? t('page.countPlural', { count: filteredCategories.length }) : t('page.countSingle')}
+            {shownCount !== 1 ? t('page.countPlural', { count: shownCount }) : t('page.countSingle')}
           </div>
         )}
       </main>

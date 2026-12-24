@@ -624,7 +624,7 @@ export class PayeeAutoMergeService {
     if (categoryIds.length > 0) {
       const owned = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(Category).find({
-          where: { id: In(categoryIds), userId },
+          where: { id: In(categoryIds), userId, isHidden: false },
           select: ["id"],
         }),
       );

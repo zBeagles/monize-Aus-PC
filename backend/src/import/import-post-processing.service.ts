@@ -1,4 +1,12 @@
-import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
+import {
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+  forwardRef,
+} from "@nestjs/common";
+import { I18nService } from "nestjs-i18n";
+import { syncDefaultCategoriesAfter } from "../categories/default-category-sync";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { repriceSettledLoanTemplates } from "../loan-installments/reprice-template";
@@ -46,6 +54,7 @@ export class ImportPostProcessingService {
     private securitiesService: SecuritiesService,
     @Inject(forwardRef(() => RateHistoryCatchUpService))
     private rateHistoryCatchUp: RateHistoryCatchUpService,
+    @Optional() private readonly i18n?: I18nService,
   ) {}
 
   async run(
@@ -54,6 +63,14 @@ export class ImportPostProcessingService {
     affectedAccountIds: Set<string>,
     settledScheduleIds: ReadonlySet<string> = new Set(),
   ): Promise<void> {
+    // An import into a new book brings categories: give it the defaults now.
+    await syncDefaultCategoriesAfter(
+      this.dataSource,
+      this.i18n,
+      userId,
+      this.logger,
+    );
+
     // Recalculate current_balance for all affected accounts so that
     // future-dated transactions are excluded. During import,
     // updateAccountBalance() adds every transaction amount regardless

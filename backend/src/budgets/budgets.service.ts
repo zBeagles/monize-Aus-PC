@@ -489,7 +489,7 @@ export class BudgetsService {
 
     const category = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Category).findOne({
-        where: { id: dto.categoryId, userId },
+        where: { id: dto.categoryId, userId, isHidden: false },
       }),
     );
 

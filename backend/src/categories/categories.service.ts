@@ -22,7 +22,11 @@ import { ActionHistoryService } from "../action-history/action-history.service";
 import { toCountMap } from "../common/count-map.util";
 import { getDefaultCategories } from "./country-category-additions";
 import { defaultKeyOf } from "./default-category-plan";
-import { clearSuperRoleCategory, unhideCategory } from "./hidden-category";
+import {
+  clearSuperRoleCategory,
+  hiddenNameTaken,
+  unhideCategory,
+} from "./hidden-category";
 import { defaultTaxDeductible, defaultTaxExcluded } from "./default-categories";
 import { isSupportedLocale } from "../i18n/config";
 import { ImportDefaultsDto } from "./dto/import-defaults.dto";
@@ -88,6 +92,37 @@ export class CategoriesService {
     }
   }
 
+  /** The name is still the hidden default's: say so rather than make a twin. */
+  private async assertNotAHiddenName(
+    m: EntityManager,
+    userId: string,
+    name: string,
+    parentId: string | null,
+  ): Promise<void> {
+    if (await hiddenNameTaken(m, userId, name, parentId)) {
+      throw new BadRequestException(
+        tr(
+          "errors.categories.hiddenNameExists",
+          "A hidden default category already has this name. Unhide it on the Categories page instead.",
+        ),
+      );
+    }
+  }
+
+  private hasSubcategories(hide: boolean): BadRequestException {
+    return new BadRequestException(
+      hide
+        ? tr(
+            "errors.categories.hideHasSubcategories",
+            "Cannot hide a category with subcategories. Hide or move the subcategories first.",
+          )
+        : tr(
+            "errors.categories.hasSubcategories",
+            "Cannot delete category with subcategories. Delete or reassign subcategories first.",
+          ),
+    );
+  }
+
   private assertNotHidden(category: {
     name: string;
     isHidden?: boolean;
@@ -135,23 +170,12 @@ export class CategoriesService {
         memberFields.householdMemberId,
       );
       const repo = m.getRepository(Category);
-      // The name is still the hidden default's: say so rather than make a twin.
-      const hidden = await repo.count({
-        where: {
-          userId,
-          name: rest.name,
-          parentId: createCategoryDto.parentId ?? IsNull(),
-          isHidden: true,
-        },
-      });
-      if (hidden > 0) {
-        throw new BadRequestException(
-          tr(
-            "errors.categories.hiddenNameExists",
-            "A hidden default category already has this name. Unhide it on the Categories page instead.",
-          ),
-        );
-      }
+      await this.assertNotAHiddenName(
+        m,
+        userId,
+        rest.name,
+        createCategoryDto.parentId ?? null,
+      );
       const category = repo.create({
         ...rest,
         ...memberFields,
@@ -669,6 +693,15 @@ export class CategoriesService {
       }
     }
 
+    const nextName = updateCategoryDto.name ?? category.name;
+    const nextParent =
+      updateCategoryDto.parentId !== undefined
+        ? updateCategoryDto.parentId || null
+        : category.parentId;
+    if (nextName !== category.name || nextParent !== category.parentId) {
+      await this.assertNotAHiddenName(m, userId, nextName, nextParent);
+    }
+
     // SECURITY: Explicit property mapping instead of Object.assign to prevent mass assignment
     if (updateCategoryDto.name !== undefined)
       category.name = updateCategoryDto.name;
@@ -922,14 +955,7 @@ export class CategoriesService {
       }),
     );
 
-    if (childCount > 0) {
-      throw new BadRequestException(
-        tr(
-          "errors.categories.hasSubcategories",
-          "Cannot delete category with subcategories. Delete or reassign subcategories first.",
-        ),
-      );
-    }
+    if (childCount > 0) throw this.hasSubcategories(hide);
 
     const beforeData = {
       id: category.id,
@@ -979,6 +1005,14 @@ export class CategoriesService {
             id,
           }),
         );
+      }
+      if (hide) {
+        // Counted again under the lock: the `subcategories` reference is
+        // dropped below, so a child added since the first count shows only here.
+        const added = await m.getRepository(Category).count({
+          where: { parentId: id, userId, isHidden: false },
+        });
+        if (added > 0) throw this.hasSubcategories(hide);
       }
       if (reassignTo !== undefined) {
         let target: string | null = null;
@@ -1040,11 +1074,17 @@ export class CategoriesService {
       if (references.length > 0) {
         const summary = recordInUseSummary(references);
         throw recordInUseException(
-          tr(
-            "errors.categories.inUse",
-            `Category "${locked.name}" cannot be deleted: it is still used by ${summary}. Reassign or remove these first.`,
-            { name: locked.name, summary },
-          ),
+          hide
+            ? tr(
+                "errors.categories.hideInUse",
+                `Category "${locked.name}" cannot be hidden: it is still used by ${summary}. Reassign or remove these first.`,
+                { name: locked.name, summary },
+              )
+            : tr(
+                "errors.categories.inUse",
+                `Category "${locked.name}" cannot be deleted: it is still used by ${summary}. Reassign or remove these first.`,
+                { name: locked.name, summary },
+              ),
           references,
         );
       }

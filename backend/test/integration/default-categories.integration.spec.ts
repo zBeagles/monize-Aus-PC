@@ -86,9 +86,7 @@ describe("default categories (integration)", () => {
     expect(await listed()).toBe(false);
     expect(
       (
-        await as(() =>
-          service.findAll(user.id, false, { includeHidden: true }),
-        )
+        await as(() => service.findAll(user.id, false, { includeHidden: true }))
       ).find((c) => c.id === target.id)?.isHidden,
     ).toBe(true);
 
@@ -101,5 +99,23 @@ describe("default categories (integration)", () => {
 
     await as(() => service.unhide(user.id, target.id));
     expect(await listed()).toBe(true);
+  });
+
+  it("undoes an older delete onto the default that has since taken its place", async () => {
+    const user = await createTestUserDirect(dataSource);
+    const as = <T>(fn: () => Promise<T>) => withUserContext(user.id, fn);
+    const old = await createTestCategory(dataSource, user.id, {
+      name: "Franking Credits",
+    });
+    await as(() => service.remove(user.id, old.id));
+    await createTestCategory(dataSource, user.id, { name: "Mine" });
+    await startup.onApplicationBootstrap();
+
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await as(() => history.undo(user.id));
+
+    expect(
+      (await all(user.id)).filter((c) => c.name === "Franking Credits"),
+    ).toHaveLength(1);
   });
 });

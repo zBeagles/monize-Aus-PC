@@ -25,7 +25,7 @@ describe("planDefaultCategories", () => {
   it("gives a book with one category of its own every generic default", () => {
     const { marks, creates } = plan([cat("a", "My own thing")]);
     expect(marks).toEqual([]);
-    expect(creates).toEqual(generic);
+    expect(creates).toEqual(generic.map((e) => ({ ...e, hidden: false })));
     expect(creates.map((e) => e.key)).toContain("frankingCredits");
   });
 
@@ -101,5 +101,54 @@ describe("planDefaultCategories", () => {
       ),
     ];
     expect(plan(after)).toEqual({ marks: [], creates: [] });
+  });
+});
+
+describe("planDefaultCategories, renamed or moved before marking", () => {
+  const foodChildren = [
+    "Alcohol",
+    "Coffee Shops",
+    "Dining Out",
+    "Groceries",
+    "Takeout",
+  ];
+  const under = (parentId: string) =>
+    foodChildren.map((name) => cat(name, name, { parentId }));
+
+  it.each([
+    ["renamed", [cat("f", "Food & Drink"), ...under("f")]],
+    [
+      "moved",
+      [cat("l", "Living"), cat("f", "Food", { parentId: "l" }), ...under("f")],
+    ],
+  ])("adds no twin of a %s parent or its children", (_label, existing) => {
+    const { marks, creates } = plan(existing);
+    expect(marks).toContainEqual({ id: "f", key: "food" });
+    expect(creates.filter((e) => e.key.startsWith("food"))).toEqual([]);
+  });
+
+  it("does not take one shared subcategory as the same parent", () => {
+    const { marks } = plan([
+      cat("x", "Mine"),
+      cat("o", "Other", { parentId: "x" }),
+    ]);
+    expect(marks.find((m) => m.id === "x")).toBeUndefined();
+  });
+
+  it("adds no children under a parent of another type", () => {
+    const { marks, creates } = plan([
+      cat("g", "Gifts", { categoryType: "income" }),
+    ]);
+    expect(marks).toContainEqual({ id: "g", key: "gifts" });
+    expect(creates.filter((e) => e.parentKey === "gifts")).toEqual([]);
+  });
+
+  it("adds a new subcategory hidden under a hidden parent", () => {
+    const { creates } = plan([
+      cat("f", "Food", { defaultKey: "food", isHidden: true }),
+    ]);
+    const children = creates.filter((e) => e.parentKey === "food");
+    expect(children.length).toBeGreaterThan(0);
+    expect(children.every((e) => e.hidden)).toBe(true);
   });
 });

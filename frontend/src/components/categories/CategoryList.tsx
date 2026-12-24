@@ -267,7 +267,7 @@ const CategoryRow = memo(function CategoryRow({
       {category.isSystem && density !== 'dense' && (
         <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">{t('list.systemBadge')}</span>
       )}
-      {category.defaultKey && density !== 'dense' && (
+      {category.defaultKey && (
         <span
           className="ml-2 text-xs text-gray-400 dark:text-gray-500"
           title={t('list.defaultBadgeTitle')}

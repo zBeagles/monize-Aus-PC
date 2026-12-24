@@ -9,7 +9,7 @@ Categories and payees are the organizational backbone of your financial data. Ca
 Categories are used to classify transactions by purpose (e.g., "Groceries," "Rent," "Salary"). They form a hierarchical tree structure with parent and child categories.
 
 > [!NOTE]
-> A fresh account has no categories. The Categories page then offers **Import Default Categories** or **Create Your Own**. The import asks for a **Country** (Canada, the United Kingdom and the United States add their own tax and benefit categories; **Generic** adds none) and the **Language** the names are created in: English or one of its regional spellings. The result is an ordinary set of income and expense categories with subcategories, which you can rename, recolour or delete like any other. The import is only possible while you have no categories of your own.
+> A fresh account has no categories. The Categories page then offers **Import Default Categories** or **Create Your Own**. The import asks for a **Country** (Canada, the United Kingdom and the United States add their own tax and benefit categories; **Generic** adds none) and the **Language** the names are created in: English or one of its regional spellings. The result is a set of income and expense categories with subcategories, which you can rename and recolour, and [hide](#default-categories-are-hidden-not-deleted). The import is only possible while you have no categories of your own.
 
 ### Category Hierarchy
 
@@ -72,6 +72,12 @@ Click **Edit** on a category's row, or **Edit** on its detail page, to change an
 
 ![The Edit Category dialog for a subcategory, with its type, colour and automatic sign inherited from its parent](images/categories-edit-dialog.png)
 
+#### Default categories are hidden, not deleted
+
+The categories Monize comes with are marked **Default**. Once you have any category of your own, every missing default is added each time Monize starts, and after an import or a backup restore. A category you already have under the same name is used instead of adding a second one. One you renamed before it was marked may not be recognised, in which case the default is added beside it and you can hide whichever you do not want.
+
+A default category has **Hide** in place of **Delete**. Hiding works like deleting: the same checks, and the same choice of where its transactions go. The category is then offered nowhere, and stays on the Categories page greyed out and marked **Hidden**. Click **Unhide** to use it again. Importing a file that files transactions under its name also unhides it.
+
 #### Deleting a Category
 
 Click **Delete** on a category's row or detail page. Monize first checks how many records use the category (transactions, scheduled bills and deposits, budgets, rules, reports and more):
@@ -82,7 +88,7 @@ Click **Delete** on a category's row or detail page. Monize first checks how man
 
 ![The delete dialog for a category in use, offering to reassign its transactions to another category](images/categories-delete-dialog.png)
 
-A category that still has subcategories cannot be deleted: move or delete its subcategories first. Payees that used the deleted category as their [default category](#default-categories) are left without one. Deleting cannot be undone from the dialog.
+A category that still has subcategories cannot be deleted or hidden: move, delete or hide its subcategories first. Payees that used the deleted category as their [default category](#default-categories) are left without one. Deleting cannot be undone from the dialog.
 
 There is no separate merge for categories: to merge one category into another, delete it and reassign its transactions to the category you keep.
 
@@ -112,7 +118,7 @@ Each category has one of three types:
 - **Expense categories** -- Groceries, rent, utilities, entertainment, etc.
 - **Transfer categories** -- what a movement between your own accounts was for: Investment Contributions, Credit Card Payments, Savings Contributions and the like.
 
-Income and Expense determine how transactions are counted in reports (income vs. expenses charts). A Transfer category is neither: a transfer is not income or spending, so it never enters those totals. A Transfer category goes **only on a transfer**; Monize does not offer it on an ordinary transaction or on a split's category line, and refuses it there. The **Import Default Categories** set includes a short **Transfers** group (it applies only while you have no categories; nothing is added to an existing set); you can rename, recolour or delete it like any other, and **Create Your Own** works for Transfer categories too. A subcategory takes its parent's type, so a Transfer category's children are Transfer categories.
+Income and Expense determine how transactions are counted in reports (income vs. expenses charts). A Transfer category is neither: a transfer is not income or spending, so it never enters those totals. A Transfer category goes **only on a transfer**; Monize does not offer it on an ordinary transaction or on a split's category line, and refuses it there. The default categories include a short **Transfers** group; you can rename, recolour or hide it, and **Create Your Own** works for Transfer categories too. A subcategory takes its parent's type, so a Transfer category's children are Transfer categories.
 
 An Expense category is also what a fee or a tax on an [investment transaction](investments.md#fees-and-taxes) takes, and an Income category is what a dividend, interest or other distribution takes. A category an investment transaction uses keeps that type: change its type only after moving those fees, taxes or distributions elsewhere. Deleting a category leaves the fees, taxes and distributions that used it uncategorized, with their amounts unchanged; choosing another category under **Reassign to:** moves them to it, provided it is an Expense category for fees and taxes and an Income category for distributions (otherwise nothing is moved and the dialog says why). The dialog counts them with the transactions it moves.
 
@@ -153,7 +159,7 @@ A transfer that holds an Income or Expense category keeps counting wherever it c
 
 ### System Categories
 
-A category marked **(System)** cannot be edited or deleted; the list and the detail page mark it as such. The categories you create, and the ones the default import creates, are ordinary categories that you can change freely.
+A category marked **(System)** cannot be edited or deleted; the list and the detail page mark it as such. The categories you create, and the default ones, can be changed freely; default ones can only be [hidden](#default-categories-are-hidden-not-deleted), not deleted.
 
 ---
 

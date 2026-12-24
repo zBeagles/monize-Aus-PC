@@ -392,7 +392,9 @@
     "typeChangeHeldByInvestmentCharge": "{{ name }} must stay an Expense category: a fee or a tax on an investment transaction uses it. Reassign those charges first.",
     "typeChangeHeldByInvestmentIncome": "{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.",
     "hidden": "{{ name }} is hidden. Unhide it first.",
-    "hiddenNameExists": "A hidden default category already has this name. Unhide it on the Categories page instead."
+    "hiddenNameExists": "A hidden default category already has this name. Unhide it on the Categories page instead.",
+    "hideHasSubcategories": "Cannot hide a category with subcategories. Hide or move the subcategories first.",
+    "hideInUse": "Category \"{{ name }}\" cannot be hidden: it is still used by {{ summary }}. Reassign or remove these first."
   },
   "common": {
     "invalidUuid": "Invalid UUID: {{ id }}",

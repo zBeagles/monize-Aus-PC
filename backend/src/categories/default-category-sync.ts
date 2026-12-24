@@ -1,5 +1,7 @@
+import { Logger } from "@nestjs/common";
 import { I18nService } from "nestjs-i18n";
-import { EntityManager } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
+import { withScopedDb } from "../common/db/scoped-db";
 import { lockCategoryOwnerExclusive } from "../common/db/locks";
 import { translateInLocale } from "../i18n/translate";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
@@ -25,7 +27,14 @@ export async function syncDefaultCategories(
   const repo = m.getRepository(Category);
   const existing = await repo.find({
     where: { userId, isSystem: false },
-    select: ["id", "parentId", "name", "categoryType", "defaultKey"],
+    select: [
+      "id",
+      "parentId",
+      "name",
+      "categoryType",
+      "defaultKey",
+      "isHidden",
+    ],
     order: { createdAt: "ASC" },
   });
   if (existing.length === 0) return { marked: 0, created: 0 };
@@ -60,10 +69,34 @@ export async function syncDefaultCategories(
         taxExcluded: entry.taxExcluded,
         taxDeductible: entry.taxDeductible,
         defaultKey: entry.key,
+        isHidden: entry.hidden,
       }),
     );
     idByKey.set(entry.key, saved.id);
   }
 
   return { marked: marks.length, created: creates.length };
+}
+
+/**
+ * The sync after something else has committed (a restore, an import), in the
+ * caller's identity. A failure is logged: it must not turn that into an error,
+ * and the next start runs the sync again.
+ */
+export async function syncDefaultCategoriesAfter(
+  dataSource: DataSource,
+  i18n: I18nService | undefined,
+  userId: string,
+  logger: Logger,
+): Promise<void> {
+  if (!i18n) return;
+  try {
+    await withScopedDb(dataSource, (m) =>
+      syncDefaultCategories(m, i18n, userId),
+    );
+  } catch (error) {
+    logger.error(
+      `Default categories were not checked for ${userId}: ${error instanceof Error ? error.message : error}`,
+    );
+  }
 }
