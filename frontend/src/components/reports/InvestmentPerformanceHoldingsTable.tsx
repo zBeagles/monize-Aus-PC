@@ -33,6 +33,9 @@ const FIGURE_CELL =
 const CHILD_FIGURE_CELL =
   'p-0 text-right text-xs whitespace-nowrap sm:table-cell sm:px-4 sm:py-2 sm:text-sm';
 
+/** A column that does not apply to the row, as opposed to one that is missing. */
+const NOT_APPLICABLE = '-';
+
 const CELL_PLACEMENT: Record<HoldingsSortField, string> = {
   symbol: 'col-start-1 row-start-1',
   quantity: 'col-start-1 row-start-2',
@@ -139,6 +142,10 @@ export function InvestmentPerformanceHoldingsTable({
     if (unconverted.length > 0) {
       notices.push(t('investmentPerformance.periodNoRate', { symbols: unconverted.join(', ') }));
     }
+    const noStatement = symbolsWhere(rows, (p) => p.investedReasons.includes('noStatement'));
+    if (noStatement.length > 0) {
+      notices.push(t('investmentPerformance.periodNoStatement', { symbols: noStatement.join(', ') }));
+    }
     const noBase = symbolsWhere(
       rows,
       (p) => p.investmentPnl !== null && p.investmentReturnPercent === null,
@@ -233,6 +240,7 @@ export function InvestmentPerformanceHoldingsTable({
                                 {t('investmentPerformance.accountCount', { count: holding.accountBreakdowns.length })}
                               </span>
                             )}
+                            {holding.statementBalance && t('investmentPerformance.statementBalance')}
                             {holding.closed && (
                               <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">
                                 {t('investmentPerformance.soldInPeriod')}
@@ -247,15 +255,15 @@ export function InvestmentPerformanceHoldingsTable({
                     </td>
                     <td role="cell" className={`${CELL_PLACEMENT.quantity} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{columns.quantity.label}</CellLabel>
-                      {formatShareQuantity(holding.quantity)}
+                      {holding.statementBalance ? NOT_APPLICABLE : formatShareQuantity(holding.quantity)}
                     </td>
                     <td role="cell" className={`${CELL_PLACEMENT.averageCost} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{columns.averageCost.label}</CellLabel>
-                      {fmtHolding(holding.averageCost, holding.currencyCode)}
+                      {holding.statementBalance ? NOT_APPLICABLE : fmtHolding(holding.averageCost, holding.currencyCode)}
                     </td>
                     <td role="cell" className={`${CELL_PLACEMENT.currentPrice} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{columns.currentPrice.label}</CellLabel>
-                      {fmtHolding(holding.currentPrice, holding.currencyCode)}
+                      {holding.statementBalance ? NOT_APPLICABLE : fmtHolding(holding.currentPrice, holding.currencyCode)}
                     </td>
                     <td role="cell" className={`${CELL_PLACEMENT.marketValue} font-medium text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{columns.marketValue.label}</CellLabel>
@@ -271,7 +279,7 @@ export function InvestmentPerformanceHoldingsTable({
                     </td>
                     <td role="cell" className={`${CELL_PLACEMENT.priceChangePercent} ${colourOf(p?.priceChangePercent)} ${FIGURE_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{columns.priceChangePercent.label}</CellLabel>
-                      {periodFigure(percent(p?.priceChangePercent))}
+                      {holding.statementBalance ? NOT_APPLICABLE : periodFigure(percent(p?.priceChangePercent))}
                     </td>
                   </tr>
                   {isExpanded && holding.accountBreakdowns.map((sub) => (

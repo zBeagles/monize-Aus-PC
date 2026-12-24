@@ -39,6 +39,19 @@ export interface SecurityPeriodDay {
   closes: ReadonlyMap<string, number | null>;
   /** securityId -> its value in the reporting currency; `null` when it did not convert. */
   closeValues: ReadonlyMap<string, number | null>;
+  /** Account id -> a super balance the fund states; see `DailyPositions`. */
+  statementBalances?: ReadonlyMap<
+    string,
+    { balance: number; currency: string; converted: number | null }
+  >;
+}
+
+/** A super investment tracked by statement balance, as a row names it. */
+export interface StatementRowIdentity {
+  accountId: string;
+  name: string;
+  currency: string;
+  lastStatementDate: string | null;
 }
 
 /** What a row names its security by. */
@@ -62,7 +75,14 @@ type SecurityInvestedFigures = Omit<
 >;
 
 export interface SecurityPeriodRow extends SecurityInvestedFigures {
+  /** The security, or the account holding a super balance the fund states. */
   securityId: string;
+  /**
+   * Set on a super investment tracked by statement balance: what it held at the
+   * close of `e`, in `securityCurrency`. It has no shares and no price, so the
+   * quantities are 0 and the closes null for want of one, not of data.
+   */
+  statementBalance?: number;
   /** `null` only when the security's own row could not be read. */
   symbol: string | null;
   name: string | null;
@@ -93,6 +113,8 @@ export interface SecurityPeriodInput {
   closeAt: (securityId: string, date: string) => number | null;
   /** The reporting currency every money figure is in. */
   currency: string;
+  /** The scope's super investments tracked by statement balance. */
+  statementAccounts?: readonly StatementRowIdentity[];
 }
 
 export interface SecurityPeriodSplit {
@@ -231,7 +253,11 @@ export function securityPeriodResults(
   const first = days[0];
   const last = days[days.length - 1];
 
-  const ids = new Set<string>(flowsBySecurity.keys());
+  const statementAccounts = input.statementAccounts ?? [];
+  const statementIds = new Set(statementAccounts.map((a) => a.accountId));
+  const ids = new Set<string>(
+    [...flowsBySecurity.keys()].filter((id) => !statementIds.has(id)),
+  );
   for (const day of days) {
     for (const id of day.quantities.keys()) ids.add(id);
   }
@@ -270,6 +296,14 @@ export function securityPeriodResults(
     };
   });
 
+  const statements = statementAccounts
+    .filter(
+      ({ accountId }) =>
+        flowsBySecurity.has(accountId) ||
+        days.some((day) => day.statementBalances?.has(accountId)),
+    )
+    .map((account) => statementRow(account, input));
+
   // The same decision over a series that holds nothing: what is left is the
   // rows' own `-K + I`, withheld when one of them did not convert.
   const unattributed = investedPeriodResult({
@@ -279,5 +313,53 @@ export function securityPeriodResults(
     flowsByDay: input.unattributedFlows,
   });
 
-  return { securities, unattributedPnl: unattributed.investmentPnl };
+  return {
+    securities: [...securities, ...statements],
+    unattributedPnl: unattributed.investmentPnl,
+  };
+}
+
+/** One balance-tracked super investment, measured over its own balance. */
+function statementRow(
+  account: StatementRowIdentity,
+  input: SecurityPeriodInput,
+): SecurityPeriodRow {
+  const { days, currency } = input;
+  const points = days.map((day): InvestedDayValue => {
+    const held = day.statementBalances?.get(account.accountId);
+    if (!held) return { date: day.date, securitiesValue: 0 };
+    if (held.converted === null) {
+      return {
+        date: day.date,
+        securitiesValue: 0,
+        fxComplete: false,
+        missingRatePairs: [`${held.currency}->${currency}`],
+      };
+    }
+    const value = roundMoney(held.converted);
+    return { date: day.date, securitiesValue: value, statementValue: value };
+  });
+  const decision = investedPeriodResult({
+    points,
+    startIndex: 0,
+    endIndex: points.length - 1,
+    flowsByDay: input.flowsBySecurity.get(account.accountId) ?? new Map(),
+    lastStatementDate: account.lastStatementDate,
+  });
+  return {
+    securityId: account.accountId,
+    statementBalance:
+      days[days.length - 1].statementBalances?.get(account.accountId)
+        ?.balance ?? 0,
+    symbol: null,
+    name: account.name,
+    securityCurrency: account.currency,
+    startQuantity: 0,
+    endQuantity: 0,
+    startClose: null,
+    endClose: null,
+    priceChangePercent: null,
+    priceChangeReason: null,
+    ...withoutMoneyWeighted(decision),
+  };
 }

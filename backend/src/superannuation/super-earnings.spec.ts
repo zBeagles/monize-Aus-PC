@@ -7,6 +7,7 @@ describe("superInvestmentYear", () => {
     date,
     amount,
     isEarnings,
+    isFee: false,
   });
 
   it("works the spec's example", () => {
@@ -21,6 +22,18 @@ describe("superInvestmentYear", () => {
       lastStatementDate: "2027-06-30",
       returnPercent: 8.1,
     });
+  });
+
+  it("takes fees off the return, but not off the earnings", () => {
+    const result = superInvestmentYear(start, 100000, [
+      row("2027-01-01", 10000),
+      { ...row("2027-03-31", -500), isFee: true },
+      row("2027-06-30", 8500, true),
+    ]);
+    expect(result.earnings).toBe(8500);
+    expect(result.closing).toBe(118000);
+    // 8,000 / 104,931.51, the spec's base
+    expect(result.returnPercent).toBe(7.62);
   });
 
   it("answers no earnings before the first statement", () => {

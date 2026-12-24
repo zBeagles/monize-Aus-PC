@@ -10,6 +10,8 @@ export interface SuperBalanceRow {
   amount: number;
   /** In the account's earnings category. */
   isEarnings: boolean;
+  /** In the owner's super fees category: a cost of the return, not a flow. */
+  isFee: boolean;
 }
 
 /** What stopped, or qualifies, a unit-tracked investment's market value. */
@@ -30,7 +32,7 @@ export interface SuperInvestmentYear {
   /** Present on a unit-tracked investment only. */
   valuation?: SuperValuationNote;
   lastStatementDate: string | null;
-  /** Modified Dietz estimate; `null` with no earnings or no base. */
+  /** Modified Dietz estimate, after fees; `null` with no earnings or no base. */
   returnPercent: number | null;
 }
 
@@ -69,18 +71,28 @@ export function superInvestmentYear(
   // Money that arrived after the last statement earned nothing it reports.
   const days = daysBetween(startDate, lastStatementDate) + 1;
   const weighted = rows
-    .filter((r) => !r.isEarnings && r.date <= lastStatementDate)
+    .filter((r) => !r.isEarnings && !r.isFee && r.date <= lastStatementDate)
     .reduce(
       (total, r) =>
         total + (r.amount * daysBetween(r.date, lastStatementDate)) / days,
       0,
     );
   const capital = opening + weighted;
+  // Fees are negative rows, so what the fund earned after them is the sum.
+  const afterFees = sumMoney(
+    [
+      earnings,
+      ...rows
+        .filter((r) => r.isFee && r.date <= lastStatementDate)
+        .map((r) => r.amount),
+    ],
+    FIAT_MONEY_DECIMALS,
+  );
   return {
     ...base,
     earnings,
     lastStatementDate,
     returnPercent:
-      capital > 0 ? Math.round((earnings / capital) * 10_000) / 100 : null,
+      capital > 0 ? Math.round((afterFees / capital) * 10_000) / 100 : null,
   };
 }

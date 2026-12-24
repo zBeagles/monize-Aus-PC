@@ -2839,7 +2839,10 @@ Statement           A figure captioned as what a portfolio's INVESTMENTS earned,
                     or as their return, excludes uninvested cash entirely:
                     cash is in neither the amount, nor the numerator, nor the
                     base of the percentage, and paying it into or out of an
-                    investment account moves neither figure. The amount is
+                    investment account moves neither figure. Super tracked by
+                    statement balance is invested, not cash
+                    (statement-balance-accounts.util.ts,
+                    docs/specs/superannuation.md 5f). The amount is
                     IV(e) - IV(b) - capital flows + income over the securities
                     alone, reconstructed from the ledger as of each day rather
                     than from today's holdings, so a position sold before today

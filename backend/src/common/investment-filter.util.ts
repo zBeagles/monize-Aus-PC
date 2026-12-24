@@ -75,6 +75,14 @@ export function investmentLinkedTransactionExclusion(
 }
 
 /**
+ * The account pair holds no trade that counts, on either half: its value is
+ * cash or a stated balance, not securities. `accountAlias` is any half's row.
+ */
+export function accountHoldsNoTradesSql(accountAlias: string): string {
+  return `NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.account_id IN (${accountAlias}.id, ${accountAlias}.linked_account_id) AND it.status != 'VOID')`;
+}
+
+/**
  * Excludes an investment line embedded in a split transaction, by BOTH of the
  * representations that describe one: the split's declared `kind`, and an
  * `investment_transactions` row pointing at that split. `createEmbeddedForSplit`

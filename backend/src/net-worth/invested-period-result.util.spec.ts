@@ -657,4 +657,81 @@ describe("investedPeriodResult, money-weighted (spec section 11.7)", () => {
     expect(result.investmentMoneyWeightedMethod).toBe("xirr");
     expect(result.investmentMoneyWeightedReturnPercent).toBeNull();
   });
+
+  // docs/specs/superannuation.md 5f, worked example.
+  describe("super tracked by statement balance", () => {
+    const day = (date: string, value: number) => ({
+      date,
+      securitiesValue: value,
+      ...(value === 0 ? {} : { statementValue: value }),
+    });
+    const flow = (capitalIn: number, capitalOut: number): InvestedFlowDay => ({
+      ...EMPTY_INVESTED_FLOW_DAY,
+      capitalIn,
+      capitalOut,
+    });
+    const points = [
+      day("2025-12-31", 0),
+      day("2026-01-01", 108_500),
+      day("2026-06-29", 108_500),
+      day("2026-06-30", 117_000),
+      day("2026-12-31", 117_000),
+    ];
+    const flowsByDay = new Map([["2026-01-01", flow(110_000, 1_500)]]);
+
+    it("counts contributions and tax as capital and only earnings as return", () => {
+      const result = investedPeriodResult({
+        points,
+        startIndex: 0,
+        endIndex: 3,
+        flowsByDay,
+        lastStatementDate: "2026-06-30",
+      });
+      expect(result.investmentCapitalFlows).toBe(108_500);
+      expect(result.investmentPnl).toBe(8_500);
+      // 117,000 / 108,500
+      expect(result.investmentReturnPercent).toBeCloseTo(7.83, 2);
+      expect(result.investedReasons).not.toContain("noStatement");
+    });
+
+    it("withholds a window with no statement in it, never 0%", () => {
+      const result = investedPeriodResult({
+        points,
+        startIndex: 3,
+        endIndex: 4,
+        flowsByDay,
+        lastStatementDate: "2026-06-30",
+      });
+      expect(result.investmentPnl).toBeNull();
+      expect(result.investmentReturnPercent).toBeNull();
+      expect(result.investedReasons).toEqual(["noStatement"]);
+    });
+
+    it("withholds when no statement was ever recorded", () => {
+      const result = investedPeriodResult({
+        points,
+        startIndex: 1,
+        endIndex: 2,
+        flowsByDay,
+        lastStatementDate: null,
+      });
+      expect(result.investedReasons).toEqual(["noStatement"]);
+    });
+
+    it("keeps reporting where other holdings are beside it", () => {
+      const mixed = [
+        { date: "2026-06-30", securitiesValue: 200, statementValue: 100 },
+        { date: "2026-07-01", securitiesValue: 210, statementValue: 100 },
+      ];
+      const result = investedPeriodResult({
+        points: mixed,
+        startIndex: 0,
+        endIndex: 1,
+        flowsByDay: new Map(),
+        lastStatementDate: "2026-06-30",
+      });
+      expect(result.investmentPnl).toBe(10);
+      expect(result.investmentReturnPercent).toBeCloseTo(5, 6);
+    });
+  });
 });

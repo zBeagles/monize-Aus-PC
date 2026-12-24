@@ -160,4 +160,12 @@ describe('buildAccountReturnView', () => {
     expect(view.rows).toEqual([]);
     expect(view.withheld).toHaveLength(1);
   });
+
+  it('names an account waiting for a super statement as such', () => {
+    const view = buildAccountReturnView(
+      byAccount([account('a', { complete: false, points: [], reasons: ['noStatement'] })]),
+      (id) => id,
+    );
+    expect(view.withheld).toEqual([{ key: 'a', label: 'a', cause: 'noStatement' }]);
+  });
 });

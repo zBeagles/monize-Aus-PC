@@ -92,6 +92,8 @@ describe("PortfolioPeriodResultService", () => {
         // Three statements name `investment_transactions` (the flow query and
         // the mixed-split count do so inside their exclusions), so each is
         // matched on a fragment only it carries.
+        // No super tracked by statement balance in the scope.
+        if (/^\s*WITH sb AS/.test(sql) && !sql.includes("MIN(it.")) return [];
         if (sql.includes("MIN(it.transaction_date)")) return firstTxRows;
         if (sql.includes("it.action AS action")) return investedRows;
         if (sql.includes("SUM(t.amount)")) return flowRows;

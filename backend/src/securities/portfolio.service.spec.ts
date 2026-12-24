@@ -6012,6 +6012,8 @@ describe("PortfolioService", () => {
       cash?: Record<string, number>;
       value: number;
       securitiesValue: number;
+      /** Super tracked by statement balance: account id -> balance. */
+      statement?: Record<string, number>;
       pricesComplete?: boolean;
     }
 
@@ -6037,8 +6039,23 @@ describe("PortfolioService", () => {
         closes: new Map(Object.entries(d.closes ?? {})),
         closeValues: new Map(Object.entries(d.closeValues ?? {})),
         cashByCurrency: new Map(Object.entries(d.cash ?? {})),
+        statementBalances: new Map(
+          Object.entries(d.statement ?? {}).map(([id, balance]) => [
+            id,
+            { balance, currency: "CAD", converted: balance },
+          ]),
+        ),
       })),
       securities: new Map(securities.map((sec) => [sec.id, sec])),
+      statementAccounts: [
+        ...new Set(days.flatMap((d) => Object.keys(d.statement ?? {}))),
+      ].map((accountId) => ({
+        accountId,
+        name: "Example Super - Brokerage",
+        currency: "CAD",
+        firstDate: "2020-01-01",
+        lastStatementDate: null,
+      })),
       currency: "CAD",
       readings: days.map((d) => {
         const value = new FxAggregate();
@@ -6303,6 +6320,54 @@ describe("PortfolioService", () => {
         expect(at("2026-08-31T14:00:00.000Z").value).toBeCloseTo(6150, 4);
         // Today's holdings and balances were never consulted.
         expect(holdingsRepository.find).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("counts super tracked by statement balance as invested, in its own band", async () => {
+      jest.useFakeTimers().setSystemTime(new Date("2026-09-05T12:00:00.000Z"));
+      try {
+        netWorthService.getDailyInvestmentPositions.mockResolvedValue(
+          ledgerOf(
+            [
+              {
+                date: "2026-08-31",
+                quantities: { [xcns.id]: 100 },
+                closes: { [xcns.id]: 40 },
+                closeValues: { [xcns.id]: 4000 },
+                cash: { CAD: 500 },
+                statement: { "super-1": 9000 },
+                value: 13500,
+                securitiesValue: 13000,
+              },
+            ],
+            [xcns],
+          ),
+        );
+        seriesBySymbol({ "XCNS.TO": [bar("2026-08-31T14:00:00.000Z", 41)] });
+        const iso = "2026-08-31T14:00:00.000Z";
+
+        const total = await service.getIntradayValueSeries(userId, {
+          range: "1m",
+        });
+        const point = total.points.find((p) => p.timestamp === iso)!;
+        expect(point.value).toBeCloseTo(4100 + 500 + 9000, 4);
+        expect(point.securitiesValue).toBeCloseTo(4100 + 9000, 4);
+
+        const split = await service.getIntradayBreakdown(userId, {
+          range: "1m",
+        });
+        expect(split.series).toContainEqual(
+          expect.objectContaining({
+            key: "super-1",
+            type: "security",
+            name: "Example Super",
+          }),
+        );
+        const bands = split.points.find((p) => p.timestamp === iso)!.values;
+        expect(bands["super-1"]).toBeCloseTo(9000, 4);
+        expect(bands.cash).toBeCloseTo(500, 4);
       } finally {
         jest.useRealTimers();
       }

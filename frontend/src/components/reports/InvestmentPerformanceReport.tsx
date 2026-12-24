@@ -27,6 +27,7 @@ import { useReportPeriod } from '@/hooks/useReportPeriod';
 import { REPORT_RANGES_MARKET } from '@/lib/report-period';
 import { useReportPeriodPortfolioWindow } from '@/hooks/usePortfolioRangeWindow';
 import { previousCalendarDay } from '@/components/investments/portfolio-change-baseline';
+import { StatementFundsNote } from '@/components/investments/StatementFundsNote';
 import { withheldPeriodCause } from '@/components/investments/portfolio-period-result';
 import { usePortfolioPeriodResult } from '@/hooks/usePortfolioPeriodResult';
 import { useSecurityPeriodResults } from '@/hooks/useSecurityPeriodResults';
@@ -465,15 +466,15 @@ export function InvestmentPerformanceReport() {
     const rows = holdingRows.map((h) => [
       t('investmentPerformance.pdfSecurity', {
         symbol: h.symbol ?? t('investmentPerformance.unknownSecurity'),
-        name: h.name ?? '',
+        name: h.statementBalance ? t('investmentPerformance.statementBalance') : (h.name ?? ''),
       }),
-      formatShareQuantity(h.quantity),
-      fmtHolding(h.averageCost, h.currencyCode),
-      fmtHolding(h.currentPrice, h.currencyCode),
+      h.statementBalance ? '-' : formatShareQuantity(h.quantity),
+      h.statementBalance ? '-' : fmtHolding(h.averageCost, h.currencyCode),
+      h.statementBalance ? '-' : fmtHolding(h.currentPrice, h.currencyCode),
       fmtHolding(h.marketValue, h.currencyCode),
       h.period?.investmentPnl == null ? na : fmtSecurityPeriod(h.period.investmentPnl),
       periodPercent(h.period?.investmentReturnPercent),
-      periodPercent(h.period?.priceChangePercent),
+      h.statementBalance ? '-' : periodPercent(h.period?.priceChangePercent),
     ]);
 
     // The Allocation donut's legend, from the same data the donut draws.
@@ -497,7 +498,12 @@ export function InvestmentPerformanceReport() {
   // portfolio with nothing in it replaces the report.
   const ready = !error && !(isLoading && response === null);
   const hasHoldings = !!portfolio && !!summaryValues && portfolio.holdings.length > 0;
-  if (ready && !hasHoldings) {
+  // Super tracked by statement balance is measured without being a holding, and
+  // only the period result says it is there: until that answers (or while the
+  // dates cannot be asked about) the report stays, controls included.
+  const measuresSuper = (periodResult?.statementFunds?.length ?? 0) > 0;
+  const nothingMeasured = periodResult !== null ? !measuresSuper : periodFailed;
+  if (ready && !hasHoldings && nothingMeasured) {
     return (
       <div className={`${CARD_CLASS} p-6`}>
         <EmptyState title={t('investmentPerformance.noHoldings')} />
@@ -574,6 +580,7 @@ export function InvestmentPerformanceReport() {
           )}
         </div>
       </div>
+      <StatementFundsNote funds={periodResult?.statementFunds} />
         </>
       )}
 

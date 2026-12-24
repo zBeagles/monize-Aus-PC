@@ -195,7 +195,13 @@ export type PeriodResultReason =
    * The money-weighted return alone: the window is too short to annualise, so
    * only its un-annualised total is reported.
    */
-  | 'windowTooShort';
+  | 'windowTooShort'
+  /**
+   * The invested figures alone: everything measured is super tracked by
+   * statement balance, and no statement falls in the window. What it earned is
+   * unknown until the next one, never 0%.
+   */
+  | 'noStatement';
 
 /** One cause of an incomplete window, over the run of points it affected. */
 export interface IncompleteDataRange {
@@ -314,6 +320,20 @@ export interface PortfolioPeriodResult {
   investedComplete?: boolean;
   /** Why an invested figure is withheld; the same closed set as `reasons`. */
   investedReasons?: PeriodResultReason[];
+  /**
+   * The super investments tracked by statement balance that these figures
+   * count. Each one's earnings arrive on its statement dates, so a surface
+   * says how old they are. Optional: an older backend omits it.
+   */
+  statementFunds?: StatementFund[];
+}
+
+/** A super investment whose value is the balance its fund states. */
+export interface StatementFund {
+  accountId: string;
+  name: string;
+  /** The newest recorded earnings on or before the window's end; null is none. */
+  lastStatementDate: string | null;
 }
 
 /** The trailing windows the Investments page reports a portfolio result over. */
@@ -402,6 +422,12 @@ export type SecurityPriceChangeReason =
  */
 export interface SecurityPeriodResult {
   securityId: string;
+  /**
+   * Set on a super investment tracked by statement balance: what it held at the
+   * window's end, in `securityCurrency`. `securityId` is then its account, and
+   * it has no shares, no price and no symbol.
+   */
+  statementBalance?: number;
   /** Null only when the server could not read the security's own row. */
   symbol: string | null;
   name: string | null;
