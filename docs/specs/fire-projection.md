@@ -143,6 +143,7 @@ Fills yearly spending from the owner's records. The window is whole months only:
 | Spending window | whole months only, twelve at most, none yet is `null`; transfers and voids out (integration) |
 | Progress | one row a month updated in place, changed assumptions marked, refusals named, removed with its scenario (integration) |
 | Life stages and analysis | sums done by hand with no growth or tax: each target, the coast year, crash order, one-offs in and after the bridge (`fire-analysis.spec.ts`) |
+| Plan's withdrawal rate | by hand with no growth, the same on both pages, the most that survives every past run and a dollar more that does not, none held, none long enough |
 | Tax helpers | brackets, levy, franking credits, taxable share, preservation table boundaries, PMT |
 | Validation | nullable fields required, bounds, at most two people, unknown fields refused |
 
@@ -164,6 +165,9 @@ Fills yearly spending from the owner's records. The window is whole months only:
 | Extra savings, extra today, FIRE number | the smallest whole dollar that lasts, by bisection up to 10 million; `null` beyond it |
 | FIRE number | the total needed at the retirement year, inside and outside super in the proportions the plan expects |
 | Most spending | the largest yearly spending from the retirement year, before dated changes |
+| Plan's withdrawal rate | most spending over the total held as the retirement year opens; the projection's `summary` answers it for the FIRE year (`null` when never reached). Spending counts what the Age Pension, other income and one-off amounts pay for, and leaves out the home loan and dated changes, which are paid on top |
+| Rate by chance of lasting | the same with the largest spending that lasts in at least 99%, 95%, 90% and 80% of the random runs, for the same futures |
+| Past markets rate | the same with the largest spending that lasts through every past-market run; `null` with none long enough |
 | Coast FIRE | the first year from which surplus pay can be spent and voluntary contributions stopped, employer super going on, with no year short |
 
 In a year the return is below inflation nothing is paid out as dividends or realised gains, so a loss earns no tax refund outside super and claws back no franking credit; after 2027 holdings worth less than their indexed cost net that loss off the earlier gain. A fund's loss does lower its tax, as a credit against later earnings would. Super that falls while being drawn to nothing leaves what it could not pay as a shortfall.

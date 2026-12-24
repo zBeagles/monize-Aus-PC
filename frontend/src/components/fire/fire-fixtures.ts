@@ -172,6 +172,7 @@ export function fireProjectionFixture(overrides: Partial<FireProjection['summary
       fundsRunOutYear: null,
       fundsRunOutAge: null,
       additionalSuperHelps: true,
+      withdrawalRate: { rate: 0.0425, spending: 61000 },
       realRates: { accumulation: 0.0485, bridge: 0.0291, retirement: 0.0194 },
       ...overrides,
     },

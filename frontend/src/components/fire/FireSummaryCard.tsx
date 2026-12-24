@@ -23,8 +23,9 @@ interface Figure {
  */
 export function FireSummaryCard({ summary }: FireSummaryCardProps) {
   const t = useTranslations('fire.summary');
-  const { formatCurrency, formatNumber } = useNumberFormat();
+  const { formatCurrency, formatNumber, formatPercent } = useNumberFormat();
   const reached = summary.fireYear !== null;
+  const ownRate = summary.withdrawalRate;
 
   const figures: Figure[] = [
     {
@@ -88,6 +89,19 @@ export function FireSummaryCard({ summary }: FireSummaryCardProps) {
             ? t('additionalSuperYes')
             : t('additionalSuperNo'),
       tooltip: t('additionalSuperHelp'),
+    },
+    {
+      key: 'withdrawalRate',
+      value:
+        ownRate === null
+          ? t('notReached')
+          : ownRate.rate === null || ownRate.spending === null
+            ? t('withdrawalRateNone')
+            : t('withdrawalRateValue', {
+                rate: formatPercent(ownRate.rate * 100),
+                spending: formatCurrency(ownRate.spending),
+              }),
+      tooltip: t('withdrawalRateHelp'),
     },
   ];
 

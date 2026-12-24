@@ -40,6 +40,10 @@ function analysisFixture(overrides: Partial<FireAnalysis> = {}): FireAnalysis {
       lasted: 999,
       medianRanOutAge: 79,
       bands: [{ year: 2035, low: 1, middle: 2, high: 3 }],
+      ratesByChance: [
+        { chance: 0.99, rate: 0.0289, spending: 28322 },
+        { chance: 0.8, rate: null, spending: null },
+      ],
     },
     targets: {
       extraSavingsAYear: 2575,
@@ -47,6 +51,8 @@ function analysisFixture(overrides: Partial<FireAnalysis> = {}): FireAnalysis {
       plannedSpending: 60000,
       mostSpending: 59210,
       fireNumber: 1000000,
+      withdrawalRate: { rate: 0.0604, spending: 59210 },
+      pastMarketsRate: { rate: 0.0412, spending: 40376 },
       expectedThen: 980000,
       heldNow: 450000,
       coast: { year: 2033, balance: 870000 },
@@ -75,6 +81,8 @@ describe('FireAnalysisView', () => {
       volatility: 0.12,
     });
     expect(screen.getByText(/runs out in 2073 at 88/)).toBeInTheDocument();
+    expect(screen.getByText(/^6\.04%, or .*59,210.* a year$/)).toBeInTheDocument();
+    expect(screen.getByText(/^4\.12%, or .*40,376.* a year$/)).toBeInTheDocument();
     expect(screen.getByText('45%')).toBeInTheDocument();
     expect(screen.getByText(/^2033, with .*870,000/)).toBeInTheDocument();
     expect(screen.getByText('The year you stop (2035)')).toBeInTheDocument();
@@ -82,6 +90,14 @@ describe('FireAnalysisView', () => {
     expect(screen.getByText('The money lasted in 1 of 3 past periods.')).toBeInTheDocument();
     // One failed run in a thousand is not rounded up to certainty.
     expect(screen.getByText(/lasted in 99\.9% of 1,000 random runs/)).toBeInTheDocument();
+  });
+
+  it('ties the withdrawal rate to the chance of lasting', async () => {
+    await run(analysisFixture());
+    const cells = (chance: string) =>
+      Array.from(screen.getByText(chance).closest('tr')!.cells, (cell) => cell.textContent);
+    expect(cells('99%')).toEqual(['99%', '2.9%', expect.stringContaining('28,322')]);
+    expect(cells('80%')).toEqual(['80%', 'Not available', 'Not available']);
   });
 
   it('lists the past start that ran out first at the top', async () => {
@@ -104,16 +120,22 @@ describe('FireAnalysisView', () => {
     unmount();
     await run(
       analysisFixture({
-        targets: { ...targets, extraSavingsAYear: null, extraToday: null, mostSpending: null, fireNumber: null },
+        targets: { ...targets, extraSavingsAYear: null, extraToday: null, mostSpending: null, fireNumber: null,
+          withdrawalRate: { rate: null, spending: null },
+          pastMarketsRate: { rate: null, spending: null },
+        },
       }),
     );
     expect(screen.getAllByText('No amount up to 10 million is enough').length).toBe(4);
-    expect(screen.getByText('Not even with no spending')).toBeInTheDocument();
+    // The most spending and both of the plan's own rates.
+    expect(screen.getAllByText('Not even with no spending').length).toBe(3);
   });
 
   it('says when no past period is long enough', async () => {
-    await run(analysisFixture({ history: { firstYear: 1950, lastYear: 2024, sequences: [] } }));
+    await run(analysisFixture({ history: { firstYear: 1950, lastYear: 2024, sequences: [] },
+        targets: { ...analysisFixture().targets, pastMarketsRate: null } }));
     expect(screen.getByText(/no past period is long enough/)).toBeInTheDocument();
+    expect(screen.getByText('No past period is long enough')).toBeInTheDocument();
   });
 
   it('asks for a year when the plan never reaches FIRE', async () => {

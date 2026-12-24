@@ -8,6 +8,7 @@ import {
 import { birthYear } from "./fire-tax";
 import { createFireModel, SHORTFALL_EPSILON } from "./fire-model";
 import { smallestSumThatLasts } from "./fire-required";
+import { expectedWithdrawalRate } from "./fire-analysis";
 import { copyState, FireState, openingState } from "./fire-year-flows";
 
 /**
@@ -292,6 +293,8 @@ export function projectFire(
       fundsRunOutAge:
         fundsRunOutYear === null ? null : fundsRunOutYear - oldestBirthYear,
       additionalSuperHelps,
+      withdrawalRate:
+        fireYear === null ? null : expectedWithdrawalRate(model, fireYear),
       realRates: model.rates,
     },
     years: rows,
