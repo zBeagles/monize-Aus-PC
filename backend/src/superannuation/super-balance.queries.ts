@@ -1,3 +1,4 @@
+import { SUPER_CATEGORY_NAMES } from "../categories/default-categories";
 import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
@@ -16,7 +17,7 @@ export const BALANCE_ACCOUNT_SQL = "COALESCE(a.linked_account_id, a.id)";
 
 /** A stated balance cannot stand for an investment that holds securities. */
 /** The income category a fund's investment earnings are filed under. */
-export const SUPER_EARNINGS_CATEGORY = "Super investment earnings";
+export const SUPER_EARNINGS_CATEGORY = SUPER_CATEGORY_NAMES.earnings;
 
 export async function assertNoInvestmentTransactions(
   m: EntityManager,

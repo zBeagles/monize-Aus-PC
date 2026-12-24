@@ -148,8 +148,9 @@ describe("SuperStatementService", () => {
     account.assetCategoryId = null;
     await service.recordBalance(userId, "acc-1", dto);
     expect(categoriesService.create).toHaveBeenCalledWith(userId, {
-      name: "Super investment earnings",
+      name: "Super Investment Returns",
       type: "income",
+      taxExcluded: true,
     });
     expect(accounts.update).toHaveBeenCalledWith(
       { id: "acc-cash", userId },

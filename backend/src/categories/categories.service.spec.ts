@@ -2684,6 +2684,8 @@ describe("CategoriesService", () => {
         "Charitable Donations",
         "Investment Property Expenses",
         "Other Tax Deductions",
+        "Super Contributions (Concessional)",
+        "Super Contributions (Salary Sacrifice)",
         "Taxes",
       ]);
       const deductible = expenseParents
@@ -2695,6 +2697,8 @@ describe("CategoriesService", () => {
         "Charitable Donations",
         "Investment Property Expenses",
         "Other Tax Deductions",
+        "Super Contributions (Concessional)",
+        "Super Contributions (Salary Sacrifice)",
       ]);
       expect(
         created.filter(
@@ -2704,7 +2708,7 @@ describe("CategoriesService", () => {
       expect(expenseParents.length).toBeGreaterThan(6);
     });
 
-    it("starts Retirement Income tax excluded and every other income and transfer parent included", async () => {
+    it("starts Retirement Income and super income tax excluded, other income and transfers included", async () => {
       categoriesRepository.count.mockResolvedValue(0);
       let idCounter = 0;
       categoriesRepository.create.mockImplementation((data: unknown) => ({
@@ -2724,7 +2728,12 @@ describe("CategoriesService", () => {
       const excludedIncome = parents
         .filter((c) => c.categoryType === "income" && c.taxExcluded === true)
         .map((c) => c.name);
-      expect(excludedIncome).toEqual(["Retirement Income"]);
+      expect(excludedIncome).toEqual([
+        "Retirement Income",
+        "Super Contributions (Non-concessional)",
+        "Super Contributions (SG)",
+        "Super Investment Returns",
+      ]);
       expect(
         parents.filter(
           (c) => c.categoryType === "transfer" && c.taxExcluded !== false,

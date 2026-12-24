@@ -12,6 +12,7 @@ import { ProfileSection } from '@/components/settings/ProfileSection';
 import { PreferencesSection } from '@/components/settings/PreferencesSection';
 import { NotificationsSection } from '@/components/settings/NotificationsSection';
 import { SecuritySection } from '@/components/settings/SecuritySection';
+import { InternetSettings } from '@/components/settings/internet/InternetSettings';
 import { DangerZoneSection } from '@/components/settings/DangerZoneSection';
 import { BackupRestoreSection } from '@/components/settings/BackupRestoreSection';
 import { ApiAccessSection } from '@/components/settings/ApiAccessSection';
@@ -323,6 +324,10 @@ function OwnerSettingsView() {
 
             {user && preferences && !isDemoMode && (
               <div id="security" className="scroll-mt-32 lg:scroll-mt-22">
+                <InternetSettings
+                  preferences={preferences}
+                  onPreferencesUpdated={setPreferences}
+                />
                 <SecuritySection
                   user={user}
                   preferences={preferences}

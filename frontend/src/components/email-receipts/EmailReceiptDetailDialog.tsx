@@ -299,7 +299,16 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
             <h3 id="receipt-change-heading" className="text-sm font-semibold text-gray-900 dark:text-gray-100">
               {t('proposedChange.heading')}
             </h3>
-            <ProposedChangeView current={detail.currentTransaction} change={detail.proposedChange} />
+            <ProposedChangeView
+              current={detail.currentTransaction}
+              change={detail.proposedChange}
+              onSave={async (edit) => {
+                const saved = await emailReceiptsApi.receipts.editProposal(receiptId, edit);
+                setState({ status: 'ready', detail: saved });
+                toast.success(t('proposedChange.saved'));
+                onChanged();
+              }}
+            />
           </section>
         )}
 

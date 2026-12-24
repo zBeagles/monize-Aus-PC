@@ -476,9 +476,9 @@ describe('findMatchingSecurityBySymbol', () => {
 describe('buildCategoryMappings for a super fund export', () => {
   it('suggests the earnings category for InvestmentEarnings', () => {
     expect(buildCategoryMappings(new Set(['InvestmentEarnings']), [], [])).toEqual([
-      { originalName: 'InvestmentEarnings', createNew: 'Super investment earnings' },
+      { originalName: 'InvestmentEarnings', createNew: 'Super Investment Returns' },
     ]);
-    const existing = [{ id: 'c1', name: 'Super investment earnings', parentId: null }] as never;
+    const existing = [{ id: 'c1', name: 'Super Investment Returns', parentId: null }] as never;
     expect(buildCategoryMappings(new Set(['InvestmentEarnings']), existing, [])[0].categoryId).toBe('c1');
   });
 });

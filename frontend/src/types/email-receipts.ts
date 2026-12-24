@@ -197,7 +197,8 @@ export interface UpsertEmailReceiptMailboxPayload {
   username: string;
   password?: string;
   folder?: string;
-  enabled: boolean;
+  /** Omit to keep the stored value: polling is switched in Tools and Security. */
+  enabled?: boolean;
   aiMode: EmailReceiptAiMode;
   autoApply: boolean;
   /** Omit to keep the stored value. */

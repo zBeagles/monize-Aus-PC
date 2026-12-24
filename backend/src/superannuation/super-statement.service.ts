@@ -72,6 +72,7 @@ export class SuperStatementService {
             SUPER_EARNINGS_CATEGORY,
           ),
           type: "income",
+          taxExcluded: true,
         })
       ).id;
 

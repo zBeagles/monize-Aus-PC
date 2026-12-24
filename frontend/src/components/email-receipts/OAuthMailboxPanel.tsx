@@ -47,7 +47,6 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
   const [baseline, setBaseline] = useState(mailbox);
   const [settings, setSettings] = useState<MailboxSettingsValues>({
     folder: mailbox.folder,
-    enabled: mailbox.enabled,
     aiMode: mailbox.aiMode,
     autoApply: mailbox.autoApply,
     profileProposalsCountTowardAiLimit: mailbox.profileProposalsCountTowardAiLimit,
@@ -59,7 +58,6 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
 
   const isDirty =
     settings.folder.trim() !== baseline.folder ||
-    settings.enabled !== baseline.enabled ||
     settings.aiMode !== baseline.aiMode ||
     settings.autoApply !== baseline.autoApply ||
     settings.profileProposalsCountTowardAiLimit !== baseline.profileProposalsCountTowardAiLimit;
@@ -73,7 +71,6 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
         ...(settings.folder.trim() !== baseline.folder && settings.folder.trim() !== ''
           ? { folder: settings.folder.trim() }
           : {}),
-        ...(settings.enabled !== baseline.enabled ? { enabled: settings.enabled } : {}),
         ...(settings.aiMode !== baseline.aiMode ? { aiMode: settings.aiMode } : {}),
         ...(settings.autoApply !== baseline.autoApply ? { autoApply: settings.autoApply } : {}),
         ...(settings.profileProposalsCountTowardAiLimit !== baseline.profileProposalsCountTowardAiLimit
@@ -83,7 +80,6 @@ export function OAuthMailboxPanel({ mailbox, providers, onChanged }: OAuthMailbo
       setBaseline(saved);
       setSettings({
         folder: saved.folder,
-        enabled: saved.enabled,
         aiMode: saved.aiMode,
         autoApply: saved.autoApply,
         profileProposalsCountTowardAiLimit: saved.profileProposalsCountTowardAiLimit,

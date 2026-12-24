@@ -89,6 +89,7 @@ function row(year: number, phase: FireYearRow['phase']): FireYearRow {
     salary: phase === 'WORKING' ? 120000 : 0,
     otherIncome: 0,
     agePension: 0,
+    agePensionAssets: 0,
     oneOffAmount: 0,
     salaryChanges: 0,
     otherIncomeChanges: 0,
@@ -172,11 +173,13 @@ export function fireProjectionFixture(overrides: Partial<FireProjection['summary
       fundsRunOutYear: null,
       fundsRunOutAge: null,
       additionalSuperHelps: true,
+      withdrawalRate: { rate: 0.0425, spending: 61000 },
       realRates: { accumulation: 0.0485, bridge: 0.0291, retirement: 0.0194 },
       ...overrides,
     },
     years: [row(2026, 'WORKING'), row(2035, 'BRIDGING'), row(2045, 'SUPER_ACCESSIBLE')],
     linkedBalances: [{ nonSuper: 0, super: 0 }],
+    linkedOtherAssets: 0,
     currency: 'AUD',
   };
 }

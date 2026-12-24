@@ -76,6 +76,7 @@ import { ActionHistoryModule } from "./action-history/action-history.module";
 import { UpdatesModule } from "./updates/updates.module";
 import { HelpModule } from "./help/help.module";
 import { MonteCarloModule } from "./monte-carlo/monte-carlo.module";
+import { CapitalGainsModule } from "./capital-gains/capital-gains.module";
 import { TaxEstimateModule } from "./tax-estimate/tax-estimate.module";
 import { FireModule } from "./fire/fire.module";
 import { StrategiesModule } from "./strategies/strategies.module";
@@ -241,6 +242,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     MonteCarloModule,
     FireModule,
     TaxEstimateModule,
+    CapitalGainsModule,
     StrategiesModule,
     DelegationModule,
     EmergencyAccessModule,

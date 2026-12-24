@@ -25,6 +25,22 @@ export interface DefaultCategorySet {
   transfer: DefaultCategoryDefinition[];
 }
 
+/**
+ * The top-level categories of a super fund's own rows. The Super page reads
+ * the role ones by these names until the owner chooses others, and the
+ * earnings one is where statement and imported returns are filed.
+ */
+export const SUPER_CATEGORY_NAMES = {
+  employer: "Super Contributions (SG)",
+  salarySacrifice: "Super Contributions (Salary Sacrifice)",
+  personalConcessional: "Super Contributions (Concessional)",
+  nonConcessional: "Super Contributions (Non-concessional)",
+  tax: "Contribution Tax",
+  fees: "Super Fees",
+  insurance: "Super Insurance",
+  earnings: "Super Investment Returns",
+} as const;
+
 export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
   {
     name: "Investment Income",
@@ -50,6 +66,9 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Retirement Income",
     subcategories: ["Annuity", "Pension", "Retirement Account Withdrawal"],
   },
+  { name: SUPER_CATEGORY_NAMES.nonConcessional, subcategories: [] },
+  { name: SUPER_CATEGORY_NAMES.employer, subcategories: [] },
+  { name: SUPER_CATEGORY_NAMES.earnings, subcategories: [] },
   {
     name: "Wages & Salary",
     subcategories: [
@@ -143,6 +162,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Clothing",
     subcategories: ["Accessories", "Clothes", "Outerwear", "Shoes"],
   },
+  { name: SUPER_CATEGORY_NAMES.tax, subcategories: [] },
   {
     name: "Education",
     subcategories: ["Books", "Fees", "Supplies", "Tuition"],
@@ -288,6 +308,10 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Professional Services",
     subcategories: ["Accounting", "Financial Advice", "Legal"],
   },
+  { name: SUPER_CATEGORY_NAMES.personalConcessional, subcategories: [] },
+  { name: SUPER_CATEGORY_NAMES.salarySacrifice, subcategories: [] },
+  { name: SUPER_CATEGORY_NAMES.fees, subcategories: [] },
+  { name: SUPER_CATEGORY_NAMES.insurance, subcategories: [] },
   {
     name: "Taxes",
     subcategories: ["Income Tax", "Other", "Property Tax", "Sales Tax"],
@@ -347,6 +371,8 @@ export const DEFAULT_TAX_DEDUCTIBLE_EXPENSE: ReadonlySet<string> = new Set([
   "Charitable Donations",
   "Investment Property Expenses",
   "Other Tax Deductions",
+  SUPER_CATEGORY_NAMES.personalConcessional,
+  SUPER_CATEGORY_NAMES.salarySacrifice,
 ]);
 
 export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
@@ -356,6 +382,9 @@ export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
 
 export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
   "Retirement Income",
+  SUPER_CATEGORY_NAMES.employer,
+  SUPER_CATEGORY_NAMES.nonConcessional,
+  SUPER_CATEGORY_NAMES.earnings,
 ]);
 
 /** Whether a name is in one of the sets above, ignoring case: an imported file's own spelling. */

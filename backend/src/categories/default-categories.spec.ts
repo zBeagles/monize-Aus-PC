@@ -371,11 +371,12 @@ describe("defaultTaxExcluded", () => {
     );
   });
 
-  it("excludes only Retirement Income among the income parents", () => {
+  it("excludes Retirement Income and the super income parents only", () => {
     expect(defaultTaxExcluded("income", "Retirement Income")).toBe(true);
     for (const category of DEFAULT_INCOME_CATEGORIES) {
       expect(defaultTaxExcluded("income", category.name)).toBe(
-        category.name === "Retirement Income",
+        category.name === "Retirement Income" ||
+          category.name.startsWith("Super "),
       );
     }
   });
@@ -404,6 +405,8 @@ describe("defaultTaxDeductible", () => {
       "Charitable Donations",
       "Investment Property Expenses",
       "Other Tax Deductions",
+      "Super Contributions (Concessional)",
+      "Super Contributions (Salary Sacrifice)",
     ]);
   });
 

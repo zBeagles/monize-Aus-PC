@@ -17,7 +17,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 | **Profile** | Your username, name and email address (see [Profile](#profile)) |
 | **Preferences** | Language, appearance, dates and numbers, investments, transactions, default views, application behaviour (see [Preferences](#preferences)) |
 | **Notifications** | Email, per-notification delivery and cooldown (see [Notifications](#notifications)) |
-| **Security** | Password, two-factor authentication, backup codes, trusted devices |
+| **Tools and Security** | Every internet switch (see [Tools and Security](#tools-and-security)), then your password, two-factor authentication, backup codes and trusted devices |
 | **Connected Apps** | Apps you allowed on the OAuth consent screen, each with **Revoke** (see [Connected Apps](#connected-apps)) |
 | **Shared Access** | Delegated users (see [Shared Access](shared-access.md)) |
 | **Emergency Access** | Dead-man's switch for trusted contacts (see [Emergency Access](emergency-access.md)) |
@@ -50,16 +50,9 @@ Changing or removing your email address asks for your **Current Password** as we
 
 ### Preferences
 
-Preferences are grouped into seven blocks. **They save as you change them** -- there is no Save button; each change is written immediately and confirmed with a toast.
+Preferences are grouped into six blocks. **They save as you change them** -- there is no Save button; each change is written immediately and confirmed with a toast.
 
 ![The Preferences section](images/settings-preferences.png)
-
-#### Internet
-
-| Setting | Description |
-|---------|-------------|
-| **Allow internet access** | The master switch, off by default. While it is off, Monize contacts no internet service for you, whatever the other settings below and elsewhere say: no online prices or exchange rates, no payee contact lookup, no automatic bank sync, no automatic receipt mailbox checks, no daily AI insights, and the dashboard trivia keeps its calculated sentences. Each of those settings is shown off while the master switch is off, and keeps its own choice for when you turn it back on. Things you start yourself, such as **Sync now** or asking the AI assistant a question, still work. |
-| **Look up prices and exchange rates online** | Off by default, and available only while **Allow internet access** is on. When on, Monize fetches security quotes and price history, exchange rates, bond rates, news pictures and institution logos. When off, enter prices and exchange rates yourself and Monize uses those. |
 
 #### Language & Region
 
@@ -189,6 +182,20 @@ Without preferred exchanges, searching for "Barclays" might return `BCS` (NYSE) 
 
 ---
 
+## Tools and Security
+
+**Settings > Tools and Security** holds every switch that lets Monize use the internet, in one place. They save as you change them.
+
+| Setting | Description |
+|---------|-------------|
+| **Allow internet access** | The master switch, off by default. While it is off, Monize contacts no internet service for you: no online prices or exchange rates, no payee contact lookup, no automatic bank sync, no automatic receipt mailbox checks, no daily AI insights, and the dashboard trivia keeps its calculated sentences. Things you start yourself, such as **Sync now** or asking the AI assistant a question, still work. |
+| **Look up prices and exchange rates online** | Off by default. When on, Monize fetches security quotes and price history, exchange rates, bond rates, news pictures and institution logos. When off, enter prices and exchange rates yourself and Monize uses those. |
+| **Enable automatic payee contact lookup** | See [Automatic Payee Contact Lookup](#automatic-payee-contact-lookup). |
+| **Sync (your bank) automatically once a day** | One switch for each connected bank (see [Bank Sync](#bank-sync)). |
+| **Read the receipt mailbox automatically** | When on, Monize reads the mailbox every 15 minutes (see [Email Receipts](email-receipts.md#mailbox-settings)). |
+
+While **Allow internet access** is off, every switch below it shows off and cannot be changed. Changing the master switch, either way, leaves them all off, so after turning internet access on you switch on each one you want.
+
 ## Household
 
 **Settings > Household** lists the people whose money you keep in Monize, such as you and your partner. Add a person by name, rename them, move them up or down to set the order pages list them in, or remove them.
@@ -273,7 +280,7 @@ Each source has its own on/off switch on its title line (**Use Google Places for
 
 ### Automatic Payee Contact Lookup
 
-Below the sources, **Enable automatic payee contact lookup** looks a new payee up as you create it, instead of waiting for you to ask. The payee's name is sent, along with any notes, website, address, email and phone it already has, so the lookup can tell the right business and the right location apart -- "Starbucks 483 Bay St Toronto" resolves a branch where "Starbucks" alone resolves whichever one ranks first.
+**Enable automatic payee contact lookup**, under [Tools and Security](#tools-and-security), looks a new payee up as you create it, instead of waiting for you to ask. The payee's name is sent, along with any notes, website, address, email and phone it already has, so the lookup can tell the right business and the right location apart -- "Starbucks 483 Bay St Toronto" resolves a branch where "Starbucks" alone resolves whichever one ranks first.
 
 With every source switched off the toggle is shown off and disabled: nothing could answer, so it does not claim a behaviour that cannot happen.
 
@@ -380,7 +387,7 @@ The first import of a newly linked account is always confirmed from a **Preview*
 
 After that, **Sync now** on an account, or **Sync all** for the connection, fetches new rows. Each connection can also:
 
-- **Sync automatically once a day**
+- **Sync automatically once a day**, switched under [Tools and Security](#tools-and-security)
 - **Notify after the daily sync** -- after every sync, only when transactions were imported, or never (see the **Bank sync results** category under [Notifications](#how-to-notify-me))
 - **Tag transactions with the bank's operation type**, such as *Card payment* or *Incoming transfer*, so rules and reports can use it
 

@@ -6,7 +6,7 @@ import {
 import { FireService, assertCoherent } from "./fire.service";
 import { FireScenario } from "./entities/fire-scenario.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
-import { defaultFireInputs } from "./fire-defaults";
+import { defaultAgePension, defaultFireInputs } from "./fire-defaults";
 import { FireInputs } from "./fire-types";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 
@@ -127,6 +127,98 @@ describe("FireService", () => {
     ]);
     expect(result.years[0].nonSuperStart).toBe(61000.5);
     expect(result.years[0].superStart).toBe(200000);
+  });
+
+  describe("accounts picked for the Age Pension", () => {
+    const now = new Date(2026, 5, 1);
+    const retiree = (
+      pension: Partial<ReturnType<typeof defaultAgePension>>,
+    ): FireInputs => ({
+      ...inputs,
+      people: [
+        {
+          ...inputs.people[0],
+          birthDate: "1956-01-01",
+          superBalance: 300000,
+        },
+      ],
+      agePension: { ...defaultAgePension(), ...pension },
+    });
+    beforeEach(() => {
+      getLlmAccounts.mockResolvedValue({
+        defaultCurrency: "AUD",
+        accounts: [
+          { id: "car", name: "Car", balanceInDefaultCurrency: 20000 },
+          { id: "unit", name: "Unit", balanceInDefaultCurrency: 500000 },
+          { id: "loan", name: "Loan", balanceInDefaultCurrency: -450000 },
+        ],
+      });
+    });
+
+    it("counts the assets picked, less the loan on them, and not the home", async () => {
+      const result = await service.project(
+        userId,
+        retiree({
+          homeowner: false,
+          otherAssets: 13000,
+          homeAccountId: "home",
+          exemptAccountIds: ["funeral"],
+          otherAssetAccountIds: ["car", "unit", "loan"],
+        }),
+        now,
+      );
+      expect(getLlmAccounts).toHaveBeenCalledWith(userId, {
+        accountIds: ["car", "unit", "loan"],
+        status: "all",
+      });
+      expect(result.linkedOtherAssets).toBe(70000);
+      // 300,000 of super, 70,000 linked and 13,000 typed. That is 50,000 over
+      // a homeowner's 333,000, so 3,900 comes off the full 32,180.20.
+      expect(result.years[0].agePensionAssets).toBe(383000);
+      expect(result.years[0].agePension).toBeCloseTo(28280.2, 2);
+    });
+
+    it("treats a household that picked its home as homeowners without reading it", async () => {
+      const [picked, renting] = await Promise.all(
+        [{ homeAccountId: "home" }, {}].map((home) =>
+          service.project(
+            userId,
+            retiree({ homeowner: false, otherAssets: 100000, ...home }),
+            now,
+          ),
+        ),
+      );
+      expect(getLlmAccounts).not.toHaveBeenCalled();
+      expect(picked.years[0].agePension).toBeLessThan(
+        renting.years[0].agePension,
+      );
+    });
+
+    it("takes a linked loan off a typed asset, but never off super", async () => {
+      const assetsWith = async (otherAssets: number) =>
+        (
+          await service.project(
+            userId,
+            retiree({ otherAssets, otherAssetAccountIds: ["loan"] }),
+            now,
+          )
+        ).years[0].agePensionAssets;
+      expect(await assetsWith(500000)).toBe(350000);
+      expect(await assetsWith(13000)).toBe(300000);
+    });
+
+    it("refuses an account both exempt and counted, unless the pension is off", async () => {
+      const twice = { homeAccountId: "car", otherAssetAccountIds: ["car"] };
+      await expect(
+        service.project(userId, retiree(twice), now),
+      ).rejects.toThrow(/count only once/);
+      const off = await service.project(
+        userId,
+        retiree({ ...twice, applies: false }),
+        now,
+      );
+      expect(off.years[0].agePensionAssets).toBe(0);
+    });
   });
 
   it("refuses an account it cannot value, naming it, rather than counting zero", async () => {

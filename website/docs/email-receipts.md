@@ -14,7 +14,7 @@ This page covers the **Email Receipts** hub (its tabs, the emails it has read, t
 
 - **Where it lives.** **Email Receipts** is under **Tools** in the main menu, with four tabs: **Overview**, **Mailbox**, **Profiles** and **Emails**. The Settings page has an **Email Receipts** card that leads to it, and **Settings > Email Receipts** opens the **Mailbox** tab.
 - **What it reads.** Order confirmations are read from a dedicated mailbox over IMAP. Monize **only reads** it: it never changes, moves or deletes a message, and it opens the folder read-only. Old emails can also be uploaded as files (see [Importing Archived Emails](#importing-archived-emails)).
-- **How often.** With *Read the mailbox automatically* on, the folder is read every 15 minutes. **Poll now** reads it on demand at any time.
+- **How often.** With **Read the receipt mailbox automatically** on (under **Settings > Tools and Security**), the folder is read every 15 minutes. **Poll now** reads it on demand at any time.
 - **Use a dedicated mailbox.** Every message in the folder is read, so it should hold nothing but order confirmations. With Gmail the natural "dedicated mailbox" is a **label**: create a filter that applies a label such as `Receipts` to the shops' confirmations, and point Monize at that label. Gmail labels appear to IMAP as folders (a nested label is written `Parent/Child`).
 - **Forwarded emails count.** An email you forward from your main mailbox is read by its original sender and date, so forwarding the shops' confirmations to the dedicated mailbox works.
 - **Who can use it.** The account owner only. A delegate sees neither the hub nor the mailbox settings. In demo mode, connecting a mailbox and writing profiles are turned off.
@@ -229,12 +229,11 @@ Two rules apply to the host:
 
 The **Mailbox** tab holds the connection and these settings. They are the same for a password mailbox and a connected one.
 
-![The Mailbox tab of a password mailbox: the dedicated-mailbox warning, the poll status, then the IMAP server, port, security, user name, folder, automatic reading and AI mode](images/email-receipts-mailbox.png)
+![The Mailbox tab of a password mailbox: the dedicated-mailbox warning, the poll status, then the IMAP server, port, security, user name, folder and AI mode](images/email-receipts-mailbox.png)
 
 | Setting | What it does |
 |---------|--------------|
 | **Folder** | The folder to read. It is opened read-only. Changing it starts reading the new folder from the beginning. |
-| **Read the mailbox automatically** | When on, Monize reads the mailbox every 15 minutes. Turning it off does not disconnect the mailbox, and **Poll now** reads it whether this is on or off. |
 | **AI mode** | **Off**: the poll never calls the AI for receipts. **On demand**: the poll never calls the AI, but you can ask the assistant yourself with **Recognize with AI** or **Prepare a profile with AI**. **Automatic**: the poll asks the AI about a matched receipt that no approved profile could read completely, and drafts a profile for a sender that has none. Every AI answer is a proposal you approve. |
 | **Apply proposals automatically** | Off by default. A proposal whose item categories the AI chose always waits for your approval. A proposal is applied without asking only when an approved profile read the whole email, the transaction was found by an order number or reference, or by exact amount and payee with a single candidate, and the proposal adds up to the cent. A trade confirmation is booked without asking only when its approved trade profile read the whole trade, the price agrees with the shares and the total, and your ledger does not already hold the trade. Everything else waits for your approval. |
 | **Count profile proposals toward the daily AI limit** | On by default. Turn it off when a large batch of stored emails would otherwise use up the daily limit of AI-proposed changes. Every proposal still waits for your approval. |

@@ -19,7 +19,7 @@ import { aiApi } from '@/lib/ai';
 import type { AiProviderConfig } from '@/types/ai';
 import { GooglePlacesConfigModal } from './GooglePlacesConfigModal';
 import { LookupSourceOrder } from './LookupSourceOrder';
-import { PayeeContactLookupToggle } from './PayeeContactLookupToggle';
+import Link from 'next/link';
 import { HelpLink } from '@/components/help/HelpLink';
 
 /**
@@ -71,16 +71,9 @@ export function PayeeLookupSection({
   // Only the ACTIVE providers: an inactive one cannot answer a lookup, so
   // offering it would let the user pin a source that reports no_provider.
   const [aiProviders, setAiProviders] = useState<AiProviderConfig[]>([]);
-  // Whether ANY source can answer -- Places within its cap and with a readable
-  // key, or an AI provider that is switched on. The automatic-lookup toggle is
-  // about a lookup that runs by itself, so it is live only when something could
-  // actually run. This card is the one surface that CHANGES that answer, so it
-  // re-reads the status after every save rather than re-deriving it here: the
-  // server's answer already folds in the spent cap and an unreadable key.
+  // Whether an AI provider exists. The automatic-lookup switch (in the Tools
+  // and Security card) re-reads availability itself when this section saves.
   const {
-    available: lookupAvailable,
-    resolved: availabilityResolved,
-    failed: availabilityFailed,
     aiConfigured,
     refresh: refreshAvailability,
   } = useContactLookupAvailable();
@@ -378,22 +371,11 @@ export function PayeeLookupSection({
           }}
         />
 
-        {/* An automatic lookup with every source switched off would do
-            nothing, so the toggle shows off and disabled rather than claiming
-            a behaviour that cannot happen. The status is re-read after every
-            save above, so this is the server's own answer and not a stale one
-            -- and `undefined` while it is unsettled or after it failed, because
-            the copy under `false` tells the reader to switch on a source, which
-            is the wrong instruction when the sources are on and it was the
-            status read that did not land. */}
-        <PayeeContactLookupToggle
-          disabled={disabled}
-          lookupAvailable={
-            availabilityResolved && !availabilityFailed
-              ? lookupAvailable
-              : undefined
-          }
-        />
+        <p className="mt-4 text-sm">
+          <Link href="/settings#security" className="text-blue-600 hover:underline dark:text-blue-400">
+            {t('automaticLink')}
+          </Link>
+        </p>
       </Card>
 
       {showConfig && (

@@ -18,6 +18,7 @@ Tax shows up in several places in Monize. Each one is set by you; Monize does no
 | **Tax in a retirement projection** | The income tax brackets, Medicare levy, Medicare levy surcharge, Division 293 tax and the tax on super, under **Tax and super** in the [FIRE Planner](fire-planner.md#tax-and-super) |
 | **Deductions that stop at a yearly maximum** | **Payroll Deductions**, below |
 | **Franking credits, AMIT and other figures from a year-end tax statement** | **Investment Tax Statements**, below |
+| **Capital gains tax on shares and funds you sold** | **Capital Gains**, below |
 
 ---
 
@@ -29,6 +30,7 @@ Open **Tools > Taxes**. Each tool is a card; click one to open it. Taxes is avai
 
 | Tool | What it does |
 |------|--------------|
+| **Capital Gains** | The net capital gain on the shares and funds you sold in a financial year, with the 12-month discount and your capital losses |
 | **Payroll Deductions** | Yearly maximums on the deduction lines of your payroll bill, what each deduction has collected this year and in earlier years, and a paycheque that stops collecting a deduction once its maximum is reached |
 | **Investment Tax Statements** | The figures from each holding's end-of-financial-year tax statement, which the Tax Summary uses in place of the distributions you recorded for that holding |
 
@@ -175,7 +177,56 @@ By default the year in progress is projected to a full year from the days that h
 
 ### What is not included
 
-The seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets and part-year residency. Capital gains from share sales are only included if you type the net capital gain. Your financial year must start in July with AUD as your default currency. When the household has more than one person, each is estimated separately.
+The seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets and part-year residency. Capital gains from share sales are only included if you type the net capital gain, which the [Capital Gains](#capital-gains) page works out for you. Your financial year must start in July with AUD as your default currency. When the household has more than one person, each is estimated separately.
+
+---
+
+## Capital Gains
+
+**Taxes**, then **Capital Gains**, works out one person's net capital gain for a financial year from the sales in your investment accounts. It is a guide, not tax advice. Your default currency must be AUD and your financial year must start in July.
+
+Choose the **Financial year**, and the **Person** when your household has more than one. A joint account's sales are shared equally between its owners. Super funds are left out, because the fund pays their tax.
+
+### How a sale is worked out
+
+Each purchase is kept as its own parcel, with its own date and cost including brokerage. A sale uses up parcels, and each line under the sale shows the date bought, units, proceeds, cost base and gain. Amounts in another currency are converted into AUD at the rate for each trade.
+
+The box beside each sale sets which units it used:
+
+| Choice | Units sold |
+|--------|------------|
+| **Oldest units first** | The earliest purchases first. This is the starting choice |
+| **Smallest taxable gain first** | The units that add the least to your taxable gain, after the discount |
+
+The ATO lets you choose which units you sold when you can identify them. Keep a record of your choice, and use the same one in your tax return. Changing it here also changes the parcels left for later sales.
+
+Units held for more than 12 months, not counting the day you bought them or the day you sold them, are marked **50%** for the capital gains discount.
+
+A return of capital lowers the cost base of the units you hold. An AMIT cost base adjustment covers a whole financial year, so it is shared by units between those you still hold and those you sold, or moved to another account, that year. Your statement does not say how much belongs to the units you sold, so this is an estimate. Any decrease above the cost base is a gain in that year, shown as **Payment above the cost base**.
+
+Moving units between your own accounts is not a sale: they keep their dates and costs. Moving them to another person, or into super, counts as a sale at market value. Record it as a sale from one account and a purchase in the other.
+
+This page can differ from the [Realized Gains](reports.md) report, which uses the average cost of all your units instead of parcels.
+
+### Losses
+
+Losses come off first, before the 50% discount, starting with the gains that get no discount. Losses left over are carried into the next year.
+
+Monize works out earlier years' losses from the sales you have recorded. If your last tax return shows a different figure, enter it under **Losses from earlier years** and click **Save losses**. Leave the box empty and save to go back to your recorded sales.
+
+### Gains on your investment tax statements
+
+Gains from the [Investment Tax Statements](#investment-tax-statements) for the year are included, so your losses come off them too. The [Tax Estimate](#tax-estimate) already counts those statement gains, so this page tells you the amount to enter there as your net capital gain.
+
+### When the figure is incomplete
+
+If something is missing, such as a purchase or an exchange rate, the page shows the part it can work out, says it is incomplete, and lists what to fix for each holding.
+
+### What is not covered
+
+Property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, the indexation method for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.
+
+New capital gains rules start on 1 July 2027. The page covers FY2001 to FY2027 and does not work out later years yet.
 
 ---
 

@@ -393,62 +393,21 @@ describe('BankSyncConnectionCard', () => {
       usePreferencesStore.setState({ preferences: null });
     });
 
-    it('is shown off and disabled while the master internet switch is off', () => {
-      usePreferencesStore.setState({ preferences: { internetAccessEnabled: false } as never });
-      renderCard(connection({ autoSync: true }));
+    // The switch itself is in Tools and Security; the card says the state.
+    it.each([
+      ['on', true, true, 'Daily automatic sync is on.'],
+      ['off', true, false, 'Daily automatic sync is off.'],
+      ['off while the master switch is off', false, true, 'Daily automatic sync is off.'],
+    ])('says the daily sync is %s and links to where it is switched', (_name, internet, autoSync, text) => {
+      usePreferencesStore.setState({ preferences: { internetAccessEnabled: internet } as never });
+      renderCard(connection({ autoSync }));
 
-      const toggle = screen.getByRole('switch', { name: 'Sync automatically once a day' });
-      expect(toggle).toHaveAttribute('aria-checked', 'false');
-      expect(toggle).toBeDisabled();
-      expect(screen.getByText(/Allow internet access is off/)).toBeInTheDocument();
-    });
-
-    it('saves on change', async () => {
-      mockUpdateConnection.mockResolvedValue(connection({ autoSync: true }));
-      renderCard(connection({ autoSync: false }));
-
-      const toggle = screen.getByRole('switch', { name: 'Sync automatically once a day' });
-      expect(toggle).toHaveAttribute('aria-checked', 'false');
-      await act(async () => {
-        fireEvent.click(toggle);
-      });
-
-      expect(mockUpdateConnection).toHaveBeenCalledWith('c1', { autoSync: true });
-      expect(toggle).toHaveAttribute('aria-checked', 'true');
-      expect(toast.success).toHaveBeenCalledWith('Automatic sync turned on');
-    });
-
-    it('reverts the switch when saving fails', async () => {
-      mockUpdateConnection.mockRejectedValue({ response: { data: { message: 'Nope' } } });
-      renderCard(connection({ autoSync: true }));
-
-      const toggle = screen.getByRole('switch', { name: 'Sync automatically once a day' });
-      await act(async () => {
-        fireEvent.click(toggle);
-      });
-
-      expect(toggle).toHaveAttribute('aria-checked', 'true');
-      expect(toast.error).toHaveBeenCalledWith('Nope');
-    });
-
-    it('follows the server when a reload brings a different value', () => {
-      const { rerender } = renderCard(connection({ autoSync: false }));
-      const toggle = screen.getByRole('switch', { name: 'Sync automatically once a day' });
-      expect(toggle).toHaveAttribute('aria-checked', 'false');
-
-      rerender(
-        <BankSyncConnectionCard
-          connection={connection({ autoSync: true })}
-          accounts={defaultAccounts}
-          linkedAccountIds={new Set()}
-          onChanged={vi.fn()}
-        />,
+      expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Change it in Tools and Security' })).toHaveAttribute(
+        'href',
+        '/settings#security',
       );
-
-      expect(screen.getByRole('switch', { name: 'Sync automatically once a day' })).toHaveAttribute(
-        'aria-checked',
-        'true',
-      );
+      expect(screen.queryByRole('switch', { name: /automatically/ })).not.toBeInTheDocument();
     });
   });
 

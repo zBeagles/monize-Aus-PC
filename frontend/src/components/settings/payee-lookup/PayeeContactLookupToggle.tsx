@@ -35,10 +35,9 @@ interface PayeeContactLookupToggleProps {
  * when a payee is created with nothing but a name. The buttons on the payee
  * form and detail card are not gated by it: a click is its own consent.
  *
- * Rendered as a block INSIDE the Payee Lookup section rather than as a card of
- * its own: it is one more thing about the same feature, and a second heading
- * for it read as a second feature. It therefore draws no Card and no <h2> --
- * `PayeeLookupSection` owns both.
+ * Rendered as a block inside the Tools and Security internet card
+ * (`InternetSettings`), with every other internet toggle. It draws no Card and
+ * no <h2> -- the card owns both.
  *
  * The payee form reads the same `payeeContactLookupEnabled` preference from the
  * store, so the switch takes effect on the next payee immediately (optimistic),
@@ -79,7 +78,7 @@ export function PayeeContactLookupToggle({
   };
 
   return (
-    <div className="mt-6 border-t border-gray-200 pt-4 dark:border-gray-700">
+    <div className="border-t border-gray-200 pt-4 dark:border-gray-700">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
@@ -91,9 +90,8 @@ export function PayeeContactLookupToggle({
         </div>
         <ToggleSwitch
           // Shown off when nothing can answer -- which is what an automatic
-          // lookup would do. The stored preference is deliberately NOT written
-          // to false: switching a source back on should restore the setting
-          // the user chose, not silently leave it off.
+          // lookup would do. Losing a source does not write the stored
+          // preference: switching it back on restores the user's choice.
           checked={enabled && usable && online}
           onChange={handleToggle}
           disabled={disabled || saving || !usable || !online}

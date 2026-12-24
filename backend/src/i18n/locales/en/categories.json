@@ -406,6 +406,38 @@
     "otherTaxDeductions": {
       "name": "Other Tax Deductions",
       "sub": {}
+    },
+    "superContributionsSg": {
+      "name": "Super Contributions (SG)",
+      "sub": {}
+    },
+    "superContributionsConcessional": {
+      "name": "Super Contributions (Concessional)",
+      "sub": {}
+    },
+    "superContributionsNonConcessional": {
+      "name": "Super Contributions (Non-concessional)",
+      "sub": {}
+    },
+    "contributionTax": {
+      "name": "Contribution Tax",
+      "sub": {}
+    },
+    "superFees": {
+      "name": "Super Fees",
+      "sub": {}
+    },
+    "superInsurance": {
+      "name": "Super Insurance",
+      "sub": {}
+    },
+    "superInvestmentReturns": {
+      "name": "Super Investment Returns",
+      "sub": {}
+    },
+    "superContributionsSalarySacrifice": {
+      "name": "Super Contributions (Salary Sacrifice)",
+      "sub": {}
     }
   }
 }

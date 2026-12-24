@@ -47,7 +47,7 @@
     }
   },
   "superannuation": {
-    "earningsCategoryName": "[XX-Super investment earnings-XX]",
+    "earningsCategoryName": "[XX-Super Investment Returns-XX]",
     "statementDescription": "[XX-Investment earnings to the statement balance-XX]"
   }
 }
