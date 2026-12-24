@@ -19,6 +19,7 @@ import {
   partRateBasis,
   splitByRateBasis,
 } from "../built-in-reports/rate-basis-parts";
+import { superFundAccountExclusionSql } from "../common/asset-value-change-filter.util";
 import {
   investmentLinkedSplitExclusion,
   investmentLinkedTransactionExclusion,
@@ -77,8 +78,9 @@ export function budgetExcludedAccountIds(config: unknown): string[] {
 }
 
 /**
- * Leaves the budget's excluded accounts out of an actuals query whose
- * transaction alias is `t`. The one place the predicate is written: every
+ * Leaves the budget's excluded accounts, and every super fund
+ * (docs/specs/superannuation.md 5e), out of an actuals query whose transaction
+ * alias is `t`. A transfer into a fund is still read, on the leg outside it. The one place the predicate is written: every
  * budget actuals query (live page, alerts, period close, income) calls it.
  * Call it after the builder's `.where(...)`, which replaces earlier clauses.
  */
@@ -86,6 +88,7 @@ export function excludeBudgetAccounts<T extends ObjectLiteral>(
   qb: SelectQueryBuilder<T>,
   excludedAccountIds: readonly string[],
 ): SelectQueryBuilder<T> {
+  qb.andWhere(superFundAccountExclusionSql("t.user_id", "t.account_id"));
   if (excludedAccountIds.length === 0) return qb;
   return qb.andWhere("t.account_id NOT IN (:...excludedAccountIds)", {
     excludedAccountIds,
@@ -693,6 +696,7 @@ export async function queryCategorySpendingBuckets(
           user: "$1",
           from: "$2",
           to: "$3",
+          excludeSuperFunds: true,
           ...(excludedAccountIds.length > 0
             ? { excludedAccountIds: "$6" }
             : {}),

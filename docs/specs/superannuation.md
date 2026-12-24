@@ -134,7 +134,13 @@ A fund's `opening` and `closing` are totals only when every investment in it has
 
 A row on a marked account (either half) is left out of the income and spending reports and the Tax Summary, including investment income and charges and entered tax statements. Super is taxed inside the fund: none of it is the member's assessable income or deduction. It still counts in the account's balance, net worth, the caps and the FIRE planner. The mechanism is the shared exclusion `assetValueChangeExclusionSql` plus the same condition on investment postings (`excludeSuperFunds`) and tax statements.
 
-Not covered: budgets, custom reports, the category page and the capital gains reports still include super rows.
+The exclusion covers a fund with a saved row and one recognised by its Super Fund securities, open or closed.
+
+- **Budgets** leave the same rows out of every actual, and out of the figures a budget is suggested from. A transfer from a bank account into a fund still counts on a transfer line: it is read on the leg outside the fund.
+- **Custom reports** leave them out unless the report's account filter names the fund's account, as they do for an investment account's securities side.
+- **A category's own page** still lists every row filed under it, as the register does. Otherwise a category used only inside super would open on an empty page.
+
+Not covered: the capital gains reports still include super rows.
 
 ### 5f. A statement balance in the investment returns
 

@@ -1,3 +1,4 @@
+import { superFundAccountExclusionSql } from "../common/asset-value-change-filter.util";
 import { BudgetType } from "./entities/budget.entity";
 import { FxAggregate } from "../common/fx-aggregate";
 import {
@@ -47,11 +48,13 @@ describe("budgetExcludedAccountIds", () => {
 });
 
 describe("excludeBudgetAccounts", () => {
-  it("adds no clause when no account is excluded", () => {
+  it("leaves super funds out even when no account is excluded", () => {
     const qb: any = { andWhere: jest.fn().mockReturnThis() };
 
     expect(excludeBudgetAccounts(qb, [])).toBe(qb);
-    expect(qb.andWhere).not.toHaveBeenCalled();
+    expect(qb.andWhere.mock.calls).toEqual([
+      [superFundAccountExclusionSql("t.user_id", "t.account_id")],
+    ]);
   });
 
   it("adds the NOT IN clause with the ids as its parameter", () => {

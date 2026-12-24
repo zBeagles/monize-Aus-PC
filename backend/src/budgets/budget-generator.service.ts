@@ -7,6 +7,7 @@ import {
   investmentCategoryPostingsSql,
   postingFilterSql,
 } from "../common/investment-category-postings";
+import { superFundAccountExclusionSql } from "../common/asset-value-change-filter.util";
 import { Injectable, BadRequestException } from "@nestjs/common";
 import {
   CategoryType,
@@ -484,6 +485,8 @@ export class BudgetGeneratorService {
         // A generated investment cash row is no category's row; the
         // investment row's own categories are the postings below (spec 9.3).
         .andWhere(investmentLinkedTransactionExclusion("t"))
+        // Nor is a super fund's row: the budget will not count it (5e).
+        .andWhere(superFundAccountExclusionSql("t.user_id", "t.account_id"))
         .groupBy("t.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")
@@ -527,6 +530,7 @@ export class BudgetGeneratorService {
         .andWhere("s.category_id IS NOT NULL")
         .andWhere(isIncome ? "s.amount > 0" : "s.amount < 0")
         .andWhere(investmentLinkedSplitExclusion("s"))
+        .andWhere(superFundAccountExclusionSql("t.user_id", "t.account_id"))
         .groupBy("s.category_id")
         .addGroupBy("c.name")
         .addGroupBy("p.name")
@@ -551,7 +555,7 @@ export class BudgetGeneratorService {
            FROM ${investmentCategoryPostingsSql()} p
            JOIN categories c ON c.id = p.category_id AND c.user_id = p.user_id
            LEFT JOIN categories parent ON parent.id = c.parent_id
-          WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3" })}
+          WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: "$3", excludeSuperFunds: true })}
             AND p.amount ${isIncome ? ">" : "<"} 0
           GROUP BY p.category_id, c.name, parent.name, c.category_type,
                    EXTRACT(YEAR FROM p.transaction_date),

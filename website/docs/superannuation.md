@@ -69,7 +69,7 @@ To record a personal contribution you pay from your bank, press **Use the full f
 Contributions are counted in the year of the transaction's date, so date each one when the fund received it.
 
 > [!NOTE]
-> What happens inside a marked fund is not your income or spending: its contributions, earnings, fees and tax are left out of the built-in income and spending reports and the [Tax Summary](reports.md#tax-reports). They still count in your balances, net worth, caps and the FIRE Planner. The Tax Summary does not count a personal deductible contribution as a deduction: allow for it yourself when you do your return. Budgets, custom reports, category pages and capital gains reports still include a fund's transactions.
+> What happens inside a marked fund is not your income or spending: its contributions, earnings, fees and tax are left out of the built-in income and spending reports and the [Tax Summary](reports.md#tax-reports). They still count in your balances, net worth, caps and the FIRE Planner. The Tax Summary does not count a personal deductible contribution as a deduction: allow for it yourself when you do your return. Budgets leave them out too, though a transfer from your bank account into a fund can still count on a budget's transfer line. A custom report leaves them out unless you choose the fund's account in its filters. A category's own page still shows everything filed under it, and capital gains reports still include a fund's sales.
 
 ### Reading the Page
 
