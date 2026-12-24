@@ -248,7 +248,7 @@ export function FirePlanner() {
                   accounts={accounts}
                   linkedBalances={projection && !stale ? projection.linkedBalances : null}
                 />
-                <FireAssumptionsSection inputs={draft} onChange={setDraft} defaults={defaults} />
+                <FireAssumptionsSection inputs={draft} onChange={setDraft} />
                 <FireAdjustmentsSection inputs={draft} onChange={setDraft} startYear={startYear} />
                 <FireAgePensionSection
                   inputs={draft}

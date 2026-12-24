@@ -75,6 +75,8 @@ export interface SuperannuationFund {
   householdMemberId: string | null;
   fundName: string | null;
   trackingMethod: SuperTrackingMethod;
+  /** True when the account holds a Super Fund security, so it is a fund with no toggle. */
+  detected: boolean;
 }
 
 export interface SuperFundYear {

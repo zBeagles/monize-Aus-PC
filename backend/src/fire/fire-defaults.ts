@@ -9,9 +9,6 @@ import {
 /** Tax on super earnings before pension phase (ATO, 15%). */
 export const DEFAULT_SUPER_ACCUMULATION_TAX_RATE = 0.15;
 
-/** The "4% rule": a starting point for the owner's own safe withdrawal rate. */
-export const DEFAULT_SAFE_WITHDRAWAL_RATE = 0.04;
-
 /** The general transfer balance cap for 2026-27. */
 export const DEFAULT_TRANSFER_BALANCE_CAP = 2_100_000;
 
@@ -132,7 +129,6 @@ export function defaultFireInputs(): FireInputs {
     growthRateAccumulation: 0.08,
     growthRateBridge: 0.06,
     growthRateRetirement: 0.05,
-    safeWithdrawalRate: DEFAULT_SAFE_WITHDRAWAL_RATE,
     superMustLastToAge: 90,
     mortgage: null,
     adjustments: [],

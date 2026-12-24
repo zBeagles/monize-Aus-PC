@@ -66,6 +66,7 @@
       "foreign-currency-fees": "[XX-Foreign Currency Transaction Fees-XX]",
       "uncategorized-transactions": "[XX-Uncategorized Transactions-XX]",
       "duplicate-transactions": "[XX-Duplicate Transaction Finder-XX]",
+      "unbalanced-splits": "[XX-Unbalanced Splits-XX]",
       "upcoming-bills": "[XX-Upcoming Bills Calendar-XX]",
       "bill-payment-history": "[XX-Bill Payment History-XX]",
       "budget-vs-actual": "[XX-Budget vs Actual-XX]",
@@ -117,6 +118,7 @@
       "foreign-currency-fees": "[XX-Track the foreign-transaction fees charged across accounts that apply a conversion fee.-XX]",
       "uncategorized-transactions": "[XX-Find and categorize transactions that are missing categories.-XX]",
       "duplicate-transactions": "[XX-Identify potential duplicate entries that may need review or deletion.-XX]",
+      "unbalanced-splits": "[XX-Find split transactions whose lines do not add up to the transaction amount.-XX]",
       "upcoming-bills": "[XX-Visual calendar of scheduled transactions and upcoming bill due dates.-XX]",
       "bill-payment-history": "[XX-Track payment patterns and history for recurring bills and scheduled transactions.-XX]",
       "budget-vs-actual": "[XX-Compare your budgeted amounts to actual spending over time across all categories.-XX]",
@@ -878,7 +880,8 @@
       "noPrice": "[XX-a price is missing for part of this period, so the return cannot be worked out.-XX]",
       "displayFx": "[XX-an exchange rate is missing for part of this period, so the return cannot be worked out.-XX]",
       "noBaseline": "[XX-nothing was invested to measure a return over in this period.-XX]",
-      "noHistory": "[XX-there is no history for this period.-XX]"
+      "noHistory": "[XX-there is no history for this period.-XX]",
+      "noStatement": "[XX-no super statement balance is recorded in this period, so the return is not known yet. Record one on the Superannuation page.-XX]"
     },
     "twrAccountsLimitedNote": "[XX-Only the first {shown} of {total} accounts are drawn.-XX]",
     "rangeAll": "[XX-All Time-XX]",
@@ -890,7 +893,9 @@
     "priceChangeSplit": "[XX-% Change is N/A for {symbols}: the security split during this period, so its prices before and after the split are not comparable.-XX]",
     "priceChangeNoClose": "[XX-% Change is N/A for {symbols}: there is no price on or before the start or the end of this period.-XX]",
     "returnNoBase": "[XX-Return is N/A for {symbols}: nothing was invested in them during this period, so there is no amount to measure a return against.-XX]",
-    "unattributedNoRate": "[XX-Income not tied to a security is N/A: this period needs an exchange rate the stored history does not have. Add rate history for the currency on the Currencies page.-XX]"
+    "unattributedNoRate": "[XX-Income not tied to a security is N/A: this period needs an exchange rate the stored history does not have. Add rate history for the currency on the Currencies page.-XX]",
+    "statementBalance": "[XX-Super, statement balance-XX]",
+    "periodNoStatement": "[XX-Gain/Loss and Return are N/A for {symbols}: no statement balance is recorded in this period. Record one on the Superannuation page.-XX]"
   },
   "investmentTransactions": {
     "totalTransactions": "[XX-Total Transactions-XX]",
@@ -1788,6 +1793,22 @@
     "historyHelp": "[XX-What this category collected in each period on record, newest first, across every account, in the bill's currency.-XX]",
     "csvSummary": "[XX-Summary-XX]",
     "csvPaycheques": "[XX-Paycheques-XX]"
+  },
+  "unbalancedSplits": {
+    "count": "[XX-{count, plural, one {# split does not add up} other {# splits do not add up}}-XX]",
+    "explanation": "[XX-Accounts use the transaction amount and category reports use the split lines, so these transactions make the two disagree. Click one to open it, then correct its lines. A transaction in a closed account can only be changed after you reopen the account.-XX]",
+    "none": "[XX-Every split adds up-XX]",
+    "showingFirst": "[XX-Showing the latest {shown} of {total}-XX]",
+    "unknownPayee": "[XX-Unknown-XX]",
+    "colDate": "[XX-Date-XX]",
+    "colPayee": "[XX-Payee / Description-XX]",
+    "colAccount": "[XX-Account-XX]",
+    "colAmount": "[XX-Amount-XX]",
+    "colSplitTotal": "[XX-Split Total-XX]",
+    "colDifference": "[XX-Difference-XX]",
+    "csvColPayee": "[XX-Payee-XX]",
+    "csvColDescription": "[XX-Description-XX]",
+    "csvColCurrency": "[XX-Currency-XX]"
   },
   "uncategorizedTransactions": {
     "totalUncategorized": "[XX-Total Uncategorized-XX]",

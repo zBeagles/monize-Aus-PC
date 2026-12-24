@@ -77,6 +77,8 @@ export interface InvestedDayValue {
   date: string;
   /** `IV(t)`: the securities at that close, no cash. A subtotal when a bit is false. */
   securitiesValue: number;
+  /** The part of it that is super tracked by statement balance. */
+  statementValue?: number;
   fxComplete?: boolean;
   pricesComplete?: boolean;
   missingRatePairs?: string[];
@@ -92,6 +94,12 @@ export interface InvestedPeriodInput {
   endIndex: number;
   /** The invested part's capital and income, per day, already in the currency. */
   flowsByDay: ReadonlyMap<string, InvestedFlowDay>;
+  /**
+   * The newest statement of any balance-tracked super in the scope, on or
+   * before `e`; null when it has none. Read only where such super is all the
+   * window ever held.
+   */
+  lastStatementDate?: string | null;
 }
 
 export interface InvestedPeriodDecision {
@@ -363,6 +371,19 @@ function decideInvestedPeriod(
     investmentIncome,
     investedReasons: [...reasons],
   });
+
+  // A stated balance earns nothing between statements only because nobody has
+  // said what it earned. Alone in a window with no statement that is an
+  // unknown, not 0%; beside other holdings it stays in the base, and the
+  // surface says how old the statement is.
+  const held = [start, ...days].filter((point) => point.securitiesValue !== 0);
+  if (
+    held.length > 0 &&
+    held.every((point) => point.statementValue === point.securitiesValue) &&
+    (input.lastStatementDate ?? "") <= start.date
+  ) {
+    reasons.add("noStatement");
+  }
 
   if (reasons.size > 0) return withheldOnly(withheld());
 

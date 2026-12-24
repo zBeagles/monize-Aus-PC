@@ -29,6 +29,7 @@ import { SecurityAboutCard } from '@/components/securities/detail/SecurityAboutC
 import { SecurityPerformanceCard } from '@/components/securities/detail/SecurityPerformanceCard';
 import { SecurityPositionInfoCard } from '@/components/securities/detail/SecurityPositionInfoCard';
 import { SecurityAccountsTable } from '@/components/securities/detail/SecurityAccountsTable';
+import { SecurityAmitCostBaseCard } from '@/components/securities/detail/SecurityAmitCostBaseCard';
 import { SecurityBondBreakdownCard } from '@/components/securities/detail/SecurityBondBreakdownCard';
 import { SecurityBreakdownCard } from '@/components/securities/detail/SecurityBreakdownCard';
 import { SecurityBondCard } from '@/components/securities/detail/SecurityBondCard';
@@ -574,6 +575,8 @@ function SecurityDetailContent() {
                 )}
 
                 <SecurityAccountsTable detail={detail} />
+
+                {!isBond && <SecurityAmitCostBaseCard detail={detail} />}
               </TabPanel>
 
               <TabPanel

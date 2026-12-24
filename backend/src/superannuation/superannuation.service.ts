@@ -30,6 +30,7 @@ import {
   readSuperBalances,
 } from "./super-balance.queries";
 import { readSuperUnitValues, SuperUnitFund } from "./super-unit-values";
+import { SUPER_FUND_SECURITY_TYPE } from "../securities/security-enums";
 import { SuperannuationSettings } from "./entities/superannuation-settings.entity";
 import {
   assembleSuperannuationSummary,
@@ -80,6 +81,12 @@ export interface SuperannuationFundView {
   householdMemberId: string | null;
   fundName: string | null;
   trackingMethod: SuperTrackingMethod;
+  /**
+   * True when the account is a fund because it holds a Super Fund security,
+   * not because a `superannuation_funds` row was saved for it. Its `id` is the
+   * account's id; saving a date, name or method creates the row.
+   */
+  detected: boolean;
 }
 
 /**
@@ -339,15 +346,24 @@ export class SuperannuationService {
       fund_name: string | null;
       tracking_method: SuperTrackingMethod;
       linked_account_id: string | null;
+      detected: boolean;
     }[] = await m.query(
-      `SELECT f.id, f.account_id, a.name, a.currency_code, a.is_closed,
-              TO_CHAR(f.preservation_date, 'YYYY-MM-DD') AS preservation_date,
-              a.household_member_id, f.fund_name, f.tracking_method,
-              a.linked_account_id
-         FROM superannuation_funds f
-         JOIN accounts a ON a.id = f.account_id
-        WHERE f.user_id = $1
-        ORDER BY a.name, f.id`,
+      `SELECT * FROM (
+         SELECT f.id, f.account_id, a.name, a.currency_code, a.is_closed,
+                TO_CHAR(f.preservation_date, 'YYYY-MM-DD') AS preservation_date,
+                a.household_member_id, f.fund_name, f.tracking_method,
+                a.linked_account_id, FALSE AS detected
+           FROM superannuation_funds f
+           JOIN accounts a ON a.id = f.account_id
+          WHERE f.user_id = $1
+         UNION ALL
+         SELECT a.id, a.id, a.name, a.currency_code, a.is_closed,
+                NULL, a.household_member_id, NULL, 'units', a.linked_account_id,
+                TRUE
+           FROM accounts a
+          WHERE a.user_id = $1 AND ${DETECTED_FUND_PREDICATE}
+       ) funds
+       ORDER BY name, id`,
       [userId],
     );
     return rows.map((r) => ({
@@ -361,6 +377,7 @@ export class SuperannuationService {
       householdMemberId: r.household_member_id ?? null,
       fundName: r.fund_name ?? null,
       trackingMethod: r.tracking_method ?? "units",
+      detected: r.detected === true,
     }));
   }
 
@@ -504,8 +521,33 @@ export class SuperannuationService {
   }
 }
 
+/**
+ * An investment account that is a fund without a saved row: not a cash half,
+ * not closed, and it has traded a Super Fund security. `a` is the accounts
+ * alias. A saved row always wins, so the account is never counted twice.
+ */
+const DETECTED_FUND_PREDICATE = `a.account_type = 'INVESTMENT'
+  AND a.account_sub_type IS DISTINCT FROM 'INVESTMENT_CASH'
+  AND a.is_closed IS NOT TRUE
+  AND NOT EXISTS (
+    SELECT 1 FROM superannuation_funds sf WHERE sf.account_id = a.id
+  )
+  AND EXISTS (
+    SELECT 1 FROM investment_transactions it
+      JOIN securities s ON s.id = it.security_id
+     WHERE it.account_id = a.id
+       AND it.user_id = $1
+       AND it.status != 'VOID'
+       AND s.security_type = '${SUPER_FUND_SECURITY_TYPE}'
+  )`;
+
 /** Every account of every fund of `$1`: the keyed account and its linked half. */
-const FUND_ACCOUNTS_CTE = `fund_accounts AS (
+const FUND_ACCOUNTS_CTE = `detected_funds AS (
+  SELECT a.id AS account_id, a.linked_account_id
+    FROM accounts a
+   WHERE a.user_id = $1 AND ${DETECTED_FUND_PREDICATE}
+),
+fund_accounts AS (
   SELECT f.id AS fund_id, a.id AS account_id
     FROM superannuation_funds f
     JOIN accounts a ON a.id = f.account_id
@@ -515,4 +557,10 @@ const FUND_ACCOUNTS_CTE = `fund_accounts AS (
     FROM superannuation_funds f
     JOIN accounts a ON a.id = f.account_id
    WHERE f.user_id = $1 AND a.linked_account_id IS NOT NULL
+  UNION
+  SELECT d.account_id, d.account_id FROM detected_funds d
+  UNION
+  SELECT d.account_id, d.linked_account_id
+    FROM detected_funds d
+   WHERE d.linked_account_id IS NOT NULL
 )`;

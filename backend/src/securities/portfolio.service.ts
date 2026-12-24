@@ -1,3 +1,5 @@
+import { stripPairSuffix } from "../accounts/account-name.util";
+import { StatementBalanceAccount } from "../net-worth/statement-balance-accounts.util";
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -714,6 +716,8 @@ interface IntradayLoaded {
    * (`IntradayBarPositions.unpricedSecurityIds`).
    */
   unpricedSecurityIds: string[];
+  /** The scope's super tracked by statement balance; each is a band. */
+  statementAccounts: StatementBalanceAccount[];
 }
 
 interface IntradayCacheEntry {
@@ -749,6 +753,12 @@ interface IntradayBarPositions {
   quantityOf(securityId: string, todayQuantity: number): number;
   /** Cash per native currency. */
   cash: Iterable<[string, number]>;
+  /** Super tracked by statement balance: invested, never in `cash`. */
+  statementBalances: Array<{
+    accountId: string;
+    balance: number;
+    currency: string;
+  }>;
   /** Holdings with no bars, as a native-currency amount at a daily close. */
   closeValued: Array<{
     securityId: string;
@@ -2339,6 +2349,12 @@ export class PortfolioService {
       for (const [ccy, amount] of at.cash) {
         totalCents += contribution(amount, ccy, ts);
       }
+      // Super tracked by statement balance: invested, and without bars.
+      for (const { balance, currency } of at.statementBalances) {
+        const cents = contribution(balance, currency, ts);
+        totalCents += cents;
+        securitiesCents += cents;
+      }
       // Holdings with no bars (daily close * quantity), grouped by currency so
       // the per-currency rounding matches the historical total.
       const closeValuedByCurrency = new Map<string, number>();
@@ -2497,6 +2513,9 @@ export class PortfolioService {
     for (const h of loaded.closeValued) {
       ensureSec(h.securityId, h.symbol, h.name);
     }
+    for (const account of loaded.statementAccounts) {
+      ensureSec(account.accountId, "", stripPairSuffix(account.name));
+    }
 
     for (let ti = 0; ti < n; ti++) {
       const ts = loaded.timestamps[ti];
@@ -2509,6 +2528,10 @@ export class PortfolioService {
         for (const [id, value] of positions.closeValues) {
           if (value === null || !secValues.has(id)) continue;
           secValues.get(id)![ti] = value;
+        }
+        for (const [id, { converted }] of positions.statementBalances) {
+          if (converted === null || !secValues.has(id)) continue;
+          secValues.get(id)![ti] = converted;
         }
         barFlags.push({
           fxComplete: daily.fxComplete,
@@ -2526,6 +2549,11 @@ export class PortfolioService {
         cashCents += contribution(amount, ccy, ts);
       }
       cash[ti] = cashCents / 10000;
+      for (const { accountId, balance, currency } of at.statementBalances) {
+        if (!secValues.has(accountId)) continue;
+        secValues.get(accountId)![ti] =
+          contribution(balance, currency, ts) / 10000;
+      }
       // Holdings with no bars keep their own band, unlike the total series
       // which only needs a per-currency subtotal.
       for (const h of at.closeValued) {
@@ -2593,6 +2621,7 @@ export class PortfolioService {
       const legacy: IntradayBarPositions = {
         quantityOf: (_id, todayQuantity) => todayQuantity,
         cash: loaded.cashByCurrency,
+        statementBalances: [],
         closeValued: loaded.staleSources,
         unpricedSecurityIds: loaded.unpricedSecurityIds,
       };
@@ -2603,6 +2632,7 @@ export class PortfolioService {
     let lastAnswer: IntradayBarPositions = {
       quantityOf: () => 0,
       cash: [],
+      statementBalances: [],
       closeValued: [],
       unpricedSecurityIds: [],
     };
@@ -2635,6 +2665,13 @@ export class PortfolioService {
       lastAnswer = {
         quantityOf: (id) => positions.quantities.get(id) ?? 0,
         cash: [...positions.cashByCurrency],
+        statementBalances: [...positions.statementBalances].map(
+          ([accountId, { balance, currency }]) => ({
+            accountId,
+            balance,
+            currency,
+          }),
+        ),
         closeValued,
         unpricedSecurityIds,
       };
@@ -3045,6 +3082,7 @@ export class PortfolioService {
       sessionCloses: new Map(),
       closeValued: [],
       unpricedSecurityIds: [],
+      statementAccounts: [],
       ...overrides,
     });
 
@@ -3181,6 +3219,9 @@ export class PortfolioService {
       for (const day of ledger.days) {
         for (const ccy of day.positions.cashByCurrency.keys()) {
           cashByCurrency.set(ccy, 0);
+        }
+        for (const { currency } of day.positions.statementBalances.values()) {
+          cashByCurrency.set(currency, 0);
         }
       }
     } else {
@@ -3363,6 +3404,7 @@ export class PortfolioService {
       sessionCloses,
       closeValued,
       unpricedSecurityIds: [...legacyUnpriced].sort(),
+      statementAccounts: ledger?.statementAccounts ?? [],
     };
     this.intradayCache.set(cacheKey, {
       expiresAt: now + INTRADAY_CACHE_TTL_MS,
@@ -3390,8 +3432,12 @@ export class PortfolioService {
     accountIds: string[] | undefined,
     displayCurrency: string,
     today: string,
-  ): Promise<{ days: LedgerDay[]; securities: Map<string, Security> } | null> {
-    const { series, positions, securities } =
+  ): Promise<{
+    days: LedgerDay[];
+    securities: Map<string, Security>;
+    statementAccounts: StatementBalanceAccount[];
+  } | null> {
+    const { series, positions, securities, statementAccounts } =
       await this.netWorth.getDailyInvestmentPositions(userId, {
         startDate,
         endDate: today,
@@ -3406,6 +3452,7 @@ export class PortfolioService {
         daily: series[i],
       })),
       securities,
+      statementAccounts,
     };
   }
 

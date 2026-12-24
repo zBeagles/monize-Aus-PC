@@ -15,6 +15,7 @@ import { NetWorthService } from "./net-worth.service";
 import {
   PeriodResultWindow,
   PortfolioPeriodResultService,
+  newestStatementDate,
 } from "./portfolio-period-result.service";
 import { SeriesFetchOptions } from "./series-rate-fill";
 
@@ -180,7 +181,7 @@ export class PortfolioTwrSeriesService {
 
     // The value series and the invested rows are independent reads, asked
     // together as `getPeriodResult` asks them.
-    const [series, investedRows] = await Promise.all([
+    const [series, investedRows, statementFunds] = await Promise.all([
       this.netWorth.getDailyInvestments(
         userId,
         from,
@@ -190,6 +191,7 @@ export class PortfolioTwrSeriesService {
         { fetchMissing: args.fetchMissing },
       ),
       this.periodResult.loadInvestedRows(userId, scope, from, end),
+      this.periodResult.statementFunds(userId, scope, end),
     ]);
     if (series.length === 0) return this.empty(currency, from, end);
 
@@ -215,6 +217,7 @@ export class PortfolioTwrSeriesService {
       startIndex: 0,
       endIndex: series.length - 1,
       flowsByDay: invested.byDay,
+      lastStatementDate: newestStatementDate(statementFunds),
     });
     return {
       currency,

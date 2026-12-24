@@ -83,4 +83,10 @@ describe('periodBaselineDate', () => {
     expect(periodBaselineDate('', '2026-09-01')).toBeUndefined();
     expect(periodBaselineDate('2026-08-31', '')).toBeUndefined();
   });
+
+  it('names a missing statement, after every cause that is missing data', () => {
+    expect(periodResultUnknownReason(['noStatement'])).toBe('noStatement');
+    expect(withheldPeriodCause([['zeroStart'], ['noStatement']])).toBe('noStatement');
+    expect(withheldPeriodCause([['noStatement'], ['incompletePrices']])).toBe('incompletePrices');
+  });
 });

@@ -47,6 +47,7 @@ import {
 import {
   periodResultUnknownReason,
 } from './portfolio-period-result';
+import { StatementFundsNote } from './StatementFundsNote';
 import {
   openingSessionDate,
   relabelOpeningPoint,
@@ -759,6 +760,7 @@ export function InvestmentValueChart({ accountIds, displayCurrency, titleSuffix,
             {measuredFromLabel}
           </p>
         )}
+        <StatementFundsNote funds={periodResult?.statementFunds} className="mt-0.5" />
         </div>
         <DateRangeSelector
           ranges={PORTFOLIO_CHART_RANGES}

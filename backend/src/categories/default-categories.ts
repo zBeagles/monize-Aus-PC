@@ -345,7 +345,6 @@ export const DEFAULT_TRANSFER_CATEGORIES: DefaultCategoryDefinition[] = [
 export const DEFAULT_TAX_DEDUCTIBLE_EXPENSE: ReadonlySet<string> = new Set([
   "Business",
   "Charitable Donations",
-  "Franking Credits",
   "Investment Property Expenses",
   "Other Tax Deductions",
 ]);

@@ -122,6 +122,7 @@ import {
 import {
   periodResultUnknownReason,
 } from '@/components/investments/portfolio-period-result';
+import { StatementFundsNote } from '@/components/investments/StatementFundsNote';
 import {
   openingSessionDate,
   relabelOpeningPoint,
@@ -1564,6 +1565,7 @@ export function PortfolioValueReport() {
             {measuredFromLabel}
           </p>
         )}
+        <StatementFundsNote funds={periodResult?.statementFunds} className="-mt-3 mb-4" />
         {intradayUnavailable ? (
           <EmptyState
             className="px-4"

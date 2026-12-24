@@ -684,6 +684,46 @@ describe("NetWorthService", () => {
         expect(insertCalls[2][1][3]).toBe(250500);
       });
 
+      it.each([AccountType.LOAN, AccountType.MORTGAGE])(
+        "starts a %s at its stated date, before its first repayment",
+        async (accountType) => {
+          accountRepository.findOne.mockResolvedValue({
+            ...mockAssetAccount,
+            accountType,
+            openingBalance: -250000,
+            dateAcquired: "2023-06-15",
+          });
+          reportQuery
+            .mockResolvedValueOnce([{ earliest: "2023-09-01" }])
+            .mockResolvedValueOnce([
+              { month: "2023-05-01", balance: -250000 },
+              { month: "2023-06-01", balance: -250000 },
+            ]);
+
+          await service.recalculateAccount("user-1", "asset-1");
+
+          expect(reportQuery.mock.calls[1][1][2]).toBe("2023-06-15");
+          const balances = snapshotQuery.mock.calls
+            .filter(([sql]: [string]) => sql.includes("INSERT"))
+            .map(([, params]: [string, unknown[]]) => params[3]);
+          expect(balances).toEqual([0, -250000]);
+        },
+      );
+
+      it("ignores a stray dateAcquired on a chequing account", async () => {
+        accountRepository.findOne.mockResolvedValue({
+          ...mockRegularAccount,
+          dateAcquired: "2020-01-01",
+        });
+        reportQuery
+          .mockResolvedValueOnce([{ earliest: "2024-01-01" }])
+          .mockResolvedValueOnce([]);
+
+        await service.recalculateAccount("user-1", "acc-1");
+
+        expect(reportQuery.mock.calls[1][1][2]).toBe("2024-01-01");
+      });
+
       it("uses dateAcquired as start date for ASSET with no transactions", async () => {
         const assetAccount = {
           ...mockAssetAccount,
@@ -4969,6 +5009,9 @@ describe("NetWorthService", () => {
         { date: "2025-03-01", balance: "5000", account_id: "cash-cad" },
       ]);
 
+      // super tracked by statement balance (none)
+      reportQuery.mockResolvedValueOnce([]);
+
       // exchange rates (buildRateIndex)
       reportQuery.mockResolvedValueOnce([
         {
@@ -5040,6 +5083,9 @@ describe("NetWorthService", () => {
       reportQuery.mockResolvedValueOnce([
         { date: "2025-03-01", balance: "1000", account_id: "inv-eur" },
       ]);
+
+      // super tracked by statement balance (none)
+      reportQuery.mockResolvedValueOnce([]);
 
       // exchange rates (buildRateIndex)
       reportQuery.mockResolvedValueOnce([

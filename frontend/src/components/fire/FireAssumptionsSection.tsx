@@ -3,15 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { CARD_CLASS } from '@/components/ui/Card';
-import { BoundedPercentField, MoneyField, PercentField, WholeField } from './FireFields';
+import { MoneyField, PercentField, WholeField } from './FireFields';
 import { FireSpendingFill } from './FireSpendingFill';
 import type { FireInputs, FireMortgageInputs } from '@/types/fire';
 
 interface FireAssumptionsSectionProps {
   inputs: FireInputs;
   onChange: (inputs: FireInputs) => void;
-  /** The server's defaults: the rate a scenario without one is worked out at. */
-  defaults: FireInputs;
 }
 
 const EMPTY_MORTGAGE: FireMortgageInputs = {
@@ -22,10 +20,9 @@ const EMPTY_MORTGAGE: FireMortgageInputs = {
 };
 
 /** Household spending, the mortgage, inflation and the three growth rates. */
-export function FireAssumptionsSection({ inputs, onChange, defaults }: FireAssumptionsSectionProps) {
+export function FireAssumptionsSection({ inputs, onChange }: FireAssumptionsSectionProps) {
   const t = useTranslations('fire.assumptions');
   const set = (changes: Partial<FireInputs>) => onChange({ ...inputs, ...changes });
-  const withdrawalRate = inputs.safeWithdrawalRate ?? defaults.safeWithdrawalRate;
   const setMortgage = (changes: Partial<FireMortgageInputs>) =>
     set({ mortgage: { ...(inputs.mortgage ?? EMPTY_MORTGAGE), ...changes } });
 
@@ -75,22 +72,6 @@ export function FireAssumptionsSection({ inputs, onChange, defaults }: FireAssum
         hasMortgage={inputs.mortgage !== null}
         onUse={(annualExpenses) => set({ annualExpenses })}
       />
-
-      {withdrawalRate !== undefined && (
-        <>
-          <h3 className="mt-6 text-sm font-medium text-gray-700 dark:text-gray-300">{t('withdrawalTitle')}</h3>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('withdrawalHelp')}</p>
-          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <BoundedPercentField
-              label={t('safeWithdrawalRate')}
-              value={withdrawalRate}
-              min={1}
-              max={10}
-              onChange={(v) => set({ safeWithdrawalRate: v })}
-            />
-          </div>
-        </>
-      )}
 
       <h3 className="mt-6 text-sm font-medium text-gray-700 dark:text-gray-300">{t('mortgageTitle')}</h3>
       {inputs.mortgage === null ? (
