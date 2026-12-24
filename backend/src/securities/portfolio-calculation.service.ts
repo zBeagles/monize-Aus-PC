@@ -54,6 +54,7 @@ import { disposalInReporting } from "./disposal-in-reporting";
 import {
   ReplayedBasisGap,
   ReplayResult,
+  ReplayStep,
   replayPositionBasis,
   SettlementCurrencies,
 } from "./position-basis-replay";
@@ -1463,6 +1464,46 @@ export class PortfolioCalculationService {
     }
 
     return results;
+  }
+
+  /**
+   * The whole ledger to `endDate` with what each row did in `currency`, in
+   * replay order, for a caller that keeps its own lots
+   * (docs/specs/capital-gains-tax.md). `missingPairs` names the currency pairs
+   * a holding could not resolve on its own dates.
+   */
+  async replayInCurrency(
+    userId: string,
+    currency: string,
+    endDate: string,
+  ): Promise<{
+    rows: Array<{ tx: InvestmentTransaction; step: ReplayStep | undefined }>;
+    missingPairs: (accountId: string, securityId: string) => string[];
+  }> {
+    const fetched = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(InvestmentTransaction).find({
+        where: {
+          userId,
+          transactionDate: LessThanOrEqual(endDate),
+          status: NON_VOID_INVESTMENT_STATUS,
+        },
+        relations: ["security", "account"],
+        order: INVESTMENT_REPLAY_ORDER,
+      }),
+    );
+    const { steps, unresolved } = await this.replayWithRates(
+      userId,
+      fetched,
+      currency,
+    );
+    return {
+      rows: orderTransferOutBeforeIn(fetched).map((tx) => ({
+        tx,
+        step: steps.get(tx),
+      })),
+      missingPairs: (accountId, securityId) =>
+        positionMissingPairs(`${accountId}:${securityId}`, fetched, unresolved),
+    };
   }
 
   /**

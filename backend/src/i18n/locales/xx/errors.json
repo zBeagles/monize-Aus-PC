@@ -1221,6 +1221,9 @@
     "notFound": "[XX-Household member with ID {{ id }} not found-XX]",
     "nameConflict": "[XX-A person named \"{{ name }}\" is already in your household-XX]"
   },
+  "capitalGains": {
+    "saleNotFound": "[XX-Sale not found-XX]"
+  },
   "investmentTaxStatements": {
     "adjustmentCurrencyMismatch": "[XX-The AMIT cost base figures cannot be applied: {symbol} is in {securityCurrency} but the account is in {accountCurrency}. Leave the AMIT figures at zero and adjust the cost base another way.-XX]",
     "notFound": "[XX-Tax statement with ID {{ id }} not found-XX]",
