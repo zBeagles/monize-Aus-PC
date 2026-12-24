@@ -35,6 +35,23 @@ The row carries `preservation_date`: the date the reader says the member meets a
 
 The caps are defaults, not constants: the reader updates them when the law changes. One category cannot mark two roles (it would be counted twice). Deleting a category clears the role (`ON DELETE SET NULL`, policy `clear` in `CATEGORY_REFERENCES`); the ledger rows keep their category.
 
+### 3a. Default categories
+
+The default catalog holds these top-level categories. Before the first save of the settings, each role is the category of its name.
+
+| Category | Type | Tax flag | Role |
+|---|---|---|---|
+| Super Contributions (SG) | income | excluded | employer |
+| Super Contributions (Salary Sacrifice) | expense | deductible | salary sacrifice |
+| Super Contributions (Concessional) | expense | deductible | personal concessional |
+| Super Contributions (Non-concessional) | income | excluded | non-concessional |
+| Contribution Tax | expense | excluded | contributions tax |
+| Super Fees | expense | excluded | fees |
+| Super Insurance | expense | excluded | insurance |
+| Super Investment Returns | income | excluded | none (the earnings category) |
+
+A book that already had categories received them by migration.
+
 ## 4. The year
 
 A superannuation year runs 1 July to 30 June and is named by the year it ends in (2027 is 2026-27). This is fixed by law, so it does not follow any reporting-year preference: `superannuation-year.ts`.
@@ -93,7 +110,7 @@ A switch between two investments is a transfer between their accounts and is not
 
 `POST /superannuation/funds/:accountId/balance` takes a `date` (not in the future) and the `balance` the fund states at the end of that day, for a balance-tracked investment. In one transaction, holding the account's balance lock, the server computes the ledger balance at the end of that date and writes one row for the difference (negative when the investment lost money) in the account's earnings category. No row is written when the difference is zero, so entering the same balance twice changes nothing. It is refused when a later earnings row exists, because an earlier entry would move the later stated balance. It is also refused when the ledger balance on that date is zero, so an account with no opening balance does not book its whole balance as earnings. The row is written without the owner's transaction rules. A statement that matches the ledger writes no row and leaves no record, so an older statement entered after it is not refused.
 
-The earnings category is the account's `asset_category_id`. The first statement sets it to the category another of the reader's funds already uses, else to an income category named "Super investment earnings", created if absent.
+The earnings category is the account's `asset_category_id`. The first statement sets it to the category another of the reader's funds already uses, else to an income category named "Super Investment Returns", created if absent.
 
 A contribution recorded late, dated before a statement already entered, raises the balance above the statement; entering that date's balance again writes the correcting row.
 
