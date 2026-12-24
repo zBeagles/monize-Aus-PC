@@ -70,11 +70,14 @@ export async function readSuperBalances(
     date: string;
     amount: string;
     is_earnings: boolean | null;
+    is_fee: boolean | null;
   }[] = await m.query(
     `SELECT f.id AS fund_id, TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS date,
             t.amount::text AS amount,
-            (t.category_id = acc.asset_category_id) AS is_earnings
+            (t.category_id = acc.asset_category_id) AS is_earnings,
+            (t.category_id = st.fees_category_id) AS is_fee
        FROM superannuation_funds f
+       LEFT JOIN superannuation_settings st ON st.user_id = f.user_id
        JOIN accounts a ON a.id = f.account_id
        JOIN accounts acc ON acc.id = ${BALANCE_ACCOUNT_SQL}
        JOIN transactions t ON t.account_id = acc.id
@@ -91,6 +94,7 @@ export async function readSuperBalances(
           date: r.date,
           amount: Number(r.amount),
           isEarnings: r.is_earnings === true,
+          isFee: r.is_fee === true,
         }));
       return [
         o.fund_id,

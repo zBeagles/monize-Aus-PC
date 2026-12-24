@@ -8,7 +8,7 @@ import type { PeriodResultReason } from '@/types/net-worth';
  * `movementUnknownReason` makes for a day's movement, for the same reason: an
  * unpriced holding is a price to add, a cash account with no balance is neither
  * a price nor a rate, an unconvertible amount is a rate to refresh, and a
- * boundary is nothing anybody can fix. Naming a price for a missing display
+ * boundary is nothing anybody can fix. `noStatement` is a statement to enter. Naming a price for a missing display
  * rate sends the reader to a screen where there is nothing to do.
  *
  * `zeroStart` and `noValueSeries` are both boundaries: a period that started at
@@ -28,10 +28,11 @@ import type { PeriodResultReason } from '@/types/net-worth';
  */
 export function periodResultUnknownReason(
   reasons: readonly PeriodResultReason[],
-): 'noPrice' | 'displayFx' | 'noBaseline' | 'noCashBalance' {
+): 'noPrice' | 'displayFx' | 'noBaseline' | 'noCashBalance' | 'noStatement' {
   if (reasons.includes('incompletePrices')) return 'noPrice';
   if (reasons.includes('incompleteCash')) return 'noCashBalance';
   if (reasons.includes('missingRatePairs')) return 'displayFx';
+  if (reasons.includes('noStatement')) return 'noStatement';
   return 'noBaseline';
 }
 
@@ -58,7 +59,8 @@ export function hasRepairableDataCause(
 export type WithheldPeriodCause =
   | 'incompletePrices'
   | 'incompleteCash'
-  | 'missingRatePairs';
+  | 'missingRatePairs'
+  | 'noStatement';
 
 /**
  * The one cause to print under a list of periods, some of which the server
@@ -78,6 +80,7 @@ export function withheldPeriodCause(
   if (reasons.has('incompletePrices')) return 'incompletePrices';
   if (reasons.has('incompleteCash')) return 'incompleteCash';
   if (reasons.has('missingRatePairs')) return 'missingRatePairs';
+  if (reasons.has('noStatement')) return 'noStatement';
   return null;
 }
 

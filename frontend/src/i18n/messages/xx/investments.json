@@ -93,7 +93,8 @@
     "reasons": {
       "incompletePrices": "[XX-A withheld period starts on a day a holding had no price. Refresh prices, or add one on the security's price history.-XX]",
       "incompleteCash": "[XX-A withheld period starts on a day a cash account in this view reported no balance, so what it held is unknown rather than zero.-XX]",
-      "missingRatePairs": "[XX-A withheld period needs an exchange rate the stored history does not have. Add rate history for the currency on the Currencies page.-XX]"
+      "missingRatePairs": "[XX-A withheld period needs an exchange rate the stored history does not have. Add rate history for the currency on the Currencies page.-XX]",
+      "noStatement": "[XX-A withheld period has no super statement in it, so what the fund earned is not known yet. Record a newer statement balance on the Superannuation page.-XX]"
     },
     "periods": {
       "1d": "[XX-1D-XX]",
@@ -540,5 +541,10 @@
     "balanceSaved": "[XX-Balance mix saved-XX]",
     "balanceOver": "[XX-The asset classes add to more than 100%.-XX]",
     "nothingToShare": "[XX-Buy and sell amounts cannot be worked out because the selected accounts are worth nothing or owe more than they hold.-XX]"
+  },
+  "statementFunds": {
+    "note": "[XX-Super tracked by statement balance changes only when you record one. Last recorded: {funds}.-XX]",
+    "dated": "[XX-{name} {date}-XX]",
+    "never": "[XX-{name}, no statement yet-XX]"
   }
 }

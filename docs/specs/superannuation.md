@@ -107,9 +107,9 @@ The table is for a balance-tracked investment. A unit-tracked one has only `open
 | `earnings` | signed sum of the year's rows in the earnings category; `null` when there is none. A split transaction is not read line by line: it counts as a flow |
 | `closing` | ledger balance at the end of the year, or today for the current year |
 | `lastStatementDate` | date of the newest earnings row in the year |
-| `returnPercent` | estimate (modified Dietz): `earnings / (opening + sum(flow x weight))`, flows being every other row from 1 July to `lastStatementDate`, `weight = (lastStatementDate - flow date) / days in that period`. `null` with no earnings row or a base of zero or less |
+| `returnPercent` | estimate (modified Dietz) after fees: `(earnings + fees) / (opening + sum(flow x weight))`, `fees` being the (negative) rows in the owner's fees category up to `lastStatementDate`, flows being every other row from 1 July to `lastStatementDate`, `weight = (lastStatementDate - flow date) / days in that period`. `null` with no earnings row or a base of zero or less |
 
-Example: opening 100,000; contribution 10,000 on 1 January; statement on 30 June 2027 of 118,500. Earnings 8,500. Days 365, weight 180/365. Base 104,931.51. Return 8.10%.
+Example: opening 100,000; contribution 10,000 on 1 January; statement on 30 June 2027 of 118,500. Earnings 8,500. Days 365, weight 180/365. Base 104,931.51. Return 8.10%. With a 500 fee on 31 March and the same earnings, 8,000 / 104,931.51 = 7.62%.
 
 A fund's `opening` and `closing` are totals only when every investment in it has that figure and they share one currency; otherwise `null`. `earnings` is `null` while any investment in it has none, so always for a fund holding a unit-tracked investment.
 
@@ -118,6 +118,34 @@ A fund's `opening` and `closing` are totals only when every investment in it has
 A row on a marked account (either half) is left out of the income and spending reports and the Tax Summary, including investment income and charges and entered tax statements. Super is taxed inside the fund: none of it is the member's assessable income or deduction. It still counts in the account's balance, net worth, the caps and the FIRE planner. The mechanism is the shared exclusion `assetValueChangeExclusionSql` plus the same condition on investment postings (`excludeSuperFunds`) and tax statements.
 
 Not covered: budgets, custom reports, the category page and the capital gains reports still include super rows.
+
+### 5f. A statement balance in the investment returns
+
+An investment tracked by statement balance has no securities, so to the investment valuation its balance looked like idle cash, which INV-PORTRESULT-002 keeps out of every return. It is invested, so the invested measure (`docs/specs/portfolio-period-result.md` section 10) counts it. `statement-balance-accounts.util.ts` is the one place that says which accounts these are: tracked by `balance`, with no investment transaction that counts. An account that holds trades is valued from them and its cash stays cash.
+
+| Ledger row on the account | What it is |
+|---|---|
+| In the earnings category (`asset_category_id`) | result |
+| In the owner's fees category (`fees_category_id`) | result, a cost |
+| Any other row above zero (contribution, transfer in) | capital in, on its day |
+| Any other row below zero (contributions tax, insurance, withdrawal) | capital out, on its day |
+| The opening balance | capital in, on the first recorded day |
+| VOID | nothing |
+
+- `IV(t)` includes the balance at the close of `t` from the first recorded day on. The opening balance has no date, so before that day the account counts as nothing, and an account with no recorded row is never counted. The total value of a day does not change: the balance moves from its cash part to its invested part.
+- Fees lower the return (agreed with the owner, 2026-12-23): they are a cost of investing. Contributions tax follows the contributions and insurance buys cover, so both are capital out rather than a loss. Section 5d keeps the same rule, so the investment surfaces and the Superannuation page mean one thing by a return.
+- **No statement in the window is unknown, not 0%.** Where everything held over the window is statement balances and none has an earnings row after the baseline, the P&L and the return are `null` with reason `noStatement`. Beside other holdings the fund stays in, earning nothing between its statements, and the response names each fund with its newest statement date (`statementFunds`); every surface prints those dates.
+- The split by security has one row per fund: its account id, its name, `statementBalance` at the end, no shares and no closes. The value charts by security draw it as a band of its own, daily, monthly and intraday.
+- The ACCOUNT-level measure (`valueChange`, `netExternalFlows`, `investmentResult`), read by the daily movement notification and the calendar, is unchanged: an earnings row still counts there as money from outside, so recording a year's statement does not announce that the portfolio moved that day.
+
+**Example (AUD).** Opening balance 100,000. On 1 January a 10,000 contribution and 1,500 contributions tax. On 30 June a statement of 117,000, so 8,500 of earnings.
+
+| Window | IV start | Capital | IV end | P&L | Return |
+|---|---|---|---|---|---|
+| 31 Dec to 30 Jun | 0 | 110,000 in, 1,500 out | 117,000 | 8,500 | 1 Jan: (108,500 + 1,500) / 110,000 = 1; 30 Jun: 117,000 / 108,500; 7.83% |
+| 30 Jun to 30 Sep, no statement | 117,000 | 0 | 117,000 | `null` | `null`, `noStatement` |
+
+Left out: the portfolio summary, its asset allocation and target allocation still show the balance as cash, and a market index overlay is unaffected.
 
 ## 6. API
 
@@ -130,10 +158,13 @@ Not covered: budgets, custom reports, the category page and the capital gains re
 - Division 293 tax, the transfer balance cap, pension phase, and an SG-rate check against salary (needs a salary source the app does not model).
 - Capital gains reports do not yet leave out super accounts (section 5e).
 - Earnings and return for a unit-tracked investment on this page.
+- Statement balances as an asset class in the allocation views (section 5f).
 - Defined benefit interests (UniSuper Defined Benefit Division): a stated benefit can be entered as a balance, but its changes are not investment returns.
 - Fees recorded as investment charge lines (`investment_transaction_charges`) rather than cash rows.
 - Assistant and MCP tools for super.
 
 ## 8. Tests
+
+Section 5f: `invested-period-result.util.spec.ts`, `portfolio.service.spec.ts` (intraday) and, over real SQL, `backend/test/integration/statement-balance-returns.integration.spec.ts`.
 
 `superannuation-year.spec.ts` (year boundaries), `superannuation-summary.spec.ts` (the worked example, signs, VOID handled in SQL, foreign-currency fund, zero in a foreign fund, unconfigured roles, per-person grouping and section 5a's table), `superannuation.service.spec.ts` (refusals before any write, pair normalisation, defaults).

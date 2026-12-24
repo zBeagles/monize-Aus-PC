@@ -880,7 +880,8 @@
       "noPrice": "a price is missing for part of this period, so the return cannot be worked out.",
       "displayFx": "an exchange rate is missing for part of this period, so the return cannot be worked out.",
       "noBaseline": "nothing was invested to measure a return over in this period.",
-      "noHistory": "there is no history for this period."
+      "noHistory": "there is no history for this period.",
+      "noStatement": "no super statement balance is recorded in this period, so the return is not known yet. Record one on the Superannuation page."
     },
     "twrAccountsLimitedNote": "Only the first {shown} of {total} accounts are drawn.",
     "rangeAll": "All Time",
@@ -892,7 +893,9 @@
     "priceChangeSplit": "% Change is N/A for {symbols}: the security split during this period, so its prices before and after the split are not comparable.",
     "priceChangeNoClose": "% Change is N/A for {symbols}: there is no price on or before the start or the end of this period.",
     "returnNoBase": "Return is N/A for {symbols}: nothing was invested in them during this period, so there is no amount to measure a return against.",
-    "unattributedNoRate": "Income not tied to a security is N/A: this period needs an exchange rate the stored history does not have. Add rate history for the currency on the Currencies page."
+    "unattributedNoRate": "Income not tied to a security is N/A: this period needs an exchange rate the stored history does not have. Add rate history for the currency on the Currencies page.",
+    "statementBalance": "Super, statement balance",
+    "periodNoStatement": "Gain/Loss and Return are N/A for {symbols}: no statement balance is recorded in this period. Record one on the Superannuation page."
   },
   "investmentTransactions": {
     "totalTransactions": "Total Transactions",
