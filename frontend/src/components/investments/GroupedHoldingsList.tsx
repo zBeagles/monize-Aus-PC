@@ -311,6 +311,9 @@ export function GroupedHoldingsList({
         {sortedAccounts.map((account) => {
           const isExpanded = expandedAccounts.has(account.accountId);
           const accountTotalValue = account.totalMarketValue + account.cashBalance;
+          // A super fund tracked by statement balance: the balance is invested,
+          // so the row shows what was put in and what it earned, not cash.
+          const statementCapital = account.statementCapital ?? null;
           const acctDisplayCurrency = account.currencyCode !== defaultCurrency
             ? account.currencyCode
             : null;
@@ -345,7 +348,9 @@ export function GroupedHoldingsList({
                       {account.accountName}
                     </div>
                     <div className="text-sm text-gray-500 dark:text-gray-400">
-                      {account.cashBalance !== 0
+                      {statementCapital !== null
+                        ? t('groupedHoldings.statementLabel')
+                        : account.cashBalance !== 0
                         ? t('groupedHoldings.positionsWithCash', { count: account.holdings.length, plural: account.holdings.length !== 1 ? 's' : '' })
                         : t('groupedHoldings.positions', { count: account.holdings.length, plural: account.holdings.length !== 1 ? 's' : '' })}
                     </div>
@@ -460,8 +465,8 @@ export function GroupedHoldingsList({
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                               </svg>
                               <div>
-                                <div className="font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">{t('groupedHoldings.cashLabel')}</div>
-                                <div className="text-xs text-gray-500 dark:text-gray-400">{t('groupedHoldings.availableBalance')}</div>
+                                <div className="font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">{statementCapital !== null ? account.accountName : t('groupedHoldings.cashLabel')}</div>
+                                <div className="text-xs text-gray-500 dark:text-gray-400">{statementCapital !== null ? t('groupedHoldings.statementLabel') : t('groupedHoldings.availableBalance')}</div>
                               </div>
                             </button>
                           </td>
@@ -486,7 +491,7 @@ export function GroupedHoldingsList({
                           {isVisible('costBasis') && (
                             <td role="cell" className={`${placement.row.costBasis} text-gray-500 dark:text-gray-400 ${FIGURE_CELL}`}>
                               <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.costBasisColumn')}</CellLabel>
-                              {fmtAcct(account.cashBalance)}
+                              {fmtAcct(statementCapital ?? account.cashBalance)}
                             </td>
                           )}
                           {isVisible('mktValue') && (
@@ -498,7 +503,16 @@ export function GroupedHoldingsList({
                           {isVisible('gainLoss') && (
                             <td role="cell" className={`${placement.row.gainLoss} text-gray-400 dark:text-gray-500 ${FIGURE_CELL}`}>
                               <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.gainLossColumn')}</CellLabel>
-                              -
+                              {statementCapital === null ? '-' : (
+                                <>
+                                  <div data-sign={signOf(account.totalGainLoss)} className={`ui-gain text-sm font-medium ${getGainLossColor(account.totalGainLoss)}`}>
+                                    {fmtAcct(account.totalGainLoss)}
+                                  </div>
+                                  <div className={`text-xs ${getGainLossColor(account.totalGainLossPercent)}`}>
+                                    {formatPercent(account.totalGainLossPercent)}
+                                  </div>
+                                </>
+                              )}
                             </td>
                           )}
                           {isVisible('portfolioPercent') && (
@@ -521,7 +535,7 @@ export function GroupedHoldingsList({
                         {isVisible('costBasis') && (
                           <td role="cell" className={`${placement.total.costBasis} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                             <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.costBasisColumn')}</CellLabel>
-                            {fmtAcct(account.totalCostBasis + account.cashBalance)}
+                            {fmtAcct(statementCapital ?? account.totalCostBasis + account.cashBalance)}
                           </td>
                         )}
                         {isVisible('mktValue') && (

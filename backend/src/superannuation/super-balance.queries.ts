@@ -15,6 +15,18 @@ import {
  */
 export const BALANCE_ACCOUNT_SQL = "COALESCE(a.linked_account_id, a.id)";
 
+/**
+ * The category that marks a fund's fees: the saved choice, or before the first
+ * save the default category the settings propose (`readSettings`). `st` is the
+ * outer-joined `superannuation_settings` row and `f` the fund.
+ */
+export const SUPER_FEES_CATEGORY_SQL = `
+  CASE WHEN st.user_id IS NOT NULL THEN st.fees_category_id
+       ELSE (SELECT c.id FROM categories c
+              WHERE c.user_id = f.user_id AND c.parent_id IS NULL
+                AND c.name = '${SUPER_CATEGORY_NAMES.fees}'
+              ORDER BY c.id LIMIT 1) END`;
+
 /** A stated balance cannot stand for an investment that holds securities. */
 /** The income category a fund's investment earnings are filed under. */
 export const SUPER_EARNINGS_CATEGORY = SUPER_CATEGORY_NAMES.earnings;
@@ -76,7 +88,7 @@ export async function readSuperBalances(
     `SELECT f.id AS fund_id, TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS date,
             t.amount::text AS amount,
             (t.category_id = acc.asset_category_id) AS is_earnings,
-            (t.category_id = st.fees_category_id) AS is_fee
+            (t.category_id = ${SUPER_FEES_CATEGORY_SQL}) AS is_fee
        FROM superannuation_funds f
        LEFT JOIN superannuation_settings st ON st.user_id = f.user_id
        JOIN accounts a ON a.id = f.account_id

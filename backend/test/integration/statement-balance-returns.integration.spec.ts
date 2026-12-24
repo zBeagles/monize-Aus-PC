@@ -7,6 +7,7 @@ import { PortfolioPeriodResultService } from "@/net-worth/portfolio-period-resul
 import { PortfolioPeriodResultsBatchService } from "@/net-worth/portfolio-period-results-batch.service";
 import { PortfolioTwrSeriesService } from "@/net-worth/portfolio-twr-series.service";
 import { SecurityPeriodResultsService } from "@/net-worth/security-period-results.service";
+import { PortfolioService } from "@/securities/portfolio.service";
 import { AccountType } from "@/accounts/entities/account.entity";
 import {
   Transaction,
@@ -189,6 +190,27 @@ describe("statement balance returns (integration)", () => {
     expect(result.investmentPnl).toBe(8_000);
   });
 
+  it("takes the default fees category while no settings are saved", async () => {
+    const fees = await createTestCategory(dataSource, userId, {
+      name: "Super Fees",
+      isIncome: false,
+    });
+    await row("2026-03-31", -500, fees.id);
+    expect((await period("2025-12-31", "2026-06-30")).investmentPnl).toBe(
+      8_000,
+    );
+    // Saved with no fees category, a fee is money out like any other.
+    await dataSource.query(
+      `INSERT INTO superannuation_settings
+         (user_id, concessional_cap, non_concessional_cap, currency_code)
+       VALUES ($1, 1, 1, 'AUD')`,
+      [userId],
+    );
+    expect((await period("2025-12-31", "2026-06-30")).investmentPnl).toBe(
+      8_500,
+    );
+  });
+
   it("withholds a window with no statement in it", async () => {
     const result = await period("2026-06-30", "2026-09-30");
     expect(result.investmentReturnPercent).toBeNull();
@@ -209,6 +231,74 @@ describe("statement balance returns (integration)", () => {
     ]);
     expect(breakdown.points.map((p) => p.values[accountId])).toEqual([
       108_500, 117_000,
+    ]);
+  });
+
+  it("shows what was put in as the cost and the earnings as the gain", async () => {
+    const feesId = (
+      await createTestCategory(dataSource, userId, { name: "Super fees" })
+    ).id;
+    await dataSource.query(
+      `INSERT INTO superannuation_settings
+         (user_id, concessional_cap, non_concessional_cap, currency_code, fees_category_id)
+       VALUES ($1, 1, 1, 'AUD', $2)`,
+      [userId, feesId],
+    );
+    await row("2026-06-30", -500, feesId);
+    await dataSource.query(
+      `UPDATE accounts SET current_balance = 116500 WHERE id = $1`,
+      [accountId],
+    );
+    await dataSource.query(
+      `INSERT INTO user_preferences (user_id, default_currency) VALUES ($1, 'AUD')
+       ON CONFLICT (user_id) DO UPDATE SET default_currency = 'AUD'`,
+      [userId],
+    );
+    const plainCash = await createTestAccount(dataSource, userId, {
+      name: "Idle",
+      accountType: AccountType.INVESTMENT,
+      currencyCode: "AUD",
+      openingBalance: 1_000,
+      currentBalance: 1_000,
+    });
+
+    const summary = await withUserContext(userId, () =>
+      module
+        .get(PortfolioService, { strict: false })
+        .getPortfolioSummary(userId),
+    );
+    const byId = new Map(
+      summary.holdingsByAccount.map((a) => [a.accountId, a]),
+    );
+
+    // 8,500 of earnings less a 500 fee, over the 108,500 put in.
+    expect(byId.get(accountId)).toMatchObject({
+      cashBalance: 116_500,
+      statementCapital: 108_500,
+      gainCostBasis: 108_500,
+      totalGainLoss: 8_000,
+      netInvested: 108_500,
+    });
+    expect(byId.get(accountId)?.totalGainLossPercent).toBeCloseTo(7.3733, 3);
+    expect(byId.get(plainCash.id)).toMatchObject({
+      statementCapital: null,
+      totalGainLoss: 0,
+      netInvested: 1_000,
+    });
+    expect(summary).toMatchObject({
+      totalCashValue: 1_000,
+      totalHoldingsValue: 116_500,
+      totalCostBasis: 108_500,
+      totalGainLoss: 8_000,
+      totalNetInvested: 109_500,
+      totalPortfolioValue: 117_500,
+      totalGainOverNetInvested: 8_000,
+    });
+    expect(
+      summary.allocation.map(({ name, type, value }) => [name, type, value]),
+    ).toEqual([
+      ["Example Super", "security", 116_500],
+      ["Cash", "cash", 1_000],
     ]);
   });
 

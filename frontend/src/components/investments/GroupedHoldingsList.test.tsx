@@ -107,6 +107,26 @@ describe('GroupedHoldingsList', () => {
     expect(screen.getByText('XEQT')).toBeInTheDocument();
   });
 
+  it('shows a statement balance as invested, with its cost and gain', () => {
+    const holdingsByAccount = [
+      {
+        accountId: 's1', accountName: 'Example Super', currencyCode: 'CAD',
+        totalMarketValue: 0, totalCostBasis: 0, totalGainLoss: 1000,
+        totalGainLossPercent: 1, cashBalance: 101000, statementCapital: 100000,
+        cashAccountId: 's1', holdings: [],
+      },
+    ] as any[];
+
+    render(<GroupedHoldingsList {...clickHandlers} holdingsByAccount={holdingsByAccount} isLoading={false} totalPortfolioValue={101000} />);
+    expect(screen.queryByText('Cash')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Statement balance')).toHaveLength(2);
+    // The fund's row and the account total, each: cost, value and gain.
+    expect(screen.getAllByText('$100000.00')).toHaveLength(2);
+    expect(screen.getAllByText('$101000.00').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('$1000.00')).toHaveLength(2);
+    expect(screen.getAllByText('+1.00%')).toHaveLength(2);
+  });
+
   it('wraps each holding row into a labelled grid card below the mobile breakpoint', () => {
     const holdingsByAccount = [
       {

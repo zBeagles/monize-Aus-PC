@@ -297,6 +297,13 @@ export interface AccountHoldings {
   gainCostBasis?: number;
   /** Cost of the holdings the gain leaves out because they have no value. */
   unpricedCostBasis?: number;
+  /**
+   * The money put into a super fund tracked by statement balance, whose
+   * `cashBalance` is that balance: invested, not cash. The gain is then its
+   * earnings less fees, over this. `null` for every other account; absent from
+   * an older backend. Read the split through `accountValueParts`.
+   */
+  statementCapital?: number | null;
   netInvested: number;
   /**
    * Whether every component of *this account's* totals is known. The totals above

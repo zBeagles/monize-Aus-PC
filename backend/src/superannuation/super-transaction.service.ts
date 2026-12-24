@@ -170,8 +170,8 @@ export class SuperTransactionService {
     const settings = await this.superannuation.getSettings(userId);
     const chosen = settings[roleField(dto.type)];
     if (chosen) {
-      // Before the first save this is only the category of the default name,
-      // and the returns read the saved role.
+      // Before the first save this is only the category of the default name;
+      // saved, a later rename cannot change what marks the type.
       if (!settings.saved) {
         await this.superannuation.adoptRoleCategory(userId, dto.type, chosen);
       }
