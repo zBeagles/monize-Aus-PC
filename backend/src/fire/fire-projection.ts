@@ -21,7 +21,10 @@ import { copyState, FireState, openingState } from "./fire-year-flows";
  * reached (the bridge) and what is left over, together with super grown to
  * then, can fund the years from then until `superMustLastToAge`. Each person's
  * super waits for their own preservation age, so a couple of different ages
- * also bridges to the second one's. Once retired, salary and contributions
+ * also bridges to the second one's. Those sums leave out some of what a year
+ * does (tax on investments, spending through the year), so the years are then
+ * run one by one, and FIRE is reached only if none of them goes short.
+ * Once retired, salary and contributions
  * stop, spending is drawn from outside super first and from super once it can
  * be reached. The Age Pension comes off what those years need: for a sum
  * being tested, the pension a household holding that sum would be paid.
@@ -118,6 +121,7 @@ export function projectFire(
   let fireYear: number | null = null;
   let additionalSuperHelps: boolean | null = null;
   let fundsRunOutYear: number | null = null;
+  let heldBackForSuper = false;
 
   for (let year = startYear; year <= horizonEndYear; year++) {
     const nonSuperStarts = [...balances.nonSuper];
@@ -171,9 +175,23 @@ export function projectFire(
     const combinedOk =
       leftoverAtPreservation + superAtPreservation >= superRequired;
 
-    if (fireYear === null && bridgeOk && combinedOk) {
+    const shortYear = model.shortYearFrom(balances, year, since);
+    const lastsOk = shortYear === null;
+
+    if (fireYear === null && bridgeOk && combinedOk && lastsOk) {
       fireYear = year;
-      additionalSuperHelps = !superOk;
+      additionalSuperHelps = !superOk || heldBackForSuper;
+    }
+    // An earlier year the sums passed, which ran out only once everyone could
+    // reach their super: more super would have carried it.
+    if (
+      fireYear === null &&
+      bridgeOk &&
+      combinedOk &&
+      shortYear !== null &&
+      shortYear >= allSuperYear
+    ) {
+      heldBackForSuper = true;
     }
 
     const retired = fireYear !== null;
@@ -270,6 +288,7 @@ export function projectFire(
       bridgeOk,
       superOk,
       combinedOk,
+      lastsOk,
       shortfall: roundMoney(flows.shortfall),
     });
   }

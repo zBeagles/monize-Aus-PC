@@ -201,14 +201,7 @@ describe("golden ledger, slice 4: FIRE planner, the spreadsheet's Option 1", () 
     );
   });
 
-  /**
-   * The sheet's run-out (2056 at 78) is the spec's worked example, which is the
-   * engine's own output at the time, not an independent figure, and the engine
-   * now answers 2057 at 79 after the per-person investment tax and the
-   * concessional split changed it. Neither is asserted until the retired years
-   * are worked by hand (DERIVATIONS.md, slice 4 review notes).
-   */
-  it("FIRE lands in 2034 at 56", () => {
+  it("FIRE lands in 2035 at 57", () => {
     expect({
       year: projection.summary.fireYear,
       age: projection.summary.ageAtFire,

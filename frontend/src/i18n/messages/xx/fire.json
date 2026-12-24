@@ -172,6 +172,7 @@
       "superRequired": "[XX-Super needed at preservation-XX]",
       "superOk": "[XX-Super alone is enough-XX]",
       "combinedOk": "[XX-Super plus what is left outside super is enough-XX]",
+      "lastsOk": "[XX-No year goes short when run one by one-XX]",
       "shortfall": "[XX-Spending that could not be funded-XX]",
       "nonSuperStart": "[XX-Outside super at start of year-XX]",
       "nonSuperInvested": "[XX-Added from savings (drawn if negative)-XX]",

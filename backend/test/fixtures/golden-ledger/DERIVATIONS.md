@@ -290,3 +290,11 @@ The same household as slice 4b, run with the planner's default 15% tax on super 
 - **Result:** FIRE stays 2036 (ages 56 and 53), but super at preservation falls from 950,178.78 (slice 4b) to 846,756.15, and super at the FIRE-year start from 879,826.48 to 812,026.86, so a bug that ignored the tax would fail.
 - **Independence:** the figures come from a model written from the spec before the engine was run, and agree to the cent in every year to 2036.
 - **Not covered for the couple:** the capital gains rules and the Age Pension (separate scenarios), the retired years and the funds-run-out year.
+
+# The FIRE year is also run year by year (2026-12-24)
+
+A year is FIRE only if, run year by year from its opening balances, nothing goes short before the age super must last to (spec section 3, `lastsOk`). An independent model, written from the spec before the engine was read, gives the figures below. It was then reconciled with the engine on two conventions that move cents, not FIRE years (no Medicare levy where no bracket tax is payable; tax beyond savings leaves super before that year's growth).
+
+- **Slice 4:** retiring in 2034 is 21,980.92 short in 2057 (age 79; 20,532.51 with minimum withdrawals, which the golden run leaves on). FIRE moves to **2035**, age 57, 11 years. It closes 2057 with 130,288.78 in super (133,421.67 with minimums) and runs out in 2061, age 83.
+- **Slice 4d:** retiring in 2036 is 15,429.54 short in 2069 (15,450.53 with minimums). FIRE moves to **2037**, ages 57 and 54.
+- **Slices 4b and 4c** stay at 2036.
