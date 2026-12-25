@@ -8,6 +8,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { SuperannuationBalancesTable } from '@/components/superannuation/SuperannuationBalancesTable';
+import { SuperannuationCarryForward } from '@/components/superannuation/SuperannuationCarryForward';
 import { SuperannuationCapsCard } from '@/components/superannuation/SuperannuationCapsCard';
 import { SuperannuationFundAccounts } from '@/components/superannuation/SuperannuationFundAccounts';
 import { SuperannuationFundsTable } from '@/components/superannuation/SuperannuationFundsTable';
@@ -20,6 +21,7 @@ import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { getErrorMessage } from '@/lib/errors';
+import { sumMoney } from '@/lib/format';
 import { formatNameList } from '@/lib/helpers/format-name-list';
 import { exchangeRatesApi, type CurrencyInfo } from '@/lib/exchange-rates';
 import { createLogger } from '@/lib/logger';
@@ -28,11 +30,24 @@ import type { Account } from '@/types/account';
 import type { Category } from '@/types/category';
 import type {
   SuperannuationFund,
+  SuperCarryForward,
   SuperannuationSettings,
   SuperannuationSummary,
 } from '@/types/superannuation';
 
 const logger = createLogger('Superannuation');
+
+/** The owner's balances before the year, only when every one is known. */
+function recordedBalance(summary: SuperannuationSummary, owner: string | null): number | null {
+  const groups = summary.groups.filter((g) => g.householdMemberId === owner);
+  const known = groups.every((g) => g.opening !== null && g.currencyCode === summary.currencyCode);
+  return groups.length > 0 && known
+    ? sumMoney(
+        groups.map((g) => g.opening as number),
+        2,
+      )
+    : null;
+}
 
 export default function SuperannuationPage() {
   return (
@@ -55,6 +70,7 @@ function SuperannuationContent() {
   const [summary, setSummary] = useState<SuperannuationSummary | null>(null);
   const [settings, setSettings] = useState<SuperannuationSettings | null>(null);
   const [funds, setFunds] = useState<SuperannuationFund[]>([]);
+  const [carry, setCarry] = useState<SuperCarryForward | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [currencies, setCurrencies] = useState<CurrencyInfo[]>([]);
@@ -70,14 +86,22 @@ function SuperannuationContent() {
     let cancelled = false;
     const run = async () => {
       try {
-        const [summaryData, settingsData, fundRows, accountRows, categoryRows, currencyRows] =
-          await Promise.all([
+        const [
+          summaryData,
+          settingsData,
+          fundRows,
+          accountRows,
+          categoryRows,
+          currencyRows,
+          carryData,
+        ] = await Promise.all([
             superannuationApi.getSummary(year),
             superannuationApi.getSettings(),
             superannuationApi.listFunds(),
             accountsApi.getAll(),
             categoriesApi.getAll(),
             exchangeRatesApi.getCurrencies().catch(() => [] as CurrencyInfo[]),
+            superannuationApi.getCarryForward(year),
           ]);
         if (cancelled) return;
         setSummary(summaryData);
@@ -86,6 +110,7 @@ function SuperannuationContent() {
         setAccounts(accountRows);
         setCategories(categoryRows);
         setCurrencies(currencyRows);
+        setCarry(carryData);
       } catch (error) {
         if (cancelled) return;
         toast.error(getErrorMessage(error, t('toasts.loadFailed')));
@@ -138,6 +163,25 @@ function SuperannuationContent() {
             )}
 
             <SuperannuationCapsCard summary={summary} />
+
+            {carry?.applies &&
+              carry.financialYear === summary.financialYear &&
+              carry.people.map((person) => (
+                <SuperannuationCarryForward
+                  key={`${carry.financialYear}:${JSON.stringify(person)}`}
+                  financialYear={carry.financialYear}
+                  currencyCode={carry.currencyCode}
+                  person={person}
+                  ownerName={
+                    carry.people.length === 1
+                      ? null
+                      : (members.find((m) => m.id === person.householdMemberId)?.name ??
+                        t('carry.unassigned'))
+                  }
+                  recordedBalance={recordedBalance(summary, person.householdMemberId)}
+                  onSaved={reload}
+                />
+              ))}
 
             {summary.funds.length > 0 && (
               <SuperannuationFundsTable

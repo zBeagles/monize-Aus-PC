@@ -163,9 +163,9 @@
     "accounts": {
       "title": "Super funds",
       "help": "An investment account that holds a Super Fund security is a super fund automatically. Turn on any other investment account that is a super fund in the list at the bottom. Its cash and holdings stay where they are; the fund only adds it to this page.",
-    "autoDetected": "Counts as a super fund because it holds a Super Fund security",
-    "otherTitle": "Other investment accounts",
-    "otherHelp": "Turn on any investment account here that is a superannuation fund and does not hold a Super Fund security.",
+      "autoDetected": "Counts as a super fund because it holds a Super Fund security",
+      "otherTitle": "Other investment accounts",
+      "otherHelp": "Turn on any investment account here that is a superannuation fund and does not hold a Super Fund security.",
       "toggle": "{name} is a super fund",
       "preservationDate": "Access date",
       "preservationDateHelp": "The date your super can be accessed. Until then it is preserved and cannot normally be withdrawn. This is usually your preservation age, which is 60 for anyone born on or after 1 July 1964. Leave it empty if you do not know; the fund then shows the access date as not set.",
@@ -268,6 +268,25 @@
       "created": "Super transaction recorded",
       "updated": "Super transaction updated",
       "failed": "Failed to save the super transaction"
+    },
+    "carry": {
+      "heading": "Unused concessional cap",
+      "headingFor": "Unused concessional cap: {name}",
+      "unassigned": "Not assigned",
+      "available": "You can use up to {amount} in concessional contributions this year.",
+      "availableUnknown": "This year's cap is {cap}. How much more you can use is not known yet.",
+      "notEligible": "A total super balance of 500,000 or more means unused amounts cannot be used this year. They are kept for later years.",
+      "unknownYears": "Some earlier years are not known. From the years that are, {amount} is unused.",
+      "balance": "Total super balance on 30 June {year, number, ::group-off}",
+      "recordedBalance": "Monize records {amount} on that date. Include any super held elsewhere.",
+      "unusedHelp": "For a year Monize cannot work out, enter the unused amount ATO online services shows under Super, Carry forward concessional contributions. Leave a box empty to use your records.",
+      "yearName": "FY{year, number, ::group-off}",
+      "unusedFor": "Unused in {year}",
+      "notKnown": "Not known from your records",
+      "fromRecords": "From your records: {amount}",
+      "save": "Save unused cap",
+      "saved": "Unused cap saved",
+      "saveFailed": "Failed to save the unused cap"
     }
   },
   "statements": {
@@ -368,7 +387,7 @@
       "square": "Nothing to pay or refund",
       "projected": "A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.",
       "recorded": "Based on the amounts recorded, with no projection.",
-      "notModelled": "Not included: the seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.",
+      "notModelled": "Not included: the seniors offset, the family Medicare levy reduction, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.",
       "sections": {
         "income": "Taxable income",
         "tax": "Tax",
@@ -428,7 +447,9 @@
       "reportableSuper": "Salary sacrifice and other reportable super",
       "reportableFringeBenefits": "Reportable fringe benefits",
       "netInvestmentLoss": "Net investment loss (negative gearing)",
-      "submit": "Save and recalculate"
+      "submit": "Save and recalculate",
+      "concessionalContributions": "Concessional super contributions (for Division 293)",
+      "concessionalHelp": "Leave empty to use the contributions recorded in your super funds. Enter a figure for super not recorded in Monize, or the amount your defined benefit fund reports."
     },
     "brackets": {
       "title": "Tax brackets for FY{year, number, ::group-off}",
@@ -442,6 +463,11 @@
       "medicareLevyRate": "Medicare levy rate",
       "save": "Save brackets",
       "reset": "Use the standard brackets"
+    },
+    "division293": {
+      "heading": "Division 293 tax",
+      "explanation": "An extra 15% on super contributions, from income of {income} plus contributions of {contributions} over 250,000. The ATO bills it separately, so it is not in the figures above. You can pay it from super.",
+      "unknown": "Your income is high enough that Division 293 tax may apply, but your concessional contributions are not known. Enter them below."
     }
   },
   "capitalGains": {

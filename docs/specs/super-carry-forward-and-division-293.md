@@ -1,6 +1,6 @@
 # Carry-forward concessional cap and Division 293
 
-Status: requested by the owner 2026-12-23, not built. Written per `docs/financial-calculation-contract.md` section 9. Builds on `docs/specs/superannuation.md` and `docs/specs/tax-estimate.md`. Australian resident individuals only.
+Status: requested by the owner 2026-12-23, built 2026-12-25. Written per `docs/financial-calculation-contract.md` section 9. Builds on `docs/specs/superannuation.md` and `docs/specs/tax-estimate.md`. Australian resident individuals only.
 
 ## 1. Legislated figures
 
@@ -27,8 +27,8 @@ Per person (the owner of the fund's account). For each year from FY2019:
 
 Two facts the ledger cannot supply, both owner-entered per person and year:
 
-- **Total super balance** on 30 June before the year. The recorded closing balances are offered as a starting figure, never used silently: super outside Monize counts too.
-- **Unused amount** for a past year, as ATO online services shows it. It replaces the recorded figure for that year, and is what to enter for years the records do not cover.
+- **Total super balance** on 30 June before the year. The Superannuation page shows the recorded opening balances of the year as a hint when all are known, never using them silently: super outside Monize counts too.
+- **Unused amount** for a past year, as ATO online services shows it. It replaces the recorded figure for that year, and is what to enter for years the records do not cover. ATO's figure is already net of later use: an entered amount above zero also absorbs whatever a later draw cannot find elsewhere, and an entered zero leaves newer computed amounts unknown after such a draw.
 
 **Unknown is not zero.** A past year with no recorded contributions and no entered figure is unknown, not a whole unused cap. So is a year whose records begin part way through it, and a year with a fund in another currency. A past year over its cap with no balance entered leaves what it drew unknown. While any of the five years is unknown, the available cap is `null`; the known part is a separate field, and the page names the years to enter.
 
@@ -54,7 +54,7 @@ Available in FY2027: 32,500 + 15,000 = **47,500**. With a balance of 500,000 or 
 
 `contributions` is the person's recorded concessional total for the year, less any amount over their available cap. It is scaled with the other recorded figures when the year is projected. The estimate's answers get a figure to replace it with, for super not recorded in Monize and for defined benefit funds, whose notional contributions only the fund knows.
 
-It is a separate ATO assessment. The estimate shows it on its own line, in total tax, with a note that it can be released from super.
+It is a separate ATO assessment. The estimate returns it as `division293`, in neither the total tax nor the balance, and shows it on its own card with a note that it is billed separately.
 
 | Taxable income + benefits + loss | Contributions | Tax |
 |---|---|---|
@@ -62,12 +62,12 @@ It is a separate ATO assessment. The estimate shows it on its own line, in total
 | 260,000 | 30,000 | 4,500.00 |
 | 200,000 | 25,000 | 0.00 |
 
-When the contributions are unknown (no fund recorded and nothing typed) the line is zero with a note saying so only if income is under 220,000, where no capped contribution could reach the threshold; above that the estimate says what to enter.
+Contributions are unknown when nothing is recorded or typed, and when the recorded total is over the cap while the available cap is unknown. The tax is then `null`, never zero, and the page asks for the figure only when income is above 200,000. Years before FY2018 have no Division 293 line.
 
 ## 4. Not modelled
 
 Excess concessional contributions (added to assessable income with a 15% offset) and excess non-concessional contributions; the non-concessional bring-forward rule; Division 296; the transfer balance cap; unused amounts before FY2019 (there are none).
 
-## 5. Open before building
+## 5. Where it is read
 
-PRs 227 and 231 change how fund rows and default super categories are recorded. The build starts from main with both merged, and reads contributions through the Superannuation summary's role totals rather than a second query.
+Contributions come from the same category totals as the Superannuation summary (`SuperannuationService.contributionHistory`), grouped by year.

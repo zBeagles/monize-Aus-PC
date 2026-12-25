@@ -188,8 +188,8 @@ Where an entry belongs to a super fund, the cash account's transaction dialog sh
 ## 7. Not in this cut
 
 - Per-year cap history (a cap row per year, as payroll deduction periods do). Today one pair of caps applies to whichever year is viewed.
-- Carry-forward of unused concessional cap and the non-concessional bring-forward rule; both depend on total super balance.
-- Division 293 tax, the transfer balance cap, pension phase, and an SG-rate check against salary (needs a salary source the app does not model).
+- The non-concessional bring-forward rule, which depends on total super balance. Carry-forward of unused concessional cap and Division 293 are in `docs/specs/super-carry-forward-and-division-293.md`.
+- The transfer balance cap, pension phase, and an SG-rate check against salary (needs a salary source the app does not model).
 - Capital gains reports do not yet leave out super accounts (section 5e).
 - Earnings and return for a unit-tracked investment on this page.
 - Statement balances as an asset class in the allocation views (section 5f).

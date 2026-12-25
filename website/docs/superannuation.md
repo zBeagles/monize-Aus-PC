@@ -75,10 +75,20 @@ A transfer into a fund from one of your other accounts with no category is not c
 
 If one of your funds is in a different currency from the caps and holds contributions, the total and the room left are not shown, because the two cannot be added without a rate; the page shows what it could count instead.
 
+### Unused Concessional Cap
+
+If you put in less than the concessional cap in a year, you can use the rest in the next five years, as long as your total super balance was under 500,000 on 30 June before the year you use it. The oldest amounts are used first. Below the caps card, **Unused concessional cap** shows how much you can put in this year and what each of the five earlier years left unused, for each person.
+
+1. Enter your **total super balance** on that 30 June. The page shows what your funds recorded; include any super held elsewhere.
+2. A year is worked out from your records only when they cover all of it and show at least one concessional contribution. For any other year, enter the unused amount that ATO online services shows under **Super > Information > Carry forward concessional contributions**. An amount you enter replaces the one from your records.
+3. Press **Save unused cap**.
+
+While a year is not known, the page does not show a total. It shows what the known years add up to. A year before the current one uses the cap that applied then; the current year uses the cap you set under **Caps and categories**.
+
 ### Super Funds Elsewhere in Monize
 
 - On the [Investments](investments.md#overview) page, the **All**, **Other investments** and **Superannuation** switch above the account list shows every investment account, only those not marked as super funds, or only your super funds.
 - The [FIRE Planner](fire-planner.md#people) can use a fund's current value as a person's starting super balance: pick it under **Super accounts**.
 
 > [!NOTE]
-> The caps are the figures you enter for whichever year you are looking at. Carry-forward of unused concessional cap and the non-concessional bring-forward rule are not worked out for you.
+> The caps card compares each year with the current caps you entered for the current and later years, and with the legislated concessional cap for earlier years. The non-concessional bring-forward rule is not worked out for you.

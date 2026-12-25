@@ -4,7 +4,11 @@ import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import type { TaxEstimate, TaxEstimateLines } from '@/types/tax-estimate';
+import type {
+  TaxEstimate,
+  TaxEstimateDivision293,
+  TaxEstimateLines,
+} from '@/types/tax-estimate';
 
 type LineKey = keyof TaxEstimateLines;
 
@@ -52,6 +56,40 @@ const SUBTRACTED: ReadonlySet<LineKey> = new Set([
   'lowIncomeOffset',
   'foreignTaxOffset',
 ]);
+
+/**
+ * Below this, no capped contribution can reach the 250,000 threshold in an
+ * ordinary year, so unknown contributions are not worth raising.
+ */
+const DIVISION_293_PROMPT_ABOVE = 200_000;
+
+function Division293({
+  result,
+  money,
+}: {
+  result: TaxEstimateDivision293;
+  money: (value: number) => string;
+}) {
+  const t = useTranslations('taxes.estimate.division293');
+  if (result.tax === 0) return null;
+  if (result.tax === null && result.income <= DIVISION_293_PROMPT_ABOVE) return null;
+  return (
+    <div className={`${CARD_CLASS} p-6`}>
+      <div className="flex items-center justify-between gap-4 font-semibold text-gray-900 dark:text-gray-100">
+        <h2>{t('heading')}</h2>
+        {result.tax !== null && <span className="tabular-nums">{money(result.tax)}</span>}
+      </div>
+      <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+        {result.tax === null || result.contributions === null
+          ? t('unknown')
+          : t('explanation', {
+              income: money(result.income),
+              contributions: money(result.contributions),
+            })}
+      </p>
+    </div>
+  );
+}
 
 export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
   const t = useTranslations('taxes.estimate');
@@ -125,6 +163,8 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
           </dl>
         </div>
       ))}
+
+      {result.division293 && <Division293 result={result.division293} money={money} />}
 
       {omitsStudyLoan && (
         <p className="text-sm text-amber-700 dark:text-amber-300">{t('result.studyLoanNotIncluded')}</p>

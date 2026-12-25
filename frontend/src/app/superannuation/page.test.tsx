@@ -11,10 +11,14 @@ vi.mock('@/components/layout/PageLayout', () => ({
 vi.mock('@/hooks/useFinancialToday', () => ({ useFinancialToday: () => '2026-12-06' }));
 
 const getSummary = vi.fn();
+const getCarryForward = vi.fn();
+const setCarryForward = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/lib/superannuation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/superannuation')>()),
   superannuationApi: {
     getSummary: (...args: unknown[]) => getSummary(...args),
+    getCarryForward: (...args: unknown[]) => getCarryForward(...args),
+    setCarryForward: (...args: unknown[]) => setCarryForward(...args),
     getSettings: vi.fn().mockResolvedValue({
       concessionalCap: 32500,
       nonConcessionalCap: 130000,
@@ -43,6 +47,7 @@ const summary = (financialYear: number) => ({
   currencyCode: 'AUD',
   unconfiguredRoles: ['employer', 'fees'],
   funds: [],
+  groups: [],
   people: [
     {
       householdMemberId: null,
@@ -56,6 +61,24 @@ const summary = (financialYear: number) => ({
 
 describe('SuperannuationPage', () => {
   beforeEach(() => {
+    getCarryForward.mockReset().mockImplementation(async (year: number) => ({
+      financialYear: year,
+      currencyCode: 'AUD',
+      applies: true,
+      people: [
+        {
+          householdMemberId: null,
+          cap: 32500,
+          balance: null,
+          eligible: null,
+          years: [{ financialYear: year - 1, unused: null, stated: false }],
+          carried: null,
+          knownCarried: 0,
+          availableCap: null,
+          contributed: null,
+        },
+      ],
+    }));
     getSummary.mockReset().mockImplementation(async (year: number) => summary(year));
   });
 
@@ -68,5 +91,28 @@ describe('SuperannuationPage', () => {
     expect(await screen.findByText('2025-26 financial year')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next year' }));
     await waitFor(() => expect(getSummary).toHaveBeenLastCalledWith(2027));
+  });
+
+  it('saves a stated balance and unused amount for the year shown', async () => {
+    render(<SuperannuationPage />);
+    expect(await screen.findByText(/How much more you can use is not known/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Total super balance on 30 June 2026'), {
+      target: { value: '400000' },
+    });
+    fireEvent.change(screen.getByLabelText('Unused in FY2026'), { target: { value: '5000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save unused cap' }));
+    await waitFor(() => expect(setCarryForward).toHaveBeenCalledTimes(2));
+    expect(setCarryForward).toHaveBeenNthCalledWith(1, {
+      householdMemberId: null,
+      kind: 'balance',
+      financialYear: 2027,
+      amount: 400000,
+    });
+    expect(setCarryForward).toHaveBeenNthCalledWith(2, {
+      householdMemberId: null,
+      kind: 'unused',
+      financialYear: 2026,
+      amount: 5000,
+    });
   });
 });

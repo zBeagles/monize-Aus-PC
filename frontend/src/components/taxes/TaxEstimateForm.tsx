@@ -131,6 +131,13 @@ export function TaxEstimateForm({ inputs, categories, isSaving, onSubmit }: TaxE
           />
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{OTHER_FIELDS.map(amount)}</div>
+        <CurrencyInput
+          label={t('concessionalContributions')}
+          allowNegative={false}
+          value={values.concessionalContributions ?? undefined}
+          onChange={(v) => set('concessionalContributions', v ?? null)}
+        />
+        <p className="text-sm text-gray-500 dark:text-gray-400">{t('concessionalHelp')}</p>
       </section>
 
       <Button type="submit" disabled={isSaving}>

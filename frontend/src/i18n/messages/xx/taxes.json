@@ -268,6 +268,25 @@
       "created": "[XX-Super transaction recorded-XX]",
       "updated": "[XX-Super transaction updated-XX]",
       "failed": "[XX-Failed to save the super transaction-XX]"
+    },
+    "carry": {
+      "heading": "[XX-Unused concessional cap-XX]",
+      "headingFor": "[XX-Unused concessional cap: {name}-XX]",
+      "unassigned": "[XX-Not assigned-XX]",
+      "available": "[XX-You can use up to {amount} in concessional contributions this year.-XX]",
+      "availableUnknown": "[XX-This year's cap is {cap}. How much more you can use is not known yet.-XX]",
+      "notEligible": "[XX-A total super balance of 500,000 or more means unused amounts cannot be used this year. They are kept for later years.-XX]",
+      "unknownYears": "[XX-Some earlier years are not known. From the years that are, {amount} is unused.-XX]",
+      "balance": "[XX-Total super balance on 30 June {year, number, ::group-off}-XX]",
+      "recordedBalance": "[XX-Monize records {amount} on that date. Include any super held elsewhere.-XX]",
+      "unusedHelp": "[XX-For a year Monize cannot work out, enter the unused amount ATO online services shows under Super, Carry forward concessional contributions. Leave a box empty to use your records.-XX]",
+      "yearName": "[XX-FY{year, number, ::group-off}-XX]",
+      "unusedFor": "[XX-Unused in {year}-XX]",
+      "notKnown": "[XX-Not known from your records-XX]",
+      "fromRecords": "[XX-From your records: {amount}-XX]",
+      "save": "[XX-Save unused cap-XX]",
+      "saved": "[XX-Unused cap saved-XX]",
+      "saveFailed": "[XX-Failed to save the unused cap-XX]"
     }
   },
   "statements": {
@@ -368,7 +387,7 @@
       "square": "[XX-Nothing to pay or refund-XX]",
       "projected": "[XX-A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.-XX]",
       "recorded": "[XX-Based on the amounts recorded, with no projection.-XX]",
-      "notModelled": "[XX-Not included: the seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.-XX]",
+      "notModelled": "[XX-Not included: the seniors offset, the family Medicare levy reduction, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.-XX]",
       "sections": {
         "income": "[XX-Taxable income-XX]",
         "tax": "[XX-Tax-XX]",
@@ -428,7 +447,9 @@
       "reportableSuper": "[XX-Salary sacrifice and other reportable super-XX]",
       "reportableFringeBenefits": "[XX-Reportable fringe benefits-XX]",
       "netInvestmentLoss": "[XX-Net investment loss (negative gearing)-XX]",
-      "submit": "[XX-Save and recalculate-XX]"
+      "submit": "[XX-Save and recalculate-XX]",
+      "concessionalContributions": "[XX-Concessional super contributions (for Division 293)-XX]",
+      "concessionalHelp": "[XX-Leave empty to use the contributions recorded in your super funds. Enter a figure for super not recorded in Monize, or the amount your defined benefit fund reports.-XX]"
     },
     "brackets": {
       "title": "[XX-Tax brackets for FY{year, number, ::group-off}-XX]",
@@ -442,6 +463,11 @@
       "medicareLevyRate": "[XX-Medicare levy rate-XX]",
       "save": "[XX-Save brackets-XX]",
       "reset": "[XX-Use the standard brackets-XX]"
+    },
+    "division293": {
+      "heading": "[XX-Division 293 tax-XX]",
+      "explanation": "[XX-An extra 15% on super contributions, from income of {income} plus contributions of {contributions} over 250,000. The ATO bills it separately, so it is not in the figures above. You can pay it from super.-XX]",
+      "unknown": "[XX-Your income is high enough that Division 293 tax may apply, but your concessional contributions are not known. Enter them below.-XX]"
     }
   },
   "capitalGains": {
