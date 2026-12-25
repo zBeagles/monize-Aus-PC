@@ -118,6 +118,9 @@ describe("CapitalGainsService", () => {
         })),
       } as never,
       taxReports as never,
+      {
+        resolveStoredRate: jest.fn(async () => ({ rate: 1 })),
+      } as never,
     );
     (todayYMD as jest.Mock).mockReturnValue("2026-12-31");
   });
@@ -343,7 +346,6 @@ describe("CapitalGainsService", () => {
   });
 
   it.each([
-    ["unsupportedYear", 2028, {}],
     ["unsupportedYear", 2000, {}],
     ["financialYearNotJuly", 2026, { financialYearStartMonth: 1 }],
     ["currencyNotAud", 2026, { currency: "USD" }],

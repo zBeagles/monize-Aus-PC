@@ -7,6 +7,7 @@ import {
   foldCgtParcels,
   heldTwelveMonths,
   shareByWeight,
+  type CgtReform,
 } from "./cgt-parcels";
 
 let nextId = 0;
@@ -369,5 +370,106 @@ describe("shareByWeight", () => {
   it("adds up to the total", () => {
     expect(shareByWeight(100, [1, 1, 1])).toEqual([33.33, 33.33, 33.34]);
     expect(shareByWeight(-0.01, [1, 1])).toEqual([-0.01, 0]);
+  });
+});
+
+describe("foldCgtParcels from 1 July 2027 (spec section 7)", () => {
+  const row = (part: Partial<CgtRow>): CgtRow => ({
+    id: "r",
+    date: "2025-01-10",
+    financialYear: 2025,
+    accountId: "a1",
+    taxpayer: "owner",
+    securityId: "s1",
+    action: InvestmentAction.BUY,
+    quantity: 100,
+    linkedTransactionId: null,
+    cost: 1000,
+    proceeds: null,
+    adjustment: null,
+    gap: null,
+    ...part,
+  });
+  const sale = (proceeds: number, date = "2029-08-01") =>
+    row({
+      id: "x",
+      date,
+      financialYear: 2030,
+      action: InvestmentAction.SELL,
+      cost: null,
+      proceeds,
+    });
+  // 30 June 2027 value: 15.00 a unit. CPI up 10% to September 2029.
+  const reform: CgtReform = {
+    unitValue: () => 15,
+    cpiOf: (q: string) => ({ "2027-Q3": 100, "2029-Q3": 110 })[q] ?? null,
+  };
+  const fold = (rows: CgtRow[], with_ = reform) =>
+    foldCgtParcels(rows, () => "fifo", with_)[0];
+
+  it("splits a gain at the 30 June 2027 value and indexes the later part", () => {
+    const sold = fold([row({}), sale(2000)]);
+    expect(sold.parcels).toMatchObject([
+      {
+        period: "beforeReform",
+        proceeds: 1500,
+        cost: 1000,
+        gain: 500,
+        discountable: true,
+      },
+      {
+        period: "afterReform",
+        proceeds: 2000,
+        cost: 1650,
+        gain: 350,
+        discountable: false,
+      },
+    ]);
+    expect(disposalTotal(sold, "proceeds")).toBe(2000);
+    expect(disposalTotal(sold, "gain")).toBe(850);
+    expect(disposalTotal(sold, "cost")).toBe(1150);
+  });
+
+  it("never turns indexation into a loss", () => {
+    const sold = fold([row({}), sale(1600)]);
+    expect(sold.parcels[1]).toMatchObject({ gain: 0 });
+  });
+
+  it("keeps a loss since 30 June 2027 unindexed", () => {
+    const sold = fold([row({}), sale(1200)]);
+    expect(sold.parcels[1]).toMatchObject({ gain: -300, gap: null });
+  });
+
+  it("withholds a figure with no value or no CPI number", () => {
+    const noValue = fold([row({}), sale(2000)], {
+      ...reform,
+      unitValue: () => null,
+    });
+    expect(noValue.parcels.map((p) => p.gap)).toEqual([
+      "unknownValue",
+      "unknownValue",
+    ]);
+    const noCpi = fold([row({}), sale(2000)], { ...reform, cpiOf: () => null });
+    expect(noCpi.parcels[0].gain).toBe(500);
+    expect(noCpi.parcels[1]).toMatchObject({ gain: null, gap: "unknownCpi" });
+  });
+
+  it("gives units bought after the change no discount and no earlier part", () => {
+    const sold = fold([
+      row({ date: "2027-08-01", financialYear: 2028 }),
+      sale(2000),
+    ]);
+    expect(sold.parcels).toHaveLength(1);
+    expect(sold.parcels[0]).toMatchObject({ gain: 900, discountable: false });
+  });
+
+  it("shares the earlier part of a parcel sold in two halves", () => {
+    const half = { ...sale(1000), quantity: 50 };
+    const sales = foldCgtParcels(
+      [row({}), half, { ...half, id: "y" }],
+      () => "fifo",
+      reform,
+    );
+    expect(sales.map((s) => s.parcels[0].gain)).toEqual([250, 250]);
   });
 });
