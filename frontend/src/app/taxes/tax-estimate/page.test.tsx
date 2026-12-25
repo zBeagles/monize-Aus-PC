@@ -47,9 +47,10 @@ const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
     netCapitalGain: 0, extraDeductions: 0, reportableSuper: 0, reportableFringeBenefits: 0,
     netInvestmentLoss: 0, privateHospitalCover: true, hasSpouse: false, spouseIncome: 0,
     dependentChildren: 0, studyLoan: false, studyLoanBalance: null, earnsWages: true,
-    workRelatedDeductions: null, projectToFullYear: true,
+    workRelatedDeductions: null, concessionalContributions: null, projectToFullYear: true,
   },
   estimate: lines({}),
+  division293: null,
   unavailable: null,
   projection: { daysElapsed: 184, daysInYear: 365 },
   ...part,
@@ -82,6 +83,21 @@ describe('TaxEstimatePage', () => {
     render(<TaxEstimatePage />);
     expect(await screen.findByText('Estimated refund')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(2027, 'm1');
+  });
+
+  it('shows Division 293 apart from the bill, or says what is missing', async () => {
+    get.mockResolvedValue(
+      answer({ division293: { income: 260000, contributions: 30000, typed: false, recorded: 30000, tax: 4500 } }),
+    );
+    const first = render(<TaxEstimatePage />);
+    expect(await screen.findByText('Division 293 tax')).toBeInTheDocument();
+    expect(screen.getByText(/4,500\.00/)).toBeInTheDocument();
+    first.unmount();
+    get.mockResolvedValue(
+      answer({ division293: { income: 260000, contributions: null, typed: false, recorded: null, tax: null } }),
+    );
+    render(<TaxEstimatePage />);
+    expect(await screen.findByText(/contributions are not known/)).toBeInTheDocument();
   });
 
   it('shows the reason instead of a figure when there is none', async () => {

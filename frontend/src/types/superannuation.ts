@@ -149,3 +149,38 @@ export interface SuperannuationSummary {
   /** Members who own a fund, in display order, then the unassigned funds. Never empty. */
   people: SuperPersonYear[];
 }
+
+export interface SuperCarryYear {
+  financialYear: number;
+  /** Null when the records cannot say. */
+  unused: number | null;
+  /** The contributions the owner typed for the year, if any. */
+  stated: number | null;
+}
+
+export interface SuperCarryPerson {
+  householdMemberId: string | null;
+  cap: number;
+  balance: number | null;
+  eligible: boolean | null;
+  years: SuperCarryYear[];
+  carried: number | null;
+  knownCarried: number;
+  availableCap: number | null;
+  balanceNeeded: number[];
+  contributed: number | null;
+}
+
+export interface SuperCarryForward {
+  financialYear: number;
+  currencyCode: string;
+  applies: boolean;
+  people: SuperCarryPerson[];
+}
+
+export interface SuperCarryInput {
+  kind: 'balance' | 'contributions';
+  financialYear: number;
+  amount: number | null;
+  householdMemberId: string | null;
+}

@@ -59,7 +59,7 @@ Past years use their own: brackets (ATO, Tax rates for Australian residents); le
 
 ## 6. Not modelled
 
-Stated on the page: seniors offset, family Medicare levy reduction, Division 293 (billed separately), other offsets, part-year residency, foreign income tax offset limit beyond step 8, and capital gains from share sales unless typed.
+Stated on the page: seniors offset, family Medicare levy reduction, other offsets, part-year residency, foreign income tax offset limit beyond step 8, and capital gains from share sales unless typed.
 
 ## 7. Worked example (2025-26, finished year, no scaling)
 

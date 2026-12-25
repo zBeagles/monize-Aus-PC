@@ -1,6 +1,8 @@
 import apiClient from './api';
 import { invalidateBalanceCaches, invalidateCache } from './apiCache';
 import type {
+  SuperCarryForward,
+  SuperCarryInput,
   SuperannuationFund,
   SuperannuationSettings,
   SuperannuationSettingsData,
@@ -70,6 +72,18 @@ export const superannuationApi = {
     // The first row of a kind can create its category.
     invalidateCache('categories:');
     return response.data;
+  },
+
+  getCarryForward: async (financialYear: number): Promise<SuperCarryForward> => {
+    const response = await apiClient.get<SuperCarryForward>('/superannuation/carry-forward', {
+      params: { financialYear },
+    });
+    return response.data;
+  },
+
+  /** State a total super balance or an unused amount; a null amount clears it. */
+  setCarryForward: async (input: SuperCarryInput): Promise<void> => {
+    await apiClient.put('/superannuation/carry-forward', input);
   },
 
   removeFund: async (accountId: string): Promise<void> => {
