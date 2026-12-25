@@ -189,9 +189,9 @@ test("report-security-performance", async () => {
   // Three of the demo holdings, compared on one chart.
   await page.getByRole("button", { name: "Select securities..." }).click();
   for (const name of [
-    "VFV - Vanguard S&P 500 Index ETF",
-    "XAW - iShares Core MSCI All Country World ex Canada",
-    "XIU - iShares S&P/TSX 60 Index ETF",
+    "IVV - iShares S&P 500 ETF",
+    "VGS - Vanguard MSCI International Shares ETF",
+    "VAS - Vanguard Australian Shares Index ETF",
   ]) {
     await page.getByRole("checkbox", { name }).check();
   }

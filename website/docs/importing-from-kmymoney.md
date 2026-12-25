@@ -32,7 +32,7 @@ The import follows the same flow as the [Microsoft Money import](importing-from-
 
 **Import the same file once.** Monize refuses a file whose exact bytes it already imported into your account, so a second click cannot double your data. Saving an unchanged file again in KMyMoney writes different bytes, so a re-saved copy is not recognised as the same file and would import a second time. To import a file again, use **Start fresh**.
 
-**Check the file size limits if you self-host.** The uploaded file may be up to 300 MB by default, set by `MNY_IMPORT_LIMIT_MB`. A `.kmy` is compressed, so a second limit applies to what it holds: at most 100 MB of XML once uncompressed (about 200,000 transactions of ordinary size; a real file of 120,000 transactions is 59 MB), and at most 600,000 records. These two limits are fixed and cannot be changed. See [Troubleshooting the KMyMoney Import](#troubleshooting-the-kmymoney-import) if a large upload fails.
+**Check the file size limits.** The uploaded file may be up to 300 MB. A `.kmy` is compressed, so a second limit applies to what it holds: at most 100 MB of XML once uncompressed (about 200,000 transactions of ordinary size; a real file of 120,000 transactions is 59 MB), and at most 600,000 records. These limits cannot be changed. See [Troubleshooting the KMyMoney Import](#troubleshooting-the-kmymoney-import) if a large upload fails.
 
 ---
 
@@ -270,7 +270,7 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "That is an anonymized KMyMoney file" | An anonymized file has scrambled amounts and replaced names. Import your original `.kmy` file instead |
 | "That file uses the binary format of KMyMoney 0.8 or earlier." | Open it in a current KMyMoney and save it again, then import the result |
 | "That KMyMoney file is damaged or incomplete and could not be read." | If it was copied or downloaded, try the original file again |
-| "That KMyMoney file is larger than the N MB import limit." | See Self-Hosting Failures below. The same message says "once uncompressed" when the compressed file fit but its contents did not; that limit is 100 MB and is not configurable |
+| "That KMyMoney file is larger than the N MB import limit." | See Large Files below. The same message says "once uncompressed" when the compressed file fit but its contents did not; that limit is 100 MB and is not configurable |
 | "That KMyMoney file holds more records than Monize imports from one file." | The file is within the size limits but holds more than 600,000 records, or a single transaction with more than 10,000 splits. Nothing was imported. This limit is fixed |
 | "Monize could not convert this KMyMoney file." | This is a fault in Monize, not in your file, and nothing was saved. Please report it, with the file's version from the review step if you can |
 | "The existing account ... is closed, so the KMyMoney file cannot be merged into it." | An account of that name already exists in Monize and is closed. Reopen or rename it, then import again |
@@ -282,9 +282,9 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "This KMyMoney file is being imported." | Wait for the import to finish before discarding the file |
 | "An import is already running" | Wait for it to finish -- possibly in another tab |
 
-### Self-Hosting Failures
+### Large Files
 
-Two failures look like the app is broken and are configuration:
+Two failures can look like the app is broken:
 
-- **The upload is refused as too large.** The frontend passes a KMyMoney file to the backend through its own upload route, which refuses anything over `MNY_IMPORT_LIMIT_MB` (default 300). The variable must be set on the **frontend** as well as the backend. The uncompressed size is a separate, fixed limit of 100 MB, and raising `MNY_IMPORT_LIMIT_MB` does not change it.
-- **The server is killed partway through every attempt.** It is running out of memory. A KMyMoney file is held in memory while it is read, in compressed and uncompressed form; a file at the limits costs about 470 MB above the backend's own use. See `helm/README.md` for the sizing rules.
+- **The upload is refused as too large.** The file may be up to 300 MB, and 100 MB of XML once uncompressed.
+- **The import stops partway every time.** The PC is running short of memory. A file at the limits needs about 470 MB free, so close other programs and try again.

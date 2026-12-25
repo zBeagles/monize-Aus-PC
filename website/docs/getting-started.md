@@ -6,165 +6,16 @@ This guide walks you through setting up Monize and getting your financial data o
 
 ## Prerequisites
 
-Before installing Monize, ensure you have:
+Monize Aus runs on one Windows PC. You need:
 
-- **Docker** and **Docker Compose** installed on your server
-- A minimum of 1 GB RAM available
-- A modern web browser (Chrome, Firefox, Safari, or Edge)
-
-> [!TIP]
-> **Just want Monize on one Windows PC?** [Monize for Windows](windows.md) is a single installer with everything included: no Docker, no server and no setup. It is reachable from that PC only, so read [what it cannot do](windows.md#what-the-windows-app-cannot-do) first.
+- Windows 10 or 11, 64-bit (x64). No administrator rights are needed
+- Nothing else: no Docker, no server and no separate database
 
 ---
 
 ## Installation
 
-### Using Docker Compose (Recommended)
-
-1. Clone the repository (or download `docker-compose.prod.yml` and `.env.example` from it):
-
-```bash
-git clone https://github.com/kenlasko/monize.git
-cd monize
-```
-
-2. Create your `.env` file by copying the bundled example:
-
-```bash
-cp .env.example .env
-```
-
-The repository ships a `.env.example` that documents **every** setting Monize
-supports, grouped into sections and with the defaults and explanatory comments
-inline. Anything you do not need can be left commented out -- you do not have to
-hunt for settings elsewhere. The sections are:
-
-| Section | What it covers |
-|---------|----------------|
-| Database | PostgreSQL connection, TLS, and the optional Row-Level Security roles |
-| Application | `JWT_SECRET`, `ENCRYPTION_KEY`, and general app settings |
-| URLs & Ports | Host port mappings and the public address of the app (`PUBLIC_APP_URL`) |
-| Authentication | Local login and registration toggles |
-| OIDC / OpenID Connect | Single sign-on provider configuration (optional) |
-| Bank Sync Diagnostics | Extra logging for the Open Banking connection (optional) |
-| Email Notifications | SMTP server settings (optional) |
-| Demo Mode | Demo restrictions and the daily reset (optional) |
-| MCP / OAuth Debug Logging | Extra diagnostics for MCP and OAuth (optional) |
-| AI Integration | Anthropic, OpenAI, and Ollama settings (optional), including the **Email receipts** settings: mailbox polling limits, the private-host allowlist, and Google / Microsoft 365 sign-in (see [Email Receipts](email-receipts.md)) |
-| Attachments | Transaction attachment storage: database, local filesystem, or S3 |
-| Backup | Backup directory, scheduling, and off-site copies |
-| Quote Providers | Investment price/quote sources |
-| Exchange Rate Providers | Where exchange rates come from |
-| Update Checks | New-version notifications |
-| Microsoft Money (.mny) Import | The largest Money file that can be uploaded (see [Importing from Microsoft Money](importing-from-microsoft-money.md#self-hosting-failures)) |
-| Frontend | Local development only |
-
-At minimum, set `JWT_SECRET`, `ENCRYPTION_KEY` and a database password before starting:
-
-```bash
-# Required -- both ship empty, and the server will not start until they are set
-JWT_SECRET=your-secret-key-minimum-32-characters-long
-ENCRYPTION_KEY=your-encryption-key-minimum-32-characters
-
-# Database (the example file's values)
-POSTGRES_DB=monize
-POSTGRES_USER=monize_user
-POSTGRES_PASSWORD=your-database-password
-```
-
-> [!IMPORTANT]
-> Both keys must be at least 32 characters long, and the server refuses to start
-> without either of them. Generate them with `openssl rand -base64 32` and
-> `openssl rand -hex 32`. A published placeholder or an obviously typed
-> `JWT_SECRET` still starts, but is logged as a warning and shown to
-> administrators until you replace it.
-
-> [!CAUTION]
-> **Set `ENCRYPTION_KEY`, keep it safe, and never change it.** It encrypts what
-> Monize stores in the database: AI provider API keys, emergency-access
-> credentials, the key your automatic backups are encrypted with, and the
-> browser-push and OIDC signing keys. Changing or losing it later does not
-> re-encrypt anything -- it makes what is already stored unreadable, and
-> automatic backups stop until every user signs in again. Store it wherever you
-> keep your other deployment secrets, and back it up.
-> ([Backup and Restore](backup-and-restore.md#passwords-keys-and-what-you-must-not-lose)
-> has the full picture of what depends on it.)
->
-> Upgrading from a version where this setting was called `AI_ENCRYPTION_KEY`?
-> The old name is still accepted (and wins if both are set), so an existing
-> deployment keeps working untouched. Set `ENCRYPTION_KEY` to the **same** value
-> if you want to move to the new name.
-
-Likewise, changing `JWT_SECRET` later signs everyone out, stops authenticator
-(two-factor) codes from working and forgets trusted devices.
-
-If you open Monize over plain HTTP, as in the `http://localhost:3001` address
-used below, also set:
-
-```bash
-# Required when Monize is reached over http:// rather than https://
-DISABLE_HTTPS_HEADERS=true
-```
-
-> [!IMPORTANT]
-> `DISABLE_HTTPS_HEADERS` defaults to `false` in `docker-compose.prod.yml`, so
-> Monize sends security headers and `Secure` cookies that only work over HTTPS.
-> Over plain HTTP that shows an **HTTPS Required** banner, and when you reach
-> Monize by anything other than `localhost` the browser will not keep the
-> sign-in cookies, so you cannot sign in. Setting it to `true` drops the
-> HTTPS-only headers (HSTS and COOP) and the `Secure` cookie flag
-> ([Plain HTTP Deployments](settings-and-security.md#plain-http-deployments)).
-> Remove it again once Monize is served over HTTPS.
->
-> Putting Monize behind a reverse proxy that serves HTTPS, such as
-> [Traefik](https://traefik.io/traefik/), is the recommended way to run it, but
-> setting one up is outside the scope of this documentation.
-
-3. Start the application with the prebuilt images:
-
-```bash
-docker compose -f docker-compose.prod.yml up -d
-```
-
-The `-f` is required: the repository has no default Compose file. To build the
-images from source instead (for development), use `docker-compose.dev.yml`.
-
-4. Open Monize at `http://localhost:3001` (the `FRONTEND_PORT` and
-   `PUBLIC_APP_URL` settings in `.env`). If you reach it through a reverse proxy
-   or another host name, set `PUBLIC_APP_URL` to that address. Over `http://`,
-   `DISABLE_HTTPS_HEADERS=true` must be set (step 2).
-
-### Using Kubernetes (Helm)
-
-Helm charts are provided in the `helm/` directory for Kubernetes deployments. Refer to the Helm README for detailed configuration options.
-
-### On Windows (Installer)
-
-Download `Monize-Setup-<version>.exe` from the [latest release](https://github.com/kenlasko/monize/releases/latest) and run it. Everything Monize needs is inside, including its database, and it installs for your Windows account without administrator rights. It runs on that PC only. [Monize for Windows](windows.md) covers installing, updates, backups and the features a single-PC installation cannot offer.
-
----
-
-## Updating Docker Images
-
-Monize publishes prebuilt images to the GitHub Container Registry
-(`ghcr.io/kenlasko/monize-backend` and `ghcr.io/kenlasko/monize-frontend`). To
-update, pull the new images and recreate the containers:
-
-```bash
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-```
-
-Use whichever compose file you started Monize with. `up -d` only recreates the
-services whose image changed, and your data stays in the `postgres` volume.
-
-- **Database migrations run automatically.** The backend applies any pending
-  migrations each time it starts, so there is no separate upgrade step.
-- **Back up first.** Take a backup before updating (see
-  [Backup and Restore](backup-and-restore.md)), especially across several versions.
-- **Pinned tags.** If you pin an image tag instead of `latest`, edit the tag in
-  your compose file before running `pull`.
-- **Clean up.** Run `docker image prune` to remove the old, unused images.
+Download `Monize-Setup-<version>.exe` from the [latest release](https://github.com/zBeagles/monize-Aus-PC/releases/latest) and run it. Everything Monize needs is inside, including its database, and it installs for your Windows account. [Monize for Windows](windows.md) covers installing, updates, backups, using it from your phone, and what a single-PC installation cannot do.
 
 ---
 
@@ -185,18 +36,13 @@ When you first open Monize, you see the sign-in page.
 ![Create your account](images/registration-page.png)
 
 > [!IMPORTANT]
-> **The first account registered on a new server becomes its administrator.**
-> Register your own account before you share the address with anyone else. The
+> **The first account registered becomes the administrator.**
+> Register your own account before you let anyone else use Monize. The
 > administrator sees an extra **Admin** menu (see [Settings and Security](settings-and-security.md)).
-
-What happens next depends on how the server is set up:
-
-- **Email verification.** When the server can send email (SMTP is configured), every account after the first that gives an email address is sent a verification link instead of being signed in. The **Check your email** screen offers **Resend verification email**; click the link in the email, then sign in.
-- **Single sign-on.** When OIDC is configured, the page also offers **Sign up with SSO**, and an administrator can turn off local registration altogether, in which case the link does not appear.
 
 Once your account is created, two short screens follow before the dashboard:
 
-1. **Secure Your Account** offers to set up two-factor authentication: re-enter your password (an account without one just clicks **Continue**), scan the QR code with an authenticator app, and enter its 6-digit code. Click **Skip for now** to do it later from **Settings > Security**. If the administrator requires two-factor authentication, there is no skip button.
+1. **Secure Your Account** offers to set up two-factor authentication: re-enter your password (an account without one just clicks **Continue**), scan the QR code with an authenticator app, and enter its 6-digit code. Click **Skip for now** to do it later from **Settings > Security**.
 
    ![Secure Your Account: the optional two-factor setup after registration](images/getting-started-secure-account.png)
 
@@ -252,10 +98,10 @@ The bar at the top of every page gives access to all major features. Click the M
 
 | Menu Item | Description |
 |-----------|-------------|
-| **Transactions** | View, search, and manage all transactions |
-| **Bills & Deposits** | Manage scheduled and recurring transactions |
-| **Investments** | Track your investment portfolio |
 | **Accounts** | Manage your accounts and view balances |
+| **Bills & Deposits** | Manage scheduled and recurring transactions |
+| **Transactions** | View, search, and manage all transactions |
+| **Investments** | Track your investment portfolio |
 | **Budgets** | Plan and track spending against budgets |
 | **Reports** | Access built-in and custom reports |
 | **AI** | A menu with **Insights**, the **AI Assistant** and the **AI Review Inbox** (see [AI](ai.md)) |
@@ -278,7 +124,8 @@ Click the **Tools** dropdown to access additional features:
 | **Superannuation** | Your super funds, the year's contributions against the caps, and what each fund deducts. See [Superannuation](superannuation.md) |
 | **Rules** | Fill in categories, payees and tags automatically when a transaction is created or imported. See [Rules](rules.md) |
 | **Email Receipts** | Turn order confirmations from a mailbox into itemized transactions (see [Email Receipts](email-receipts.md)) |
-| **Import Transactions** | Import CSV, OFX/QFX and QIF files, or a whole Microsoft Money file |
+| **Shared Expenses** | Money you spend with other people, and who owes whom. See [Shared Expenses](shared-expenses.md) |
+| **Import Transactions** | Import CSV, OFX/QFX and QIF files, or a whole Microsoft Money or KMyMoney file |
 
 ![The Tools menu](images/tools-dropdown.png)
 
@@ -369,7 +216,7 @@ Monize is a **Progressive Web App (PWA)**, which means it can be installed direc
 ### Before You Install
 
 > [!NOTE]
-> **Monize for Windows:** the app already has its own window. To install Monize as a browser app on the same PC, choose **Open in browser** in the tray menu and install it from there; `http://127.0.0.1` counts as local, so the browser offers it. Phones and other devices cannot reach the Windows app.
+> **Monize for Windows:** the app already has its own window. To install Monize as a browser app on the same PC, choose **Open in browser** in the tray menu and install it from there; `http://127.0.0.1` counts as local, so the browser offers it. Phones and other devices on your home network can use Monize too, once you turn on **Allow other devices on my network** (see [Using Monize on Other Devices](windows.md#using-monize-on-other-devices)).
 
 - Monize must be accessed over **HTTPS** (or over `http://localhost` for local development). Browsers will not offer installation on plain HTTP URLs.
 - Use a modern browser that supports PWAs (Chrome, Edge, Safari, Firefox, Brave, Opera, or Samsung Internet).

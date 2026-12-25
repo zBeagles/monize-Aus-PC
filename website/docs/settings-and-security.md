@@ -46,7 +46,7 @@ Your **Email** is used only for outgoing email: notifications and password-reset
 
 ![The Profile section](images/settings-profile.png)
 
-Changing or removing your email address asks for your **Current Password** as well (an account without a password is not asked). When the server can send email, a new address does not take effect straight away: Monize sends a confirmation link to the new address (and a notice to the old one), and the section shows *"A confirmation link was sent to ... Your email address changes once you follow it."* Follow the link. Changing your email does not change your username. A newer request replaces a pending one, so only the latest link works. On a server without email, the change applies as soon as you save.
+Changing or removing your email address asks for your **Current Password** as well (an account without a password is not asked). Changing your email does not change your username.
 
 ### Preferences
 
@@ -85,7 +85,7 @@ Preferences are grouped into six blocks. **They save as you change them** -- the
 
 | Setting | Description |
 |---------|-------------|
-| **Default Stock Quote Provider** | Yahoo Finance or MSN Money, used when a security has no provider override. If the chosen provider fails, Monize automatically tries the other. MSN does not provide intraday data, so the 1D / 1W / 1M ranges on the Portfolio Value Over Time chart are unavailable for MSN-tracked holdings, and MSN requires `MSN_API_KEY` to be configured on the server (the setting warns you when it is missing). |
+| **Default Stock Quote Provider** | Yahoo Finance or MSN Money, used when a security has no provider override. If the chosen provider fails, Monize automatically tries the other. MSN Money needs a server API key that the Windows app does not have (the setting warns you), so keep Yahoo Finance. |
 | **Preferred Exchanges** | Up to 3 stock exchanges in priority order for security lookups (see [below](#preferred-exchanges)) |
 
 #### Transactions
@@ -121,7 +121,7 @@ How tables and pages first look in a browser that has no view settings of its ow
 
 ### Language
 
-monizeAUD is English only. The interface, emails and notifications are written in English with Australian spelling. The **Language** picker under **Language & Region** (and on the sign-in screen) offers the regional spellings: **English**, **English (US)**, **English (Canada)** and **English (UK)**. Your choice is saved to your account, so it follows you across devices, and before you choose one Monize picks the closest match to your browser's language. Dates, numbers and currency amounts follow your **Date Format** and **Number Format** settings above.
+Monize Aus is English only. The interface, emails and notifications are written in English with Australian spelling. The **Language** picker under **Language & Region** (and on the sign-in screen) offers the regional spellings: **English**, **English (US)**, **English (Canada)** and **English (UK)**. Your choice is saved to your account, so it follows you across devices, and before you choose one Monize picks the closest match to your browser's language. Dates, numbers and currency amounts follow your **Date Format** and **Number Format** settings above.
 
 AI assistant responses, insights and forecasts are written in English; data values (account, category and payee names, currencies, numbers) are left as they are.
 
@@ -206,31 +206,19 @@ Removing a person does not change any transaction: the accounts they owned becom
 
 ## Notifications
 
-The **Notifications** section decides what Monize tells you about and how it reaches you. It has three parts: email, the per-notification delivery matrix and the investment movement alert.
+The **Notifications** section decides what Monize tells you about and how it reaches you: the per-notification delivery matrix and the investment movement alert.
 
-Every notification is always written to the bell in the header, whatever you choose here; these settings decide which ones *also* reach you by email or as a Windows notification.
+Every notification is always written to the bell in the header, whatever you choose here; these settings decide which ones *also* reach you as a Windows notification.
 
 ![The Notifications section with its delivery matrix](images/settings-notifications.png)
 
 ### Email Notifications
 
-| Setting | Description |
-|---------|-------------|
-| **Email Notifications** | The master switch for email. With it off, nothing is sent by email regardless of the matrix below. |
-| **Weekly Budget Digest** | A weekly summary of budget alerts and status |
-| **Digest day** | Monday or Friday |
-| **Send Test Email** | Sends a test message to your account's email address so you can confirm delivery works |
-
-Critical budget alerts (over budget, income shortfall) are sent immediately regardless of the digest settings.
-
-> Email is only available when an administrator has configured SMTP on the server. Without it the section reads *"Email notifications are not available. SMTP has not been configured by the administrator."*
-
-> [!NOTE]
-> **Monize for Windows:** email is never available: the Windows app has no SMTP settings. Notifications reach you in the app and as Windows notifications instead.
+Monize for Windows cannot send email, because it has no mail server settings. The section says that email notifications are not available, and the **Email** columns of the matrix below cannot deliver. Notifications reach you in the app and as Windows notifications instead.
 
 ### Security Notices
 
-Monize tells you when somebody new can reach your account. You get a notice when a new application is granted access through the OAuth consent page, and when a connection answers your AI chat for the first time. Each notice reaches the bell, and by default also reaches you by immediate email. You can change this in the **Security** row of the delivery matrix. The notice about a new application leads with where that application's authorizations go, because its name is whatever it chose to call itself. If it is not from you, revoke the application in [Connected Apps](#connected-apps). If a notice suggests someone knows your password, change it: that revokes the access of every connected application and every API token.
+Monize tells you when somebody new can reach your account. You get a notice when a new application is granted access through the OAuth consent page, and when a connection answers your AI chat for the first time. Each notice reaches the bell, and as a Windows notification if the **Security** row of the delivery matrix allows it. The notice about a new application leads with where that application's authorizations go, because its name is whatever it chose to call itself. If it is not from you, revoke the application in [Connected Apps](#connected-apps). If a notice suggests someone knows your password, change it: that revokes the access of every connected application and every API token.
 
 ### How to Notify Me
 
@@ -308,16 +296,12 @@ Google Places answers a payee lookup from Google's business directory. You suppl
 
 #### 2. Restrict the key -- by IP, not by referrer
 
-This is the step that is easiest to get wrong. **Monize calls Google from the server, not from your browser.**
+This is the step that is easiest to get wrong. **Monize calls Google from its own server on your PC, not from your browser.**
 
-- **Application restriction: IP addresses.** List your deployment's outbound (egress) IP addresses. This is the restriction that actually constrains a server-side key.
+- **Application restriction: IP addresses.** List your home connection's public IP address. If your provider changes it often, leave this restriction off and rely on the API restriction and a monthly limit.
 - **API restriction:** limit the key to **Places API (New)**.
 
 An **HTTP referrer restriction is the wrong choice here.** A referrer restriction only protects a key that is *public* -- shipped inside browser JavaScript, where the browser sets the `Referer` header and page script cannot forge it. This key lives encrypted in Monize's database and never reaches a browser, so anything holding it can send any referrer it likes; the restriction filters nobody.
-
-If your deployment has **no stable egress IP** (a home server on a dynamic address, a cluster with variable egress), a referrer restriction is still workable as a weak filter: Monize sends the origin of `PUBLIC_APP_URL` as the `Referer` header, so add exactly that origin to the allowed referrers. Note that a pattern like `*.example.com/*` does **not** match a bare `example.com`.
-
-> Google reports a referrer mismatch as `Requests from referer <empty> are blocked`. If the Test button returns that, the allowed referrer does not match the origin Monize sends.
 
 #### 3. Enter the key in Monize
 
@@ -346,23 +330,9 @@ That number is deliberate. A payee lookup asks Google for `websiteUri` and `inte
 
 | Message | What it means |
 |---------|---------------|
-| *"The stored API key cannot be read by this server."* | The key is stored but cannot be decrypted -- typically after a backup is restored onto a different instance, or after `ENCRYPTION_KEY` changed. Enter the key again to fix it. |
-| *"This server has no encryption key configured, so an API key cannot be stored securely."* | The deployment has no `ENCRYPTION_KEY`. Ask your administrator to set one; a key cannot be saved until then. |
-| Test fails with a referrer or IP error | See [step 2](#2-restrict-the-key----by-ip-not-by-referrer) -- the key's application restriction does not match how Monize calls Google. |
+| *"The stored API key cannot be read by this server."* | The key is stored but cannot be decrypted -- typically after a backup is restored onto a different PC. Enter the key again to fix it. |
+| Test fails with a referrer or IP error | See [step 2](#2-restrict-the-key----by-ip-not-by-referrer) -- the key has a referrer restriction, or your public IP address has changed. |
 | Test succeeds but no results | The project likely has the legacy **Places API** enabled instead of **Places API (New)**. |
-
-### Server-Wide Google Places Key
-
-An administrator can supply one key for the whole deployment instead, through environment variables:
-
-```bash
-GOOGLE_PLACES_API_KEY=your-google-places-key
-GOOGLE_PLACES_MONTHLY_CAP=1000   # optional, default 1000
-```
-
-When this is set, Google Places is available to every user on the instance and the operator's limit is the only one that applies. Users then see only *"Configured by this server's administrator"* and an on/off switch -- they cannot enter or see a key, and cannot change the limit. Every user's lookups spend the operator's allowance.
-
-Leave `GOOGLE_PLACES_API_KEY` unset and each user configures their own key and their own limit, as described above.
 
 ---
 
@@ -377,7 +347,7 @@ Two data providers are offered in the **Data provider** picker:
 | **Enable Banking** | Banks in the European Economic Area, through Open Banking (PSD2) | Your own free Enable Banking application (see below) |
 | **SimpleFIN** | Banks you connect in SimpleFIN Bridge | A SimpleFIN Bridge account and a one-time setup token |
 
-Nothing is configured on the server for either one: each person brings their own credentials, which are stored encrypted, so the server needs `ENCRYPTION_KEY`.
+Nothing is configured on the server for either one: each person brings their own credentials, which are stored encrypted on your PC.
 
 ![The Bank Sync page, with the guided Enable Banking setup](images/bank-sync-settings.png)
 
@@ -399,7 +369,7 @@ The page walks you through it under **Show setup help**, with every value to pas
 > [!NOTE]
 > **Monize for Windows:** Enable Banking production applications do not work, because the Windows app's address is `http://127.0.0.1`. Use [SimpleFIN](#simplefin) instead.
 
-The redirect URL does not have to be reachable from the internet -- only your browser opens it -- but the Monize server must be able to reach `api.enablebanking.com` over HTTPS. A Production application accepts only an `https` redirect URL, so `PUBLIC_APP_URL` must be an https address.
+The redirect URL does not have to be reachable from the internet -- only your browser opens it -- but Monize must be able to reach `api.enablebanking.com`.
 
 ### Connecting a Bank
 
@@ -450,35 +420,23 @@ Choose **SimpleFIN** in the **Data provider** picker, connect your banks in Simp
 
 ![The SimpleFIN card on the Bank Sync page](images/bank-sync-simplefin.png)
 
-> Bank sync is disabled in demo mode. An administrator can set `BANK_SYNC_LOG_RAW=true` to log the raw data the bank sends while diagnosing a problem; the log then contains bank data, so turn it off afterwards.
-
 ---
 
 ## Remember Me
 
-The login page includes a **Remember me** checkbox that extends your session duration from the default 1 day to a configurable period (default 30 days).
+The login page includes a **Remember me** checkbox that extends your session duration from 1 day to 30 days.
 
 ### How It Works
 
 | Setting | Without Remember Me | With Remember Me |
 |---------|--------------------|--------------------|
 | **Access token** | 15 minutes | 15 minutes |
-| **Refresh token** | 1 day | 30 days (configurable) |
+| **Refresh token** | 1 day | 30 days |
 
 - When "Remember Me" is checked, the refresh token cookie is set with a longer expiry
 - The access token still expires every 15 minutes and is silently refreshed using the refresh token
 - Both tokens rotate on refresh (old tokens are revoked)
 - Tokens are stored as httpOnly cookies and are never accessible to JavaScript
-
-### Configuration
-
-The duration can be configured via the `REMEMBER_ME_DAYS` environment variable:
-
-```bash
-REMEMBER_ME_DAYS=14  # 14-day sessions instead of the default 30
-```
-
-If not set or set to an invalid value, the default is 30 days.
 
 ### 2FA Integration
 
@@ -492,8 +450,6 @@ Monize supports Time-based One-Time Password (TOTP) authentication for an additi
 
 ![The Security section before two-factor authentication is turned on](images/settings-security.png)
 
-> **SSO accounts:** Two-factor authentication is not available for accounts that sign in through an identity provider -- authentication security is managed by that provider. See [Single Sign-On](#single-sign-on-oidc). The exception is a deployment that lets SSO accounts keep a fallback password (`OIDC_ALLOW_PASSWORD_LOGIN`): there 2FA is offered, and recommended, to protect that password.
-
 ### Setting Up 2FA
 
 1. Navigate to **Settings > Security**
@@ -505,7 +461,7 @@ Monize supports Time-based One-Time Password (TOTP) authentication for an additi
 
 ![The 2FA setup dialog with the QR code to scan](images/2fa-setup.png)
 
-New accounts are also offered 2FA right after registering (**Secure Your Account**), with **Skip for now** unless the administrator requires it.
+New accounts are also offered 2FA right after registering (**Secure Your Account**), with **Skip for now**.
 
 ### Logging in with 2FA
 
@@ -546,18 +502,6 @@ If you have lost both your authenticator and your backup codes, an administrator
 1. Navigate to **Settings > Security**
 2. Click **Disable 2FA**
 3. Enter your current 6-digit code, or one of your backup codes, to confirm
-
-### Required 2FA
-
-An administrator can make two-factor authentication mandatory for the whole deployment (not on [Monize for Windows](windows.md#what-the-windows-app-cannot-do), which has no server settings):
-
-```bash
-FORCE_2FA=true
-```
-
-With this set, a new account must set up 2FA before using Monize, the Security section shows **Required by administrator**, and 2FA cannot be disabled (it can still be reset). For OIDC logins the requirement is pushed up to the identity provider: a sign-in is rejected unless the provider actually asserts that multi-factor authentication happened (via the `amr`/`acr` claims), because app-level 2FA does not apply to an SSO account.
-
-The sign-in screens show a screenshot of the app, labelled **Sample data**, beside the form on wide screens. To hide the whole panel, for example on a shared instance, set `AUTH_BRAND_PANEL=false`; the sign-in screens then show the form alone, in one column.
 
 ---
 
@@ -604,7 +548,7 @@ A password is optional. An account without one signs in with its **Username** al
 - **Remove a password:** in **Settings > Security**, click **Remove Password** and confirm with your current password. Sessions stay signed in.
 - **Add a password:** an account without one sees *"You sign in with your username alone."* in **Settings > Security**. Enter and confirm a **New Password** and click **Add Password**. From then on the password is required.
 
-Without a password, anyone who can open Monize AUD on this computer can open your account. What still protects it:
+Without a password, anyone who can open Monize Aus on this computer can open your account. What still protects it:
 
 - **Two-factor authentication** still works and is still asked for at sign-in. Setting it up does not ask for a password.
 - **Actions that normally ask you to re-enter your password** (deleting data or your account, restoring a backup, emergency access settings) ask for your authenticator code when two-factor authentication is on, and otherwise only ask you to confirm.
@@ -654,9 +598,8 @@ Monize protects against brute-force login attacks with automatic account lockout
    - 3rd lockout (15 failures): 120 minutes
    - 4th and later lockouts: 4 hours
 3. The escalation is forgotten 24 hours after a lockout has expired, so the next failure after that counts as a first one again
-4. If email is configured, a lockout notification is sent to the account owner
-5. A successful login resets the failure counter and clears any lockout
-6. The counter belongs to the account, not to a network address, so guesses sent from many addresses count together
+4. A successful login resets the failure counter and clears any lockout
+5. The counter belongs to the account, not to a network address, so guesses sent from many addresses count together
 
 Ten wrong two-factor codes in a row also lock the account for 30 minutes.
 
@@ -674,42 +617,7 @@ Anyone who knows your email address can cause a lockout by entering wrong passwo
 
 ## Single Sign-On (OIDC)
 
-> [!NOTE]
-> **Monize for Windows:** single sign-on is not available, because it is configured with server settings. Use a password with two-factor authentication.
-
-Monize supports OpenID Connect (OIDC) for single sign-on integration with identity providers.
-
-### Supported Providers
-
-- Authentik
-- Authelia
-- Pocket-ID
-- Any OpenID Connect-compatible provider
-
-### Configuration
-
-OIDC is configured via environment variables:
-
-```bash
-OIDC_ISSUER_URL=https://your-identity-provider.com   # the provider's base URL, not its .well-known URL
-OIDC_CLIENT_ID=monize
-OIDC_CLIENT_SECRET=your-client-secret
-OIDC_CALLBACK_URL=https://monize.example.com/api/v1/auth/oidc/callback
-```
-
-When OIDC is configured, a **Sign in with SSO** button appears on the login page (and **Sign up with SSO** on the registration page).
-
-![OIDC Login](images/oidc-login.png)
-<!-- Screenshot: The login page showing the "Sign in with SSO" button below the standard login form -->
-
-| Variable | Default | Effect |
-|----------|---------|--------|
-| `LOCAL_AUTH_ENABLED` | `true` | Set to `false` for SSO-only sign-in, with no email and password form |
-| `REGISTRATION_ENABLED` | `true` | Set to `false` to stop new accounts being registered |
-| `OIDC_ALLOW_PASSWORD_LOGIN` | `false` | Lets an SSO account that also has a local password sign in with it when the identity provider is down. Enable 2FA on those accounts, or the password is a single factor. |
-| `OIDC_REQUIRE_VERIFIED_EMAIL` | `true` | Trusts the provider's email only when it asserts `email_verified`; an SSO sign-in then joins an existing password account only after an email confirmation (needs SMTP). Turn off only if you trust your provider to verify email ownership. |
-
-An administrator can turn an SSO account back into a local one with **Unlink SSO** in [User Management](#user-management).
+Single sign-on is not available in Monize for Windows, because it is configured with server settings. Use a password with two-factor authentication.
 
 ---
 
@@ -753,10 +661,12 @@ The section also displays the **MCP Server URL** for this instance, with a **Cop
 
 ### Using a Token with the REST API
 
-A token also signs a script in to the REST API, with no interactive sign-in. This works the same whether your account uses a password, a password with two-factor authentication, or single sign-on or a passkey. Send the token as a bearer header:
+A token also signs a script in to the REST API, with no interactive sign-in. This works the same whether your account uses a password, or a password with two-factor authentication. Send the token as a bearer header:
+
+Run it on the same PC, using the port shown by **Open in browser** in the tray menu:
 
 ```bash
-curl -H "Authorization: Bearer pat_..." https://monize.example.com/api/v1/portfolio/summary
+curl -H "Authorization: Bearer pat_..." http://127.0.0.1:<port>/api/v1/portfolio/summary
 ```
 
 - A **Read** token can fetch data (GET requests). A **Write** token can create, change and delete (POST, PUT, PATCH, DELETE). A few POST requests only calculate an answer, such as a search or a preview, and work with **Read**.
@@ -861,7 +771,7 @@ Options before generating:
 | Item | Description |
 |------|-------------|
 | **Version** and **API version** | The web app's and the backend's versions. Click the version to read its release notes. If the two differ, Monize warns you -- it usually means an upgrade only partly rolled out and the lagging service needs a restart or redeploy. |
-| **Updates** | Whether a newer release exists, with a link to it. Off unless `UPDATE_CHECK_ENABLED=true` is set on the server. |
+| **Updates** | Off in the Windows app. Use **Check for updates** in the tray menu instead (see [Updates](windows.md#updates)). |
 | **What's new** | This version's release notes, read without leaving the app |
 | **All releases** | Every release and its notes on GitHub |
 | **Licence** | Monize is free software under the GNU AGPL v3 |
@@ -897,15 +807,14 @@ Monize implements comprehensive security measures:
 | **Password Breach Check** | HaveIBeenPwned k-anonymity API on registration and password reset |
 | **Account Lockout** | 5 failed attempts triggers lockout with exponential backoff, capped at 4 hours |
 | **Access Tokens** | JWT with 15-minute expiry |
-| **Refresh Tokens** | Rotating tokens with family-based replay detection. 1 day by default, or `REMEMBER_ME_DAYS` (default 30) with Remember Me. |
+| **Refresh Tokens** | Rotating tokens with family-based replay detection. 1 day by default, or 30 days with Remember Me. |
 | **TOTP Encryption** | Per-user unique salt (not shared secret) |
 | **2FA Backup Codes** | 12 single-use codes, bcrypt-hashed, generated on 2FA setup |
 | **Trusted Devices** | 14-day device trust, SHA-256 hashed, revocable |
 | **Personal Access Tokens** | Scoped (read/write), 90-day default expiry, SHA-256 hashed, revocable; usable on the REST API's data routes but not on sign-in, admin, backup or sharing routes |
 | **Rate Limiting** | 100 req/min global, 3-5 per 15 min on auth endpoints |
-| **Forced 2FA** | `FORCE_2FA=true` makes 2FA mandatory; OIDC logins must assert MFA at the provider |
-| **Step-Up Re-Authentication** | High-sensitivity actions (creating an access token, emergency access) re-prompt for your strongest factor (password, TOTP, or a fresh OIDC sign-in) and issue a short-lived token scoped to that action alone |
-| **Secrets at Rest** | `ENCRYPTION_KEY` encrypts AI provider keys, Google Places keys, bank sync credentials, mailbox credentials, emergency-access credentials, and the key automatic backups are encrypted with |
+| **Step-Up Re-Authentication** | High-sensitivity actions (creating an access token, emergency access) re-prompt for your strongest factor (password or authenticator code) and issue a short-lived token scoped to that action alone |
+| **Secrets at Rest** | A key kept on your PC encrypts AI provider keys, Google Places keys, bank sync credentials, mailbox credentials, emergency-access credentials, and the key automatic backups are encrypted with |
 
 ### Data Protection
 
@@ -914,7 +823,7 @@ Monize implements comprehensive security measures:
 | **User Isolation** | All database queries filter by userId |
 | **Input Validation** | DTO validation with whitelist mode (rejects unknown fields) |
 | **SQL Injection** | Parameterized queries via TypeORM |
-| **Row-Level Security** | Optional database-enforced per-user isolation beneath the app-level filtering (`RLS_MODE=off\|shadow\|enforce`) |
+| **Row-Level Security** | Database-enforced per-user isolation beneath the app-level filtering |
 | **XSS Protection** | No dangerouslySetInnerHTML, HTML escaping in emails |
 | **CSRF** | Token validation with httpOnly cookies |
 
@@ -931,38 +840,9 @@ Monize implements comprehensive security measures:
 | **Cross-Origin-Resource-Policy** | same-origin |
 | **Permissions-Policy** | Restrictive policy |
 
-#### Plain HTTP Deployments
-
-If you are running Monize over plain HTTP without a reverse proxy such as Traefik, set the `DISABLE_HTTPS_HEADERS` environment variable to `true`:
-
-```bash
-DISABLE_HTTPS_HEADERS=true
-```
-
-This disables two headers that require HTTPS to function correctly:
-- **Strict-Transport-Security (HSTS)** -- Forces browsers to use HTTPS; invalid over HTTP
-- **Cross-Origin-Opener-Policy (COOP)** -- Can cause issues with HTTP-only deployments
-
-It also disables the `Secure` flag on authentication cookies so they work over plain HTTP.
-
-> **Do not use in production with HTTPS.** Only set this when HTTPS is not available at the application level.
-
 ### Encryption Key
 
-> [!NOTE]
-> **Monize for Windows:** the key is created on first start and kept encrypted for your Windows account; you never set it. Save a copy with **Export recovery key...** in the tray menu ([The Recovery Key](windows.md#the-recovery-key)).
-
-Everything Monize stores encrypted at rest -- AI provider API keys, Google Places API keys, bank sync and mailbox credentials, emergency-access credentials, and the key that automatic backups are encrypted with -- is protected by a single deployment secret:
-
-```bash
-ENCRYPTION_KEY=  # minimum 32 characters; generate with: openssl rand -hex 32
-```
-
-This is **strongly recommended and will be required in a future release**. Today the backend starts without it and warns on every boot; while it is unset, automatic backups are written **unencrypted**, AI and Google Places keys and bank sync credentials cannot be stored, emergency access cannot be enabled.
-
-> **Keep this value safe, and keep it the same.** Changing or losing it does not re-encrypt anything -- every secret already stored becomes unreadable, and automatic backups stop until each user signs in again. Back it up wherever you keep your other deployment secrets.
-
-`ENCRYPTION_KEY` was formerly called `AI_ENCRYPTION_KEY`. The old name is still read (and still wins if both are set), so an existing deployment upgrades without re-keying anything; set `ENCRYPTION_KEY` to the *same* value to move over.
+Monize encrypts AI provider API keys, Google Places keys, bank sync and mailbox credentials, and the key that automatic backups are encrypted with. In the Windows app the key is created on first start and kept encrypted for your Windows account; you never set it. Save a copy with **Export recovery key...** in the tray menu ([The Recovery Key](windows.md#the-recovery-key)).
 
 ---
 
@@ -1114,12 +994,10 @@ Under **Credentials**, choose one of four methods for setting the new user's ini
 
 | Method | Description |
 |--------|-------------|
-| **Send an email invite to set a password** | Sends the user an invite link to set their own password. The link expires after 24 hours and can only be used once. Requires SMTP to be configured. |
+| **Send an email invite to set a password** | Sends the user an invite link to set their own password. The link expires after 24 hours and can only be used once. Greyed out in the Windows app, which cannot send email. |
 | **Set a password now** | You provide a password at creation time. The password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a special character. |
 | **Generate a temporary password** | A temporary password is generated and displayed to you once after creation. Share it with the user out-of-band (e.g., in person or via a secure message). The user will be required to change it on first login. |
 | **No password** | The user signs in with their username alone. They can add a password later under **Settings > Security** (see [Signing in without a password](#signing-in-without-a-password)). |
-
-> **Note:** The email invite option is only available when SMTP is configured on the server, and needs an email address. If SMTP is not configured, it will be greyed out and the default will be "Set a password now".
 
 #### Upgrading Delegate-Only Users
 
@@ -1127,7 +1005,7 @@ If a user already exists as a [delegate](shared-access.md) (someone who was gran
 
 ### Instance Notification Settings
 
-Navigate to **Admin > Notification Settings** to configure the delivery channels this Monize instance offers . Devices, test notifications and per-notification preferences belong to each account and are managed in Settings -- an administrator configures the instance and never sends to, or sees, another person's notifications.
+Navigate to **Admin > Notification Settings** to configure the delivery channels this Monize instance offers. Devices, test notifications and per-notification preferences belong to each account and are managed in Settings -- an administrator configures the instance and never sends to, or sees, another person's notifications.
 
 ![The admin Notifications page with the delivery channels](images/admin-notifications.png)
 
@@ -1138,7 +1016,7 @@ Each channel shows whether it is **On**, **Off** or **Unavailable**.
 | Channel | Notes |
 |---------|-------|
 | **In-app notifications** | The bell in the header. Always on and cannot be switched off: it is where a notification lives even when every other channel fails. |
-| **Email** | Bill reminders, budget digests and system alerts. Unavailable until the SMTP environment variables are set. |
+| **Email** | Unavailable: the Windows app cannot send email. |
 | **Windows notifications** | Notifications shown by Windows on this PC while Monize is running, the window minimised to the tray included. They need no internet connection. Turn them on or off for the whole instance with **Enable Windows notifications for this instance**; while they are off, nobody gets a Windows notification. Each person chooses which kinds they get in the **Windows** column of their own [notification settings](#how-to-notify-me). |
 
 <a id="automatic-backups-admin"></a>

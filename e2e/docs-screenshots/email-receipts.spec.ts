@@ -9,14 +9,14 @@ import { apiFor, waitForReady } from "../readme/session";
 import { csrfToken, type ApiClient } from "../helpers/api";
 import { addDays, STATE_FILE } from "../readme/settings";
 import { loadTransactions, type TransactionRow } from "../readme/seed-lookup";
-import { docShot, openDocsSession } from "./capture";
+import { cardOf, docShot, openDocsSession } from "./capture";
 
 // website/docs/email-receipts.md. The demo data has no mailbox and no emails,
 // and no real mailbox is reachable from the stack. So this file gives the demo
 // user a mailbox that is never polled (automatic reading off, an app password
 // that signs in nowhere), one profile for Best Buy's order emails, and four
 // order confirmations imported as .eml files, the way "Import archived emails"
-// does: a Best Buy order the profile reads and matches, an Amazon.ca order read
+// does: a Best Buy order the profile reads and matches, an Amazon AU order read
 // from the schema.org data in its HTML, an IKEA order no profile reads, and a
 // Best Buy order no transaction pays. The emails are written from the demo
 // register's own purchases, so the proposals match on any demo instance.
@@ -60,7 +60,7 @@ const RECEIPT_NOTICES = [
 const BEST_BUY_SUBJECT = "Thanks for your order BBY01-806514392817";
 const UNMATCHED_SUBJECT = "Thanks for your order BBY01-806519920455";
 const IKEA_SUBJECT = "Your IKEA order confirmation 1187342290";
-const AMAZON_SUBJECT = "Your Amazon.ca order #702-4410928-5530617";
+const AMAZON_SUBJECT = "Your Amazon AU order #702-4410928-5530617";
 
 interface Named {
   id: string;
@@ -155,7 +155,7 @@ function bestBuyMail(row: TransactionRow): Buffer {
       `Order total: $${money(total)}`,
       "Prices include HST.",
       "",
-      "Best Buy Canada",
+      "Best Buy Australia",
     ].join("\n"),
   });
 }
@@ -179,7 +179,7 @@ function unmatchedMail(): Buffer {
       "Order total: $129.99",
       "Prices include HST.",
       "",
-      "Best Buy Canada",
+      "Best Buy Australia",
     ].join("\n"),
   });
 }
@@ -195,16 +195,16 @@ function amazonMail(row: TransactionRow): Buffer {
   const order = {
     "@context": "https://schema.org",
     "@type": "Order",
-    merchant: { "@type": "Organization", name: "Amazon.ca" },
+    merchant: { "@type": "Organization", name: "Amazon AU" },
     orderNumber: "702-4410928-5530617",
-    priceCurrency: "CAD",
+    priceCurrency: "AUD",
     price: money(total),
     orderDate: row.transactionDate,
     acceptedOffer: items.map(([name, price]) => ({
       "@type": "Offer",
       itemOffered: { "@type": "Product", name },
       price: money(price),
-      priceCurrency: "CAD",
+      priceCurrency: "AUD",
       eligibleQuantity: { "@type": "QuantitativeValue", value: 1 },
     })),
   };
@@ -212,7 +212,7 @@ function amazonMail(row: TransactionRow): Buffer {
     ([name, price]) => `<tr><td>${name}</td><td>$${money(price)}</td></tr>`,
   );
   return eml({
-    from: "Amazon.ca <auto-confirm@amazon.ca>",
+    from: "Amazon AU <auto-confirm@amazon.ca>",
     subject: AMAZON_SUBJECT,
     date: rfcDate(row.transactionDate, "14:12:00"),
     id: "docs-amazon-702-4410928-5530617@monize.example",
@@ -235,7 +235,7 @@ function amazonMail(row: TransactionRow): Buffer {
 
 function ikeaMail(row: TransactionRow): Buffer {
   return eml({
-    from: "IKEA Canada <no-reply@order.ikea.ca>",
+    from: "IKEA Australia <no-reply@order.ikea.ca>",
     subject: IKEA_SUBJECT,
     date: rfcDate(row.transactionDate, "16:05:00"),
     id: "docs-ikea-1187342290@monize.example",
@@ -248,9 +248,9 @@ function ikeaMail(row: TransactionRow): Buffer {
       "KUNGSFORS Rail, stainless steel  2 pcs",
       "RINNIG Dish drainer, white  1 pc",
       "",
-      `Total incl. taxes: CAD ${money(Math.abs(Number(row.amount)))}`,
+      `Total incl. taxes: AUD ${money(Math.abs(Number(row.amount)))}`,
       "",
-      "IKEA Canada",
+      "IKEA Australia",
     ].join("\n"),
   });
 }
@@ -330,7 +330,7 @@ async function seedReceipts(p: Page): Promise<void> {
   await importEmail(
     p,
     "amazon-order.eml",
-    amazonMail(newest(rows, "Amazon.ca", electronics)),
+    amazonMail(newest(rows, "Amazon AU", electronics)),
   );
   await importEmail(p, "ikea-order.eml", ikeaMail(newest(rows, "IKEA", null)));
   await importEmail(p, "bestbuy-mouse.eml", unmatchedMail());
@@ -497,4 +497,16 @@ test("email-receipts-review-inbox", async () => {
   });
   await waitForReady(page);
   await docShot(page, "email-receipts-review-inbox");
+});
+
+test("email-receipts-paypal-amazon", async () => {
+  await hub("mailbox");
+  const heading = page.getByRole("heading", {
+    name: "Import PayPal and Amazon exports",
+  });
+  await expect(heading).toBeVisible({ timeout: 30_000 });
+  const card = cardOf(heading);
+  await card.scrollIntoViewIfNeeded();
+  await waitForReady(page);
+  await docShot(page, "email-receipts-paypal-amazon", card);
 });

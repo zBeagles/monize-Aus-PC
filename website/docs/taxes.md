@@ -157,6 +157,8 @@ The rules list shows the next period's maximum under the current one when they d
 
 **Taxes**, then **Tax Estimate**, shows the tax one person is likely to owe, or get back, for a financial year. It is an estimate, not tax advice.
 
+![The Tax Estimate page](images/taxes-estimate.png)
+
 It starts from the same figures as the Tax Summary (recorded income, deductible expenses and investment tax statements), works out income tax, the low income tax offset, the Medicare levy and surcharge and any study loan repayment, then takes off the tax already paid and franking credits.
 
 ### Years and tax brackets
@@ -237,6 +239,8 @@ New capital gains rules start on 1 July 2027. The page covers FY2001 to FY2027 a
 ## Investment Tax Statements
 
 After each financial year ends, the share registry or fund manager sends you a tax statement for every holding: an annual dividend statement for a listed company, or an AMIT member annual (AMMA) statement for an ETF or managed fund. It says what the year's distributions are for tax, which is often not the cash you received: a June distribution is paid in July, a fund can attribute income it never paid out, and franking credits are never paid as cash at all.
+
+![The Investment Tax Statements page](images/taxes-investment-statements.png)
 
 **Investment Tax Statements** holds those figures, one statement per security per investment account per financial year. An investment account stands for one HIN, so if you hold the same ETF on two HINs, enter a statement for each.
 

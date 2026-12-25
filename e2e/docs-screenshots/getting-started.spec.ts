@@ -141,7 +141,7 @@ test("getting-started-new-account", async () => {
     .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Account Name")).toBeVisible();
-  await dialog.getByLabel("Account Name").fill("Main Chequing");
+  await dialog.getByLabel("Account Name").fill("Main Everyday");
   await docShot(page, "getting-started-new-account", dialog);
 });
 

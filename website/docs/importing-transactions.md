@@ -16,7 +16,7 @@ Monize can import transactions from files downloaded from your bank or financial
 The import process uses a step-by-step wizard that guides you through file upload, column mapping (for CSV), account selection, category, security and transfer-account mapping, and a review before anything is written. A row of numbered circles at the top shows where you are; only the steps your file needs are shown.
 
 > [!TIP]
-> Want your bank's transactions to arrive on their own? **Settings > Bank Sync** connects a bank account through Open Banking and imports its booked transactions daily or on demand, with the same payee matching and rules described here.
+> Want your bank's transactions to arrive on their own? **Settings > Bank Sync** connects a bank account through SimpleFIN and imports its booked transactions daily or on demand, with the same payee matching and rules described here.
 
 ---
 

@@ -212,7 +212,7 @@ When you reach the step, Monize looks up every security it could not match to on
 
 For each security, you can:
 - **Map to existing** -- Select from the dropdown of existing Monize securities (it starts at **Skip (no security)**)
-- **Or create new (symbol)** -- Enter the symbol, the **Security name**, the **Security type** (Stock, ETF, Mutual Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market or Other), the **Exchange** and the **Currency**. Picking an exchange sets the currency that exchange trades in
+- **Or create new (symbol)** -- Enter the symbol, the **Security name**, the **Security type** (Stock, ETF, Managed Fund, Super Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market or Other), the **Exchange** and the **Currency**. Picking an exchange sets the currency that exchange trades in
 - **Lookup** -- Search again by name or symbol. When several securities fit, you choose the right one from a list
 
 Your preferred exchanges (**Settings > Preferences**) are tried first.
@@ -494,7 +494,7 @@ The QIF format and Quicken export have limitations. The following data must be r
 | **Loan amortization** | Not exported | Loan payment transactions are imported, but schedules must be set up manually |
 | **Account numbers** | Not in QIF | QIF format does not include account numbers |
 | **Attachments** | Not in QIF | Receipt images or attached documents cannot be exported |
-| **Online banking links** | Not applicable | Monize does not use online banking connections |
+| **Online banking links** | Not applicable | Not in a QIF file. Set up [Bank Sync](settings-and-security.md#bank-sync) in Monize |
 
 ---
 

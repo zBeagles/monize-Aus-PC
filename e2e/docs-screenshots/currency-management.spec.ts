@@ -36,7 +36,7 @@ async function openCurrencies(): Promise<void> {
 
 test("currencies-page", async () => {
   await openCurrencies();
-  const btc = page.getByRole("row", { name: /BTC-CAD/ }).first();
+  const btc = page.getByRole("row", { name: /BTC-AUD/ }).first();
   await expect(btc).toBeVisible();
   // The coin's eight decimal places, in the Decimals column.
   await expect(btc.getByRole("cell", { name: "8", exact: true })).toBeVisible();
@@ -86,10 +86,10 @@ test("currency-form-crypto", async () => {
     .getByRole("button", { name: "Cryptocurrency", exact: true })
     .click();
   const priceSymbol = dialog.getByLabel("Price Symbol (optional)");
-  await priceSymbol.fill("ETH-CAD");
-  if (await yahooPrices("ETH-CAD")) {
+  await priceSymbol.fill("ETH-AUD");
+  if (await yahooPrices("ETH-AUD")) {
     await dialog.getByRole("button", { name: "Verify", exact: true }).click();
-    await expect(dialog.getByText("Priced in CAD")).toBeVisible({
+    await expect(dialog.getByText("Priced in AUD")).toBeVisible({
       timeout: 60_000,
     });
   }
@@ -114,7 +114,7 @@ test("currency-rate-history", async () => {
   ).toBeVisible({ timeout: 90_000 });
   const card = page
     .getByRole("heading", { name: "Stored Rates" })
-    .locator("xpath=ancestor::*[contains(@class, 'rounded-lg')][1]");
+    .locator("xpath=ancestor::*[contains(@class, 'ui-card')][1]");
   await expect(card.getByText(/Stored history/)).toBeVisible({
     timeout: 30_000,
   });
@@ -130,7 +130,7 @@ test("currency-detail", async () => {
     page.getByRole("heading", { name: "Currencies", level: 1 }),
   ).toBeVisible({ timeout: 90_000 });
   await page
-    .getByRole("row", { name: /BTC-CAD/ })
+    .getByRole("row", { name: /BTC-AUD/ })
     .first()
     .getByText("Bitcoin")
     .click();
