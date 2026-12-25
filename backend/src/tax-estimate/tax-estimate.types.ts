@@ -31,6 +31,8 @@ export interface TaxEstimateInputs extends Record<
   earnsWages: boolean;
   /** `null` means every recorded deduction is work-related. */
   workRelatedDeductions: number | null;
+  /** For Division 293; `null` means the contributions recorded in super. */
+  concessionalContributions: number | null;
   projectToFullYear: boolean;
 }
 
@@ -53,6 +55,7 @@ export function defaultTaxEstimateInputs(): TaxEstimateInputs {
     studyLoanBalance: null,
     earnsWages: true,
     workRelatedDeductions: null,
+    concessionalContributions: null,
     projectToFullYear: true,
   };
 }
@@ -103,6 +106,20 @@ export type TaxEstimateUnavailableStatus =
   | "missingRates"
   | "notStarted";
 
+/**
+ * Division 293 tax, a separate ATO assessment: it is in neither `totalTax`
+ * nor `balance` (docs/specs/super-carry-forward-and-division-293.md).
+ */
+export interface TaxEstimateDivision293 {
+  /** Taxable income, reportable fringe benefits and net investment loss. */
+  income: number;
+  /** The concessional contributions counted; `null` when unknown. */
+  contributions: number | null;
+  typed: boolean;
+  /** `null` while the contributions are unknown. */
+  tax: number | null;
+}
+
 /** One year's brackets and levy rate: the legislated ones unless replaced. */
 export interface TaxEstimateYearRates {
   brackets: { threshold: number; rate: number }[];
@@ -128,6 +145,8 @@ export interface TaxEstimateResponse {
     status: TaxEstimateUnavailableStatus;
     currencies: string[];
   } | null;
+  /** `null` with no estimate, and for a year before the tax applied. */
+  division293: TaxEstimateDivision293 | null;
   /** Present only when recorded figures were scaled to a full year. */
   projection: { daysElapsed: number; daysInYear: number } | null;
 }

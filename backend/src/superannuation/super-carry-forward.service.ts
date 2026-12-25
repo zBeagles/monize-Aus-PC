@@ -87,7 +87,7 @@ export class SuperCarryForwardService {
         history: await this.superannuation.contributionHistory(
           m,
           userId,
-          superannuationYear(FIRST_UNUSED_YEAR).startDate,
+          superannuationYear(Math.min(year, FIRST_UNUSED_YEAR)).startDate,
           superannuationYear(year).endDate,
         ),
         inputs: await this.readInputs(m, userId),

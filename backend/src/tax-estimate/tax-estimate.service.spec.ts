@@ -38,6 +38,7 @@ describe("TaxEstimateService", () => {
   let stored: Record<string, unknown>;
   let service: TaxEstimateService;
   let firstDate: string | null;
+  let carry: { getYear: jest.Mock };
 
   beforeEach(() => {
     stored = {};
@@ -58,12 +59,68 @@ describe("TaxEstimateService", () => {
         : [{ tax_estimate_inputs: stored }],
     );
     taxReports = { getTaxSummary: jest.fn().mockResolvedValue(summary()) };
+    carry = { getYear: jest.fn().mockResolvedValue({ people: [] }) };
     service = new TaxEstimateService(
       mocks.dataSource as never,
       taxReports as never,
+      carry as never,
     );
     // 184 of 365 days elapsed.
     (todayYMD as jest.Mock).mockReturnValue("2026-12-31");
+  });
+
+  const person = (part: Record<string, unknown>) => ({
+    people: [
+      {
+        householdMemberId: null,
+        cap: 32500,
+        availableCap: 32500,
+        contributed: 10000,
+        ...part,
+      },
+    ],
+  });
+  const highIncome = (inputs: Record<string, unknown> = {}) => {
+    (todayYMD as jest.Mock).mockReturnValue("2027-08-01");
+    stored = { "2027:self": { year: 2027, memberId: null, inputs } };
+    taxReports.getTaxSummary.mockResolvedValue(
+      summary({ totals: { income: 260500, deductible: 0 } }),
+    );
+  };
+
+  it("works out Division 293 from the recorded contributions, apart from the bill", async () => {
+    highIncome();
+    carry.getYear.mockResolvedValue(person({ contributed: 40000 }));
+    const result = await service.getEstimate("u1", 2027);
+    // Only what is within the available cap counts.
+    expect(result.division293).toMatchObject({
+      contributions: 32500,
+      typed: false,
+      tax: 4875,
+    });
+    carry.getYear.mockResolvedValue({ people: [] });
+    const without = await service.getEstimate("u1", 2027);
+    expect(without.division293).toMatchObject({
+      contributions: null,
+      tax: null,
+    });
+    expect(without.estimate?.totalTax).toBe(result.estimate?.totalTax);
+  });
+
+  it("leaves Division 293 unknown past the cap with no carry-forward figure", async () => {
+    highIncome();
+    carry.getYear.mockResolvedValue(
+      person({ contributed: 40000, availableCap: null }),
+    );
+    const result = await service.getEstimate("u1", 2027);
+    expect(result.division293?.tax).toBeNull();
+  });
+
+  it("uses the typed contributions", async () => {
+    highIncome({ concessionalContributions: 1000 });
+    const result = await service.getEstimate("u1", 2027);
+    expect(result.division293).toMatchObject({ typed: true, tax: 150 });
+    expect(carry.getYear).not.toHaveBeenCalled();
   });
 
   it("projects the year in progress from the days elapsed", async () => {
