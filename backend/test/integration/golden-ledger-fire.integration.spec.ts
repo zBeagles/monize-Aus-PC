@@ -229,3 +229,69 @@ describe("golden ledger, slice 4: FIRE planner, the spreadsheet's Option 1", () 
     });
   });
 });
+
+/**
+ * Step 2b: the couple under every default rule, so the Age Pension is inside
+ * the required-sum search (docs/specs/fire-projection.md, section 3). The sheet
+ * is worked from the spec before the engine, for the retirement test's two sums
+ * only. lastsOk, the year-by-year run of the retired years, has no independent
+ * figure yet, so the FIRE year is held only to be no earlier than the sums allow.
+ */
+describe("golden ledger, slice 4e: FIRE planner, the couple under the default rules", () => {
+  interface PensionExpected {
+    preservationYear: number;
+    earliestFireYearBySums: number;
+    years: {
+      year: number;
+      nonSuperStart: number;
+      superStart: number;
+      bridgeRequired: number;
+      superRequired: number;
+      superAtPreservation: number;
+      bridgeOk: boolean;
+      superOk: boolean;
+      combinedOk: boolean;
+    }[];
+  }
+  const ledger = readFixture<FireLedger>("ledger-fire-couple.json");
+  const expected = readFixture<PensionExpected>(
+    "expected-fire-couple-pension.json",
+  );
+  const projection = projectFire(
+    inputsOf(ledger, {}),
+    ledger.projectionStartYear,
+  );
+
+  it("FIRE is no earlier than the two sums allow, and preservation is the sheet's", () => {
+    expect(projection.summary.preservationYear).toBe(expected.preservationYear);
+    expect(projection.summary.fireYear).toBeGreaterThanOrEqual(
+      expected.earliestFireYearBySums,
+    );
+  });
+
+  it.each(expected.years.map((y) => [y.year, y] as const))(
+    "%i: balances, requirements and the two sums are the sheet's, to the cent",
+    (year, want) => {
+      const got = row(projection.years, year);
+      expect({
+        nonSuperStart: cents(got.nonSuperStart),
+        superStart: cents(got.superStart),
+        bridgeRequired: cents(got.bridgeRequired),
+        superRequired: cents(got.superRequired),
+        superAtPreservation: cents(got.superAtPreservation),
+        bridgeOk: got.bridgeOk,
+        superOk: got.superOk,
+        combinedOk: got.combinedOk,
+      }).toEqual({
+        nonSuperStart: want.nonSuperStart,
+        superStart: want.superStart,
+        bridgeRequired: want.bridgeRequired,
+        superRequired: want.superRequired,
+        superAtPreservation: want.superAtPreservation,
+        bridgeOk: want.bridgeOk,
+        superOk: want.superOk,
+        combinedOk: want.combinedOk,
+      });
+    },
+  );
+});
