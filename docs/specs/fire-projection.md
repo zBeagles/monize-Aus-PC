@@ -41,12 +41,15 @@ Person `i` reaches their super in year `P_i` (birth year plus preservation age).
 | bridgeOk | `nonSuper(t) >= bridgeRequired` |
 | superOk | `superAtPreservation >= superRequired` |
 | combinedOk | `(nonSuper(t) - untilFirstSuper) * g + superAtPreservation >= superRequired` |
+| lastsOk | the years `t` to `E - 1` (the horizon once `t >= E`), run one by one with section 4 from the balances at `t`, none with a shortfall |
 
 `pension(y, B)` is section 4c's pension for a household holding `B` as year `y` opens (`fire-required.ts`). In `superRequired` the super of someone too young for it to be assessed is left out of `B`; in `untilAllSuper` it is not part of `B` at all. The pension must be the one the sum being tested would bring, not the one the household is on track for: working it from the expected balances asked a household with more super for more super, up to the figure with no pension at all. Holding a dollar more always leaves more at year end while the taper is below `1 + rR`, so the smallest sum is the only turning point. A plan close to the line can change its FIRE year by this: the earlier reading ran the household's balances down by investment tax as well, and so assumed a little more pension. `agePension(y)` before `P`, possible only with a preservation age set above the qualifying age, is read off a trial run of the household's own balances.
 
-Each `R(y)` is never below 0, and `untilFirstSuper` takes the highest running total, because a later surplus, such as a pension above spending, cannot pay for an earlier year. For one person `P = L`, so `bridgeRequired` is `untilFirstSuper` alone. The test does not allow for investment tax, for a non-zero retirement-phase super tax, for minimum withdrawals moving super to where its earnings are taxed, or for spending being drawn through the year rather than at its end; the yearly rows do, so money can run out before `E` in a plan that passed (`fundsRunOutYear` says when).
+Each `R(y)` is never below 0, and `untilFirstSuper` takes the highest running total, because a later surplus, such as a pension above spending, cannot pay for an earlier year. For one person `P = L`, so `bridgeRequired` is `untilFirstSuper` alone.
 
-Retire when `bridgeOk && combinedOk`. `additionalSuperHelps` is `!superOk` in the FIRE year: the bridge was covered but super alone was short, so extra contributions would bring FIRE forward.
+Retire when `bridgeOk && combinedOk && lastsOk`. The first two are sums over the years that leave out tax on investments outside super, any retirement-phase super tax, minimum withdrawals and spending through the year, so a plan could pass them and still run out before `E`; `lastsOk` runs those years and refuses it. It is the test the analysis calls "lasts" (section 10). `additionalSuperHelps` is `!superOk` in the FIRE year (the bridge was covered but super alone was short, so extra contributions would bring FIRE forward), or true when an earlier year passed both sums and ran short only once everyone could reach super.
+
+Given `lastsOk` (false never retires):
 
 | bridgeOk | superOk | combinedOk | Retire | additionalSuperHelps |
 |---|---|---|---|---|
@@ -108,7 +111,7 @@ There is no missing data at projection time: every input is required and validat
 
 ## 6. Differences from the spreadsheet
 
-- The spreadsheet tests a year after charging that year's super contributions and zeroes salary on a different flag; here the FIRE year has no salary and no contributions (FIRE-3). On the spreadsheet's worked example this moves FIRE from 2033 to 2034; super at preservation for a 2034 start matches the spreadsheet to the dollar (427,994).
+- The spreadsheet tests a year after charging that year's super contributions and zeroes salary on a different flag; here the FIRE year has no salary and no contributions (FIRE-3). On the spreadsheet's worked example this moves FIRE from 2033 to 2034 on the sums (2035 once the years are run, section 7); super at preservation for a 2034 start matches the spreadsheet to the dollar (427,994).
 - Discounted gains are taxed on half, and the gain in a withdrawal is taxed (the spreadsheet only let it move the bracket). Investment income is taxed through the brackets on top of the person's other income, not all at the marginal rate of its top dollar as the spreadsheet did.
 - The growth rate after preservation applies to outside-super investments too, as the spreadsheet's label says.
 - `need` nets other income after its tax and includes mortgage repayments year by year (the spreadsheet averaged them and discounted the mortgage balance).
@@ -117,7 +120,7 @@ There is no missing data at projection time: every input is required and validat
 
 ## 7. Numerical example
 
-Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 180,000, SG 12%, salary sacrifice 15%, spending 80,000, inflation 4%, growth 8 / 5 / 3.5%, super to last to 80, cap 30,000, other income 35,000 from 2033 and 40,000 from 2045, spending 70,000 from 2048, super earnings untaxed, the 50% discount throughout, no Age Pension and no minimum withdrawals. Result: preservation age 60 (2038), FIRE 2034 at 56, bridge covered and super alone short (`additionalSuperHelps`), super closes 2056 with 12,337 and funds run out in 2057 at 79, 21,981 short. (Before each person's investment income went through their own brackets, the flat marginal rate made it 2056 at 78.)
+Single person born 1978, from 2024: outside super 40,000, super 70,000, salary 180,000, SG 12%, salary sacrifice 15%, spending 80,000, inflation 4%, growth 8 / 5 / 3.5%, super to last to 80, cap 30,000, other income 35,000 from 2033 and 40,000 from 2045, spending 70,000 from 2048, super earnings untaxed, the 50% discount throughout, no Age Pension and no minimum withdrawals. Result: preservation age 60 (2038), the sums first pass in 2034, but run year by year that is 21,981 short in 2057, before 80, so FIRE is 2035 at 57, bridge covered and super alone short (`additionalSuperHelps`); super closes 2057 with 130,289 and funds run out in 2061.
 
 ## 8a. Actual spending (`GET /fire/spending`)
 
@@ -157,9 +160,9 @@ Fills yearly spending from the owner's records. The window is whole months only:
 
 ## 10. Life stages and the advanced analysis
 
-**Life stages** are part of a scenario and so of the main projection. `partTimeYears` with each person's `partTimeSalary`: gross pay for that many years from the FIRE year. It is taxed, brings the employer's super and no voluntary contribution, and comes off what those years need; `fireYear` then means the year full-time work stops. The super it earns is left out of the FIRE test, which errs late. `oneOffAmounts`: untaxed money added to savings outside super in its year. The test nets a one-off only against its own and later years (`peak`, the highest running present value), and carries what the bridge leaves over into the super years (`total`).
+**Life stages** are part of a scenario and so of the main projection. `partTimeYears` with each person's `partTimeSalary`: gross pay for that many years from the FIRE year. It is taxed, brings the employer's super and no voluntary contribution, and comes off what those years need; `fireYear` then means the year full-time work stops. The super it earns is left out of `superRequired` and `combinedOk`, which errs late. `oneOffAmounts`: untaxed money added to savings outside super in its year. The test nets a one-off only against its own and later years (`peak`, the highest running present value), and carries what the bridge leaves over into the super years (`total`).
 
-**The analysis** (`POST /fire/analysis`, `fire-analysis.ts`) takes the inputs, the year full-time work stops (`null` = the FIRE year; none reached answers `analysis: null`) and three settings. It writes nothing. Every answer runs the projection's own years through `fire-model.ts`, taxes and Age Pension included. "Lasts" means no year goes short from the retirement year to the age super must last to, or to the horizon when retiring after that. This is stricter than the FIRE test, which leaves out tax on investments outside super, so a plan can reach FIRE and need more here. Years before the retirement year always earn the expected rate.
+**The analysis** (`POST /fire/analysis`, `fire-analysis.ts`) takes the inputs, the year full-time work stops (`null` = the FIRE year; none reached answers `analysis: null`) and three settings. It writes nothing. Every answer runs the projection's own years through `fire-model.ts`, taxes and Age Pension included. "Lasts" means no year goes short from the retirement year to the age super must last to, or to the horizon when retiring after that. The FIRE year is the first that also passes this (section 3). Years before the retirement year always earn the expected rate.
 
 | Answer | How |
 |---|---|

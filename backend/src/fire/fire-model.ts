@@ -11,7 +11,7 @@ import {
   preservationAgeOf,
   realRate,
 } from "./fire-tax";
-import { FireState, yearFlows, YearFlows } from "./fire-year-flows";
+import { copyState, FireState, yearFlows, YearFlows } from "./fire-year-flows";
 
 /** The projection runs until the oldest person turns this age. */
 export const FIRE_HORIZON_AGE = 100;
@@ -198,6 +198,31 @@ export function createFireModel(given: FireInputs, startYear: number) {
     return value;
   };
 
+  /**
+   * The year the money no longer has to reach, for a household retiring in
+   * `retireYear`: when the oldest person turns `superMustLastToAge`, or past
+   * that age the end of the projection.
+   */
+  const endYearFor = (retireYear: number): number =>
+    retireYear < superEndYear ? superEndYear : horizonEndYear + 1;
+
+  /**
+   * The first year that goes short for a household holding `state` as `from`
+   * opens and retired since `retireYear`, run year by year to `endYearFor`
+   * with its taxes, pension and withdrawals; null when none does.
+   */
+  const shortYearFrom = (
+    state: FireState,
+    from: number,
+    retireYear: number,
+  ): number | null => {
+    const s = copyState(state);
+    for (let year = from; year < endYearFor(from); year++) {
+      if (step(s, year, retireYear).shortfall > SHORTFALL_EPSILON) return year;
+    }
+    return null;
+  };
+
   return {
     inputs,
     startYear,
@@ -216,6 +241,8 @@ export function createFireModel(given: FireInputs, startYear: number) {
     needFor,
     pensionOn,
     step,
+    endYearFor,
+    shortYearFrom,
     superGrowthToAccess,
   };
 }

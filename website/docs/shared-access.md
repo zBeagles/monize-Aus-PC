@@ -16,7 +16,7 @@ Each delegate has their own login. Shared Access is not available in demo mode.
 ---
 
 > [!NOTE]
-> **Monize for Windows:** Shared Access works, but everyone signs in on the PC running Monize, in its window or in a browser on that PC, because nothing else can reach it.
+> **Monize for Windows:** Delegates sign in on the PC running Monize, or from a device on your home network once you turn on [Allow other devices on my network](windows.md#using-monize-on-other-devices). Monize cannot send email or be reached from the internet, so set a delegate's password yourself instead of sending an invite.
 
 ## Concepts
 
@@ -58,7 +58,7 @@ Monize checks the address against existing Monize logins a moment after you stop
 |----------|-------------|--------|
 | **Email already has a Monize login** | Click **Add delegate** | The existing user gains access using their current login. No password or invite step, and their credentials are never touched. |
 | **New email, you set the password** | Optionally enter a **First name** and **Last name**, then a **Password** | A new user is created with that password. Share it with the delegate out-of-band; they can change it after signing in. |
-| **New email, send an email invite** | Optionally enter the names, then turn on **Send an email invite instead of setting a password** | A new user is created with no password. An invite email is sent containing a one-time link valid for 24 hours; the delegate sets their own password. |
+| **New email, send an email invite** (not in Monize for Windows, which cannot send email) | Optionally enter the names, then turn on **Send an email invite instead of setting a password** | A new user is created with no password. An invite email is sent containing a one-time link valid for 24 hours; the delegate sets their own password. |
 
 ![The Add delegate dialog for an address that already has a Monize login: the person keeps their own credentials](images/shared-access-add-existing.png)
 
@@ -314,7 +314,7 @@ The **Reset password** button is greyed out (hover it for the reason) for delega
 - Have the admin role
 - Sign in through single sign-on
 
-In any of these cases, the delegate must use the standard **Forgot Password** flow on the login page.
+In any of these cases, the delegate changes their own password. Monize for Windows cannot email a reset link; an administrator can set a new password under **Admin > User Management**.
 
 > [!NOTE]
 > Because joint sharing requires a full Monize account, a delegate you share jointly with always manages their own password.

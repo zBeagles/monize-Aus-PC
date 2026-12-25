@@ -66,9 +66,9 @@ async function openEmergencyAccess(): Promise<void> {
 test("emergency-access-email-warning", async () => {
   await page.unrouteAll({ behavior: "wait" });
   await openEmergencyAccess();
-  const warning = cardOf(
-    page.getByRole("heading", { name: "Email is not configured" }),
-  );
+  const warning = page
+    .getByRole("heading", { name: "Email is not configured" })
+    .locator("xpath=..");
   await expect(warning).toBeVisible();
   await docShot(page, "emergency-access-email-warning", warning);
 });

@@ -41,6 +41,14 @@ export const DESKTOP_VIEWPORT = { width: 1600, height: 1000 } as const;
 // 1440 wide: the app header clips its Logout button at 1280.
 export const VIDEO_VIEWPORT = { width: 1440, height: 900 } as const;
 
+/** A phone at 2x with touch, for the documentation's phone pictures. */
+export const MOBILE_CONTEXT: BrowserContextOptions = {
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  hasTouch: true,
+  isMobile: true,
+};
+
 export const DESKTOP_CONTEXT: BrowserContextOptions = {
   viewport: DESKTOP_VIEWPORT,
   deviceScaleFactor: 1,

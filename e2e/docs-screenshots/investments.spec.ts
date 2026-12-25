@@ -110,7 +110,7 @@ test("portfolio-holdings", async () => {
     page.getByRole("heading", { name: "Holdings by Account" }),
   );
   // Open the first account to show its positions.
-  await card.getByRole("button", { name: /^TFSA - Tax Free/ }).click();
+  await card.getByRole("button", { name: /^Shares - Long Term/ }).click();
   await expect(
     card.getByRole("columnheader", { name: "Symbol" }).first(),
   ).toBeVisible();
@@ -127,7 +127,7 @@ test("investment-transaction-form", async () => {
   });
   await expect(dialog).toBeVisible();
   await chooseIconSelectOption(dialog.getByLabel("Brokerage Account"), {
-    label: "TFSA - Tax Free - Brokerage",
+    label: "Shares - Long Term - Brokerage",
   });
   // Security is a combobox; its list renders at the page root. The fourth
   // listed security, as the native select's index 4 (after its placeholder).
@@ -161,7 +161,7 @@ test("investment-dividend-charges", async () => {
   });
   await expect(dialog).toBeVisible();
   await chooseIconSelectOption(dialog.getByLabel("Brokerage Account"), {
-    label: "TFSA - Tax Free - Brokerage",
+    label: "Shares - Long Term - Brokerage",
   });
   await dialog.getByLabel("Transaction Type").selectOption("DIVIDEND");
   await dialog.getByRole("textbox", { name: "Security", exact: true }).click();
@@ -216,7 +216,7 @@ test("investment-quick-fill", async () => {
   });
   await expect(dialog).toBeVisible();
   await chooseIconSelectOption(dialog.getByLabel("Brokerage Account"), {
-    label: "TFSA - Tax Free - Brokerage",
+    label: "Shares - Long Term - Brokerage",
   });
   await dialog
     .getByRole("button", { name: "Show recent transactions for this account" })
@@ -262,8 +262,8 @@ test("investment-duplicate-form", async () => {
  * unit. The filter's button reads "All Investment Accounts" or "2 selected".
  */
 async function filterToCadAccounts(on: boolean): Promise<void> {
-  const rrsp = page.getByRole("checkbox", { name: "RRSP - Retirement" });
-  const tfsa = page.getByRole("checkbox", { name: "TFSA - Tax Free" });
+  const rrsp = page.getByRole("checkbox", { name: "Super - Retirement" });
+  const tfsa = page.getByRole("checkbox", { name: "Shares - Long Term" });
   await expect(async () => {
     if ((await rrsp.count()) === 0) {
       await page

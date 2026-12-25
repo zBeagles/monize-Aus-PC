@@ -121,12 +121,7 @@ export function analyseFire(
 
 /** The scenario with its retirement year fixed, and the balances it gets there with. */
 function createPlan(model: FireModel, retireYear: number) {
-  // Past the age super must last to, the money must last to the horizon
-  // instead, as in the projection's own test.
-  const endYear =
-    retireYear < model.superEndYear
-      ? model.superEndYear
-      : model.horizonEndYear + 1;
+  const endYear = model.endYearFor(retireYear);
 
   /** Runs `from` to `to - 1` on a copy of `state`. */
   const run = (

@@ -33,6 +33,14 @@ vi.mock('@/lib/accounts', () => ({
   accountsApi: { getAll: vi.fn() },
 }));
 
+const listFunds = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/superannuation', () => ({
+  superannuationApi: { listFunds, getSettings: vi.fn().mockResolvedValue({}) },
+}));
+vi.mock('@/lib/categories', () => ({
+  categoriesApi: { getAll: vi.fn().mockResolvedValue([]) },
+}));
+
 vi.mock('@/lib/apiCache', () => ({
   invalidateBalanceCaches: vi.fn(),
 }));
@@ -821,12 +829,32 @@ describe('InvestmentRegisterPanel', () => {
     });
 
     it('edits an ordinary cash row as itself', async () => {
+      listFunds.mockResolvedValue([]);
       await renderPanel(brokerage, cash);
       await switchToCash();
       await clickTheRow();
 
-      expect(screen.getByTestId('cash-form')).toBeInTheDocument();
+      expect(await screen.findByTestId('cash-form')).toBeInTheDocument();
       expect(screen.queryByTestId('investment-form')).not.toBeInTheDocument();
+    });
+
+    it("opens a super fund's cash row in the super form", async () => {
+      listFunds.mockResolvedValue([
+        {
+          accountId: brokerage.id,
+          linkedAccountId: cash.id,
+          accountName: 'Example Super - Brokerage',
+          currencyCode: 'AUD',
+          trackingMethod: 'units',
+          earningsCategoryId: null,
+        },
+      ]);
+      await renderPanel(brokerage, cash);
+      await switchToCash();
+      await clickTheRow();
+
+      expect(await screen.findByLabelText('Type')).toBeInTheDocument();
+      expect(screen.queryByTestId('cash-form')).not.toBeInTheDocument();
     });
   });
 

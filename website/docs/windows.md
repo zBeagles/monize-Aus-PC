@@ -1,39 +1,37 @@
 # Monize for Windows
 
-Monize for Windows is the whole of Monize in one installer: the web application, its server and its PostgreSQL database run on your own PC, with a Start Menu entry, a tray icon, automatic updates and an uninstaller. Nothing else has to be installed first: no Docker, no WSL, no Node and no separate PostgreSQL.
+Monize for Windows is the whole of Monize in one installer: the web application, its server and its PostgreSQL database run on your own PC, with a Start Menu entry, a tray icon, updates when you ask for them and an uninstaller. Nothing else has to be installed first: no Docker, no WSL, no Node and no separate PostgreSQL.
 
-Out of the box it is a single-PC installation: everything listens on `127.0.0.1` only, so Monize is reachable from this PC and from nowhere else. You can let phones, tablets and other computers on your home network use it too, with one setting in the tray menu: see [Using Monize on Other Devices](#using-monize-on-other-devices). It is never reachable from the internet; for that, run the [Docker or Kubernetes installation](getting-started.md#installation) on a server instead. [What the Windows App Cannot Do](#what-the-windows-app-cannot-do) lists everything that follows from this.
+Out of the box it is a single-PC installation: everything listens on `127.0.0.1` only, so Monize is reachable from this PC and from nowhere else. You can let phones, tablets and other computers on your home network use it too, with one setting in the tray menu: see [Using Monize on Other Devices](#using-monize-on-other-devices). It is never reachable from the internet. [What the Windows App Cannot Do](#what-the-windows-app-cannot-do) lists everything that follows from this.
 
 ---
 
 ## Download
 
-> **Monize for Windows is in beta.** The first official release of Monize for Windows will be **1.22.0**. Releases before 1.22.0, including 1.21.0, have no Windows installer. Until 1.22.0 is out, download the latest beta from the [Releases page](https://github.com/kenlasko/monize/releases).
+Download `Monize-Setup-<version>.exe` from the **Assets** of a release on the [Releases page](https://github.com/zBeagles/monize-Aus-PC/releases).
 
-| Channel | What it is | Where |
-|---------|------------|-------|
-| **Beta** | A preview built from every change merged since the last release. Less tested. The only way to get Monize for Windows until 1.22.0. | [Releases page](https://github.com/kenlasko/monize/releases): the release marked **Pre-release**, named **Windows beta**. Download `Monize-Setup-<version>.exe` under **Assets** |
-| **Release** | From 1.22.0 on, the current Monize release. Recommended once it exists. | [Latest release](https://github.com/kenlasko/monize/releases/latest): download `Monize-Setup-<version>.exe` under **Assets** |
+| Channel | What it is |
+|---------|------------|
+| **Release** | The [latest release](https://github.com/zBeagles/monize-Aus-PC/releases/latest). Recommended |
+| **Beta** | A release marked **Pre-release**: newer changes that have been less tested |
 
-There is only ever one beta: each new one replaces the one before it. An installed beta updates itself to the next beta or to the next release, whichever is newer. An installed release never updates to a beta. To leave the beta channel, uninstall (keeping your data) and install the release; [back up](#backups-and-disaster-recovery) first.
+An installed beta can update to the next beta or release. An installed release never updates to a beta. To leave the beta channel, uninstall (keeping your data) and install the release; [back up](#backups-and-disaster-recovery) first.
 
 **System requirements:** Windows 10 or 11, 64-bit (x64). No administrator rights are needed.
-
-The app and its installer are signed, under the [code signing policy](#code-signing-policy) below.
 
 ---
 
 ## Installing
 
 1. Run `Monize-Setup-<version>.exe`.
-2. The installer is signed with a test certificate until SignPath Foundation issues its own, and Windows does not trust the test certificate, so Windows SmartScreen says *"Windows protected your PC"*. Click **More info**, then **Run anyway**.
+2. The installer is not code signed, so Windows SmartScreen says *"Windows protected your PC"*. Click **More info**, then **Run anyway**.
 3. Choose the installation folder or keep the default, `%LOCALAPPDATA%\Programs\Monize`. Monize installs for your Windows account only and does not ask for administrator rights.
 4. The installer copies tens of thousands of files, so the list can sit still for several minutes, longer while antivirus software scans them. Let it finish.
 5. Monize starts when the installer closes.
 
 **The first start after installing or updating can take a few minutes.** Monize creates its database, then loads the server for the first time, which antivirus software scans. The splash window says what it is doing and notes when a step is slow. If it reports that a step did not finish in time, click **Retry**.
 
-When it is ready, the window opens on the sign-in page. Click **Sign up**: the first account you create becomes the instance's administrator. Then continue with [First-Time Setup](getting-started.md#first-time-setup).
+When it is ready, the window opens on the sign-in page. Click **create a new account**: the first account you create becomes the instance's administrator. Then continue with [First-Time Setup](getting-started.md#first-time-setup).
 
 > [!IMPORTANT]
 > The first time the window opens, Monize asks you to **save your recovery key**. Do it: export it to a file or copy it into a password manager, and keep it off this PC. [The Recovery Key](#the-recovery-key) explains why.
@@ -138,7 +136,7 @@ Uninstalling keeps this folder unless you tick **Remove my data** in the uninsta
 
 ## The Recovery Key
 
-Monize encrypts sensitive values in its database (two-factor sign-in secrets, AI provider keys, mailbox and storage credentials) with a key it creates on first start. On Windows this is the server's `ENCRYPTION_KEY`, which a Docker installation sets in its configuration. Windows keeps the key locked to your account, so it is safe on the PC, but it is lost with the PC.
+Monize encrypts sensitive values in its database (two-factor sign-in secrets, AI provider keys, mailbox and storage credentials) with a key it creates on first start. On Windows this is the server's `ENCRYPTION_KEY`. Windows keeps the key locked to your account, so it is safe on the PC, but it is lost with the PC.
 
 **Show recovery key...** and **Export recovery key...** in the tray menu give you a copy. Keep it in a password manager or on a USB drive somewhere safe, never on the same PC, and never share it: anyone with the key and a copy of your database can read the encrypted values.
 
@@ -146,17 +144,17 @@ Monize encrypts sensitive values in its database (two-factor sign-in secrets, AI
 
 ## Updates
 
-Monize checks for a new version shortly after it starts, and whenever you choose **Check for updates**. A new version downloads in the background; the tray menu then shows **Restart to update to** followed by the new version number, and a notification says it is ready. Nothing installs until you click **Restart now**: Monize then stops its database cleanly, installs the update and opens again, and the new version updates your database on its first start. **Later** keeps the download for the next restart.
+Monize does not check for updates on its own, so it does not contact the internet for them until you ask. Choose **Check for updates** in the tray menu. A new version downloads in the background; the tray menu then shows **Restart to update to** followed by the new version number, and a notification says it is ready. Nothing installs until you click **Restart now**: Monize then stops its database cleanly, installs the update and opens again, and the new version updates your database on its first start. **Later** keeps the download for the next restart.
 
 ---
 
 ## What the Windows App Cannot Do
 
-Monize for Windows runs the same application as a server installation, but on one PC, for one Windows account, with no server settings to change. These differences follow from that:
+Monize for Windows runs on one PC, for one Windows account, with no server settings to change. These differences follow from that:
 
 | You cannot | Why | What to do instead |
 |------------|-----|--------------------|
-| Use Monize away from home, or from the internet | Other devices can connect only from your home network, and only after you [turn that on](#using-monize-on-other-devices). The database and the server themselves are never exposed to the network. | Run the [Docker or Kubernetes installation](getting-started.md#installation) on a server, and [restore your data](backup-and-restore.md#restoring-from-a-backup) into it. |
+| Use Monize away from home, or from the internet | Other devices can connect only from your home network, and only after you [turn that on](#using-monize-on-other-devices). The database and the server themselves are never exposed to the network. | Use it on your home network only. |
 | Let other Windows accounts on this PC use the same data | The data folder belongs to one Windows account. Each Windows account that installs Monize gets its own, separate Monize. | Create a Monize account for each person, or share with [Shared Access](shared-access.md); they sign in on this PC, under the Windows account that runs Monize. |
 | Send email: password resets by email, email invites, emailed notifications, emailed backup copies | Email needs SMTP server settings, and the Windows app has none to set. | Use in-app and Windows notifications. An administrator sets other users' passwords directly. |
 | Use [Emergency Access](emergency-access.md) | Reminders and claim links are sent by email, and a contact would also need to reach Monize. | Write down where your backups and your recovery key are kept and how to restore them, and leave that with someone you trust. |
@@ -165,11 +163,10 @@ Monize for Windows runs the same application as a server installation, but on on
 | Connect Claude Desktop or another AI client with **Add Connector** (OAuth) | That flow needs Monize on a public HTTPS address. | Use a [personal access token and the local bridge](ai.md#option-2-personal-access-token--local-bridge) from an AI client on this PC, with the address **Open in browser** shows. |
 | Sync a bank through Enable Banking with a production application | Enable Banking accepts only an `https` redirect address for production, and the Windows app's address is `http://127.0.0.1`. | Use [SimpleFIN](settings-and-security.md#simplefin) or [file imports](importing-transactions.md). |
 | Store backups or attachments in S3 storage chosen by the server, or set server-wide defaults (registration on or off, forced two-factor, a default AI provider, a server-wide Google Places key) | These are server environment settings. | Each user can still add their own S3 bucket for [off-site backup copies](backup-and-restore.md#off-site-copies), their own AI provider and their own Google Places key. |
-| Put automatic backups in a folder of your choice | The server only writes backups inside the data folder's `backups` folder. | Copy that folder elsewhere with your own backup tool, add an off-site S3 copy, or use the [full backup script](#full-backup-script). |
-| Run a highly available or clustered setup | One PC, one database. | Use the Kubernetes installation. |
-| Install on macOS, Linux, Windows on ARM, or 32-bit Windows | Only a 64-bit Windows installer is built. | Run the Docker installation on any of these. |
+| Run a highly available or clustered setup | One PC, one database. | Keep [backups](#backups-and-disaster-recovery) off this PC. |
+| Install on macOS, Linux, Windows on ARM, or 32-bit Windows | Only a 64-bit Windows installer is built. | Use it from those devices over your [home network](#using-monize-on-other-devices). |
 
-Everything else works the same as on a server: accounts, transactions, investments, budgets, reports, imports (including [Microsoft Money](importing-from-microsoft-money.md) files), rules, the AI assistant with your own provider, two-factor authentication, attachments, warranties, and backup and restore.
+Everything else in this guide works: accounts, transactions, investments, budgets, reports, imports (including [Microsoft Money](importing-from-microsoft-money.md) files), rules, the AI assistant with your own provider, two-factor authentication, attachments, warranties, and backup and restore.
 
 ---
 
@@ -179,7 +176,7 @@ Your data is on one PC, so a failed disk, a lost or stolen laptop, or a Windows 
 
 | Copy | What it holds | Restores onto | How |
 |------|---------------|---------------|-----|
-| **In-app backup** (manual or automatic) | One user's data: accounts, transactions, settings and attachments. | Any Monize: this PC, a new PC, a Docker server, any Windows account. | [Backup and Restore](backup-and-restore.md) |
+| **In-app backup** (manual or automatic) | One user's data: accounts, transactions, settings and attachments. | Any Monize: this PC, a new PC, any Windows account. | [Backup and Restore](backup-and-restore.md) |
 | **Recovery key** | The key that decrypts the encrypted values in the database. | Not a backup by itself. It is what someone technical needs to read the encrypted values in a full backup outside this Windows account (see [Advanced](#advanced-using-the-database-directly)). | Tray menu, **Export recovery key...** |
 | **Full backup** | The whole instance: the database with every user, attachments, automatic backups and the encrypted configuration. | **This Windows account only**, on this PC or after replacing its disk. | The [full backup script](#full-backup-script) |
 
@@ -200,7 +197,7 @@ Keep at least one recent in-app backup somewhere other than this PC. Automatic b
 
 `Backup-Monize.ps1` is a PowerShell script that makes a full backup of the data folder and puts one back. It quits Monize, checks that the database shut down cleanly (copying a running PostgreSQL database gives a backup that may not start), copies the whole data folder, checks that every file arrived at the same size, and starts Monize again if it was running.
 
-[Download Backup-Monize.ps1](https://raw.githubusercontent.com/kenlasko/monize/main/desktop/scripts/Backup-Monize.ps1) (right-click, **Save link as**), and save it in a folder of your own, for example `Documents\Monize`.
+[Download Backup-Monize.ps1](https://raw.githubusercontent.com/zBeagles/monize-Aus-PC/main/desktop/scripts/Backup-Monize.ps1) (right-click, **Save link as**), and save it in a folder of your own, for example `Documents\Monize`.
 
 Run it from a PowerShell window. Windows blocks scripts downloaded from the internet by default, so start it with `-ExecutionPolicy Bypass`:
 
@@ -233,7 +230,6 @@ To run it on a schedule, create a task in **Task Scheduler** that runs `powershe
 The Windows app ships only the parts of PostgreSQL 18 that it runs (`postgres`, `initdb`, `pg_ctl`), not `pg_dump` or `psql`, and its database passwords are kept encrypted for your Windows account. There is no supported way to connect another tool to its database, and Monize has no way yet to open a full backup under another Windows account, even with the recovery key.
 
 - For a portable copy of your data, use an in-app backup.
-- To move a whole instance to a server, restore each user's in-app backup on the server.
 - The `pgdata` folder of a full backup is an ordinary PostgreSQL 18 data directory. Someone comfortable with PostgreSQL can start it with their own PostgreSQL 18 (for example the official Docker image), after changing `pg_hba.conf` so they can connect without the stored password, and run the Monize server against it with the recovery key as `ENCRYPTION_KEY`. Do this on a copy, never on the only one.
 
 ---
@@ -244,15 +240,9 @@ Use **Settings > Apps > Installed apps > Monize > Uninstall** in Windows. The un
 
 ---
 
-## Code Signing Policy
+## Privacy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- **What is signed:** `Monize.exe` and the installer, `Monize-Setup-<version>.exe`. They are built from the [Monize repository](https://github.com/kenlasko/monize) by its GitHub Actions workflow and signed there through SignPath; nothing built anywhere else is signed. Third-party files in the installer, such as Electron's and PostgreSQL's, keep their own publishers' signatures or none.
-- **Until SignPath Foundation issues the certificate**, the app and the installer are signed with a test certificate that Windows does not trust.
-- **Committers and reviewers:** [kenlasko](https://github.com/kenlasko). Changes from anyone else reach the code only through a pull request that a committer has reviewed.
-- **Approvers:** [kenlasko](https://github.com/kenlasko). Every request to sign with the SignPath Foundation certificate waits for an approver.
-- **Privacy:** [the privacy statement](https://github.com/kenlasko/monize/blob/main/PRIVACY.md) lists every service Monize contacts, when, and what it sends.
+[The privacy statement](https://github.com/zBeagles/monize-Aus-PC/blob/main/PRIVACY.md) lists every service Monize contacts, when, and what it sends.
 
 ---
 
@@ -260,7 +250,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 | Problem | What to do |
 |---------|------------|
-| SmartScreen blocks the installer | Click **More info**, then **Run anyway**. The installer is signed with a test certificate that Windows does not trust yet; see the [code signing policy](#code-signing-policy). |
+| SmartScreen blocks the installer | Click **More info**, then **Run anyway**. The installer is not code signed; see [Installing](#installing). |
 | The installer seems stuck | It copies tens of thousands of files and the list does not move while it does. Wait several minutes; antivirus software slows it further. |
 | *"This step failed: ... not done within ..."* on the first start | Click **Retry**. The first start after installing can be slow while antivirus software scans the new files. |
 | *"Monize has a new address"* | Another program took the port Monize used. Monize moved to a free one and keeps it from now on; update any bookmarks and AI client settings. |

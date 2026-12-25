@@ -42,7 +42,7 @@ test("import-multi-account-review", async () => {
 
 test("import-quicken-map-categories", async () => {
   await openImport(page);
-  await upload(page, [{ name: "Joint Chequing.qif", content: bankQif() }]);
+  await upload(page, [{ name: "Joint Everyday.qif", content: bankQif() }]);
   await expect(stepCard(page, "Select Destination Account")).toBeVisible({
     timeout: 60_000,
   });

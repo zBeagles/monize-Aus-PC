@@ -6,7 +6,7 @@ Welcome to the Monize documentation -- your guide to managing personal finances 
 
 ## What is Monize?
 
-Monize is a self-hosted, web-based personal finance management application. It provides a full suite of tools for tracking your income, expenses, investments, and net worth -- all from a modern, responsive web interface that works as well on a phone as on a desktop, in English with the number format you prefer.
+Monize Aus is a personal finance application that runs on your own Windows PC, with its database. It provides a full suite of tools for tracking your income, expenses, investments, and net worth -- all from a modern, responsive web interface that works as well on a phone as on a desktop, in English with the number format you prefer.
 
 ### Key Features
 
@@ -23,8 +23,8 @@ Monize is a self-hosted, web-based personal finance management application. It p
 **Getting data in**
 
 - **Transaction Import** -- Import CSV, OFX/QFX, and QIF files with smart column auto-matching, saved presets, automatic payee matching, OFX re-imports that skip rows already imported, and full-file multi-account QIF support. See [Importing Transactions](importing-transactions.md)
-- **Bank Sync** -- Pull booked transactions straight from your bank through Open Banking (Enable Banking), with a preview before anything is imported
-- **Email Receipts** -- Read order confirmations from a Gmail, Microsoft 365 or any IMAP mailbox and turn them into itemized transactions matched to what your bank already shows, including brokerage trade confirmations. See [Email Receipts](email-receipts.md)
+- **Bank Sync** -- Pull booked transactions straight from your bank through SimpleFIN, with a preview before anything is imported
+- **Email Receipts** -- Read order confirmations from a Gmail or other IMAP mailbox and turn them into itemized transactions matched to what your bank already shows, including brokerage trade confirmations. See [Email Receipts](email-receipts.md)
 - **Microsoft Money Full-File Import** -- Read a `.mny` file directly: accounts, transactions, transfers, splits, investments, price history, exchange rates and scheduled bills, with every balance reconciled against the file afterwards. See [Importing from Microsoft Money](importing-from-microsoft-money.md)
 - **KMyMoney Full-File Import** -- Read a `.kmy` or `.xml` file directly: accounts, the full category tree, transactions, transfers, splits, investments, price history, exchange rates and scheduled transactions, with every balance and holding reconciled against figures computed from the file. See [Importing from KMyMoney](importing-from-kmymoney.md)
 - **Quicken Migration** -- Bring your history across from Quicken through QIF. See [Importing from Quicken](importing-from-quicken.md)
@@ -37,6 +37,8 @@ Monize is a self-hosted, web-based personal finance management application. It p
 - **Comprehensive Reporting** -- Nearly 50 built-in reports across 10 categories, including a Cash Flow Sankey and debt payoff projections, plus a custom report builder with charts. See [Reports](reports.md)
 - **Customizable Dashboard** -- Widgets for net worth, spending, upcoming bills, budgets, portfolio value, the cash flow forecast and more. See [Dashboard](dashboard.md)
 - **Multi-Currency** -- Accounts in any currency, with exchange rates updated automatically and totals converted into your home currency. See [Currency Management](currency-management.md)
+- **Australian Tax and Super** -- A tax bill estimate, franking credits and AMIT statements, and super contributions against the caps. See [Taxes](taxes.md) and [Superannuation](superannuation.md)
+- **FIRE Planner** -- When you could retire early, using Australian super rules. See [FIRE Planner](fire-planner.md)
 - **Warranties** -- Keep each purchase's warranty with its documents and claims, add one from a transaction, get reminded before it expires, and import from Warracker. See [Warranties](warranties.md)
 
 **AI**
@@ -47,13 +49,12 @@ Monize is a self-hosted, web-based personal finance management application. It p
 **Sharing, safety and administration**
 
 - **Shared Access and Joint Accounts** -- Give a spouse, accountant or bookkeeper scoped access to chosen accounts, or share an account jointly so it appears in the other person's own account list. See [Shared Access](shared-access.md)
-- **Emergency Access** -- Designate trusted contacts who automatically receive a magic link to take over your account if you go inactive for an extended period. See [Emergency Access](emergency-access.md)
-- **Encrypted Backups** -- Manual and scheduled backups encrypted with your own password by default, restorable from Settings, with optional off-site copies to S3 storage or email and a de-identified support backup for bug reports. See [Backup and Restore](backup-and-restore.md)
-- **Notifications** -- Choose per type whether you are told by email, as a Windows notification or only in the notification bell, with reminders you can repeat or stop. See [Settings and Security](settings-and-security.md)
-- **Security** -- Two-factor authentication with backup codes, single sign-on (OIDC), "Remember Me" extended sessions, password breach checking, account lockout, refresh token rotation, rate limiting, and comprehensive security headers. See [Settings and Security](settings-and-security.md)
+- **Encrypted Backups** -- Manual and scheduled backups encrypted with your own password by default, restorable from Settings, with optional off-site copies to S3 storage and a de-identified support backup for bug reports. See [Backup and Restore](backup-and-restore.md)
+- **Notifications** -- Choose per type whether you are told by a Windows notification or only in the notification bell, with reminders you can repeat or stop. See [Settings and Security](settings-and-security.md)
+- **Security** -- Two-factor authentication with backup codes, "Remember Me" extended sessions, password breach checking, account lockout, refresh token rotation, rate limiting, and comprehensive security headers. See [Settings and Security](settings-and-security.md)
 - **English, your formats** -- The interface is in English (Australian spelling, or US, Canadian or UK spelling if you prefer), with date, number and currency formatting you choose. See [Language](settings-and-security.md#language)
 - **Guided Tours** -- Short walkthroughs of the main features, available any time from Settings
-- **Self-Hosted** -- Your financial data stays on your own server, in Docker or on Kubernetes, with an admin area for users, notifications and automatic backups
+- **On Your Own PC** -- Your financial data stays on your computer, with an admin area for users, notifications and automatic backups. See [Monize for Windows](windows.md)
 - **Progressive Web App** -- Installable on desktop and mobile for a native app-like experience with its own window, home screen icon, and cached app shell. See [Installing as a Progressive Web App](getting-started.md#installing-as-a-progressive-web-app)
 
 ### Technology Stack
@@ -62,8 +63,8 @@ Monize is a self-hosted, web-based personal finance management application. It p
 |-----------|------------|
 | Frontend  | Next.js (React), Tailwind CSS |
 | Backend   | NestJS (Node.js/TypeScript) |
-| Database  | PostgreSQL 16 |
-| Deployment | Docker Compose, Kubernetes (Helm) |
+| Database  | PostgreSQL 18 |
+| Desktop | Electron (Windows installer) |
 
 ---
 
@@ -101,11 +102,10 @@ Monize is a self-hosted, web-based personal finance management application. It p
 | Connect Claude Desktop to Monize | [AI](ai.md) |
 | Configure my preferences, notifications or security settings | [Settings and Security](settings-and-security.md) |
 | Back up or restore my data | [Backup and Restore](backup-and-restore.md) |
-| Set up automatic backups for everyone on my server | [Backup and Restore](backup-and-restore.md#automatic-backups) |
+| Set up automatic backups for everyone who signs in | [Backup and Restore](backup-and-restore.md#automatic-backups) |
 | Encrypt my backups before syncing to cloud storage | [Backup and Restore](backup-and-restore.md#encrypted-backups) |
 | Send a maintainer my data without revealing my finances | [Backup and Restore](backup-and-restore.md#support-backup-share-a-bug-report-safely) |
 | Share my accounts with a spouse, accountant, or family member | [Shared Access](shared-access.md) |
 | Share a transaction account with my spouse so it shows up in their own account list | [Shared Access > Joint Accounts](shared-access.md#joint-accounts) |
 | Transfer money between my account and one shared with me | [Shared Access > Transfers Between Two People's Accounts](shared-access.md#transfers-between-two-peoples-accounts) |
-| Designate a trusted contact to take over my account in an emergency | [Emergency Access](emergency-access.md) |
 | Search this guide from any screen without leaving what I am doing | [Getting Started > Getting Help in the App](getting-started.md#getting-help-in-the-app) |

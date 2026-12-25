@@ -6,6 +6,8 @@ Australian superannuation funds are investment accounts with three extra rules: 
 
 Create an investment account for each fund the usual way (see [Accounts](accounts.md)). An account that holds a security of type **Super Fund** is a super fund automatically, with nothing to turn on. For any other investment account, turn it on in the **Other investment accounts** list at the bottom of **Super funds**. Its cash and holdings stay where they are: the page only adds the fund. Give it an **Access date**, the day you expect to meet a condition of release (usually reaching your preservation age, 60 for anyone born after 30 June 1964, and retiring). The fund then shows **Preserved until** that date, or **Accessible since** it once it has passed. Leave the date empty if you would rather not say; the fund then shows **Access date not set**.
 
+![The Super funds card, with an investment account marked as a fund](images/superannuation-funds.png)
+
 ### Funds With Several Investments
 
 A fund can hold more than one investment, such as two investment options and a direct share account. Create one investment account for each, turn each on under **Super funds**, give them the same **Fund name**, and choose how each is **Tracked by**:
@@ -35,6 +37,8 @@ The page then shows a caps card for each person, counting only the contributions
 
 Under **Caps and categories**, set the two yearly caps and the currency they are in. Before your first save the page offers the 2026-27 caps (32,500 concessional, 130,000 non-concessional) as a starting point; update them each 1 July when they change.
 
+![The Caps and categories form, with both caps and a category for each kind](images/superannuation-caps.png)
+
 Then choose the category you give each kind of transaction in your funds:
 
 | Kind | Counts towards |
@@ -49,11 +53,18 @@ A transaction in either the cash or the holdings half of a fund that carries one
 
 ### Recording Contributions and Deductions
 
-Monize does not come with super categories, so create one for each kind you want to track, for example **Super: Employer SG**, **Super: Salary Sacrifice**, **Super: Personal Deductible**, **Super: Non-Concessional**, **Super: Fees**, **Super: Insurance** and **Super: Tax**, and choose them under **Caps and categories**. Then, in each fund's cash (see [Investments](investments.md)):
+Open the fund's cash account (on the [Investments](investments.md) or [Transactions](transactions.md) page, with only that account selected) and choose **New Transaction** (then **Cash Transaction** on the Investments page). For a super fund, Monize shows a super form with a **Type** instead of the usual fields:
 
-- Record each contribution your statement shows as a deposit with its contribution category: the employer's quarterly SG payment, a salary sacrifice amount, or a contribution from a spouse.
-- Record a personal contribution you pay from your bank as a transfer from that account into the fund, and give it the **Personal (deductible)** or **Non-concessional** category so it counts towards the right cap.
-- Record each fee, insurance premium and tax the fund takes out as a withdrawal with its category. A refund in the same category lowers the year's figure.
+| Type | What to enter |
+|------|---------------|
+| **Employer contribution (SG)**, **Salary sacrifice**, **Personal contribution (deductible)**, **After-tax contribution** | The amount the fund received |
+| **Investment earnings** | The amount your fund credited, negative for a loss. Only for a fund tracked by statement balance; recording a statement balance does this for you |
+| **Contributions tax**, **Insurance**, **Fees** | The amount taken out, without a minus sign. Enter a negative amount for a refund |
+| **Other** | Anything else. Choose **Money in** or **Money out**, and a category if you want one |
+
+Monize files each one under the category chosen for that type under **Caps and categories**, and creates and chooses one if there is none. If you have already given these transactions categories of your own, choose them there first so both old and new ones are counted.
+
+To record a personal contribution you pay from your bank, press **Use the full form** and enter a transfer from that account into the fund, with the **Personal (deductible)** or **Non-concessional** category so it counts towards the right cap. The full form also has payees, tags, splits and attachments. Transfers, splits and reconciled transactions always open in it.
 
 Contributions are counted in the year of the transaction's date, so date each one when the fund received it.
 
@@ -63,6 +74,8 @@ Contributions are counted in the year of the transaction's date, so date each on
 ### Reading the Page
 
 The caps card shows the year's contributions across all your funds (or, with more than one person, across each person's own funds) against each cap, with the room left or how far over you are. Use the arrows beside the year to look at an earlier or later year. Below it, a row per fund lists each kind's total for the year.
+
+![The Superannuation page for one fund, with the contribution caps for the year](images/superannuation-page.png)
 
 A transfer into a fund from one of your other accounts with no category is not counted towards either cap, because Monize cannot tell whether it was a contribution, and of which kind. The page lists those transfers under the table so you can give each one a contribution category. A transfer between two of your super funds (a rollover) is not a contribution and is not listed, even when the two funds belong to different people; record a contribution split to a partner with a contribution category instead.
 

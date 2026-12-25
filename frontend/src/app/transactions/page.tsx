@@ -15,6 +15,7 @@ import { ListBottomPager } from '@/components/ui/ListBottomPager';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { TransferMatchesCard } from '@/components/transactions/TransferMatchesCard';
 import dynamic from 'next/dynamic';
+import { SuperTransactionGate } from '@/components/superannuation/SuperTransactionGate';
 import { TransactionFormPlaceholder } from '@/components/transactions/TransactionFormPlaceholder';
 import { QuickAddDialogPlaceholder } from '@/components/transactions/quick-add/QuickAddDialogPlaceholder';
 
@@ -2098,29 +2099,48 @@ function TransactionsContent() {
 
         {/* Form Modal */}
         <Modal isOpen={showForm} onClose={handleClose} {...modalProps} {...transactionModalProps} title={editingTransaction ? t('page.editModal.editTitle') : duplicatingFrom ? t('page.editModal.duplicateTitle') : t('page.editModal.newTitle')}>
-          <TransactionForm
-            key={`${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${filters.filterAccountIds.join(',')}-${createOnDate || ''}-${createForPayee?.id || ''}-${formDraft?.seq ?? ''}-${formKey}`}
+          <SuperTransactionGate
+            key={`super-${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${createOnDate || ''}-${formDraft?.seq ?? ''}`}
+            accounts={accounts}
+            // A payee or a Quick Add draft names an ordinary entry.
+            accountId={
+              filters.filterAccountIds.length === 1 && !createForPayee && !formDraft
+                ? filters.filterAccountIds[0]
+                : undefined
+            }
             transaction={editingTransaction}
             duplicateFrom={duplicatingFrom}
             defaultDate={createOnDate}
-            defaultPayee={createForPayee ?? undefined}
-            draft={editingTransaction || duplicatingFrom ? undefined : formDraft?.draft}
-            defaultAccountId={filters.filterAccountIds.length === 1 ? filters.filterAccountIds[0] : undefined}
-            defaultCategoryId={(() => {
-              if (filters.filterAccountIds.length !== 1) return undefined;
-              const account = accounts.find(a => a.id === filters.filterAccountIds[0]);
-              return account?.accountType === 'ASSET' ? (account.assetCategoryId || undefined) : undefined;
-            })()}
             onSuccess={handleFormSuccess}
             onCreateAndNew={handleCreateAndNew}
             onCancel={handleClose}
             onDirtyChange={setFormDirty}
             submitRef={formSubmitRef}
-            onAddWarranty={actingAsDelegate ? undefined : handleAddWarrantyFromForm}
-            onAddWarrantyAfterCreate={actingAsDelegate ? undefined : handleAddWarrantyAfterCreate}
-            onOpenWarranty={handleOpenWarrantyFromForm}
-            onWarrantyLinked={() => void loadData()}
-          />
+          >
+            <TransactionForm
+              key={`${editingTransaction?.id || 'new'}-${duplicatingFrom?.id || ''}-${filters.filterAccountIds.join(',')}-${createOnDate || ''}-${createForPayee?.id || ''}-${formDraft?.seq ?? ''}-${formKey}`}
+              transaction={editingTransaction}
+              duplicateFrom={duplicatingFrom}
+              defaultDate={createOnDate}
+              defaultPayee={createForPayee ?? undefined}
+              draft={editingTransaction || duplicatingFrom ? undefined : formDraft?.draft}
+              defaultAccountId={filters.filterAccountIds.length === 1 ? filters.filterAccountIds[0] : undefined}
+              defaultCategoryId={(() => {
+                if (filters.filterAccountIds.length !== 1) return undefined;
+                const account = accounts.find(a => a.id === filters.filterAccountIds[0]);
+                return account?.accountType === 'ASSET' ? (account.assetCategoryId || undefined) : undefined;
+              })()}
+              onSuccess={handleFormSuccess}
+              onCreateAndNew={handleCreateAndNew}
+              onCancel={handleClose}
+              onDirtyChange={setFormDirty}
+              submitRef={formSubmitRef}
+              onAddWarranty={actingAsDelegate ? undefined : handleAddWarrantyFromForm}
+              onAddWarrantyAfterCreate={actingAsDelegate ? undefined : handleAddWarrantyAfterCreate}
+              onOpenWarranty={handleOpenWarrantyFromForm}
+              onWarrantyLinked={() => void loadData()}
+            />
+          </SuperTransactionGate>
         </Modal>
         <UnsavedChangesDialog
           {...unsavedChangesDialog}

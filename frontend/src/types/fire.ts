@@ -251,6 +251,7 @@ export interface FireYearRow {
   bridgeOk: boolean;
   superOk: boolean;
   combinedOk: boolean;
+  lastsOk: boolean;
   shortfall: number;
 }
 

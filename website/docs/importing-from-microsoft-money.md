@@ -55,7 +55,7 @@ If you have been trying Monize out and want to start over from Money, the review
 
 **`.mbf` backup archives are not supported.** Restore the backup in Money first and import the resulting `.mny`.
 
-**Check the file size limit if you self-host.** The default ceiling is 300 MB, set by `MNY_IMPORT_LIMIT_MB`. See [Troubleshooting the .mny Import](#troubleshooting-the-mny-import) if a large upload fails.
+**Check the file size.** The limit is 300 MB. See [Troubleshooting the .mny Import](#troubleshooting-the-mny-import) if a large upload fails.
 
 **Read the Money file once.** Monize refuses to import a file whose exact bytes it already imported into your account, so a second click cannot double your data. To import the same file again, use **Start fresh**.
 
@@ -137,7 +137,7 @@ With **Start fresh** ticked, **Start import** first opens **Remove Existing Data
 ### What Is Imported
 
 - **Accounts** of every type, with opening balances, currencies, and closed and favourite flags. A Money investment account becomes Monize's linked cash and brokerage pair, matching how Money itself stores them. Money's watch accounts ("Investments to Watch") are created excluded from net worth, since they track quotes rather than money you hold.
-- **Transactions**, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped.
+- **Transactions**, including splits, reference numbers, memos, and the cleared/reconciled status of each. Voided transactions are imported as voided rather than dropped. Where your file records which statement a transaction was on (Monize reads this when the file has it), that decides instead of Money's cleared mark: a row with a statement entry is imported as **Unreconciled**, and a row without one as **Reconciled**.
 - **Transfers**, using Money's own record of which two rows are the two sides. Nothing is matched by guesswork.
 - **Tax flags on new categories.** Each top-level category the import creates starts with the same **Tax deductible** and **Tax excluded** settings as the [default categories](categories-and-payees.md#tax-excluded-categories), matched on the category's name whatever its capitalisation: for example Taxes and Charitable Donations stay in the Tax Summary, Retirement Income and every other expense category start excluded. A subcategory takes its parent's. Categories you already have in Monize are not changed, and you can change any of them on its category form.
 - **Loan and mortgage payments**, with the principal leg wired to the loan account as a transfer split. Where the payments make it unambiguous, the loan's funding account, payment amount and interest category are filled in too. Money's **Pmt Num** arrives in the loan register's reference number column.
@@ -199,12 +199,10 @@ Nothing is written unless the whole import succeeds, so a failure leaves your da
 | "The uploaded Money file is no longer available" | Uploaded files are kept 24 hours. Upload it again |
 | "An import is already running" | Wait for it to finish -- possibly in another tab |
 
-#### Self-Hosting Failures
+#### Large Files
 
-Two failures look like the app is broken and are configuration:
-
-- **The upload is refused as too large.** The frontend passes a Money file to the backend through its own upload route, which refuses anything over `MNY_IMPORT_LIMIT_MB` (default 300). The variable must be set on the **frontend** as well as the backend.
-- **The server is killed partway through every attempt.** It is running out of memory. A Money file is held in memory while it is read, so the backend needs roughly twice the file size available. See `helm/README.md` for the sizing rules.
+- **The upload is refused as too large.** A Money file may be up to 300 MB.
+- **The import stops partway every time.** The PC is running short of memory. A Money file is held in memory while it is read and needs about twice its size free, so close other programs and try again.
 
 ---
 
@@ -528,7 +526,7 @@ For each security, you can:
 **Option B: Create a new security**
 - Enter the symbol under **Or create new (symbol)** (e.g., "AAPL")
 - Enter the **Security name** (e.g., "Apple Inc.")
-- Select the **Security type** (Stock, ETF, Mutual Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market, Other)
+- Select the **Security type** (Stock, ETF, Managed Fund, Super Fund, Bond, Option, GIC, Cryptocurrency, Cash/Money Market, Other)
 - Choose the **Exchange** (e.g., "NYSE", "TSX") and the **Currency**; picking an exchange sets the currency it trades in
 
 #### Row Status Indicators
@@ -795,7 +793,7 @@ The QIF format and Microsoft Money export have limitations. The following data m
 | **Loan amortization** | Not exported | Loan payment transactions are imported, but amortization schedules must be set up manually |
 | **Account numbers** | Not in QIF | QIF format does not include account numbers |
 | **Cheque images** | Not in QIF | Physical cheque images cannot be exported. Attachments are not imported from `.mny` either |
-| **Online banking links** | Not applicable | Monize does not use online banking connections |
+| **Online banking links** | Not applicable | Not in a QIF file. Set up [Bank Sync](settings-and-security.md#bank-sync) in Monize |
 | **Planner/forecast data** | Not exported | Financial plans must be recreated |
 | **Invoices/customers** | Not exported | Business data is not supported |
 
