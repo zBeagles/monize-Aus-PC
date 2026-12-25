@@ -208,6 +208,22 @@ The ATO lets you choose which units you sold when you can identify them. Keep a 
 
 Units held for more than 12 months, not counting the day you bought them or the day you sold them, are marked **50%** for the capital gains discount.
 
+### Sales from 1 July 2027
+
+New rules apply to gains that accrue from 1 July 2027. A sale after that day of units you held before it shows two lines:
+
+- **Up to 30 June 2027**: the value on 30 June 2027 less what you paid. The 50% discount still applies to it if you held the units for 12 months.
+- **From 1 July 2027**: the sale price less the value on 30 June 2027. If you held the units for 12 months, that value is indexed for inflation, so only the gain above inflation is taxed. Indexation never turns a gain into a loss.
+
+Units bought from 1 July 2027 get indexation and no discount.
+
+Monize needs two things for this:
+
+1. A price for each holding on 30 June 2027, or in the week before it. Add it on the [Securities](investments.md) page if it is missing.
+2. The CPI index number for the quarter you sold in and the quarter the cost was paid. The page lists the ones it needs under **CPI index numbers**. Get them from the Australian Bureau of Statistics Consumer Price Index release (All Groups CPI), and click **Save** beside each.
+
+The ATO also taxes gains from 1 July 2027 at no less than 30%, unless you receive an income support payment such as the Age Pension. The page shows how much of your gain this applies to. The [Tax Estimate](#tax-estimate) does not work that extra tax out.
+
 A return of capital lowers the cost base of the units you hold. An AMIT cost base adjustment covers a whole financial year, so it is shared by units between those you still hold and those you sold, or moved to another account, that year. Your statement does not say how much belongs to the units you sold, so this is an estimate. Any decrease above the cost base is a gain in that year, shown as **Payment above the cost base**.
 
 Moving units between your own accounts is not a sale: they keep their dates and costs. Moving them to another person, or into super, counts as a sale at market value. Record it as a sale from one account and a purchase in the other.
@@ -216,7 +232,7 @@ This page can differ from the [Realized Gains](reports.md) report, which uses th
 
 ### Losses
 
-Losses come off first, before the 50% discount, starting with the gains that get no discount. Losses left over are carried into the next year.
+Losses come off first, before the 50% discount, starting with the gains that get no discount. From 1 July 2027 the law sets the order: the gains that accrued up to 30 June 2027 first, then the later ones. Losses left over are carried into the next year.
 
 Monize works out earlier years' losses from the sales you have recorded. If your last tax return shows a different figure, enter it under **Losses from earlier years** and click **Save losses**. Leave the box empty and save to go back to your recorded sales.
 
@@ -232,7 +248,7 @@ If something is missing, such as a purchase or an exchange rate, the page shows 
 
 Property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, the indexation method for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.
 
-New capital gains rules start on 1 July 2027. The page covers FY2001 to FY2027 and does not work out later years yet.
+From 1 July 2027 the page also leaves out the choice to apportion a gain instead of using the 30 June 2027 value, the concessions for new homes and affordable housing, and indexing an AMIT adjustment on its own date.
 
 ---
 

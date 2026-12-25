@@ -6,7 +6,7 @@ Status: requested by the owner 2026-12-23. Australian resident individuals only.
 
 The net capital gain or loss for one person and financial year, from the sales recorded in investment accounts outside super. Page: Taxes, Capital Gains. The Realized Gains report stays as it is: it measures performance at average cost, which the ATO does not accept for shares bought at different times. This page tracks each purchase as its own **parcel**, with its own date and cost.
 
-Rules in force until 30 June 2027 only (section 7). It writes nothing but its own settings.
+Sections 2 to 6 are the rules in force until 30 June 2027; section 7 changes them from 1 July 2027. It writes nothing but its own settings.
 
 ## 2. Parcels
 
@@ -57,14 +57,34 @@ The Tax Summary already counts 18A as income. `netGainBeyondStatements` = net ca
 
 Losses are carried by folding every year from the first one with a sale or a statement (never before FY2001: a recorded loss from before then leaves the carried loss unknown until the owner states it). The owner can instead state the unused losses carried into a year, from the notice of assessment or last return: the fold then starts at that year with that figure. One such figure per person. A year in the fold whose figures are not all known makes every later year's carried loss unknown, so the net gain is withheld until the figure is entered (zero counts). A figure stated before the household had people belongs to nobody: it is shown, not counted, until one is stated for a person.
 
-## 7. Statuses with no figure
+## 7. Disposals from 1 July 2027
+
+Treasury Laws Amendment (Tax Reform No. 1) Act 2026 ([ATO](https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-gains-tax-reform), read 2026-12-25). For shares and fund units held by an individual:
+
+- A parcel held through 30 June 2027 is treated as sold just before 1 July 2027 at its market value and bought again for the same amount (s 112-155). The gain to that day is **deferred** to the real sale, and is a discount gain when the units were held 12 months by then. A loss to that day is a capital loss of the sale's year.
+- The gain from that day is the proceeds less the new cost base. It gets no discount. With 12 months' ownership, counted from the first purchase, the cost base is multiplied by the CPI index number of the quarter of sale over that of the quarter the cost was incurred (September 2027 for a revalued parcel), to three places (s 960-275). Indexation can end a gain but never make a loss.
+- Losses come off deferred gains first, then the others (s 102-5 step 1). Within each the taxpayer chooses, so those with no discount go first.
+- The gain under the new rules is reported as `newRulesGain`: it carries a minimum tax rate of 30% (Division 119), which is not worked out here or in the Tax Estimate.
+- A fund statement's discounted part is read as a deferred gain and the rest as a new-rules gain. This is an estimate until the ATO publishes the statement's new layout.
+
+Market value is the security's last close from 23 to 30 June 2027, converted at the 30 June rate. CPI numbers come from the code table (`cgt-indexation.ts`, empty until the ABS publishes September 2027) or are typed by the owner. With either missing the figure is unknown (`unknownValue`, `unknownCpi`), never assumed.
+
+| # | History | Result |
+|---|---|---|
+| 11 | Buy 100 for 1,000.00 on 2025-01-10, value 15.00 on 30 June 2027, sell for 2,000.00 on 2029-08-01, CPI 100 then 110 | Deferred 500.00 (discount). New: 2,000.00 - 1,650.00 = 350.00. Net 250.00 + 350.00 = **600.00** |
+| 12 | As 11, sold for 1,600.00 | New gain **0.00**: inside the indexed cost |
+| 13 | As 11, sold for 1,200.00 | New loss **300.00**, unindexed |
+
+Not modelled: the apportioning method instead of market value (none made yet), the new-home and affordable-housing discounts, indexing each AMIT adjustment from its own quarter (it is netted into the cost first), and a price the provider has restated for a later split.
+
+## 8. Statuses with no figure
 
 | Status | Condition |
 |---|---|
-| `unsupportedYear` | Before FY2001, or FY2028 on. From 1 July 2027 indexation and a 30% minimum tax replace the discount for gains accruing after that date; that is a later change |
+| `unsupportedYear` | Before FY2001 |
 | `financialYearNotJuly`, `currencyNotAud`, `choosePerson`, `notStarted` | As `docs/specs/tax-estimate.md` section 2 |
 
-## 8. Numerical examples
+## 9. Numerical examples
 
 Brokerage is included in cost and taken off proceeds.
 
@@ -81,14 +101,14 @@ Brokerage is included in cost and taken off proceeds.
 | 9 | Buy 100 for 1,000.00 on 2024-08-01, sell 99 for 1,188.00 on 2026-03-01, AMIT decrease 50.00 dated 2026-06-30 | 49.50 off the units sold: cost 940.50, gain 247.50. 0.50 off the unit held: cost 9.50 |
 | 10 | Buy 100 for 1,000.00, move them to super | No figure: `changedOwner` |
 
-## 9. Not modelled
+## 10. Not modelled
 
 Stated on the page: the indexation method for purchases before 21 September 1999, the exemption for assets bought before 20 September 1985, small business concessions, bonds whose gains are ordinary income, coins held in a crypto wallet account, property and other assets, the market value of units moved to another person or into super (section 2), capital gain distributions recorded without a tax statement, scrip-for-scrip rollovers and wash sales. Company, trust and super fund rules are not covered.
 
-## 10. API
+## 11. API
 
-`GET /capital-gains?year=&member=`, `PUT /capital-gains/opening-losses?member=` (`financialYear`, `amount`, null to clear), `PUT /capital-gains/sales/:transactionId/method` (`method`). Owner-only. Settings live in `user_preferences.capital_gains_settings`, written only by these routes under a row lock, with ids held as values because a restore rewrites values, not keys.
+`GET /capital-gains?year=&member=`, `PUT /capital-gains/opening-losses?member=` (`financialYear`, `amount`, null to clear), `PUT /capital-gains/sales/:transactionId/method` (`method`), `PUT /capital-gains/cpi` (`quarter` as `YYYY-Qn`, `value`, null to clear). Owner-only. Settings live in `user_preferences.capital_gains_settings`, written only by these routes under a row lock, with ids held as values because a restore rewrites values, not keys.
 
-## 11. Tests
+## 12. Tests
 
 Unit: the parcel fold (every row of section 2, conservation, the 12-month boundary, both methods, short positions), the year's arithmetic (examples 1 to 6), the loss chain, each status and gap, ownership refused before a write. Page: figures, withheld state, method and loss entry.

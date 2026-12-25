@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { ReportError } from '@/components/reports/ReportError';
 import { ReportToolbarActions } from '@/components/reports/ReportToolbarActions';
+import { CapitalGainsCpiForm } from '@/components/taxes/CapitalGainsCpiForm';
 import { CapitalGainsDisposals } from '@/components/taxes/CapitalGainsDisposals';
 import { CapitalGainsOpeningLossForm } from '@/components/taxes/CapitalGainsOpeningLossForm';
 import { CapitalGainsSummaryCard } from '@/components/taxes/CapitalGainsSummaryCard';
@@ -93,6 +94,7 @@ function CapitalGainsContent() {
         t('csv.cost'),
         t('csv.gain'),
         t('csv.discount'),
+        t('csv.period'),
       ],
       gains.disposals.flatMap((d) =>
         d.parcels.map((p) => [
@@ -105,6 +107,7 @@ function CapitalGainsContent() {
           p.cost,
           p.gain,
           p.discountable ? t('table.discountYes') : t('table.discountNo'),
+          p.period ? t(`table.${p.period}`) : '',
         ]),
       ),
     );
@@ -176,6 +179,15 @@ function CapitalGainsContent() {
                 }
               />
             </div>
+            {(result.cpi.length > 0 || result.missingQuarters.length > 0) && (
+              <CapitalGainsCpiForm
+                key={JSON.stringify([result.cpi, result.missingQuarters])}
+                cpi={result.cpi}
+                missingQuarters={result.missingQuarters}
+                isSaving={isSaving}
+                onSave={(quarter, value) => change(() => capitalGainsApi.setCpi(quarter, value))}
+              />
+            )}
             <div className={`${CARD_CLASS} overflow-hidden`}>
               <h2 className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 text-lg font-semibold text-gray-900 dark:text-gray-100">
                 {t('table.heading')}
