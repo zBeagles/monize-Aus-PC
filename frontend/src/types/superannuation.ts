@@ -68,6 +68,8 @@ export interface SuperannuationFund {
   id: string;
   accountId: string;
   accountName: string;
+  /** The cash half of a pair, where the fund's money sits; `null` for a standalone account. */
+  linkedAccountId: string | null;
   currencyCode: string;
   isClosed: boolean;
   preservationDate: string | null;
@@ -77,6 +79,23 @@ export interface SuperannuationFund {
   trackingMethod: SuperTrackingMethod;
   /** True when the account holds a Super Fund security, so it is a fund with no toggle. */
   detected: boolean;
+  /** What marks its earnings rows; `null` for units, or before the first. */
+  earningsCategoryId: string | null;
+}
+
+/** What a row of a super fund can be (docs/specs/superannuation.md 5g). */
+export const SUPER_TRANSACTION_TYPES = [...SUPER_ROLES, 'earnings', 'other'] as const;
+export type SuperTransactionType = (typeof SUPER_TRANSACTION_TYPES)[number];
+
+/** The amount carries no sign of its own; a negative one reverses the kind. */
+export interface SuperTransactionData {
+  type: SuperTransactionType;
+  date: string;
+  amount: number;
+  description: string | null;
+  /** For `other` only. */
+  direction?: 'in' | 'out';
+  categoryId?: string | null;
 }
 
 export interface SuperFundYear {

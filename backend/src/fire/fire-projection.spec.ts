@@ -106,33 +106,33 @@ describe("projectFire", () => {
     expect(summary.preservationAge).toBe(60);
     expect(summary.preservationYear).toBe(2038);
     // The spreadsheet says 2033; it pays the FIRE year's super contributions
-    // after testing on that year's opening balances (spec section 6).
-    expect(summary.fireYear).toBe(2034);
-    expect(summary.yearsToFire).toBe(10);
-    expect(summary.ageAtFire).toBe(56);
-    expect(summary.additionalSuperHelps).toBe(true);
+    // after testing on that year's opening balances (spec section 6). Its
+    // sums also pass 2034, which run year by year is 21,981 short in 2057,
+    // before the age super must last to, so FIRE is 2035.
+    const early = years.find((r) => r.year === 2034)!;
     // Super at preservation if retiring at the start of 2034: the spreadsheet's
     // own figure for that year, to the dollar.
-    const fire = years.find((r) => r.year === 2034)!;
-    expect(Math.round(fire.superAtPreservation)).toBe(427994);
-    expect(fire.bridgeOk).toBe(true);
+    expect(Math.round(early.superAtPreservation)).toBe(427994);
+    expect(early.bridgeOk).toBe(true);
+    expect(early.combinedOk).toBe(true);
+    expect(early.lastsOk).toBe(false);
+    expect(summary.fireYear).toBe(2035);
+    expect(summary.yearsToFire).toBe(11);
+    expect(summary.ageAtFire).toBe(57);
+    expect(summary.additionalSuperHelps).toBe(true);
+    const fire = years.find((r) => r.year === 2035)!;
+    expect(fire.lastsOk).toBe(true);
     expect(fire.superOk).toBe(false);
-    expect(fire.combinedOk).toBe(true);
     expect(fire.phase).toBe("BRIDGING");
     expect(years.find((r) => r.year === 2038)!.phase).toBe("SUPER_ACCESSIBLE");
     expect(summary.nonSuperAtPreservation).toBeCloseTo(
       years.find((r) => r.year === 2038)!.nonSuperStart,
       4,
     );
-    // Worked outside the engine: super closes 2056 with 12,337 and 2057 is
-    // 21,981 short.
-    expect(summary.fundsRunOutYear).toBe(2057);
-    expect(summary.fundsRunOutAge).toBe(79);
-    expect(Math.round(years.find((r) => r.year === 2056)!.superEnd)).toBe(
-      12337,
-    );
-    expect(Math.round(years.find((r) => r.year === 2057)!.shortfall)).toBe(
-      21981,
+    // Worked outside the engine: the money now outlasts age 80.
+    expect(summary.fundsRunOutYear).toBe(2061);
+    expect(Math.round(years.find((r) => r.year === 2057)!.superEnd)).toBe(
+      130289,
     );
     expect(summary.horizonEndYear).toBe(2078);
     expect(summary.realRates.accumulation).toBeCloseTo(0.0384615, 6);

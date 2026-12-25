@@ -17,7 +17,7 @@ Press **Save details** after changing either. Moving money between two investmen
 
 ### Statement Balances
 
-For an investment tracked by statement balance, record contributions and deductions as below, then enter the **Statement date** and **Statement balance** from your statement or app and press **Record balance**. Monize adds the difference as one investment earnings transaction (negative for a loss) in the category **Super investment earnings**, which it creates the first time. Entering the same balance again adds nothing. Do not split an earnings transaction: a split one is no longer counted as earnings. Before your first statement, set the account's **Opening balance** to what the investment held before your first recorded transaction; otherwise that money is counted as earnings. Enter statements oldest first: to add an older one, delete the later earnings transactions, then re-enter them.
+For an investment tracked by statement balance, record contributions and deductions as below, then enter the **Statement date** and **Statement balance** from your statement or app and press **Record balance**. Monize adds the difference as one investment earnings transaction (negative for a loss) in the category **Super Investment Returns**, which it creates if you do not have it. Entering the same balance again adds nothing. Do not split an earnings transaction: a split one is no longer counted as earnings. Before your first statement, set the account's **Opening balance** to what the investment held before your first recorded transaction; otherwise that money is counted as earnings. Enter statements oldest first: to add an older one, delete the later earnings transactions, then re-enter them.
 
 **Balances and earnings** then shows each investment's opening balance, earnings, closing balance and an estimated return for the year after fees, grouped by fund. An investment tracked by units shows only its opening and closing values: cash plus holdings at the price on 30 June before the year and at the end of it (or today). If there is no price close to that date, the row says one from another day was used; add the 30 June price on the Securities page to make it exact. Opening and closing fund totals appear when every investment has a value in one currency. Fund earnings appear only when every investment states a balance.
 
@@ -49,11 +49,18 @@ A transaction in either the cash or the holdings half of a fund that carries one
 
 ### Recording Contributions and Deductions
 
-Monize does not come with super categories, so create one for each kind you want to track, for example **Super: Employer SG**, **Super: Salary Sacrifice**, **Super: Personal Deductible**, **Super: Non-Concessional**, **Super: Fees**, **Super: Insurance** and **Super: Tax**, and choose them under **Caps and categories**. Then, in each fund's cash (see [Investments](investments.md)):
+Open the fund's cash account (on the [Investments](investments.md) or [Transactions](transactions.md) page, with only that account selected) and choose **New Transaction** (then **Cash Transaction** on the Investments page). For a super fund, Monize shows a super form with a **Type** instead of the usual fields:
 
-- Record each contribution your statement shows as a deposit with its contribution category: the employer's quarterly SG payment, a salary sacrifice amount, or a contribution from a spouse.
-- Record a personal contribution you pay from your bank as a transfer from that account into the fund, and give it the **Personal (deductible)** or **Non-concessional** category so it counts towards the right cap.
-- Record each fee, insurance premium and tax the fund takes out as a withdrawal with its category. A refund in the same category lowers the year's figure.
+| Type | What to enter |
+|------|---------------|
+| **Employer contribution (SG)**, **Salary sacrifice**, **Personal contribution (deductible)**, **After-tax contribution** | The amount the fund received |
+| **Investment earnings** | The amount your fund credited, negative for a loss. Only for a fund tracked by statement balance; recording a statement balance does this for you |
+| **Contributions tax**, **Insurance**, **Fees** | The amount taken out, without a minus sign. Enter a negative amount for a refund |
+| **Other** | Anything else. Choose **Money in** or **Money out**, and a category if you want one |
+
+Monize files each one under the category chosen for that type under **Caps and categories**, and creates and chooses one if there is none. If you have already given these transactions categories of your own, choose them there first so both old and new ones are counted.
+
+To record a personal contribution you pay from your bank, press **Use the full form** and enter a transfer from that account into the fund, with the **Personal (deductible)** or **Non-concessional** category so it counts towards the right cap. The full form also has payees, tags, splits and attachments. Transfers, splits and reconciled transactions always open in it.
 
 Contributions are counted in the year of the transaction's date, so date each one when the fund received it.
 

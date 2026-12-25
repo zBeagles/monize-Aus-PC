@@ -35,6 +35,23 @@ The row carries `preservation_date`: the date the reader says the member meets a
 
 The caps are defaults, not constants: the reader updates them when the law changes. One category cannot mark two roles (it would be counted twice). Deleting a category clears the role (`ON DELETE SET NULL`, policy `clear` in `CATEGORY_REFERENCES`); the ledger rows keep their category.
 
+### 3a. Default categories
+
+The default catalog holds these top-level categories. Before the first save of the settings, each role is the category of its name.
+
+| Category | Type | Tax flag | Role |
+|---|---|---|---|
+| Super Contributions (SG) | income | excluded | employer |
+| Super Contributions (Salary Sacrifice) | expense | deductible | salary sacrifice |
+| Super Contributions (Concessional) | expense | deductible | personal concessional |
+| Super Contributions (Non-concessional) | income | excluded | non-concessional |
+| Contribution Tax | expense | excluded | contributions tax |
+| Super Fees | expense | excluded | fees |
+| Super Insurance | expense | excluded | insurance |
+| Super Investment Returns | income | excluded | none (the earnings category) |
+
+A book that already had categories received them by migration.
+
 ## 4. The year
 
 A superannuation year runs 1 July to 30 June and is named by the year it ends in (2027 is 2026-27). This is fixed by law, so it does not follow any reporting-year preference: `superannuation-year.ts`.
@@ -93,7 +110,7 @@ A switch between two investments is a transfer between their accounts and is not
 
 `POST /superannuation/funds/:accountId/balance` takes a `date` (not in the future) and the `balance` the fund states at the end of that day, for a balance-tracked investment. In one transaction, holding the account's balance lock, the server computes the ledger balance at the end of that date and writes one row for the difference (negative when the investment lost money) in the account's earnings category. No row is written when the difference is zero, so entering the same balance twice changes nothing. It is refused when a later earnings row exists, because an earlier entry would move the later stated balance. It is also refused when the ledger balance on that date is zero, so an account with no opening balance does not book its whole balance as earnings. The row is written without the owner's transaction rules. A statement that matches the ledger writes no row and leaves no record, so an older statement entered after it is not refused.
 
-The earnings category is the account's `asset_category_id`. The first statement sets it to the category another of the reader's funds already uses, else to an income category named "Super investment earnings", created if absent.
+The earnings category is the account's `asset_category_id`. The first statement sets it to the category another of the reader's funds already uses, else to an income category named "Super Investment Returns", created if absent.
 
 A contribution recorded late, dated before a statement already entered, raises the balance above the statement; entering that date's balance again writes the correcting row.
 
@@ -147,9 +164,26 @@ An investment tracked by statement balance has no securities, so to the investme
 
 Left out: the portfolio summary, its asset allocation and target allocation still show the balance as cash, and a market index overlay is unaffected.
 
+### 5g. The fund's own transaction form
+
+Where an entry belongs to a super fund, the cash account's transaction dialog shows a form for what happens inside a fund in place of the ordinary one. The reader picks a type; the server picks the category and the sign, so a row always carries the category the caps, the deductions and the return read.
+
+| Type | Stored as | Category |
+|---|---|---|
+| `employer`, `salarySacrifice`, `personalConcessional`, `nonConcessional` | money in | the role's |
+| `earnings` (tracked by `balance` only) | money in | the account's earnings category (5c) |
+| `tax`, `insurance`, `fees` | money out | the role's |
+| `other` | as `direction` says | the reader's choice, or none |
+
+- A negative amount reverses the type: a refunded fee, a loss for earnings.
+- A role with no category in the settings gets one: an existing category of the default name (section 3a), else a new one with that table's type and tax flag, saved as the role's choice. Before the first save of the settings, the first entry saves them, because the return (5f) reads the saved fees category. A choice already made is never replaced, and one category still marks one role. The category is written before the row, so a row refused afterwards leaves an empty category the next entry uses.
+- The owner's transaction rules are not run on these rows: the category is the type.
+- Editing reads the type back from the category. A transfer, a split, a trade's cash row, an entry in a foreign currency and a reconciled row open the ordinary form, and the server refuses the first three. **Use the full form** opens it for anything else (a transfer from a bank account, a payee, tags, attachments).
+- The form is on the Transactions page, the Investments page and an investment account's register, for a dialog opened on one fund. With several accounts in view no fund is assumed. A delegate, who cannot read the funds, gets the ordinary form.
+
 ## 6. API
 
-`GET|PUT /superannuation/settings`, `GET /superannuation/funds`, `PUT|DELETE /superannuation/funds/:accountId`, `POST /superannuation/funds/:accountId/balance` (section 5c), `GET /superannuation/summary?financialYear=YYYY`. `PUT` also takes `fundName` and `trackingMethod`; either left out keeps its value. Owner-only (delegates are refused by the global guard's default). Every write's checks (account ownership and type, category ownership, currency) run inside the writing transaction; the unique indexes on `superannuation_settings.user_id` and `superannuation_funds.account_id` make each upsert one row.
+`GET|PUT /superannuation/settings`, `GET /superannuation/funds`, `PUT|DELETE /superannuation/funds/:accountId`, `POST /superannuation/funds/:accountId/balance` (section 5c), `POST /superannuation/funds/:accountId/transactions` and `PUT .../transactions/:transactionId` (section 5g), `GET /superannuation/summary?financialYear=YYYY`. `PUT` also takes `fundName` and `trackingMethod`; either left out keeps its value. Owner-only (delegates are refused by the global guard's default). Every write's checks (account ownership and type, category ownership, currency) run inside the writing transaction; the unique indexes on `superannuation_settings.user_id` and `superannuation_funds.account_id` make each upsert one row.
 
 ## 7. Not in this cut
 

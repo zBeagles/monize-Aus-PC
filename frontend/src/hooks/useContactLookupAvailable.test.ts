@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { PAYEE_LOOKUP_CHANGED_EVENT } from '@/lib/payee-lookup-events';
 import { renderHook } from '@/test/render';
 import { act, waitFor } from '@testing-library/react';
 import { useContactLookupAvailable } from './useContactLookupAvailable';
@@ -126,6 +127,19 @@ describe('useContactLookupAvailable', () => {
     settle(status());
 
     await Promise.resolve();
+    expect(getStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads again when a payee lookup setting is saved elsewhere on the screen', async () => {
+    getStatus.mockResolvedValue(status());
+    const { result } = renderHook(() => useContactLookupAvailable());
+    await waitFor(() => expect(result.current.resolved).toBe(true));
+    getStatus.mockClear();
+
+    await act(async () => {
+      window.dispatchEvent(new Event(PAYEE_LOOKUP_CHANGED_EVENT));
+    });
+
     expect(getStatus).toHaveBeenCalledTimes(1);
   });
 });

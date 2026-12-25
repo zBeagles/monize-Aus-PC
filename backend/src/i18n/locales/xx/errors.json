@@ -831,7 +831,7 @@
     "comparisonSelectionEmpty": "[XX-Select at least one security or market index to compare-XX]",
     "exchangeRateNotPositive": "[XX-Exchange rate must be greater than zero-XX]",
     "embeddedSplitAmountMismatch": "[XX-This split records {{ amount }}, but {{ action }} {{ quantity }} @ {{ price }} converts to {{ expected }} at a rate of {{ rate }}. Use that amount, or state the exchange rate you meant.-XX]",
-    "externalLookupsDisabled": "[XX-Internet lookups are turned off. Turn on Allow internet access and Look up prices and exchange rates online in Settings, under Preferences, to read prices from a web page.-XX]",
+    "externalLookupsDisabled": "[XX-Internet lookups are turned off. Turn on Allow internet access and Look up prices and exchange rates online in Settings, under Tools and Security, to read prices from a web page.-XX]",
     "quoteTableInvalidUrl": "[XX-Enter a full http or https address without a user name or password.-XX]",
     "quoteTablePrivateAddress": "[XX-The address points to a private or local network, which is not allowed.-XX]",
     "quoteTableTooManyRedirects": "[XX-The page redirected too many times.-XX]",
@@ -1215,7 +1215,9 @@
     "laterStatement": "[XX-A later statement is already recorded. Delete its earnings transaction first, then enter the statements oldest first.-XX]",
     "fundNotFound": "[XX-That account is not a superannuation fund-XX]",
     "notBalanceTracked": "[XX-This investment is tracked by units. Switch it to balance tracking first.-XX]",
-    "noOpeningBalance": "[XX-Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement.-XX]"
+    "noOpeningBalance": "[XX-Nothing is recorded in this account yet, so the whole balance would count as earnings. Set the account's opening balance to what the investment held before your first transaction, then enter the statement.-XX]",
+    "transactionNotFound": "[XX-That transaction is not in this superannuation fund-XX]",
+    "transactionNotPlain": "[XX-A transfer, a split or an investment's cash row cannot be changed here. Use the full transaction form.-XX]"
   },
   "householdMembers": {
     "notFound": "[XX-Household member with ID {{ id }} not found-XX]",

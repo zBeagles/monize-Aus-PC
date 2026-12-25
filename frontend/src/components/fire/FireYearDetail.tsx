@@ -170,6 +170,7 @@ export function FireYearDetail({ row, names = [], scale = 1 }: FireYearDetailPro
         household('superRequired', row.superRequired),
         text('superOk', yesNo(row.superOk)),
         text('combinedOk', yesNo(row.combinedOk)),
+        text('lastsOk', yesNo(row.lastsOk)),
         row.shortfall === 0 ? text('shortfall', t('none')) : household('shortfall', row.shortfall),
       ],
     },

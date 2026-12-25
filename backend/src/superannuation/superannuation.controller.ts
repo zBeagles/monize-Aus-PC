@@ -24,7 +24,12 @@ import {
   SuperStatementService,
 } from "./super-statement.service";
 import {
+  SuperTransactionResult,
+  SuperTransactionService,
+} from "./super-transaction.service";
+import {
   RecordSuperBalanceDto,
+  SaveSuperTransactionDto,
   SuperannuationSummaryQueryDto,
   UpdateSuperannuationSettingsDto,
   UpsertSuperannuationFundDto,
@@ -49,6 +54,7 @@ export class SuperannuationController {
   constructor(
     private readonly service: SuperannuationService,
     private readonly statements: SuperStatementService,
+    private readonly transactions: SuperTransactionService,
   ) {}
 
   @Get("settings")
@@ -95,6 +101,29 @@ export class SuperannuationController {
     @Body() dto: RecordSuperBalanceDto,
   ): Promise<SuperStatementResult> {
     return this.statements.recordBalance(req.user.id, accountId, dto);
+  }
+
+  @Post("funds/:accountId/transactions")
+  @ApiOperation({ summary: "Record a contribution, deduction or earnings" })
+  @ApiResponse({ status: 201, description: "The transaction written" })
+  createTransaction(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Body() dto: SaveSuperTransactionDto,
+  ): Promise<SuperTransactionResult> {
+    return this.transactions.create(req.user.id, accountId, dto);
+  }
+
+  @Put("funds/:accountId/transactions/:transactionId")
+  @ApiOperation({ summary: "Change a row of a super fund" })
+  @ApiResponse({ status: 200, description: "The transaction written" })
+  updateTransaction(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Param("transactionId", ParseUUIDPipe) transactionId: string,
+    @Body() dto: SaveSuperTransactionDto,
+  ): Promise<SuperTransactionResult> {
+    return this.transactions.update(req.user.id, accountId, transactionId, dto);
   }
 
   @Delete("funds/:accountId")

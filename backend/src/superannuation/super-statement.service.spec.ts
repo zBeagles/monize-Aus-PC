@@ -97,6 +97,19 @@ describe("SuperStatementService", () => {
     });
   });
 
+  it("hands the fund form its earnings category, adopting a new one", async () => {
+    await expect(service.adoptEarnings(userId, "acc-1")).resolves.toBe("cat-e");
+    expect(accounts.update).not.toHaveBeenCalled();
+    account.assetCategoryId = null;
+    await expect(service.adoptEarnings(userId, "acc-1")).resolves.toBe(
+      "cat-new",
+    );
+    expect(accounts.update).toHaveBeenCalledWith(
+      { id: "acc-cash", userId },
+      { assetCategoryId: "cat-new" },
+    );
+  });
+
   it("writes a loss as a negative row", async () => {
     db.balance = "1200";
     await service.recordBalance(userId, "acc-1", dto);
@@ -148,8 +161,9 @@ describe("SuperStatementService", () => {
     account.assetCategoryId = null;
     await service.recordBalance(userId, "acc-1", dto);
     expect(categoriesService.create).toHaveBeenCalledWith(userId, {
-      name: "Super investment earnings",
+      name: "Super Investment Returns",
       type: "income",
+      taxExcluded: true,
     });
     expect(accounts.update).toHaveBeenCalledWith(
       { id: "acc-cash", userId },

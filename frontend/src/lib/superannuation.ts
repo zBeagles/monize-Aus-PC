@@ -1,10 +1,12 @@
 import apiClient from './api';
+import { invalidateBalanceCaches, invalidateCache } from './apiCache';
 import type {
   SuperannuationFund,
   SuperannuationSettings,
   SuperannuationSettingsData,
   SuperannuationSummary,
   SuperTrackingMethod,
+  SuperTransactionData,
 } from '@/types/superannuation';
 
 /**
@@ -51,6 +53,22 @@ export const superannuationApi = {
       `/superannuation/funds/${accountId}/balance`,
       { date, balance },
     );
+    return response.data;
+  },
+
+  /** Write a contribution, deduction or earnings row; with `transactionId`, change one. */
+  saveTransaction: async (
+    accountId: string,
+    data: SuperTransactionData,
+    transactionId?: string,
+  ): Promise<{ transactionId: string }> => {
+    const url = `/superannuation/funds/${accountId}/transactions`;
+    const response = transactionId
+      ? await apiClient.put<{ transactionId: string }>(`${url}/${transactionId}`, data)
+      : await apiClient.post<{ transactionId: string }>(url, data);
+    invalidateBalanceCaches();
+    // The first row of a kind can create its category.
+    invalidateCache('categories:');
     return response.data;
   },
 

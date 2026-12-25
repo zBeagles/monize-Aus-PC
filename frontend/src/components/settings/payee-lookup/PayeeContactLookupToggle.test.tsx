@@ -55,7 +55,7 @@ describe('PayeeContactLookupToggle', () => {
     const toggle = screen.getByRole('switch');
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(toggle).toBeDisabled();
-    expect(screen.getByText(/Switch on a source above/)).toBeInTheDocument();
+    expect(screen.getByText(/Switch on a source under Payee Lookup/)).toBeInTheDocument();
   });
 
   it('shows off even when the stored preference is on, without rewriting it', () => {
@@ -79,7 +79,7 @@ describe('PayeeContactLookupToggle', () => {
     const toggle = screen.getByRole('switch');
     expect(toggle).toHaveAttribute('aria-checked', 'true');
     expect(toggle).toBeEnabled();
-    expect(screen.queryByText(/Switch on a source above/)).toBeNull();
+    expect(screen.queryByText(/Switch on a source under Payee Lookup/)).toBeNull();
   });
 
   it('renders the heading and an off switch by default', () => {

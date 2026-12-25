@@ -129,13 +129,13 @@ describe('OAuthMailboxPanel', () => {
 
   describe('settings', () => {
     it('sends only the settings that changed, through PATCH', async () => {
-      const saved = makeOAuthMailbox({ enabled: false });
+      const saved = makeOAuthMailbox({ autoApply: true });
       api.updateSettings.mockResolvedValue(saved);
       await renderPanel();
       expect(screen.getByRole('button', { name: 'Save settings' })).toBeDisabled();
-      await click(screen.getByRole('switch', { name: 'Read the mailbox automatically' }));
+      await click(screen.getByRole('switch', { name: 'Apply proposals automatically' }));
       await click(screen.getByRole('button', { name: 'Save settings' }));
-      expect(api.updateSettings).toHaveBeenCalledWith({ enabled: false });
+      expect(api.updateSettings).toHaveBeenCalledWith({ autoApply: true });
       expect(onChanged).toHaveBeenCalledWith(saved);
       expect(toast.success).toHaveBeenCalledWith('Mailbox settings saved');
     });
@@ -163,7 +163,7 @@ describe('OAuthMailboxPanel', () => {
     it('shows the server refusal beside the settings', async () => {
       api.updateSettings.mockRejectedValue({ response: { data: { message: 'Folder not found' } } });
       await renderPanel();
-      await click(screen.getByRole('switch', { name: 'Read the mailbox automatically' }));
+      await click(screen.getByRole('switch', { name: 'Apply proposals automatically' }));
       await click(screen.getByRole('button', { name: 'Save settings' }));
       expect(screen.getByRole('alert')).toHaveTextContent('Folder not found');
       expect(onChanged).not.toHaveBeenCalled();

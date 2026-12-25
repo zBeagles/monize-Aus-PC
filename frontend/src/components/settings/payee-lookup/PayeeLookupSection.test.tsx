@@ -32,14 +32,6 @@ vi.mock('@/hooks/useContactLookupAvailable', () => ({
   useContactLookupAvailable: () => availability,
 }));
 
-vi.mock('@/store/preferencesStore', () => ({
-  usePreferencesStore: (selector: (state: unknown) => unknown) =>
-    selector({
-      preferences: { payeeContactLookupEnabled: false, internetAccessEnabled: true },
-      updatePreferences: vi.fn(),
-    }),
-}));
-
 import { payeeLookupApi } from '@/lib/payee-lookup';
 
 import { aiApi } from '@/lib/ai';
@@ -255,15 +247,16 @@ describe('PayeeLookupSection', () => {
    * under its own heading, which read as a second feature about the same thing;
    * it now lives inside Payee Lookup and draws no heading of its own.
    */
-  it('renders the automatic-lookup switch inside the one Payee Lookup section', async () => {
+  // The automatic-lookup switch is an internet toggle and lives in Tools and
+  // Security; this section keeps one heading and points there.
+  it('links to Tools and Security for the automatic-lookup switch', async () => {
     await renderSection();
 
-    // Exactly one heading for the whole feature.
     const headings = screen.getAllByRole('heading', { level: 2 });
     expect(headings.map((h) => h.textContent)).toEqual(['Payee Lookup']);
     expect(
-      screen.getByText('Automatic payee contact lookup'),
-    ).toBeInTheDocument();
+      screen.getByRole('link', { name: 'Automatic lookup is switched in Settings > Tools and Security' }),
+    ).toHaveAttribute('href', '/settings#security');
   });
 
   it('links to the setup instructions only until a key exists', async () => {
@@ -570,64 +563,9 @@ describe('PayeeLookupSection', () => {
       );
     });
 
-    it('leaves the automatic lookup live while one source is still on', async () => {
-      bothSources();
-      getSettings.mockResolvedValue(
-        settings({ mode: 'user', configured: true, aiEnabled: false }),
-      );
-      await renderSection();
-
-      // Places is still on, so an automatic lookup still has a source.
-      expect(
-        screen.getByRole('switch', {
-          name: 'Enable automatic payee contact lookup',
-        }),
-      ).toBeEnabled();
-    });
-
-    it('turns the automatic lookup off and disables it when nothing can answer', async () => {
-      bothSources();
-      // The server's own answer, which folds in a spent cap and an unreadable
-      // key as well as the two switches.
-      availability.available = false;
-      getSettings.mockResolvedValue(
-        settings({
-          mode: 'user',
-          configured: true,
-          enabled: false,
-          aiEnabled: false,
-        }),
-      );
-      await renderSection();
-
-      const auto = screen.getByRole('switch', {
-        name: 'Enable automatic payee contact lookup',
-      });
-      expect(auto).toBeDisabled();
-      expect(auto).toHaveAttribute('aria-checked', 'false');
-    });
-
-    it('does not tell the reader to switch a source on when the status read failed', async () => {
-      // `available: false` is three states at once. The section may only pass
-      // the one it has established: a failed status read with both sources on
-      // would otherwise print "switch on a source above" over two switches
-      // that are already on, and the reader would go and fix nothing.
-      bothSources();
-      availability.available = false;
-      availability.failed = true;
-      await renderSection();
-
-      expect(screen.queryByText(/Switch on a source above/)).toBeNull();
-      expect(
-        screen.getByRole('switch', {
-          name: 'Enable automatic payee contact lookup',
-        }),
-      ).toBeEnabled();
-    });
-
     it('re-reads whether a lookup can run, before the save reports success', async () => {
       // Switching the last source off is what MAKES a lookup impossible, so a
-      // status read from mount would leave the automatic-lookup toggle live
+      // status read from mount would leave the section's own answer stale
       // over a lookup that can no longer run. Awaited inside the save, so the
       // card is never live against the stale answer.
       bothSources();

@@ -71,7 +71,10 @@ describe("SuperannuationService", () => {
 
   beforeEach(() => {
     accounts = { findOne: jest.fn() };
-    categories = { count: jest.fn().mockResolvedValue(1) };
+    categories = {
+      count: jest.fn().mockResolvedValue(1),
+      find: jest.fn().mockResolvedValue([]),
+    };
     currencies = { findOne: jest.fn().mockResolvedValue({ code: "AUD" }) };
     prefs = {
       findOne: jest.fn().mockResolvedValue({ defaultCurrency: "AUD" }),
@@ -108,6 +111,22 @@ describe("SuperannuationService", () => {
           currencyCode: "AUD",
           employerCategoryId: null,
           saved: false,
+        }),
+      );
+    });
+
+    it("reads each role as the default category of its name before a save", async () => {
+      categories.find.mockResolvedValue([
+        { id: "cat-sg", name: "Super Contributions (SG)" },
+        { id: "cat-fees", name: "Super Fees" },
+      ]);
+      const result = await service.getSettings(userId);
+      expect(result).toEqual(
+        expect.objectContaining({
+          employerCategoryId: "cat-sg",
+          feesCategoryId: "cat-fees",
+          salarySacrificeCategoryId: null,
+          insuranceCategoryId: null,
         }),
       );
     });
@@ -173,6 +192,50 @@ describe("SuperannuationService", () => {
     });
   });
 
+  describe("adoptRoleCategory (section 5g)", () => {
+    const savedRow = (roles: Record<string, string | null>) => ({
+      ...dto({ employerCategoryId: null, feesCategoryId: null }),
+      ...roles,
+    });
+    beforeEach(() => {
+      settings.update = jest.fn();
+    });
+
+    it("fills an empty role on the saved row and nothing else", async () => {
+      settings.findOne.mockResolvedValue(savedRow({}));
+      await service.adoptRoleCategory(userId, "fees", "cat-1");
+      expect(settings.update).toHaveBeenCalledWith(
+        expect.objectContaining({ userId }),
+        { feesCategoryId: "cat-1" },
+      );
+      expect(settings.upsert).not.toHaveBeenCalled();
+    });
+
+    it("saves the defaults with it when nothing was saved yet", async () => {
+      settings.findOne.mockResolvedValue(null);
+      await service.adoptRoleCategory(userId, "tax", "cat-1");
+      expect(settings.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId,
+          taxCategoryId: "cat-1",
+          concessionalCap: DEFAULT_CONCESSIONAL_CAP,
+        }),
+        ["userId"],
+      );
+    });
+
+    it("never replaces a choice, and refuses one category in two roles", async () => {
+      settings.findOne.mockResolvedValue(
+        savedRow({ feesCategoryId: "cat-fees" }),
+      );
+      await service.adoptRoleCategory(userId, "fees", "cat-1");
+      await expect(
+        service.adoptRoleCategory(userId, "tax", "cat-fees"),
+      ).rejects.toThrow(BadRequestException);
+      expect(settings.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe("funds", () => {
     it("keys a cash half by its brokerage", async () => {
       accounts.findOne.mockResolvedValue({
@@ -195,6 +258,7 @@ describe("SuperannuationService", () => {
       );
       expect(result).toEqual({
         id: "fund-1",
+        earningsCategoryId: null,
         accountId: "acc-brokerage",
         accountName: "AustralianSuper",
         linkedAccountId: null,

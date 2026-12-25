@@ -230,6 +230,44 @@
       "statementTo": "[XX-Earnings to {date}-XX]",
       "noStatement": "[XX-No earnings recorded this year-XX]",
       "note": "[XX-A fund total is shown only when every investment in it has a value in one currency, and its earnings only when each states a balance and has a statement this year. Closing is today's balance for the current year.-XX]"
+    },
+    "transaction": {
+      "intro": "[XX-Recording in {fund}. Enter amounts as your statement lists them: Monize works out whether the money came in or went out.-XX]",
+      "type": "[XX-Type-XX]",
+      "types": {
+        "employer": "[XX-Employer contribution (SG)-XX]",
+        "salarySacrifice": "[XX-Salary sacrifice-XX]",
+        "personalConcessional": "[XX-Personal contribution (deductible)-XX]",
+        "nonConcessional": "[XX-After-tax contribution-XX]",
+        "earnings": "[XX-Investment earnings-XX]",
+        "fees": "[XX-Fees-XX]",
+        "insurance": "[XX-Insurance-XX]",
+        "tax": "[XX-Contributions tax-XX]",
+        "other": "[XX-Other-XX]"
+      },
+      "help": {
+        "in": "[XX-Added to the fund. Enter a negative amount to reverse an earlier one.-XX]",
+        "earnings": "[XX-Added to the fund. Enter a loss as a negative amount.-XX]",
+        "out": "[XX-Taken out of the fund. Enter a negative amount for a refund.-XX]",
+        "other": "[XX-For anything else inside the fund. Use the full form for a transfer to or from another account.-XX]"
+      },
+      "date": "[XX-Date-XX]",
+      "amount": "[XX-Amount-XX]",
+      "description": "[XX-Description-XX]",
+      "direction": "[XX-Direction-XX]",
+      "moneyIn": "[XX-Money in-XX]",
+      "moneyOut": "[XX-Money out-XX]",
+      "category": "[XX-Category-XX]",
+      "noCategory": "[XX-No category-XX]",
+      "categoryHelp": "[XX-Filed under the category chosen for this type in the superannuation settings. If there is none, Monize creates one.-XX]",
+      "earningsCategoryHelp": "[XX-Filed under this fund's earnings category, which counts towards its return.-XX]",
+      "name": "[XX-Super Transaction-XX]",
+      "fullForm": "[XX-Use the full form-XX]",
+      "amountRequired": "[XX-Enter an amount other than zero-XX]",
+      "dateRequired": "[XX-Date is required-XX]",
+      "created": "[XX-Super transaction recorded-XX]",
+      "updated": "[XX-Super transaction updated-XX]",
+      "failed": "[XX-Failed to save the super transaction-XX]"
     }
   },
   "statements": {

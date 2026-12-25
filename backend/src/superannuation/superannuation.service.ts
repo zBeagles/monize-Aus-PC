@@ -1,9 +1,11 @@
+import { SUPER_CATEGORY_NAMES } from "../categories/default-categories";
+import { Category } from "../categories/entities/category.entity";
 import {
   BadRequestException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource, EntityManager } from "typeorm";
+import { DataSource, EntityManager, In, IsNull } from "typeorm";
 import { AccountBalancesReportService } from "../accounts/account-balances-report.service";
 import {
   Account,
@@ -40,6 +42,7 @@ import {
   SuperCategoryTotal,
   SuperFundInput,
   SuperMemberInput,
+  SuperRole,
   SuperRoleCategories,
   SuperUncategorisedTransfers,
 } from "./superannuation-summary";
@@ -87,6 +90,17 @@ export interface SuperannuationFundView {
    * account's id; saving a date, name or method creates the row.
    */
   detected: boolean;
+  /** What marks its earnings rows; `null` for units, or before the first. */
+  earningsCategoryId: string | null;
+}
+
+function duplicateRoleCategory(): BadRequestException {
+  return new BadRequestException(
+    tr(
+      "errors.superannuation.duplicateRoleCategory",
+      "Choose a different category for each kind of contribution and deduction",
+    ),
+  );
 }
 
 /**
@@ -115,12 +129,7 @@ export class SuperannuationService {
       );
       // One category marking two kinds would count its rows twice.
       if (new Set(chosen).size !== chosen.length) {
-        throw new BadRequestException(
-          tr(
-            "errors.superannuation.duplicateRoleCategory",
-            "Choose a different category for each kind of contribution and deduction",
-          ),
-        );
+        throw duplicateRoleCategory();
       }
       for (const id of chosen) await assertCategoryOwned(m, userId, id);
       const currency = await m
@@ -147,6 +156,42 @@ export class SuperannuationService {
       // One row per owner, held by the unique index on user_id.
       await m.getRepository(SuperannuationSettings).upsert(row, ["userId"]);
       return this.readSettings(m, userId);
+    });
+  }
+
+  /**
+   * Saves a category as the role's marker where the owner has chosen none. A
+   * choice already saved is never replaced; before the first save the settings
+   * only propose the categories of the default names.
+   */
+  async adoptRoleCategory(
+    userId: string,
+    role: SuperRole,
+    categoryId: string,
+  ): Promise<void> {
+    await withScopedDb(this.dataSource, async (m) => {
+      const { saved, ...settings } = await this.readSettings(m, userId);
+      if (saved && settings[roleField(role)]) return;
+      // One category marking two kinds would count its rows twice.
+      if (
+        SUPER_ROLES.some(
+          (r) => r !== role && settings[roleField(r)] === categoryId,
+        )
+      ) {
+        throw duplicateRoleCategory();
+      }
+      const repo = m.getRepository(SuperannuationSettings);
+      if (saved) {
+        await repo.update(
+          { userId, [roleField(role)]: IsNull() },
+          { [roleField(role)]: categoryId },
+        );
+        return;
+      }
+      await repo.upsert(
+        { userId, ...settings, [roleField(role)]: categoryId },
+        ["userId"],
+      );
     });
   }
 
@@ -300,6 +345,21 @@ export class SuperannuationService {
     });
   }
 
+  /** The owner's top-level default super categories, by name. */
+  private async defaults(
+    m: EntityManager,
+    userId: string,
+  ): Promise<Map<string, string>> {
+    const found = await m.getRepository(Category).find({
+      where: {
+        userId,
+        parentId: IsNull(),
+        name: In(Object.values(SUPER_CATEGORY_NAMES)),
+      },
+    });
+    return new Map(found.map((c) => [c.name, c.id]));
+  }
+
   private async readSettings(
     m: EntityManager,
     userId: string,
@@ -307,8 +367,17 @@ export class SuperannuationService {
     const row = await m
       .getRepository(SuperannuationSettings)
       .findOne({ where: { userId } });
+    // Before the first save, a role is the default category of its name.
+    const byName = row
+      ? new Map<string, string>()
+      : await this.defaults(m, userId);
     const roleFields = Object.fromEntries(
-      SUPER_ROLES.map((r) => [roleField(r), row?.[roleField(r)] ?? null]),
+      SUPER_ROLES.map((r) => [
+        roleField(r),
+        row
+          ? (row[roleField(r)] ?? null)
+          : (byName.get(SUPER_CATEGORY_NAMES[r]) ?? null),
+      ]),
     ) as SuperRoleCategoriesFields;
     if (row) {
       return {
@@ -347,19 +416,24 @@ export class SuperannuationService {
       tracking_method: SuperTrackingMethod;
       linked_account_id: string | null;
       detected: boolean;
+      earnings_category_id: string | null;
     }[] = await m.query(
       `SELECT * FROM (
          SELECT f.id, f.account_id, a.name, a.currency_code, a.is_closed,
                 TO_CHAR(f.preservation_date, 'YYYY-MM-DD') AS preservation_date,
                 a.household_member_id, f.fund_name, f.tracking_method,
-                a.linked_account_id, FALSE AS detected
+                a.linked_account_id, FALSE AS detected,
+                CASE WHEN f.tracking_method = 'balance'
+                     THEN acc.asset_category_id END AS earnings_category_id
            FROM superannuation_funds f
            JOIN accounts a ON a.id = f.account_id
+           JOIN accounts acc
+             ON acc.id = COALESCE(a.linked_account_id, a.id)
           WHERE f.user_id = $1
          UNION ALL
          SELECT a.id, a.id, a.name, a.currency_code, a.is_closed,
                 NULL, a.household_member_id, NULL, 'units', a.linked_account_id,
-                TRUE
+                TRUE, NULL
            FROM accounts a
           WHERE a.user_id = $1 AND ${DETECTED_FUND_PREDICATE}
        ) funds
@@ -378,6 +452,7 @@ export class SuperannuationService {
       fundName: r.fund_name ?? null,
       trackingMethod: r.tracking_method ?? "units",
       detected: r.detected === true,
+      earningsCategoryId: r.earnings_category_id ?? null,
     }));
   }
 

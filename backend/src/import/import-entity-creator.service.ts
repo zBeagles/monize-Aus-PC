@@ -190,11 +190,11 @@ export class ImportEntityCreatorService {
   ): Promise<{ id: string; inserted: boolean }> {
     // The one name the importer knows is money earned, not spent. Both values
     // are literals here, never file text.
-    const type =
-      name === SUPER_EARNINGS_CATEGORY && !parentId ? "income" : "expense";
+    const isEarnings = name === SUPER_EARNINGS_CATEGORY && !parentId;
+    const type = isEarnings ? "income" : "expense";
     const rows: unknown = await manager.query(
-      `INSERT INTO categories (user_id, name, parent_id, category_type)
-       VALUES ($1, $2, $3, '${type}')
+      `INSERT INTO categories (user_id, name, parent_id, category_type, tax_excluded)
+       VALUES ($1, $2, $3, '${type}', ${isEarnings})
        ON CONFLICT DO NOTHING
        RETURNING id`,
       [userId, name, parentId],

@@ -1,6 +1,7 @@
 import { SuperannuationController } from "./superannuation.controller";
 import { SuperannuationService } from "./superannuation.service";
 import { SuperStatementService } from "./super-statement.service";
+import { SuperTransactionService } from "./super-transaction.service";
 
 describe("SuperannuationController", () => {
   const service = {
@@ -12,9 +13,14 @@ describe("SuperannuationController", () => {
     summary: jest.fn().mockResolvedValue({}),
   };
   const statements = { recordBalance: jest.fn().mockResolvedValue({}) };
+  const transactions = {
+    create: jest.fn().mockResolvedValue({}),
+    update: jest.fn().mockResolvedValue({}),
+  };
   const controller = new SuperannuationController(
     service as unknown as SuperannuationService,
     statements as unknown as SuperStatementService,
+    transactions as unknown as SuperTransactionService,
   );
   const req = { user: { id: "user-1" } };
 
@@ -38,6 +44,16 @@ describe("SuperannuationController", () => {
     });
     expect(service.removeFund).toHaveBeenCalledWith("user-1", "acc-1");
     expect(service.summary).toHaveBeenCalledWith("user-1", 2027);
+    const row = { type: "fees", date: "2026-06-30", amount: 5 } as const;
+    await controller.createTransaction(req, "acc-1", row);
+    await controller.updateTransaction(req, "acc-1", "tx-1", row);
+    expect(transactions.create).toHaveBeenCalledWith("user-1", "acc-1", row);
+    expect(transactions.update).toHaveBeenCalledWith(
+      "user-1",
+      "acc-1",
+      "tx-1",
+      row,
+    );
     const statement = { date: "2026-06-30", balance: 1 };
     await controller.recordBalance(req, "acc-1", statement);
     expect(statements.recordBalance).toHaveBeenCalledWith(
