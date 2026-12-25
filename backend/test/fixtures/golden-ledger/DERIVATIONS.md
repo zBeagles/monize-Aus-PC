@@ -6,6 +6,7 @@ Each `expected*.json` below is a hand-derived answer sheet. `src/common/golden-l
 | --- | --- |
 | expected-bills.json | 520a57f07054ec56 |
 | expected-fire-couple-late.json | ec389ee0a1e8217a |
+| expected-fire-couple-pension.json | c21f4f2d53f84393 |
 | expected-fire-couple-supertax.json | be646952206eeaad |
 | expected-fire-couple.json | 31745e5288af6d7b |
 | expected-fire.json | 3b0d354adef3a655 |
@@ -317,3 +318,14 @@ A year is FIRE only if, run year by year from its opening balances, nothing goes
 - **Slice 4:** retiring in 2034 is 21,980.92 short in 2057 (age 79; 20,532.51 with minimum withdrawals, which the golden run leaves on). FIRE moves to **2035**, age 57, 11 years. It closes 2057 with 130,288.78 in super (133,421.67 with minimums) and runs out in 2061, age 83.
 - **Slice 4d:** retiring in 2036 is 15,429.54 short in 2069 (15,450.53 with minimums). FIRE moves to **2037**, ages 57 and 54.
 - **Slices 4b and 4c** stay at 2036.
+
+# Slice 4e: FIRE planner, the couple under the default rules (HAND, two sums only)
+
+Status: DRAFT, not yet reviewed by Beagle. Source: `expected-fire-couple-pension.json`. The inputs are the slice 4b couple with no rule pinned, so the 15 percent super earnings tax, the capital gains rules and the Age Pension all apply.
+
+- **What changes from slice 4b.** Only `superRequired` and `bridgeRequired`, through the Age Pension in `lasts(a, E)`. Nobody reaches the qualifying age (67) before 2047 (Alex, born 1980) and 2050 (Sam, born 1983), so before then the pension is nil and the bridge figures are slice 4b's unchanged. The capital gains rules do nothing here because every return is unrealised.
+- **The pension inside the sum.** For a year `y` from 2047 the household holds `B` as the year opens. Each person aged 67 or over gets half the couple's rate (two people are tested as a couple). Homeowner, couple limits: assets free area 499,000, taper 7.8 cents a dollar over, income free area 10,296, taper 50 cents. Assets are `B` alone (nothing is held outside super in this sum; `otherAssets` is 0). Income is Alex's rental 20,000 plus `B` deemed at 1.75 percent to 110,600 and 3.75 percent above. The rate is the lower of the two tests, never below 0. `R(y)` is the smallest `B` with `B * (1 + rR) + pension(y, B) >= need(y) + R(y + 1)`, found by bisection from 2069 back to 2040.
+- **Result.** `superRequired` falls from 1,883,450.58 (no pension) to **1,207,382.85**, the same for every year the test is run because it depends on the window 2040 to 2069 and not on `t`.
+- **The two sums.** With that, 2033 passes: bridgeRequired 471,374.51 against 932,145.69 outside super, superAtPreservation 724,499.15, so `bridgeOk` and `combinedOk` are true and `superOk` is false (`additionalSuperHelps`). 2032 fails `combinedOk`.
+- **Not established.** The FIRE year. The engine reports 2034 because it also runs `lastsOk` (tax on investments outside super, minimum withdrawals and the pension, year by year), and 2033 fails that. This sheet derives only that 2033 is the earliest year the sums allow, and the check holds the engine's year to be no earlier than that. There is no independent figure for `lastsOk`, the retired years or the funds-run-out year; that is the remaining part of task G8.
+- **Assumed, to confirm.** Nothing outside super is counted in the pension test of the required sum, and the super of someone not yet in pension phase is left out (it makes no difference here, as nobody is pension age until after both are in pension phase).
