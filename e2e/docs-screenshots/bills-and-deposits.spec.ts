@@ -69,7 +69,7 @@ async function setNextOccurrenceAutoPost(
 
 /**
  * The demo's Hydro Bill with the Estimate option on (issue #2096), so the
- * pictures show an estimated bill. The demo holds twelve months of Hydro One
+ * pictures show an estimated bill. The demo holds twelve months of Origin Energy
  * payments; the year before them, at the same seasonal shape and 5% cheaper,
  * is added once, so the estimate has two years to find the season in.
  */
@@ -97,7 +97,7 @@ async function estimateTheHydroBill(): Promise<void> {
       payeeId: hydro.payeeId,
       categoryId: hydro.categoryId,
       amount: -Math.round(base * 0.95 * 100) / 100,
-      currencyCode: "CAD",
+      currencyCode: "AUD",
       transactionDate: date.toISOString().slice(0, 10),
       description: "Monthly electricity",
     });

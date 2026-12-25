@@ -86,7 +86,7 @@ interface Deduction {
 const DEDUCTIONS: Deduction[] = [
   {
     id: "0d0c5a1e-0000-4000-8000-0000000000c1",
-    name: "CPP Contributions",
+    name: "Medicare Levy Contributions",
     line: 176.43,
     maximum: 4034.1,
     history: [4034.1, 3867.5],
@@ -248,7 +248,7 @@ function rules(): Json[] {
       paidToDate,
       remaining: cents(maximum - paidToDate),
       foreignCurrencyRows: 0,
-      currencyCode: "CAD",
+      currencyCode: "AUD",
       expectedPerPaycheque: perPaycheque,
       expectedSource: d.line > 0 ? "line" : "entered",
       createdAt: `${year}-01-02T12:00:00.000Z`,
@@ -275,7 +275,7 @@ async function routeRules(p: Page, withRules: boolean): Promise<void> {
         DEDUCTIONS.filter((d) => d.maximum !== null).map((d) => ({
           categoryId: d.id,
           categoryName: d.name,
-          currencyCode: "CAD",
+          currencyCode: "AUD",
           periods: d.history.map((paidToDate, i) => ({
             periodStart: `${year - 1 - i}-01-01`,
             periodEnd: `${year - 1 - i}-12-31`,
@@ -337,7 +337,7 @@ test("taxes-payroll-form", async () => {
   };
   // Two rows, so the dialog fits the screen: a deduction the bill's line gives,
   // and one whose line is zero, which takes an expected amount per paycheque.
-  await pick(1, "CPP Con", "Payroll Deductions: CPP Contributions");
+  await pick(1, "Medicare Levy Con", "Payroll Deductions: Medicare Levy Contributions");
   await expect(dialog.getByLabel("Yearly maximum").first()).not.toHaveValue("");
   await dialog.getByRole("button", { name: "+ Add another category" }).click();
   await pick(2, "CPP2", "Payroll Deductions: CPP2 Contributions");
@@ -373,4 +373,22 @@ test("taxes-payroll-previous-periods", async () => {
     page.getByRole("button", { name: "Hide previous periods" }),
   );
   await docShot(page, "taxes-payroll-previous-periods", table);
+});
+
+test("taxes-estimate", async () => {
+  await go(
+    page,
+    "/taxes/tax-estimate",
+    page.getByRole("heading", { name: "Tax Estimate", level: 1 }),
+  );
+  await docShot(page, "taxes-estimate");
+});
+
+test("taxes-investment-statements", async () => {
+  await go(
+    page,
+    "/taxes/investment-tax-statements",
+    page.getByRole("heading", { name: "Investment Tax Statements", level: 1 }),
+  );
+  await docShot(page, "taxes-investment-statements");
 });

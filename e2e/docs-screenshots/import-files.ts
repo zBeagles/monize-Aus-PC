@@ -18,7 +18,7 @@ export const KMY_FIXTURES = join(
   "../../backend/src/import/kmy/__fixtures__",
 );
 
-/** A bank's CSV download for the demo's Primary Chequing. */
+/** A bank's CSV download for the demo's Everyday Account. */
 export const CHEQUING_CSV = [
   "Date,Description,Category,Amount,Memo,Reference",
   "2026-10-02,LOBLAWS #1043,Food:Groceries,-84.12,,",
@@ -124,7 +124,7 @@ export const FULL_FILE_QIF = [
   "I",
   "^",
   "!Account",
-  "NJoint Chequing",
+  "NJoint Everyday",
   "TBank",
   "^",
   "!Type:Bank",
@@ -162,7 +162,7 @@ export const FULL_FILE_QIF = [
   "D10/ 9/26",
   "T600.00",
   "PPayment - Thank You",
-  "L[Joint Chequing]",
+  "L[Joint Everyday]",
   "^",
   "!Account",
   "NHouse",
@@ -225,7 +225,7 @@ export function stepCard(page: Page, heading: string): Locator {
   return page
     .getByRole("heading", { name: heading, exact: true })
     .locator(
-      'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " shadow ")][1]',
+      'xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " ui-card ")][1]',
     );
 }
 
@@ -241,13 +241,12 @@ export function nextButton(page: Page): Locator {
  * not tied to their selects, so the select is the label's next sibling.
  */
 export function fieldSelect(page: Page, label: string): Locator {
+  // The label's own text, not its whole content: some carry a help button.
   return page
     .getByRole("main")
-    .locator("label")
-    .filter({
-      hasText: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
-    })
-    .locator("xpath=following-sibling::select[1]");
+    .locator(
+      `xpath=.//label[normalize-space(text()[1])="${label}"]/following-sibling::select[1]`,
+    );
 }
 
 /** Leave the wizard without importing, so the next capture starts clean. */

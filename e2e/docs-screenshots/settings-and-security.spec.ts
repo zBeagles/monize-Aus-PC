@@ -412,7 +412,6 @@ test.describe("two-factor authentication", () => {
     await code.fill(generateTotp(secret));
     await secPage.getByRole("button", { name: "Verify" }).click();
     await secPage.waitForURL(/\/dashboard/);
-    await dismissNotificationPrompt(secPage);
   });
 
   test("settings-security-2fa", async () => {

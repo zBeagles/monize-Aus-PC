@@ -6,6 +6,8 @@ Australian superannuation funds are investment accounts with three extra rules: 
 
 Create an investment account for each fund the usual way (see [Accounts](accounts.md)). An account that holds a security of type **Super Fund** is a super fund automatically, with nothing to turn on. For any other investment account, turn it on in the **Other investment accounts** list at the bottom of **Super funds**. Its cash and holdings stay where they are: the page only adds the fund. Give it an **Access date**, the day you expect to meet a condition of release (usually reaching your preservation age, 60 for anyone born after 30 June 1964, and retiring). The fund then shows **Preserved until** that date, or **Accessible since** it once it has passed. Leave the date empty if you would rather not say; the fund then shows **Access date not set**.
 
+![The Super funds card, with an investment account marked as a fund](images/superannuation-funds.png)
+
 ### Funds With Several Investments
 
 A fund can hold more than one investment, such as two investment options and a direct share account. Create one investment account for each, turn each on under **Super funds**, give them the same **Fund name**, and choose how each is **Tracked by**:
@@ -34,6 +36,8 @@ The page then shows a caps card for each person, counting only the contributions
 ### Caps and Categories
 
 Under **Caps and categories**, set the two yearly caps and the currency they are in. Before your first save the page offers the 2026-27 caps (32,500 concessional, 130,000 non-concessional) as a starting point; update them each 1 July when they change.
+
+![The Caps and categories form, with both caps and a category for each kind](images/superannuation-caps.png)
 
 Then choose the category you give each kind of transaction in your funds:
 
@@ -70,6 +74,8 @@ Contributions are counted in the year of the transaction's date, so date each on
 ### Reading the Page
 
 The caps card shows the year's contributions across all your funds (or, with more than one person, across each person's own funds) against each cap, with the room left or how far over you are. Use the arrows beside the year to look at an earlier or later year. Below it, a row per fund lists each kind's total for the year.
+
+![The Superannuation page for one fund, with the contribution caps for the year](images/superannuation-page.png)
 
 A transfer into a fund from one of your other accounts with no category is not counted towards either cap, because Monize cannot tell whether it was a contribution, and of which kind. The page lists those transfers under the table so you can give each one a contribution category. A transfer between two of your super funds (a rollover) is not a contribution and is not listed, even when the two funds belong to different people; record a contribution split to a partner with a contribution category instead.
 

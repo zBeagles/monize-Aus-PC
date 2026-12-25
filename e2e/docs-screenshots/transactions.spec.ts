@@ -8,7 +8,7 @@ import {
 import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
 import { loadIds, type Ids } from "../readme/ids";
 import { showcaseMonth } from "../readme/settings";
-import { docShot, openDocsSession } from "./capture";
+import { cardOf, docShot, openDocsSession } from "./capture";
 
 // website/docs/transactions.md: the register in its views, the filter panel, a
 // search, and the transaction form in each mode. Every form is left with
@@ -161,10 +161,10 @@ test("transactions-search", async () => {
   await openRegister();
   await page
     .getByRole("textbox", { name: "Search" })
-    .fill("payee:tim amount:<10");
+    .fill("payee:gloria amount:<10");
   await expect(page.getByText("Searching:")).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByRole("row", { name: /Tim Hortons/ }).first(),
+    page.getByRole("row", { name: /Gloria Jean's/ }).first(),
   ).toBeVisible({
     timeout: 30_000,
   });
@@ -350,4 +350,32 @@ test("transactions-floating-bar", async () => {
     floatingBars: true,
   });
   await page.evaluate(() => window.scrollTo(0, 0));
+});
+
+test("transfer-matches", async () => {
+  // One transfer recorded as two separate rows, so the card has a pair to offer.
+  const api = apiFor(page);
+  const accounts = await api.get<{ id: string; name: string }[]>("/accounts");
+  const day = new Date().toISOString().slice(0, 10);
+  const rows = [
+    ["Everyday Account", -750],
+    ["Vacation Fund", 750],
+  ] as const;
+  const created: string[] = [];
+  for (const [name, amount] of rows) {
+    const account = accounts.find((a) => a.name === name)!;
+    const row = await api.post<{ id: string }>("/transactions", {
+      accountId: account.id,
+      transactionDate: day,
+      amount,
+      currencyCode: "AUD",
+      payeeName: "Holiday savings",
+    });
+    created.push(row.id);
+  }
+  await openRegister();
+  const heading = page.getByRole("heading", { name: "Possible transfers" });
+  await expect(heading).toBeVisible({ timeout: 30_000 });
+  await docShot(page, "transfer-matches", cardOf(heading));
+  for (const id of created) await api.delete(`/transactions/${id}`);
 });

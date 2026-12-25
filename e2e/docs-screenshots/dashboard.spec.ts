@@ -68,7 +68,7 @@ test.beforeAll(async ({ browser }) => {
   }
 
   const lookups = await loadLookups(api);
-  for (const symbol of ["VOO", "AAPL", "XIU"]) {
+  for (const symbol of ["VOO", "AAPL", "VAS"]) {
     const found = security(lookups, symbol) as {
       id: string;
       isFavourite?: boolean;
@@ -207,7 +207,7 @@ test("dashboard-hero-portfolio", async () => {
   await expect(onScreenHero().getByText(/Portfolio value/)).toBeVisible();
   await docShot(page, "dashboard-hero-portfolio", page.getByTestId("dashboard-hero-root"));
   // The later pictures show the default set.
-  await chooseHeroSet("Auto");
+  await chooseHeroSet("Net worth");
   await expect(onScreenHero().getByText("Net worth", { exact: true })).toBeVisible();
 });
 
@@ -265,7 +265,7 @@ test("dashboard-upcoming-bills-calendar", async () => {
 });
 
 for (const [name, title, ready] of [
-  ["dashboard-favourite-account", "Favourite Accounts", "Primary Chequing"],
+  ["dashboard-favourite-account", "Favourite Accounts", "Everyday Account"],
   // Which bills and movers lead depends on the day the pictures are taken, so
   // these two wait on labels the widget always draws once it has loaded.
   ["dashboard-upcoming-bills", "Upcoming Bills & Deposits", "All upcoming"],

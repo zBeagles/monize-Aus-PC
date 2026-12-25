@@ -29,14 +29,9 @@ If you come back before anyone claims a link, the next daily check voids the lin
 > [!NOTE]
 > **Monize for Windows:** Emergency Access is not available. The app cannot send email, and a contact could not reach Monize on your PC anyway. [Backups and Disaster Recovery](windows.md#backups-and-disaster-recovery) suggests what to leave for someone you trust instead.
 
-Emergency Access depends on two things your administrator configures on the server:
+It depends on outbound email, which the Windows app does not have, so the Emergency Access page shows **Email is not configured** and the controls that would turn the feature on are disabled. The rest of this page describes how the feature behaves where email is available.
 
-- **Outbound email** (the `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASSWORD` environment variables). Reminders and claim links are sent by email.
-- **`ENCRYPTION_KEY`**. Each contact's claim link is stored encrypted so a failed delivery can be retried with the same link, and the message to your contacts is stored encrypted too.
-
-When either is missing, the Emergency Access page says so at the top (**Email is not configured** or **Encryption key required**), and the controls that would arm the feature -- **Enable emergency access**, the two day counts, **Add contact** and the message buttons -- are disabled. A feature that is already enabled can always be switched off, even on a server that has since lost its email settings or its key.
-
-![The warning shown on the Emergency Access page when the server has no outbound email configured](images/emergency-access-email-warning.png)
+![The warning shown on the Emergency Access page when there is no outbound email](images/emergency-access-email-warning.png)
 
 The feature is not available:
 
@@ -139,7 +134,7 @@ After verification, the message is unlocked for five minutes -- an *Unlocked for
 While locked, the message card shows whether a message is set, its character count, and the last time it was updated -- but the content stays hidden until you click **Reveal message** and re-verify.
 
 > [!NOTE]
-> The message is stored encrypted with AES-256-GCM under the server's `ENCRYPTION_KEY`, so a copy of the database alone does not reveal it. The running server holds the key and decrypts the message when including it in a grant email or showing it to you after you re-verify.
+> The message is stored encrypted with AES-256-GCM with the key kept by the installation, so a copy of the database alone does not reveal it. The running server holds the key and decrypts the message when including it in a grant email or showing it to you after you re-verify.
 
 ---
 
@@ -153,7 +148,7 @@ Once you cross the reminder threshold, Monize sends you a reminder email from it
 
 At most one reminder is sent per day. Using Monize again resets the counter and stops the reminders.
 
-If outbound email or `ENCRYPTION_KEY` is not configured on the server, no reminders are sent and no access is granted. The Emergency Access page displays a warning when this is the case.
+If outbound email is not available, no reminders are sent and no access is granted. The Emergency Access page displays a warning when this is the case.
 
 ---
 
@@ -240,8 +235,8 @@ To remove the message or contacts permanently, edit them individually.
 
 | Concern | Mitigation |
 |---------|------------|
-| **Database leak of the message** | The message body is encrypted at rest with AES-256-GCM keyed by the server's `ENCRYPTION_KEY` |
-| **Claim link leak from the database** | A link only works with its random token, and the database holds the token's hash plus a copy encrypted under `ENCRYPTION_KEY` -- never the token in the clear |
+| **Database leak of the message** | The message body is encrypted at rest with AES-256-GCM keyed by the installation's own key |
+| **Claim link leak from the database** | A link only works with its random token, and the database holds the token's hash plus a copy encrypted with the installation's key -- never the token in the clear |
 | **Brute-forcing claim links** | 256-bit random tokens; a limit of 5 requests per 15 minutes per IP address on both preview and claim |
 | **Link reuse / replay** | Single-use: the claim consumes the link and voids every sibling link for the same owner in the same database transaction |
 | **Stale links after the owner returns** | Links stop working as soon as the owner is active again, the daily check voids them, and disabling or clearing the granted state voids them immediately. Links also expire after 30 days |

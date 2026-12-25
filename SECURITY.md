@@ -21,7 +21,7 @@ disclose the issue publicly until we have had a chance to address it.**
 Please use one of the following channels to report a vulnerability:
 
 1. **GitHub Security Advisories (preferred):** Open a private advisory at
-   <https://github.com/kenlasko/monize/security/advisories/new>.
+   <https://github.com/zBeagles/monize-Aus-PC/security/advisories/new>.
 2. **Email:** Send the details to the repository maintainer via the email
    address listed on their GitHub profile.
 

@@ -34,6 +34,10 @@
   <img src="docs/images/readme/tour.gif" width="800" alt="A short tour: the dashboard, the transaction register, the calendar view and the investments page" />
 </p>
 
+## Install on a Windows PC
+
+Download `Monize-Setup-<version>.exe` from the [latest release](https://github.com/zBeagles/monize-Aus-PC/releases/latest) and run it. You need Windows 10 or 11 (64-bit); nothing else has to be installed. See [Monize for Windows](website/docs/windows.md) for updates, backups and using it from your phone.
+
 ## Why This Exists?
 The personal finance ecosystem is flooded with personal finance platforms but I kept on using [Microsoft Money](https://en.wikipedia.org/wiki/Microsoft_Money) due to limitations on planning functions and the dumbed down UI. MS Money and the original Monize did not have an information unique to Australian banking and super. I ahve also introduced what was formally a spreadsheet I was using to track FIRE so it can be automatically updated based on live finance inputs.
 

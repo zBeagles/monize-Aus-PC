@@ -148,14 +148,14 @@ test("categories-detail", async () => {
 
 test("payees-page", async () => {
   await go(page, "/payees");
-  await expect(rowOf("Tim Hortons")).toBeVisible();
+  await expect(rowOf("Gloria Jean's")).toBeVisible();
   await docShot(page, "payees-page");
 });
 
 test("payees-edit-dialog", async () => {
   await page.setViewportSize(TALL);
   await go(page, "/payees");
-  await rowOf("Tim Hortons")
+  await rowOf("Gloria Jean's")
     .getByRole("button", { name: "Edit", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
@@ -183,18 +183,18 @@ test("payees-detail", async () => {
 
 test("payees-merge-dialog", async () => {
   await go(page, "/payees");
-  await rowOf("No Frills")
+  await rowOf("Aldi")
     .getByRole("button", { name: "Merge", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: "Merge Payee" });
   await expect(dialog).toBeVisible();
   const target = dialog.getByPlaceholder("Select target payee...");
   await target.click();
-  await target.pressSequentially("Loblaws");
+  await target.pressSequentially("Woolworths");
   // The combobox's options are plain elements, not ARIA options.
   await page
     .locator("[data-option-index]")
-    .filter({ hasText: "Loblaws" })
+    .filter({ hasText: "Woolworths" })
     .first()
     .click({ timeout: 30_000 });
   await expect(dialog.getByText("This will:")).toBeVisible();

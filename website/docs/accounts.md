@@ -13,7 +13,7 @@ Monize supports 11 account types:
 | **Transaction** | Transaction or current account | Day-to-day banking |
 | **Savings** | Savings account | Emergency fund, short-term savings |
 | **Credit Card** | Credit card account | Credit card spending and payments |
-| **Investment** | Brokerage account | Stocks, ETFs, mutual funds, bonds |
+| **Investment** | Brokerage account | Stocks, ETFs, managed funds, bonds |
 | **Loan** | Installment loan | Personal loans, auto loans |
 | **Line of Credit** | Line of credit | Revolving credit facilities |
 | **Mortgage** | Mortgage account | Home mortgage tracking |
@@ -149,6 +149,8 @@ With the daily method a longer month costs more interest than a shorter one. For
 
 An offset account is a transaction or savings account whose balance reduces the amount of a loan or mortgage that interest is charged on. With $400,000 owing and $50,000 in the offset account, interest is charged on $350,000. Your repayment stays the same, so the interest you no longer pay goes to principal and the loan is paid off sooner.
 
+![The Offset accounts panel on a mortgage with a savings account linked](images/account-mortgage-offset.png)
+
 To link one, open the loan or mortgage's detail page and use the **Offset accounts** panel: choose the account under **Choose an account to offset** and click **Link**. A loan can have several offset accounts; each account can offset one loan. You can also link from the offset account itself: edit a transaction or savings account and choose the loan under **Offset against loan** (choose **None** to unlink). Only open transaction and savings accounts in the loan's currency can be linked, and an overdrawn account offsets nothing. **Unlink** removes the link and leaves the account and its money as they were.
 
 Every scheduled repayment is split into principal and interest using what the offset accounts held on its due date, and the payoff projection, the overpayment simulator, the amortisation report and the debt payoff timeline charge interest on the balance less the offset. The panel shows the total offset balance, the interest it saves and how many repayments sooner the loan is paid off. Those savings assume the offset balance stays at today's amount until the loan is paid off. **Est. Payoff** and **Est. Remaining Interest** (on the detail page and in the account panel beside the register) use the same offset, and their information icons say how much is offsetting; they appear once a recurring payment is set up.
@@ -242,7 +244,7 @@ The Balance always stays in view. On a narrower window the columns to its left m
 
 Click an account to open its transactions. Investment accounts open their [detail page](#account-detail-pages), and so does every account if you choose **Show its dashboard** under **Default Account View** in [Settings -> Preferences](settings-and-security.md#preferences). **Details** always opens the detail page.
 
-**Close** is only available when the account's balance is zero, and **Delete** only for accounts with no transactions that no bill or deposit uses (see [Deleting Accounts](#deleting-accounts)).
+**Close** works with a balance left in the account (see [Closing Accounts](#closing-accounts)). **Delete** works only for accounts with no transactions that no bill or deposit uses (see [Deleting Accounts](#deleting-accounts)).
 
 ### Summary Card
 
@@ -521,7 +523,7 @@ Mark accounts as favourites to have them displayed on the Dashboard:
 
 When you create an **Investment** account with **Create as Cash + Brokerage pair (recommended)** turned on, Monize creates two linked ledgers:
 
-1. **Brokerage** -- Holds your securities (stocks, ETFs, mutual funds, bonds, etc.)
+1. **Brokerage** -- Holds your securities (stocks, ETFs, managed funds, bonds, etc.)
 2. **Cash** -- Tracks the cash balance within the brokerage, and is where transfers in and out land
 
 The pair appears as **one account** in the account list, pickers, reports, and on the dashboard, under the name you gave it, with its combined value and the investments and cash shown beneath. When you buy securities, the cash balance decreases. When you sell or receive dividends, the cash balance increases. Reconciling an investment account reconciles its cash ledger. The edit form reaches the cash ledger's opening balance, account number, and description in its **Cash account** section.
