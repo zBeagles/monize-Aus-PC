@@ -279,14 +279,16 @@
       "unknownYears": "Some earlier years are not known. From the years that are, {amount} is unused.",
       "balance": "Total super balance on 30 June {year, number, ::group-off}",
       "recordedBalance": "Monize records {amount} on that date. Include any super held elsewhere.",
-      "unusedHelp": "For a year Monize cannot work out, enter the unused amount ATO online services shows under Super, Carry forward concessional contributions. Leave a box empty to use your records.",
       "yearName": "FY{year, number, ::group-off}",
-      "unusedFor": "Unused in {year}",
-      "notKnown": "Not known from your records",
-      "fromRecords": "From your records: {amount}",
+      "notKnown": "Unused amount not known",
       "save": "Save unused cap",
       "saved": "Unused cap saved",
-      "saveFailed": "Failed to save the unused cap"
+      "saveFailed": "Failed to save the unused cap",
+      "needsBalance": "Enter your total super balance on 30 June {year, number, ::group-off}. Under 500,000 you can use up to {withCarried}; otherwise {cap}.",
+      "pastBalanceNeeded": "{year} went over its cap. To know what that used, show {year} with the arrows and enter the balance on 30 June {date, number, ::group-off}.",
+      "contributionsHelp": "For a year Monize cannot work out, enter the total concessional contributions ATO online services shows for it. Leave a box empty to use your records.",
+      "contributionsFor": "Contributions in {year}",
+      "unusedLeft": "Unused: {amount}"
     }
   },
   "statements": {
@@ -467,7 +469,8 @@
     "division293": {
       "heading": "Division 293 tax",
       "explanation": "An extra 15% on super contributions, from income of {income} plus contributions of {contributions} over 250,000. The ATO bills it separately, so it is not in the figures above. You can pay it from super.",
-      "unknown": "Your income is high enough that Division 293 tax may apply, but your concessional contributions are not known. Enter them below."
+      "unknown": "Your income is high enough that Division 293 tax may apply, but your concessional contributions are not known. Enter them below.",
+      "overCap": "Division 293 tax may apply, but your recorded contributions are over this year's cap and Monize does not know your unused cap. Complete Unused concessional cap on the Superannuation page, or enter the figure below."
     }
   },
   "capitalGains": {

@@ -279,14 +279,16 @@
       "unknownYears": "[XX-Some earlier years are not known. From the years that are, {amount} is unused.-XX]",
       "balance": "[XX-Total super balance on 30 June {year, number, ::group-off}-XX]",
       "recordedBalance": "[XX-Monize records {amount} on that date. Include any super held elsewhere.-XX]",
-      "unusedHelp": "[XX-For a year Monize cannot work out, enter the unused amount ATO online services shows under Super, Carry forward concessional contributions. Leave a box empty to use your records.-XX]",
       "yearName": "[XX-FY{year, number, ::group-off}-XX]",
-      "unusedFor": "[XX-Unused in {year}-XX]",
-      "notKnown": "[XX-Not known from your records-XX]",
-      "fromRecords": "[XX-From your records: {amount}-XX]",
+      "notKnown": "[XX-Unused amount not known-XX]",
       "save": "[XX-Save unused cap-XX]",
       "saved": "[XX-Unused cap saved-XX]",
-      "saveFailed": "[XX-Failed to save the unused cap-XX]"
+      "saveFailed": "[XX-Failed to save the unused cap-XX]",
+      "needsBalance": "[XX-Enter your total super balance on 30 June {year, number, ::group-off}. Under 500,000 you can use up to {withCarried}; otherwise {cap}.-XX]",
+      "pastBalanceNeeded": "[XX-{year} went over its cap. To know what that used, show {year} with the arrows and enter the balance on 30 June {date, number, ::group-off}.-XX]",
+      "contributionsHelp": "[XX-For a year Monize cannot work out, enter the total concessional contributions ATO online services shows for it. Leave a box empty to use your records.-XX]",
+      "contributionsFor": "[XX-Contributions in {year}-XX]",
+      "unusedLeft": "[XX-Unused: {amount}-XX]"
     }
   },
   "statements": {
@@ -467,7 +469,8 @@
     "division293": {
       "heading": "[XX-Division 293 tax-XX]",
       "explanation": "[XX-An extra 15% on super contributions, from income of {income} plus contributions of {contributions} over 250,000. The ATO bills it separately, so it is not in the figures above. You can pay it from super.-XX]",
-      "unknown": "[XX-Your income is high enough that Division 293 tax may apply, but your concessional contributions are not known. Enter them below.-XX]"
+      "unknown": "[XX-Your income is high enough that Division 293 tax may apply, but your concessional contributions are not known. Enter them below.-XX]",
+      "overCap": "[XX-Division 293 tax may apply, but your recorded contributions are over this year's cap and Monize does not know your unused cap. Complete Unused concessional cap on the Superannuation page, or enter the figure below.-XX]"
     }
   },
   "capitalGains": {

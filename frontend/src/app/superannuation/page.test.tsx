@@ -71,10 +71,11 @@ describe('SuperannuationPage', () => {
           cap: 32500,
           balance: null,
           eligible: null,
-          years: [{ financialYear: year - 1, unused: null, stated: false }],
+          years: [{ financialYear: year - 1, unused: null, stated: null }],
           carried: null,
           knownCarried: 0,
           availableCap: null,
+          balanceNeeded: [],
           contributed: null,
         },
       ],
@@ -93,13 +94,13 @@ describe('SuperannuationPage', () => {
     await waitFor(() => expect(getSummary).toHaveBeenLastCalledWith(2027));
   });
 
-  it('saves a stated balance and unused amount for the year shown', async () => {
+  it('saves a stated balance and contributions for the year shown', async () => {
     render(<SuperannuationPage />);
     expect(await screen.findByText(/How much more you can use is not known/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Total super balance on 30 June 2026'), {
       target: { value: '400000' },
     });
-    fireEvent.change(screen.getByLabelText('Unused in FY2026'), { target: { value: '5000' } });
+    fireEvent.change(screen.getByLabelText('Contributions in FY2026'), { target: { value: '5000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save unused cap' }));
     await waitFor(() => expect(setCarryForward).toHaveBeenCalledTimes(2));
     expect(setCarryForward).toHaveBeenNthCalledWith(1, {
@@ -110,7 +111,7 @@ describe('SuperannuationPage', () => {
     });
     expect(setCarryForward).toHaveBeenNthCalledWith(2, {
       householdMemberId: null,
-      kind: 'unused',
+      kind: 'contributions',
       financialYear: 2026,
       amount: 5000,
     });

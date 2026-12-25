@@ -75,6 +75,7 @@ export interface TaxEstimateDivision293 {
   /** Null when unknown, and then so is `tax`. */
   contributions: number | null;
   typed: boolean;
+  recorded: number | null;
   tax: number | null;
 }
 

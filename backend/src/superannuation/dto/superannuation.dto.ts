@@ -215,7 +215,7 @@ export class SetSuperCarryForwardDto {
   @ApiProperty({
     enum: CARRY_INPUT_KINDS,
     description:
-      "`balance` is the total super balance on the 30 June before the year; `unused` is that year's unused cap as ATO online shows it",
+      "`balance` is the total super balance on the 30 June before the year; `contributions` is that year's concessional contributions as ATO online shows them",
   })
   @IsIn([...CARRY_INPUT_KINDS])
   kind: CarryInputKind;

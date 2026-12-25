@@ -116,6 +116,8 @@ export interface TaxEstimateDivision293 {
   /** The concessional contributions counted; `null` when unknown. */
   contributions: number | null;
   typed: boolean;
+  /** The recorded total behind the figure, before any excess is taken off. */
+  recorded: number | null;
   /** `null` while the contributions are unknown. */
   tax: number | null;
 }

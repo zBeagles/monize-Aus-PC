@@ -172,6 +172,7 @@ export class TaxEstimateService {
       inputs,
       estimate.taxableIncome,
       scale,
+      projecting ? today : undefined,
     );
     return {
       ...base,
@@ -189,6 +190,7 @@ export class TaxEstimateService {
     inputs: TaxEstimateInputs,
     taxableIncome: number,
     scale: number,
+    through: string | undefined,
   ): Promise<TaxEstimateDivision293 | null> {
     const income = sumMoney(
       [
@@ -200,11 +202,14 @@ export class TaxEstimateService {
     );
     if (division293Tax(year, income, 0) === null) return null;
     const typed = inputs.concessionalContributions;
-    const contributions =
-      typed ?? (await this.recordedContributions(userId, year, member, scale));
+    const { contributions, recorded } =
+      typed === null
+        ? await this.recordedContributions(userId, year, member, scale, through)
+        : { contributions: typed, recorded: null };
     return {
       income,
       contributions,
+      recorded,
       typed: typed !== null,
       tax:
         contributions === null
@@ -214,24 +219,31 @@ export class TaxEstimateService {
   }
 
   /**
-   * The person's recorded contributions, less any excess: excess concessional
-   * contributions are not counted for Division 293. Unknown when nothing is
-   * recorded, or when they pass the cap and what may be carried is unknown.
+   * The person's recorded contributions, and the part that counts: excess
+   * concessional contributions are not counted for Division 293. The counted
+   * part is unknown when nothing is recorded, or when the records pass the cap
+   * and what may be carried is unknown.
    */
   private async recordedContributions(
     userId: string,
     year: number,
     member: string | null,
     scale: number,
-  ): Promise<number | null> {
-    const { people } = await this.carryForward.getYear(userId, year);
+    through: string | undefined,
+  ): Promise<{ contributions: number | null; recorded: number | null }> {
+    const { people } = await this.carryForward.getYear(userId, year, through);
     const own = people.find((p) => p.householdMemberId === member);
-    if (!own || own.contributed === null) return null;
-    const contributed = roundMoney(own.contributed * scale, 2);
-    if (own.availableCap !== null) {
-      return Math.min(contributed, own.availableCap);
+    if (!own || own.contributed === null) {
+      return { contributions: null, recorded: null };
     }
-    return contributed > own.cap ? null : contributed;
+    const recorded = roundMoney(own.contributed * scale, 2);
+    const contributions =
+      own.availableCap !== null
+        ? Math.min(recorded, own.availableCap)
+        : recorded > own.cap
+          ? null
+          : recorded;
+    return { contributions, recorded };
   }
 
   /** Save one year's answers for one person. */

@@ -96,6 +96,7 @@ describe("TaxEstimateService", () => {
     expect(result.division293).toMatchObject({
       contributions: 32500,
       typed: false,
+      recorded: 40000,
       tax: 4875,
     });
     carry.getYear.mockResolvedValue({ people: [] });

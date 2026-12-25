@@ -18,7 +18,7 @@ import {
   superannuationYearOf,
 } from "./superannuation-year";
 
-export const CARRY_INPUT_KINDS = ["balance", "unused"] as const;
+export const CARRY_INPUT_KINDS = ["balance", "contributions"] as const;
 export type CarryInputKind = (typeof CARRY_INPUT_KINDS)[number];
 
 /** A figure the owner typed. Ids are values: a restore rewrites values only. */
@@ -31,7 +31,7 @@ interface CarryInput {
 /** `user_preferences.super_carry_forward`. */
 interface CarryInputs {
   balances: CarryInput[];
-  unused: CarryInput[];
+  contributions: CarryInput[];
 }
 
 export interface SuperCarryPerson extends CarryForwardResult {
@@ -53,7 +53,10 @@ export interface SuperCarryForwardResponse {
 
 function inputsFrom(stored: unknown): CarryInputs {
   const value = (stored ?? {}) as Partial<CarryInputs>;
-  return { balances: value.balances ?? [], unused: value.unused ?? [] };
+  return {
+    balances: value.balances ?? [],
+    contributions: value.contributions ?? [],
+  };
 }
 
 const found = (
@@ -78,6 +81,8 @@ export class SuperCarryForwardService {
   async getYear(
     userId: string,
     financialYear?: number,
+    /** Ignore the selected year's rows dated after this. */
+    through?: string,
   ): Promise<SuperCarryForwardResponse> {
     const current = superannuationYearOf(todayYMD());
     const year = financialYear ?? current;
@@ -88,7 +93,9 @@ export class SuperCarryForwardService {
           m,
           userId,
           superannuationYear(Math.min(year, FIRST_UNUSED_YEAR)).startDate,
-          superannuationYear(year).endDate,
+          through && through < superannuationYear(year).endDate
+            ? through
+            : superannuationYear(year).endDate,
         ),
         inputs: await this.readInputs(m, userId),
       }),
@@ -119,7 +126,8 @@ export class SuperCarryForwardService {
       const covered =
         person.firstDate !== null &&
         person.firstDate <= superannuationYear(fy).startDate;
-      return covered && typeof amount === "number" && amount > 0
+      // A year still running may yet use what it has left.
+      return covered && fy < current && typeof amount === "number" && amount > 0
         ? amount
         : null;
     };
@@ -130,7 +138,7 @@ export class SuperCarryForwardService {
       financialYear: fy,
       cap: capOf(fy),
       concessional: recorded(fy),
-      statedUnused: found(inputs.unused, member, fy),
+      stated: found(inputs.contributions, member, fy),
       balance: found(inputs.balances, member, fy),
     }));
     const balance = found(inputs.balances, member, year);
@@ -160,7 +168,7 @@ export class SuperCarryForwardService {
         [userId],
       );
       const inputs = await this.readInputs(m, userId, "FOR UPDATE");
-      const list = kind === "balance" ? "balances" : "unused";
+      const list = kind === "balance" ? "balances" : "contributions";
       const others = inputs[list].filter(
         (i) => i.memberId !== memberId || i.financialYear !== financialYear,
       );

@@ -79,7 +79,7 @@ describe("SuperCarryForwardService", () => {
     expect(people[0].years[0]).toEqual({
       financialYear: 2022,
       unused: null,
-      stated: false,
+      stated: null,
     });
     expect(people[0].carried).toBeNull();
   });
@@ -94,19 +94,21 @@ describe("SuperCarryForwardService", () => {
   it("replaces one typed figure and keeps the rest", async () => {
     stored = {
       balances: [{ memberId: null, financialYear: 2027, amount: 1 }],
-      unused: [{ memberId: null, financialYear: 2022, amount: 2 }],
+      contributions: [{ memberId: null, financialYear: 2022, amount: 2 }],
     };
     await service.setInput("u1", "balance", 2027, 9, null);
     expect(written()).toEqual({
       balances: [{ memberId: null, financialYear: 2027, amount: 9 }],
-      unused: [{ memberId: null, financialYear: 2022, amount: 2 }],
+      contributions: [{ memberId: null, financialYear: 2022, amount: 2 }],
     });
   });
 
   it("clears a figure", async () => {
-    stored = { unused: [{ memberId: null, financialYear: 2022, amount: 2 }] };
-    await service.setInput("u1", "unused", 2022, null, null);
-    expect(written().unused).toEqual([]);
+    stored = {
+      contributions: [{ memberId: null, financialYear: 2022, amount: 2 }],
+    };
+    await service.setInput("u1", "contributions", 2022, null, null);
+    expect(written().contributions).toEqual([]);
   });
 
   it("refuses another household's person before writing", async () => {

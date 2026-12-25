@@ -8,6 +8,7 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
+import { sumMoney } from '@/lib/format';
 import { createLogger } from '@/lib/logger';
 import { superannuationApi } from '@/lib/superannuation';
 import type { SuperCarryInput, SuperCarryPerson } from '@/types/superannuation';
@@ -44,7 +45,7 @@ export function SuperannuationCarryForward({
   const [balance, setBalance] = useState(person.balance ?? undefined);
   const [stated, setStated] = useState<Record<number, number | undefined>>(() =>
     Object.fromEntries(
-      person.years.map((y) => [y.financialYear, y.stated ? (y.unused ?? undefined) : undefined]),
+      person.years.map((y) => [y.financialYear, y.stated ?? undefined]),
     ),
   );
   const [isSaving, setIsSaving] = useState(false);
@@ -57,8 +58,8 @@ export function SuperannuationCarryForward({
     }
     for (const y of person.years) {
       const next = stated[y.financialYear] ?? null;
-      if (next !== (y.stated ? y.unused : null)) {
-        list.push({ ...base, kind: 'unused', financialYear: y.financialYear, amount: next });
+      if (next !== y.stated) {
+        list.push({ ...base, kind: 'contributions', financialYear: y.financialYear, amount: next });
       }
     }
     return list;
@@ -95,10 +96,21 @@ export function SuperannuationCarryForward({
         {ownerName === null ? t('heading') : t('headingFor', { name: ownerName })}
       </h3>
       <p className="text-sm font-medium text-gray-900 dark:text-gray-100" role="status">
-        {person.availableCap === null
-          ? t('availableUnknown', { cap: money(person.cap) })
-          : t('available', { amount: money(person.availableCap) })}
+        {person.availableCap !== null
+          ? t('available', { amount: money(person.availableCap) })
+          : person.eligible === null && person.carried !== null
+            ? t('needsBalance', {
+                year: financialYear - 1,
+                withCarried: money(sumMoney([person.cap, person.carried], 2)),
+                cap: money(person.cap),
+              })
+            : t('availableUnknown', { cap: money(person.cap) })}
       </p>
+      {person.balanceNeeded.map((year) => (
+        <p key={year} className="text-sm text-amber-700 dark:text-amber-400">
+          {t('pastBalanceNeeded', { year: yearName(year), date: year - 1 })}
+        </p>
+      ))}
       {person.eligible === false && (
         <p className="text-sm text-gray-600 dark:text-gray-400">{t('notEligible')}</p>
       )}
@@ -118,21 +130,19 @@ export function SuperannuationCarryForward({
           {t('recordedBalance', { amount: money(recordedBalance) })}
         </p>
       )}
-      <p className="text-sm text-gray-500 dark:text-gray-400">{t('unusedHelp')}</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">{t('contributionsHelp')}</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {person.years.map((y) => (
           <div key={y.financialYear}>
             <CurrencyInput
-              label={t('unusedFor', { year: yearName(y.financialYear) })}
+              label={t('contributionsFor', { year: yearName(y.financialYear) })}
               allowNegative={false}
               value={stated[y.financialYear]}
               onChange={(v) => setStated((prev) => ({ ...prev, [y.financialYear]: v }))}
             />
-            {!y.stated && (
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {y.unused === null ? t('notKnown') : t('fromRecords', { amount: money(y.unused) })}
-              </p>
-            )}
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              {y.unused === null ? t('notKnown') : t('unusedLeft', { amount: money(y.unused) })}
+            </p>
           </div>
         ))}
       </div>

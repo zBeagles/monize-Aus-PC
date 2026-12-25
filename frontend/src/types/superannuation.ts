@@ -154,8 +154,8 @@ export interface SuperCarryYear {
   financialYear: number;
   /** Null when the records cannot say. */
   unused: number | null;
-  /** True when the owner typed it. */
-  stated: boolean;
+  /** The contributions the owner typed for the year, if any. */
+  stated: number | null;
 }
 
 export interface SuperCarryPerson {
@@ -167,6 +167,7 @@ export interface SuperCarryPerson {
   carried: number | null;
   knownCarried: number;
   availableCap: number | null;
+  balanceNeeded: number[];
   contributed: number | null;
 }
 
@@ -178,7 +179,7 @@ export interface SuperCarryForward {
 }
 
 export interface SuperCarryInput {
-  kind: 'balance' | 'unused';
+  kind: 'balance' | 'contributions';
   financialYear: number;
   amount: number | null;
   householdMemberId: string | null;

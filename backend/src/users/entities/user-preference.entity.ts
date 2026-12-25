@@ -190,12 +190,14 @@ export class UserPreference {
   // (docs/specs/capital-gains-tax.md section 10). Written only by the capital
   // gains service, so it is left out of the serialized preferences.
   @Exclude()
-  @Column({ name: "super_carry_forward", type: "jsonb", default: {} })
-  @Exclude()
-  superCarryForward: Record<string, any>;
-
   @Column({ name: "capital_gains_settings", type: "jsonb", default: {} })
   capitalGainsSettings: Record<string, any>;
+
+  // Balances and contributions typed for the unused concessional cap; written
+  // only by the carry-forward service.
+  @Exclude()
+  @Column({ name: "super_carry_forward", type: "jsonb", default: {} })
+  superCarryForward: Record<string, any>;
 
   @Column({
     name: "default_quote_provider",

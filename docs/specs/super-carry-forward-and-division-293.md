@@ -28,9 +28,11 @@ Per person (the owner of the fund's account). For each year from FY2019:
 Two facts the ledger cannot supply, both owner-entered per person and year:
 
 - **Total super balance** on 30 June before the year. The Superannuation page shows the recorded opening balances of the year as a hint when all are known, never using them silently: super outside Monize counts too.
-- **Unused amount** for a past year, as ATO online services shows it. It replaces the recorded figure for that year, and is what to enter for years the records do not cover. ATO's figure is already net of later use: an entered amount above zero also absorbs whatever a later draw cannot find elsewhere, and an entered zero leaves newer computed amounts unknown after such a draw.
+- **Concessional contributions** of a year, as ATO online services shows them. They replace the recorded figure for that year, and are what to enter for years the records do not cover. Contributions are asked for, not the unused amount: ATO's unused figure is already net of later use, and the ledger could not tell which draws it includes.
 
-**Unknown is not zero.** A past year with no recorded contributions and no entered figure is unknown, not a whole unused cap. So is a year whose records begin part way through it, and a year with a fund in another currency. A past year over its cap with no balance entered leaves what it drew unknown. While any of the five years is unknown, the available cap is `null`; the known part is a separate field, and the page names the years to enter.
+A year still running is unknown unless its contributions are entered, and the rows of the year being estimated are read only up to today when the estimate is projected.
+
+**Unknown is not zero.** A past year with no recorded contributions and no entered contributions is unknown, not a whole unused cap. So is a year whose records begin part way through it, and a year with a fund in another currency. A past year over its cap with no balance entered leaves what it drew unknown. While any of the five years is unknown, the available cap is `null`; the known part is a separate field, and the page names the years to enter.
 
 Available cap = the year's cap + unused amounts from the five years before, when the balance test is met; the year's cap alone when it is not. With no balance entered the page says the test cannot be checked and shows both.
 
@@ -62,7 +64,7 @@ It is a separate ATO assessment. The estimate returns it as `division293`, in ne
 | 260,000 | 30,000 | 4,500.00 |
 | 200,000 | 25,000 | 0.00 |
 
-Contributions are unknown when nothing is recorded or typed, and when the recorded total is over the cap while the available cap is unknown. The tax is then `null`, never zero, and the page asks for the figure only when income is above 200,000. Years before FY2018 have no Division 293 line.
+Contributions are unknown when nothing is recorded or typed, and when the recorded total is over the cap while the available cap is unknown. The tax is then `null`, never zero, and the page asks for the figure when income plus the recorded contributions passes 250,000, or, with nothing recorded, when income is above 200,000. Years before FY2018 have no Division 293 line.
 
 ## 4. Not modelled
 

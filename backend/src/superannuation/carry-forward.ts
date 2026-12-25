@@ -16,8 +16,8 @@ export interface CarryYearInput {
   cap: number;
   /** The recorded contributions; `null` when the records cannot say. */
   concessional: number | null;
-  /** The unused amount the owner copied from ATO online, net of later use. */
-  statedUnused: number | null;
+  /** The year's contributions the owner typed; they replace the records. */
+  stated: number | null;
   /** Total super balance on the 30 June before the year; `null` if not given. */
   balance: number | null;
 }
@@ -26,7 +26,8 @@ export interface CarryYearUnused {
   financialYear: number;
   /** `null` when unknown. */
   unused: number | null;
-  stated: boolean;
+  /** The contributions the owner typed for the year, if any. */
+  stated: number | null;
 }
 
 export interface CarryForwardResult {
@@ -39,6 +40,8 @@ export interface CarryForwardResult {
   knownCarried: number;
   /** The year's cap with what may be used; `null` when that is unknown. */
   availableCap: number | null;
+  /** Recent years over their cap whose balance is needed to place the excess. */
+  balanceNeeded: number[];
 }
 
 const under = (balance: number | null): boolean | null =>
@@ -54,12 +57,6 @@ function draw(
   // Once one bucket's share is unknown, so is what reaches the newer ones.
   let uncertain = eligible === null;
   for (const bucket of buckets) {
-    if (bucket.stated) {
-      // A stated figure is already net: one above zero absorbed the rest.
-      if ((bucket.unused as number) > 0 && !uncertain) return;
-      uncertain = true;
-      continue;
-    }
     if (bucket.unused === null) {
       uncertain = true;
     } else if (uncertain) {
@@ -86,31 +83,31 @@ export function carryForward(
   const all: CarryYearUnused[] = [];
   const within = (year: number) =>
     all.filter((b) => b.financialYear >= year - CARRY_YEARS);
+  const balanceNeeded: number[] = [];
   for (const year of history) {
+    const concessional = year.stated ?? year.concessional;
     if (
       year.financialYear >= FIRST_CARRY_YEAR &&
-      year.concessional !== null &&
-      year.concessional > year.cap &&
+      concessional !== null &&
+      concessional > year.cap &&
       under(year.balance) !== false
     ) {
+      if (under(year.balance) === null) {
+        balanceNeeded.push(year.financialYear);
+      }
       draw(
         within(year.financialYear),
-        roundMoney(year.concessional - year.cap, 2),
+        roundMoney(concessional - year.cap, 2),
         under(year.balance),
       );
     }
-    // A year stated as fully used, with no records, may have gone over.
-    if (year.concessional === null && year.statedUnused === 0) {
-      draw(within(year.financialYear), Number.MAX_SAFE_INTEGER, null);
-    }
     all.push({
       financialYear: year.financialYear,
-      stated: year.statedUnused !== null,
+      stated: year.stated,
       unused:
-        year.statedUnused ??
-        (year.concessional === null
+        concessional === null
           ? null
-          : Math.max(0, roundMoney(year.cap - year.concessional, 2))),
+          : Math.max(0, roundMoney(year.cap - concessional, 2)),
     });
   }
 
@@ -122,6 +119,7 @@ export function carryForward(
       carried: 0,
       knownCarried: 0,
       availableCap: cap,
+      balanceNeeded: [],
     };
   }
   const years = within(financialYear).filter(
@@ -139,5 +137,14 @@ export function carryForward(
       : eligible === true || carried === 0
         ? withCarried
         : null;
-  return { eligible, years, carried, knownCarried, availableCap };
+  return {
+    eligible,
+    years,
+    carried,
+    knownCarried,
+    availableCap,
+    balanceNeeded: balanceNeeded.filter(
+      (fy) => fy >= financialYear - CARRY_YEARS,
+    ),
+  };
 }

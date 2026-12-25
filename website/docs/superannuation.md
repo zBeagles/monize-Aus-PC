@@ -86,7 +86,7 @@ If one of your funds is in a different currency from the caps and holds contribu
 If you put in less than the concessional cap in a year, you can use the rest in the next five years, as long as your total super balance was under 500,000 on 30 June before the year you use it. The oldest amounts are used first. Below the caps card, **Unused concessional cap** shows how much you can put in this year and what each of the five earlier years left unused, for each person.
 
 1. Enter your **total super balance** on that 30 June. The page shows what your funds recorded; include any super held elsewhere.
-2. A year is worked out from your records only when they cover all of it and show at least one concessional contribution. For any other year, enter the unused amount that ATO online services shows under **Super > Information > Carry forward concessional contributions**. An amount you enter replaces the one from your records.
+2. A year is worked out from your records only when they cover all of it and show at least one concessional contribution. For any other year, and for the year still running, enter the total concessional contributions that ATO online services shows under **Super > Information > Carry forward concessional contributions**. A figure you enter replaces your records, and Monize works out what was left unused and what later years used up.
 3. Press **Save unused cap**.
 
 While a year is not known, the page does not show a total. It shows what the known years add up to. A year before the current one uses the cap that applied then; the current year uses the cap you set under **Caps and categories**.

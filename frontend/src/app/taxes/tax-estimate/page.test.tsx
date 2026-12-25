@@ -87,14 +87,14 @@ describe('TaxEstimatePage', () => {
 
   it('shows Division 293 apart from the bill, or says what is missing', async () => {
     get.mockResolvedValue(
-      answer({ division293: { income: 260000, contributions: 30000, typed: false, tax: 4500 } }),
+      answer({ division293: { income: 260000, contributions: 30000, typed: false, recorded: 30000, tax: 4500 } }),
     );
     const first = render(<TaxEstimatePage />);
     expect(await screen.findByText('Division 293 tax')).toBeInTheDocument();
     expect(screen.getByText(/4,500\.00/)).toBeInTheDocument();
     first.unmount();
     get.mockResolvedValue(
-      answer({ division293: { income: 260000, contributions: null, typed: false, tax: null } }),
+      answer({ division293: { income: 260000, contributions: null, typed: false, recorded: null, tax: null } }),
     );
     render(<TaxEstimatePage />);
     expect(await screen.findByText(/contributions are not known/)).toBeInTheDocument();

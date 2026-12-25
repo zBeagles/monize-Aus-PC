@@ -9,7 +9,7 @@ const year = (
   financialYear,
   cap: concessionalCapFor(financialYear, 2027, 32_500),
   concessional,
-  statedUnused: null,
+  stated: null,
   balance: 400_000,
   ...part,
 });
@@ -70,13 +70,13 @@ describe("carryForward", () => {
     expect(result.knownCarried).toBeGreaterThanOrEqual(0);
   });
 
-  it("uses a stated amount as it stands", () => {
+  it("lets typed contributions replace the records, then draws as usual", () => {
     const rows = history.map((y) =>
-      y.financialYear === 2022 ? { ...y, statedUnused: 3_000 } : y,
+      y.financialYear === 2022 ? { ...y, stated: 24_500 } : y,
     );
     const result = carryForward(2027, rows, 32_500, 400_000);
-    // The stated figure is net of later use, so 2024 keeps its whole amount.
-    expect(unused(result)).toEqual([3_000, 0, 17_500, 0, 0]);
+    // 3,000 unused in FY2022, all drawn by FY2026, then 7,000 from FY2024.
+    expect(unused(result)).toEqual([0, 0, 10_500, 0, 0]);
   });
 
   it("leaves what was drawn unknown when a past balance is not given", () => {
@@ -89,6 +89,15 @@ describe("carryForward", () => {
       null,
       0,
       0,
+    ]);
+  });
+
+  it("names the year whose balance is needed", () => {
+    const rows = history.map((y) =>
+      y.financialYear === 2026 ? { ...y, balance: null } : y,
+    );
+    expect(carryForward(2027, rows, 32_500, 400_000).balanceNeeded).toEqual([
+      2026,
     ]);
   });
 
