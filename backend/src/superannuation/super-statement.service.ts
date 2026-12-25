@@ -57,31 +57,16 @@ export class SuperStatementService {
         ),
       );
     }
-    // Resolved before the write's transaction: creating a category records
-    // its own history, which must not run inside a caller's transaction.
-    const found = await withScopedDb(this.dataSource, async (m) => {
-      const account = await this.balanceAccount(m, userId, accountId);
-      return { account, known: await this.knownCategory(m, userId, account) };
-    });
-    const categoryId =
-      found.known ??
-      (
-        await this.categoriesService.create(userId, {
-          name: tr(
-            "common.superannuation.earningsCategoryName",
-            SUPER_EARNINGS_CATEGORY,
-          ),
-          type: "income",
-          taxExcluded: true,
-        })
-      ).id;
+    const { account: accountRow, categoryId } = await this.resolveEarnings(
+      userId,
+      accountId,
+    );
 
     // Everything below joins this one transaction, the row's create included,
     // so the balance it was computed from cannot move before it commits.
     const written = await withScopedDb(this.dataSource, async (m) => {
       // Category-owner lock before any row lock (common/db/locks.ts).
       await lockCategoryOwnerShared(m, userId);
-      const accountRow = found.account;
       await lockAccountsForBalanceWrite(m, [accountRow.id], userId);
       // Re-checked under the lock: a trade may have committed since.
       await assertNoInvestmentTransactions(m, userId, accountId);
@@ -106,6 +91,51 @@ export class SuperStatementService {
       earnings: written.earnings,
       transactionId: written.transaction?.id ?? null,
     };
+  }
+
+  /**
+   * The account a balance-tracked investment's money sits in and the category
+   * its earnings are filed under, created when there is none. Resolved before
+   * a write's transaction: creating a category records its own history, which
+   * must not run inside a caller's transaction.
+   */
+  async resolveEarnings(
+    userId: string,
+    accountId: string,
+  ): Promise<{ account: Account; categoryId: string }> {
+    const found = await withScopedDb(this.dataSource, async (m) => {
+      const account = await this.balanceAccount(m, userId, accountId);
+      return { account, known: await this.knownCategory(m, userId, account) };
+    });
+    const categoryId =
+      found.known ??
+      (
+        await this.categoriesService.create(userId, {
+          name: tr(
+            "common.superannuation.earningsCategoryName",
+            SUPER_EARNINGS_CATEGORY,
+          ),
+          type: "income",
+          taxExcluded: true,
+        })
+      ).id;
+    return { account: found.account, categoryId };
+  }
+
+  /** `resolveEarnings`, with the category set as the account's own. */
+  async adoptEarnings(userId: string, accountId: string): Promise<string> {
+    const { account, categoryId } = await this.resolveEarnings(
+      userId,
+      accountId,
+    );
+    if (account.assetCategoryId !== categoryId) {
+      await withScopedDb(this.dataSource, (m) =>
+        m
+          .getRepository(Account)
+          .update({ id: account.id, userId }, { assetCategoryId: categoryId }),
+      );
+    }
+    return categoryId;
   }
 
   private async writeEarnings(
