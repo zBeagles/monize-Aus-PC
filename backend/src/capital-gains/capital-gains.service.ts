@@ -540,7 +540,7 @@ export class CapitalGainsService {
            JOIN securities s ON s.id = p.security_id
           WHERE s.user_id = $1
             AND p.security_id = ANY($2::uuid[])
-            AND p.price_date BETWEEN $3 AND $4
+            AND p.price_date >= $3 AND p.price_date <= $4
             AND p.close_price IS NOT NULL
           ORDER BY p.security_id, p.price_date DESC`,
         [userId, securityIds, VALUE_WINDOW_START, CGT_REFORM_VALUE_DATE],
