@@ -140,7 +140,9 @@ The exclusion covers a fund with a saved row and one recognised by its Super Fun
 - **Custom reports** leave them out unless the report's account filter names the fund's account, as they do for an investment account's securities side.
 - **A category's own page** still lists every row filed under it, as the register does. Otherwise a category used only inside super would open on an empty page.
 
-Not covered: the capital gains reports still include super rows.
+- **The Capital Gains page** (`docs/specs/capital-gains-tax.md`) leaves out a fund's sales and distributions, saved or detected.
+
+Not covered: the Gains, Dividends & Interest report still includes a fund's investments.
 
 ### 5f. A statement balance in the investment returns
 
@@ -204,7 +206,7 @@ Where an entry belongs to a super fund, the cash account's transaction dialog sh
 - Per-year cap history (a cap row per year, as payroll deduction periods do). Today one pair of caps applies to whichever year is viewed.
 - Carry-forward of unused concessional cap and the non-concessional bring-forward rule; both depend on total super balance.
 - Division 293 tax, the transfer balance cap, pension phase, and an SG-rate check against salary (needs a salary source the app does not model).
-- Capital gains reports do not yet leave out super accounts (section 5e).
+- The Gains, Dividends & Interest report does not yet leave out super accounts (section 5e).
 - Earnings and return for a unit-tracked investment on this page.
 - Statement balances in the look-through and target allocation views (section 5f).
 - Defined benefit interests (UniSuper Defined Benefit Division): a stated benefit can be entered as a balance, but its changes are not investment returns.
