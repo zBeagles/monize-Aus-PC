@@ -15,7 +15,12 @@
 import { returnedRows } from "../common/db/query-result";
 import { accountHoldsNoTradesSql } from "../common/investment-filter.util";
 import { LEDGER_MOVEMENT_PREDICATE } from "../common/ledger-balance.sql";
+import { MONEY_SCALE, sumMoney } from "../common/round.util";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
+import { SUPER_FEES_CATEGORY_SQL } from "../superannuation/super-balance.queries";
+
+/** An `afterDate` every recorded day is after. */
+const BEFORE_ANY_ROW = "0001-01-01";
 
 /** Runs one parameterized statement through the caller's scoped door. */
 export type StatementBalanceQuery = (
@@ -30,7 +35,7 @@ export type StatementBalanceQuery = (
  */
 export const STATEMENT_ACCOUNTS_SQL = `
   SELECT acc.id, a.name, acc.currency_code, acc.asset_category_id,
-         st.fees_category_id,
+         ${SUPER_FEES_CATEGORY_SQL} AS fees_category_id,
          COALESCE(acc.opening_balance, 0) AS opening_balance,
          (SELECT MIN(t.transaction_date) FROM transactions t
            WHERE t.account_id = acc.id AND ${LEDGER_MOVEMENT_PREDICATE}) AS first_date
@@ -182,4 +187,37 @@ export async function loadStatementFlowRows(
         : []),
     ];
   });
+}
+
+/**
+ * The money put into each balance-tracked account up to `throughDate`, less
+ * what was taken out, by account id: its cost. The rest of its balance is what
+ * it earned after fees (`docs/specs/superannuation.md` 5f). An account with
+ * nothing recorded yet has no entry: its balance is still cash.
+ */
+export async function loadStatementCapital(
+  query: StatementBalanceQuery,
+  options: { userId: string; accountIds: string[]; throughDate: string },
+): Promise<Map<string, number>> {
+  const accounts = (await loadStatementBalanceAccounts(query, options)).filter(
+    (account) => investedAsOf(account, options.throughDate),
+  );
+  const flows = await loadStatementFlowRows(query, {
+    ...options,
+    accountIds: accounts.map((account) => account.accountId),
+    afterDate: BEFORE_ANY_ROW,
+  });
+  return new Map(
+    accounts.map(({ accountId }) => [
+      accountId,
+      sumMoney(
+        flows
+          .filter((flow) => flow.accountId === accountId)
+          .map((flow) =>
+            flow.action === InvestmentAction.BUY ? flow.total : -flow.total,
+          ),
+        MONEY_SCALE,
+      ),
+    ]),
+  );
 }

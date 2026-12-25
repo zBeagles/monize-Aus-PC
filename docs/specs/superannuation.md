@@ -162,7 +162,15 @@ An investment tracked by statement balance has no securities, so to the investme
 | 31 Dec to 30 Jun | 0 | 110,000 in, 1,500 out | 117,000 | 8,500 | 1 Jan: (108,500 + 1,500) / 110,000 = 1; 30 Jun: 117,000 / 108,500; 7.83% |
 | 30 Jun to 30 Sep, no statement | 117,000 | 0 | 117,000 | `null` | `null`, `noStatement` |
 
-Left out: the portfolio summary, its asset allocation and target allocation still show the balance as cash, and a market index overlay is unaffected.
+**What it holds now.** The portfolio summary, the holdings list and the Portfolio Value breakdown count the balance as a holding, not as cash:
+
+- Cost is the money put in less the money taken out: the balance less its earnings and fees to date. Gain is those earnings less fees, over that cost. In the example the cost is 108,500 and the gain 8,500, 7.83%. A percentage over a cost of zero or less is 0, as for any account.
+- Net invested leaves the earnings out, so they are part of Total Gain.
+- The allocation by security has a slice per fund, under its name. By tag it is untagged.
+- An account keeps its balance in `cashBalance`, with `statementCapital` (its cost) beside it; `statementCapital` is `null` for every other account. A fund with nothing recorded is still cash.
+- Today's rate converts a foreign fund's value and cost alike, so its gain carries no currency movement.
+
+Left out: the look-through allocations (country, sector, asset class) and the target allocation do not split the balance, and a market index overlay is unaffected.
 
 ### 5g. The fund's own transaction form
 
@@ -176,7 +184,7 @@ Where an entry belongs to a super fund, the cash account's transaction dialog sh
 | `other` | as `direction` says | the reader's choice, or none |
 
 - A negative amount reverses the type: a refunded fee, a loss for earnings.
-- A role with no category in the settings gets one: an existing category of the default name (section 3a), else a new one with that table's type and tax flag, saved as the role's choice. Before the first save of the settings, the first entry saves them, because the return (5f) reads the saved fees category. A choice already made is never replaced, and one category still marks one role. The category is written before the row, so a row refused afterwards leaves an empty category the next entry uses.
+- A role with no category in the settings gets one: an existing category of the default name (section 3a), else a new one with that table's type and tax flag, saved as the role's choice. Before the first save of the settings, the first entry saves them, so a later rename cannot change what marks the type. Until then the return (5d, 5f) takes the default category of the name as the fees category, as the settings do. A choice already made is never replaced, and one category still marks one role. The category is written before the row, so a row refused afterwards leaves an empty category the next entry uses.
 - The owner's transaction rules are not run on these rows: the category is the type.
 - Editing reads the type back from the category. A transfer, a split, a trade's cash row, an entry in a foreign currency and a reconciled row open the ordinary form, and the server refuses the first three. **Use the full form** opens it for anything else (a transfer from a bank account, a payee, tags, attachments).
 - The form is on the Transactions page, the Investments page and an investment account's register, for a dialog opened on one fund. With several accounts in view no fund is assumed. A delegate, who cannot read the funds, gets the ordinary form.
@@ -192,7 +200,7 @@ Where an entry belongs to a super fund, the cash account's transaction dialog sh
 - Division 293 tax, the transfer balance cap, pension phase, and an SG-rate check against salary (needs a salary source the app does not model).
 - Capital gains reports do not yet leave out super accounts (section 5e).
 - Earnings and return for a unit-tracked investment on this page.
-- Statement balances as an asset class in the allocation views (section 5f).
+- Statement balances in the look-through and target allocation views (section 5f).
 - Defined benefit interests (UniSuper Defined Benefit Division): a stated benefit can be entered as a balance, but its changes are not investment returns.
 - Fees recorded as investment charge lines (`investment_transaction_charges`) rather than cash rows.
 - Assistant and MCP tools for super.

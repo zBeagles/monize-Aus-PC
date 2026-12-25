@@ -84,9 +84,32 @@ export type { ReplayedBasisGap };
 export function netInvestedParts(
   cashBalance: number,
   flows: { buys: number; sells: number; income: number } | undefined,
+  /** What a balance-tracked fund earned: in its balance, but not put in. */
+  statementResult = 0,
 ): number[] {
   const { buys, sells, income } = flows ?? { buys: 0, sells: 0, income: 0 };
-  return [cashBalance, buys, -sells, -income];
+  return [cashBalance, buys, -sells, -income, -statementResult];
+}
+
+/**
+ * The gain of a fund tracked by the balance it states: that balance less the
+ * money put in, which is its earnings less fees (docs/specs/superannuation.md
+ * 5f). `null` for every other account. Such an account holds no trades, so
+ * this is its whole gain.
+ */
+function statementBalanceGain(
+  balance: number,
+  putIn: number | undefined,
+  places: number,
+): { capital: number; gainLoss: number; gainLossPercent: number } | null {
+  if (putIn === undefined) return null;
+  const capital = roundMoney(putIn, places);
+  const gainLoss = roundMoney(balance - capital, places);
+  return {
+    capital,
+    gainLoss,
+    gainLossPercent: capital > 0 ? (gainLoss / capital) * 100 : 0,
+  };
 }
 
 /**
@@ -2863,6 +2886,8 @@ export class PortfolioCalculationService {
       { buys: number; sells: number; income: number }
     >,
     rateCache: FxRateCache,
+    /** What was put into each balance-tracked account (`loadStatementCapital`). */
+    statementCapital: ReadonlyMap<string, number> = new Map(),
   ): Promise<AccountHoldings[]> {
     // Group holdings by account
     const holdingsByAccountMap = new Map<string, HoldingWithMarketValue[]>();
@@ -2926,6 +2951,12 @@ export class PortfolioCalculationService {
         income: 0,
       };
 
+      const statement = statementBalanceGain(
+        cashBalance,
+        statementCapital.get(linkedCashAccount?.id ?? ""),
+        placesOf(brokerageAccount.currencyCode),
+      );
+
       holdingsByAccount.push({
         accountId: brokerageAccount.id,
         accountName,
@@ -2936,17 +2967,19 @@ export class PortfolioCalculationService {
         totalCostBasis: acctTotals.totalCostBasis,
         totalMarketValue: acctTotals.totalMarketValue,
         unpricedHoldingsCount: acctTotals.unpricedHoldingsCount,
-        totalGainLoss: acctTotals.totalGainLoss,
-        totalGainLossPercent: acctTotals.totalGainLossPercent,
-        gainCostBasis: acctTotals.gainCostBasis,
+        totalGainLoss: statement?.gainLoss ?? acctTotals.totalGainLoss,
+        totalGainLossPercent:
+          statement?.gainLossPercent ?? acctTotals.totalGainLossPercent,
+        gainCostBasis: statement?.capital ?? acctTotals.gainCostBasis,
         unpricedCostBasis: acctTotals.unpricedCostBasis,
+        statementCapital: statement?.capital ?? null,
         fxComplete: acctTotals.fxComplete,
         missingRatePairs: acctTotals.missingRatePairs,
         pricesComplete: acctTotals.pricesComplete,
         unpricedSecurityIds: acctTotals.unpricedSecurityIds,
         valuationComplete: acctTotals.valuationComplete,
         netInvested: netInvestedFigure(
-          netInvestedParts(cashBalance, flows),
+          netInvestedParts(cashBalance, flows, statement?.gainLoss),
           placesOf(brokerageAccount.currencyCode),
         ),
       });
@@ -2975,6 +3008,12 @@ export class PortfolioCalculationService {
         income: 0,
       };
 
+      const statement = statementBalanceGain(
+        standaloneCashBalance,
+        statementCapital.get(standaloneAccount.id),
+        placesOf(standaloneAccount.currencyCode),
+      );
+
       holdingsByAccount.push({
         accountId: standaloneAccount.id,
         accountName: standaloneAccount.name,
@@ -2985,17 +3024,23 @@ export class PortfolioCalculationService {
         totalCostBasis: acctTotals.totalCostBasis,
         totalMarketValue: acctTotals.totalMarketValue,
         unpricedHoldingsCount: acctTotals.unpricedHoldingsCount,
-        totalGainLoss: acctTotals.totalGainLoss,
-        totalGainLossPercent: acctTotals.totalGainLossPercent,
-        gainCostBasis: acctTotals.gainCostBasis,
+        totalGainLoss: statement?.gainLoss ?? acctTotals.totalGainLoss,
+        totalGainLossPercent:
+          statement?.gainLossPercent ?? acctTotals.totalGainLossPercent,
+        gainCostBasis: statement?.capital ?? acctTotals.gainCostBasis,
         unpricedCostBasis: acctTotals.unpricedCostBasis,
+        statementCapital: statement?.capital ?? null,
         fxComplete: acctTotals.fxComplete,
         missingRatePairs: acctTotals.missingRatePairs,
         pricesComplete: acctTotals.pricesComplete,
         unpricedSecurityIds: acctTotals.unpricedSecurityIds,
         valuationComplete: acctTotals.valuationComplete,
         netInvested: netInvestedFigure(
-          netInvestedParts(standaloneCashBalance, standaloneFlows),
+          netInvestedParts(
+            standaloneCashBalance,
+            standaloneFlows,
+            statement?.gainLoss,
+          ),
           placesOf(standaloneAccount.currencyCode),
         ),
       });
@@ -3018,6 +3063,7 @@ export class PortfolioCalculationService {
    * Each slice's value is read once at `places`, the reporting currency's own,
    * from the exact sum of its holdings, and each share divides the unrounded
    * values (docs/specs/report-rounding-and-aggregation.md rule 8, section 6).
+   * A fund tracked by statement balance is a slice of its own, under its name.
    */
   async buildAllocation(
     sortedHoldings: HoldingWithMarketValue[],
@@ -3026,6 +3072,7 @@ export class PortfolioCalculationService {
     defaultCurrency: string,
     rateCache: FxRateCache,
     places: number,
+    statementFunds: ReadonlyArray<{ name: string; value: FxAggregate }> = [],
   ): Promise<AllocationItem[]> {
     const allocation: AllocationItem[] = [];
     const colors = [
@@ -3045,7 +3092,7 @@ export class PortfolioCalculationService {
       string,
       {
         name: string;
-        symbol: string;
+        symbol: string | null;
         currencyCode: string;
         value: FxAggregate;
       }
@@ -3081,9 +3128,16 @@ export class PortfolioCalculationService {
       }
     }
 
-    const consolidatedItems = [...consolidated.values()].sort(
-      (a, b) => b.value.unroundedSubtotal - a.value.unroundedSubtotal,
-    );
+    const consolidatedItems = [
+      ...consolidated.values(),
+      ...statementFunds
+        .filter((fund) => fund.value.sign > 0)
+        .map((fund) => ({
+          ...fund,
+          symbol: null,
+          currencyCode: defaultCurrency,
+        })),
+    ].sort((a, b) => b.value.unroundedSubtotal - a.value.unroundedSubtotal);
 
     // Percentages are measured against the sum of the slices actually drawn
     // (positive security values plus positive cash), not the net portfolio

@@ -1,5 +1,6 @@
 'use client';
 
+import { accountValueParts } from '@/lib/account-value-parts';
 import { useState, useMemo, useRef, useCallback } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import {
@@ -258,7 +259,7 @@ export function InvestmentPerformanceReport() {
       for (const acct of portfolio.holdingsByAccount) {
         totalMarketValue += acct.totalMarketValue;
         totalCashBalance += acct.cashBalance;
-        totalCostBasis += acct.totalCostBasis;
+        totalCostBasis += accountValueParts(acct).costBasis;
         unpricedHoldingsCount += acct.unpricedHoldingsCount ?? 0;
       }
       const totalPortfolioValue = totalMarketValue + totalCashBalance;

@@ -1,5 +1,8 @@
 import { stripPairSuffix } from "../accounts/account-name.util";
-import { StatementBalanceAccount } from "../net-worth/statement-balance-accounts.util";
+import {
+  StatementBalanceAccount,
+  loadStatementCapital,
+} from "../net-worth/statement-balance-accounts.util";
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -219,6 +222,12 @@ export interface AccountHoldings {
   gainCostBasis: number;
   /** Cost of the holdings left out of the gain because they have no value. */
   unpricedCostBasis: number;
+  /**
+   * The money put into a super fund tracked by statement balance, whose
+   * `cashBalance` is that balance and is invested, not cash. The gain above is
+   * then its earnings less fees, over this. `null` for every other account.
+   */
+  statementCapital: number | null;
   netInvested: number;
   /**
    * Completeness of *this account's* totals, which is a different question from
@@ -518,6 +527,11 @@ export interface LlmAccountHoldings {
   accountName: string;
   currency: string;
   cashBalance: number;
+  /**
+   * Present only for a super fund tracked by statement balance: the money put
+   * in. `cashBalance` is then the fund's balance, which is invested.
+   */
+  statementCapital?: number;
   totalCostBasis: number;
   totalMarketValue: number;
   /** Over the account's holdings that have a value (`gainCostBasis`). */
@@ -1252,9 +1266,23 @@ export class PortfolioService {
     // section 6), and every ratio divides the unrounded figures (rule 8).
     const places = await reportPlacesOf(this.dataSource, defaultCurrency);
 
+    // A super fund tracked by statement balance is invested, not idle cash
+    // (docs/specs/superannuation.md 5f): its balance joins the holdings below.
+    const statementCapital = await withScopedDb(this.dataSource, (m) =>
+      loadStatementCapital((sql, params) => m.query(sql, params), {
+        userId,
+        accountIds: cashAndStandaloneIds,
+        throughDate: todayYMD(),
+      }),
+    );
+    const balanceAccounts = [
+      ...categorised.cashAccounts,
+      ...categorised.standaloneAccounts,
+    ];
+
     // Calculate total cash value (converted to default currency)
     const cashResult = await this.calculationService.computeTotalCashValue(
-      [...categorised.cashAccounts, ...categorised.standaloneAccounts],
+      balanceAccounts.filter((a) => !statementCapital.has(a.id)),
       effectiveBalances,
       defaultCurrency,
       rateCache,
@@ -1288,9 +1316,44 @@ export class PortfolioService {
         effectiveBalances,
         investmentFlows,
         rateCache,
+        statementCapital,
       );
 
-    const holdingsAggregates = holdingsResult.aggregates;
+    const statement = await this.statementTotals(
+      holdingsByAccount,
+      defaultCurrency,
+      rateCache,
+    );
+    const statementCost = FxAggregate.difference(
+      statement.value,
+      statement.gain,
+    );
+    const holdingsAggregates = {
+      holdingsValue: FxAggregate.sum([
+        holdingsResult.aggregates.holdingsValue,
+        statement.value,
+      ]),
+      costBasis: FxAggregate.sum([
+        holdingsResult.aggregates.costBasis,
+        statementCost,
+      ]),
+      gainValue: FxAggregate.sum([
+        holdingsResult.aggregates.gainValue,
+        statement.value,
+      ]),
+      gainCost: FxAggregate.sum([
+        holdingsResult.aggregates.gainCost,
+        statementCost,
+      ]),
+    };
+    const totalHoldingsValue =
+      holdingsAggregates.holdingsValue.knownSubtotalAt(places);
+    const totalCostBasis = holdingsAggregates.costBasis.knownSubtotalAt(places);
+    const gainCostBasis = holdingsAggregates.gainCost.knownSubtotalAt(places);
+    const gain = FxAggregate.difference(
+      holdingsAggregates.gainValue,
+      holdingsAggregates.gainCost,
+    );
     // Cash and holdings folded before either is rounded, so the portfolio's
     // value is one rounding; adding the two readings could sit a cent off
     // (rule 2).
@@ -1304,13 +1367,10 @@ export class PortfolioService {
     // difference is taken before either side is rounded (`gainLoss`), as each
     // account's gain is, and its percentage divides the unrounded figures over
     // a cost that reads as money.
-    const totalGainLoss = holdingsResult.gainLoss;
+    const totalGainLoss = gain.knownSubtotalAt(places);
     const totalGainLossPercent =
-      holdingsResult.gainCostBasis > 0
-        ? (FxAggregate.difference(
-            holdingsAggregates.gainValue,
-            holdingsAggregates.gainCost,
-          ).unroundedSubtotal /
+      gainCostBasis > 0
+        ? (gain.unroundedSubtotal /
             holdingsAggregates.gainCost.unroundedSubtotal) *
           100
         : 0;
@@ -1336,13 +1396,15 @@ export class PortfolioService {
         for (const part of netInvestedParts(
           acct.cashBalance,
           investmentFlows.get(acct.accountId),
+          acct.statementCapital === null ? 0 : acct.totalGainLoss,
         )) {
           netInvestedAgg.addConverted(part);
         }
         continue;
       }
       const cash = await this.calculationService.convertToDefault(
-        acct.cashBalance,
+        // Of a balance-tracked fund, what was put in: its earnings were not.
+        acct.statementCapital ?? acct.cashBalance,
         acct.currencyCode,
         defaultCurrency,
         rateCache,
@@ -1379,6 +1441,7 @@ export class PortfolioService {
       defaultCurrency,
       rateCache,
       places,
+      statement.funds,
     );
 
     // Whether every component of these totals could be converted into the
@@ -1396,6 +1459,7 @@ export class PortfolioService {
       ...new Set([
         ...cashResult.missingRatePairs,
         ...holdingsResult.missingRatePairs,
+        ...statement.value.missingPairs,
         ...netInvestedAgg.missingPairs,
       ]),
     ].sort();
@@ -1429,14 +1493,10 @@ export class PortfolioService {
       valuation: {
         totalCashValue: cashResult.fxComplete ? totalCashValue : null,
         knownCashValueSubtotal: totalCashValue,
-        totalHoldingsValue: holdingsValueComplete
-          ? holdingsResult.totalHoldingsValue
-          : null,
-        knownHoldingsValueSubtotal: holdingsResult.totalHoldingsValue,
-        totalCostBasis: costBasisComplete
-          ? holdingsResult.totalCostBasis
-          : null,
-        knownCostBasisSubtotal: holdingsResult.totalCostBasis,
+        totalHoldingsValue: holdingsValueComplete ? totalHoldingsValue : null,
+        knownHoldingsValueSubtotal: totalHoldingsValue,
+        totalCostBasis: costBasisComplete ? totalCostBasis : null,
+        knownCostBasisSubtotal: totalCostBasis,
         totalNetInvested: netInvestedAgg.isComplete ? totalNetInvested : null,
         knownNetInvestedSubtotal: totalNetInvested,
         totalPortfolioValue: portfolioComplete ? totalPortfolioValue : null,
@@ -1450,7 +1510,7 @@ export class PortfolioService {
         knownGainLossSubtotal: totalGainLoss,
         totalGainLossPercent: gainComplete ? totalGainLossPercent : null,
         knownGainLossPercentSubtotal: totalGainLossPercent,
-        gainCostBasis: holdingsResult.gainCostBasis,
+        gainCostBasis,
         unpricedCostBasis: holdingsResult.unpricedCostBasis,
         fxComplete: missingRatePairs.length === 0,
         missingRatePairs,
@@ -1477,12 +1537,55 @@ export class PortfolioService {
         netInvestedAgg.isComplete &&
         holdingsResult.fxComplete &&
         holdingsResult.pricesComplete &&
+        statement.value.isComplete &&
         cashResult.fxComplete,
       cagrInputs: {
         netInvested: netInvestedAgg.unroundedSubtotal,
         portfolioValue: portfolioValue.unroundedSubtotal,
       },
     };
+  }
+
+  /**
+   * The super funds tracked by statement balance, in the reporting currency:
+   * what they hold, what of it was earned, and each fund's value for its slice
+   * of the allocation. Today's rate converts all of it, since the balance is
+   * stated today and has no trade to take a dated rate from.
+   */
+  private async statementTotals(
+    accounts: AccountHoldings[],
+    defaultCurrency: string,
+    rateCache: FxRateCache,
+  ): Promise<{
+    value: FxAggregate;
+    gain: FxAggregate;
+    funds: Array<{ name: string; value: FxAggregate }>;
+  }> {
+    const gain = new FxAggregate();
+    const funds: Array<{ name: string; value: FxAggregate }> = [];
+    for (const acct of accounts) {
+      if (acct.statementCapital === null) continue;
+      const convert = (amount: number) =>
+        this.calculationService.convertToDefault(
+          amount,
+          acct.currencyCode,
+          defaultCurrency,
+          rateCache,
+        );
+      const value = new FxAggregate();
+      value.add(
+        await convert(acct.cashBalance),
+        acct.currencyCode,
+        defaultCurrency,
+      );
+      gain.add(
+        await convert(acct.totalGainLoss),
+        acct.currencyCode,
+        defaultCurrency,
+      );
+      funds.push({ name: acct.accountName, value });
+    }
+    return { value: FxAggregate.sum(funds.map((f) => f.value)), gain, funds };
   }
 
   /**
@@ -1605,6 +1708,9 @@ export class PortfolioService {
         accountName: acct.accountName,
         currency: acct.currencyCode,
         cashBalance: roundMoneyValue(acct.cashBalance),
+        ...(acct.statementCapital === null
+          ? {}
+          : { statementCapital: asShown(acct.statementCapital) }),
         totalCostBasis: asShown(acct.totalCostBasis),
         totalMarketValue: asShown(acct.totalMarketValue),
         totalGainLoss: asShown(acct.totalGainLoss),

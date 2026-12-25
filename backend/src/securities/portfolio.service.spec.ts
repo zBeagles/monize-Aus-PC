@@ -2475,6 +2475,7 @@ describe("PortfolioService", () => {
             currencyCode: "CAD",
             cashAccountId: "cash-1",
             cashBalance: 250.12345,
+            statementCapital: null,
             holdings: [
               {
                 id: "h1",
@@ -3916,7 +3917,9 @@ describe("PortfolioService", () => {
 
       // First call: investment flows, second: CAGR earliest
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           // Investment flows: bought 5000, sold 1000, received 500 income
@@ -3955,7 +3958,9 @@ describe("PortfolioService", () => {
         { security_id: "sec-2", close_price: "95", price_date: "2026-02-07" },
       ]);
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           return [
@@ -4039,7 +4044,9 @@ describe("PortfolioService", () => {
 
       // First call: investment flows, second: CAGR earliest
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           return [
@@ -4088,7 +4095,7 @@ describe("PortfolioService", () => {
       const flowsCall = accountsRepository.query.mock.calls.find(
         (call) =>
           typeof call[0] === "string" &&
-          call[0].includes("investment_transactions"),
+          call[0].includes("FROM investment_transactions\n"),
       );
       expect(flowsCall).toBeDefined();
       expect(flowsCall![0]).toContain("total_amount * exchange_rate");
@@ -4132,7 +4139,9 @@ describe("PortfolioService", () => {
       );
 
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           // With the fix, the query returns flows already in CAD:
@@ -4194,7 +4203,9 @@ describe("PortfolioService", () => {
 
       // Cash balance 0, no flows → netInvested=0
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           return [{ account_id: "acct-cash-1", balance: "0" }];
@@ -4216,7 +4227,9 @@ describe("PortfolioService", () => {
       securityPriceRepository.query.mockResolvedValue([]);
 
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           return [{ account_id: "acct-cash-1", balance: "5000" }];
@@ -4252,7 +4265,9 @@ describe("PortfolioService", () => {
 
       // First call: investment flows, second: CAGR earliest
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           // buys=5000, sells=0, income=0 → netInvested = 0 + 5000 - 0 - 0 = 5000
@@ -4294,7 +4309,9 @@ describe("PortfolioService", () => {
 
       // First call: investment flows, second: CAGR earliest
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           // buys=4000, sells=0, income=0 → netInvested = 5000 + 4000 = 9000
@@ -4339,7 +4356,9 @@ describe("PortfolioService", () => {
       const earliestDate = fewDaysAgo.toISOString().split("T")[0];
 
       let queryCallCount = 0;
-      accountsRepository.query.mockImplementation(() => {
+      accountsRepository.query.mockImplementation((sql: string) => {
+        // No super fund is tracked by statement balance here.
+        if (sql.includes("superannuation_funds")) return [];
         queryCallCount++;
         if (queryCallCount === 1) {
           return [

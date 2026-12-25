@@ -1,5 +1,6 @@
 'use client';
 
+import { accountValueParts } from '@/lib/account-value-parts';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { type ReactNode, useMemo } from 'react';
 import { ManualRateEntry } from './ManualRateEntry';
@@ -81,9 +82,10 @@ export function PortfolioSummaryCard({
       let gainLoss = 0;
       let gainCostBasis = 0;
       for (const acct of summary.holdingsByAccount) {
-        cash += acct.cashBalance;
-        holdings += acct.totalMarketValue;
-        costBasis += acct.totalCostBasis;
+        const parts = accountValueParts(acct);
+        cash += parts.cash;
+        holdings += parts.holdings;
+        costBasis += parts.costBasis;
         netInvested += acct.netInvested;
         // The server's gain is over the holdings that have a value; value less
         // every cost charged an unpriced holding's cost against a value that

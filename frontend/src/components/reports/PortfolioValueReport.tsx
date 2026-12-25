@@ -1,5 +1,6 @@
 'use client';
 
+import { accountValueParts } from '@/lib/account-value-parts';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
@@ -1155,8 +1156,8 @@ export function PortfolioValueReport() {
     // the same defect as one on screen.
     const breakdownRows = portfolio?.holdingsByAccount.map((acct) => [
       mainAccountName(acct.accountName),
-      cellFor(fmtFull(acct.totalMarketValue), accountPartial(acct, acct.totalMarketValue)),
-      fmtFull(acct.cashBalance),
+      cellFor(fmtFull(accountValueParts(acct).holdings), accountPartial(acct, accountValueParts(acct).holdings)),
+      fmtFull(accountValueParts(acct).cash),
       cellFor(
         fmtFull(acct.totalMarketValue + acct.cashBalance),
         accountPartial(acct, acct.totalMarketValue + acct.cashBalance),
@@ -1809,10 +1810,10 @@ export function PortfolioValueReport() {
               comparison = compareValues(mainAccountName(a.accountName), mainAccountName(b.accountName));
               break;
             case 'holdings':
-              comparison = compareValues(a.totalMarketValue, b.totalMarketValue);
+              comparison = compareValues(accountValueParts(a).holdings, accountValueParts(b).holdings);
               break;
             case 'cash':
-              comparison = compareValues(a.cashBalance, b.cashBalance);
+              comparison = compareValues(accountValueParts(a).cash, accountValueParts(b).cash);
               break;
             case 'total':
               comparison = compareValues(
@@ -1899,13 +1900,13 @@ export function PortfolioValueReport() {
                     </td>
                     <td role="cell" className={`col-start-1 row-start-2 text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{breakdownColumns.holdings.label}</CellLabel>
-                      <PartialTotal total={accountPartial(acct, acct.totalMarketValue)} displayCurrency={acct.currencyCode}>
-                        {fmtFull(acct.totalMarketValue)}
+                      <PartialTotal total={accountPartial(acct, accountValueParts(acct).holdings)} displayCurrency={acct.currencyCode}>
+                        {fmtFull(accountValueParts(acct).holdings)}
                       </PartialTotal>
                     </td>
                     <td role="cell" className={`col-start-2 row-start-2 text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                       <CellLabel className={CAPTION_CLASS}>{breakdownColumns.cash.label}</CellLabel>
-                      {fmtFull(acct.cashBalance)}
+                      {fmtFull(accountValueParts(acct).cash)}
                     </td>
                     {/* Total: the headline figure, beside the account. */}
                     <td role="cell" className={`col-start-3 row-start-1 font-medium text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
