@@ -6,9 +6,9 @@ Each `expected*.json` below is a hand-derived answer sheet. `src/common/golden-l
 | --- | --- |
 | expected-bills.json | 520a57f07054ec56 |
 | expected-fire-couple-late.json | ec389ee0a1e8217a |
-| expected-fire-couple-supertax.json | c5939e4e2561174c |
+| expected-fire-couple-supertax.json | be646952206eeaad |
 | expected-fire-couple.json | 31745e5288af6d7b |
-| expected-fire.json | dad8159794950943 |
+| expected-fire.json | 3b0d354adef3a655 |
 | expected-franking.json | 532c601f309d0c81 |
 | expected-loan.json | c8a1740c7df54eb8 |
 | expected-super.json | 16d6b7dcae1ed71b |
@@ -164,8 +164,8 @@ Born after 30 June 1964, so preservation age 60, reached in 1978 + 60 = **2038**
 ## The retirement result
 
 - **Super at preservation if retiring at the start of 2034: 427,994** (SPREADSHEET, to the dollar).
-- The spreadsheet retires in 2033; the engine in **2034**, aged 56, **10 years** from the start, with the bridge covered and super alone short, so extra super contributions would help. The one-year difference is deliberate: the spreadsheet still pays that year's super contributions after the test (spec section 6). This is the figure to settle first when the app is compared.
-- Funds run out in **2056**, aged 78 (SPEC, section 7).
+- The spreadsheet retires in 2033; the engine's sums first pass in 2034 and, run year by year (last section), FIRE is **2035**, aged 57, **11 years** from the start, with the bridge covered and super alone short, so extra super contributions would help. The one-year difference is deliberate: the spreadsheet still pays that year's super contributions after the test (spec section 6). This is the figure to settle first when the app is compared.
+- Funds run out in **2061**, aged 83 (HAND, last section).
 
 ## Not yet derived
 
@@ -306,7 +306,7 @@ The planner now taxes super earnings (15% until pension phase), applies the new 
 The same household as slice 4b, run with the planner's default 15% tax on super earnings (until pension phase), the capital gains rules and the Age Pension still off.
 
 - **Rule used (spec sections 3 and 4):** a dollar of super is taxed `0.15 x nominal growth / (1 + inflation)` a year in today's dollars. In a working year the tax is that rate on the opening balance plus half the year's net flow, taken off the growth. In the test, super at preservation grows by `(1 + rB - xB)` a year to the first preservation year, then by `(1 + rR - xR) / (1 + rR)` a year to each person's own.
-- **Result:** FIRE stays 2036 (ages 56 and 53), but super at preservation falls from 950,178.78 (slice 4b) to 846,756.15, and super at the FIRE-year start from 879,826.48 to 812,026.86, so a bug that ignored the tax would fail.
+- **Result:** the sums still pass in 2036 (FIRE is 2037 once the years are run, last section), but super at preservation falls from 950,178.78 (slice 4b) to 846,756.15, and super at the FIRE-year start from 879,826.48 to 812,026.86, so a bug that ignored the tax would fail.
 - **Independence:** the figures come from a model written from the spec before the engine was run, and agree to the cent in every year to 2036.
 - **Not covered for the couple:** the capital gains rules and the Age Pension (separate scenarios), the retired years and the funds-run-out year.
 
