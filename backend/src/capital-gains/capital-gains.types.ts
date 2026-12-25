@@ -69,8 +69,10 @@ export interface CapitalGainsGap {
 
 export interface CapitalGainsSummary extends Omit<
   CgtYearResult,
-  "netCapitalGain"
+  "netCapitalGain" | "newRulesGain"
 > {
+  /** Null when the net gain is. */
+  newRulesGain: number | null;
   /** Null when anything it depends on is unknown. */
   netCapitalGain: number | null;
   /** The figure from what is known, when `netCapitalGain` is null. */

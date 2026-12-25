@@ -61,11 +61,13 @@ Losses are carried by folding every year from the first one with a sale or a sta
 
 Treasury Laws Amendment (Tax Reform No. 1) Act 2026 ([ATO](https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-gains-tax-reform), read 2026-12-25). For shares and fund units held by an individual:
 
-- A parcel held through 30 June 2027 is treated as sold just before 1 July 2027 at its market value and bought again for the same amount (s 112-155). The gain to that day is **deferred** to the real sale, and is a discount gain when the units were held 12 months by then. A loss to that day is a capital loss of the sale's year.
+- A parcel held through 30 June 2027 is treated as sold just before 1 July 2027 at its market value and bought again for the same amount (s 112-155). The gain to that day is **deferred** to the real sale, and is a discount gain when the units have been held 12 months by the real sale. A loss to that day is a capital loss of the sale's year.
 - The gain from that day is the proceeds less the new cost base. It gets no discount. With 12 months' ownership, counted from the first purchase, the cost base is multiplied by the CPI index number of the quarter of sale over that of the quarter the cost was incurred (September 2027 for a revalued parcel), to three places (s 960-275). Indexation can end a gain but never make a loss.
 - Losses come off deferred gains first, then the others (s 102-5 step 1). Within each the taxpayer chooses, so those with no discount go first.
 - The gain under the new rules is reported as `newRulesGain`: it carries a minimum tax rate of 30% (Division 119), which is not worked out here or in the Tax Estimate.
 - A fund statement's discounted part is read as a deferred gain and the rest as a new-rules gain. This is an estimate until the ATO publishes the statement's new layout.
+
+A parcel that arrives from 1 July 2027 with no recorded purchase date has no figure (`unknownPurchaseDate`). `lowestGain` ranks on the indexed figures.
 
 Market value is the security's last close from 23 to 30 June 2027, converted at the 30 June rate. CPI numbers come from the code table (`cgt-indexation.ts`, empty until the ABS publishes September 2027) or are typed by the owner. With either missing the figure is unknown (`unknownValue`, `unknownCpi`), never assumed.
 

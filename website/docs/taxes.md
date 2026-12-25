@@ -217,6 +217,8 @@ New rules apply to gains that accrue from 1 July 2027. A sale after that day of 
 
 Units bought from 1 July 2027 get indexation and no discount.
 
+If a holding has split since 30 June 2027, check that its stored price for that day is the one quoted at the time, before the split.
+
 Monize needs two things for this:
 
 1. A price for each holding on 30 June 2027, or in the week before it. Add it on the [Securities](investments.md) page if it is missing.

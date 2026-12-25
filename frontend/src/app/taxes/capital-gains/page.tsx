@@ -181,7 +181,6 @@ function CapitalGainsContent() {
             </div>
             {(result.cpi.length > 0 || result.missingQuarters.length > 0) && (
               <CapitalGainsCpiForm
-                key={JSON.stringify([result.cpi, result.missingQuarters])}
                 cpi={result.cpi}
                 missingQuarters={result.missingQuarters}
                 isSaving={isSaving}

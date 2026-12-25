@@ -35,6 +35,8 @@ export type CgtGap =
 export interface CgtReform {
   /** AUD a unit of the security was worth on 30 June 2027. */
   unitValue: (securityId: string) => number | null;
+  /** Why there is no value, where it is not simply a missing price. */
+  valueGap?: (securityId: string) => CgtGap;
   cpiOf: (quarter: string) => number | null;
 }
 
@@ -49,6 +51,8 @@ interface BeforeReform {
   /** Its market value then, which is its cost from 1 July 2027. */
   value: number | null;
   gap: CgtGap | null;
+  /** Why `value` is null. */
+  valueGap: CgtGap;
 }
 
 /** One ledger row, in replay order, with its amounts in AUD. */
@@ -182,20 +186,37 @@ function byTaxableGain(
   parcels: readonly Parcel[],
   unitPrice: number,
   soldOn: string,
+  reform: CgtReform,
 ): Parcel[] {
   const taxable = (parcel: Parcel): number => {
-    if (parcel.cost === null) return Number.POSITIVE_INFINITY;
+    const before = parcel.before;
+    if (
+      parcel.cost === null ||
+      (before && (before.cost === null || before.value === null))
+    ) {
+      return Number.POSITIVE_INFINITY;
+    }
     const gain = unitPrice - parcel.cost / parcel.quantity;
     const held = heldTwelveMonths(parcel.acquiredOn, soldOn);
     const halved = (value: number) => (value > 0 && held ? value / 2 : value);
     if (soldOn < CGT_REFORM_DATE) return roundMoney(halved(gain), 8);
-    // From 1 July 2027 only the part up to that day is halved.
-    const before = parcel.before;
-    const earlier =
-      before && before.cost !== null && before.value !== null
-        ? halved((before.value - before.cost) / parcel.quantity)
-        : 0;
-    return roundMoney(earlier + gain, 8);
+    // From 1 July 2027: the part up to that day halved, and the rest as the
+    // sale will state it, indexed. With no CPI number it ranks unindexed.
+    const earlier = before
+      ? halved(
+          ((before.value as number) - (before.cost as number)) /
+            parcel.quantity,
+        )
+      : 0;
+    const later = indexed(
+      cents(parcel.cost),
+      cents(unitPrice * parcel.quantity),
+      factorFor(parcel, soldOn, reform),
+    );
+    return roundMoney(
+      earlier + (later ? later.gain / parcel.quantity : gain),
+      8,
+    );
   };
   const ranked = byAge(parcels).map((parcel) => ({
     parcel,
@@ -312,6 +333,18 @@ function dateDecides(parcel: Parcel, soldOn: string, gain: number | null) {
   );
 }
 
+/**
+ * Recorded as arriving from 1 July 2027 with no purchase date, so it may have
+ * been held on 30 June 2027, and its CPI quarter is not known either way.
+ */
+function undatedSinceReform(parcel: Parcel): boolean {
+  return (
+    parcel.dateIsLatest &&
+    !parcel.before &&
+    parcel.acquiredOn >= CGT_REFORM_DATE
+  );
+}
+
 function saleParcel(
   parcel: Parcel,
   proceeds: number | null,
@@ -326,7 +359,13 @@ function saleParcel(
     parcel.gap ??
     (proceeds === null
       ? "unknownRate"
-      : dateDecides(parcel, soldOn, raw === null ? null : cents(proceeds - raw))
+      : // Bought on a day nobody recorded: it may be before 1 July 2027.
+        undatedSinceReform(parcel) ||
+          dateDecides(
+            parcel,
+            soldOn,
+            raw === null ? null : cents(proceeds - raw),
+          )
         ? "unknownPurchaseDate"
         : raw !== null && figures === null
           ? "unknownCpi"
@@ -354,7 +393,7 @@ function beforeReformLine(
   const gain = cost === null || value === null ? null : cents(value - cost);
   const gap =
     value === null
-      ? "unknownValue"
+      ? before.valueGap
       : (before.gap ??
         (dateDecides(parcel, soldOn, gain) ? "unknownPurchaseDate" : null));
   return {
@@ -370,13 +409,19 @@ function beforeReformLine(
 }
 
 /** Revalue every parcel held at its market value on 30 June 2027. */
-function revalue(parcels: Parcel[], unitValue: number | null): void {
+function revalue(
+  parcels: Parcel[],
+  securityId: string,
+  reform: CgtReform,
+): void {
+  const unitValue = reform.unitValue(securityId);
+  const valueGap = reform.valueGap?.(securityId) ?? "unknownValue";
   for (const parcel of parcels) {
     const value =
       unitValue === null ? null : cents(unitValue * parcel.quantity);
-    parcel.before = { cost: parcel.cost, value, gap: parcel.gap };
+    parcel.before = { cost: parcel.cost, value, gap: parcel.gap, valueGap };
     parcel.cost = value;
-    parcel.gap = value === null ? "unknownValue" : null;
+    parcel.gap = value === null ? valueGap : null;
   }
 }
 
@@ -408,7 +453,12 @@ function sell(
 ): void {
   const ordered =
     method === "lowestGain" && row.proceeds !== null && row.quantity > 0
-      ? byTaxableGain(position.parcels, row.proceeds / row.quantity, row.date)
+      ? byTaxableGain(
+          position.parcels,
+          row.proceeds / row.quantity,
+          row.date,
+          reform,
+        )
       : byAge(position.parcels);
   const { taken, missing } = take(position, ordered, row.quantity);
   if (missing > 0) {
@@ -501,9 +551,10 @@ function costBaseGain(
   acquiredOn: string | null,
   discountable: boolean,
   date: string,
+  undated = false,
 ): CgtDisposalParcel {
   const reform = date >= CGT_REFORM_DATE;
-  const known = reform || acquiredOn !== null || discountable;
+  const known = undated ? false : reform || acquiredOn !== null || discountable;
   return {
     acquiredOn,
     quantity,
@@ -637,6 +688,7 @@ function adjust(
           parcel.dateIsLatest ? null : parcel.acquiredOn,
           heldTwelveMonths(parcel.acquiredOn, date),
           date,
+          undatedSinceReform(parcel),
         ),
       );
     }
@@ -703,11 +755,12 @@ export function foldCgtParcels(
     if (!revalued && row.date >= CGT_REFORM_DATE) {
       revalued = true;
       for (const [securityId, held] of positionsOf) {
-        const value = reform.unitValue(securityId);
-        for (const position of held) revalue(position.parcels, value);
+        for (const position of held) {
+          revalue(position.parcels, securityId, reform);
+        }
       }
       for (const { row: out, parcels } of inTransit.values()) {
-        revalue(parcels, reform.unitValue(out.securityId));
+        revalue(parcels, out.securityId, reform);
       }
     }
     const key = `${row.accountId}:${row.securityId}`;

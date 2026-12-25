@@ -22,9 +22,10 @@ export function CapitalGainsCpiForm({ cpi, missingQuarters, isSaving, onSave }: 
   const t = useTranslations('taxes.capitalGains.cpi');
   const stored = new Map(cpi.map((c) => [c.quarter, c.value]));
   const quarters = [...new Set([...stored.keys(), ...missingQuarters])].sort();
-  const [values, setValues] = useState<Record<string, number | undefined>>(() =>
-    Object.fromEntries(stored),
-  );
+  // Only what has been typed, so a reload keeps the other unsaved entries.
+  const [edits, setEdits] = useState<Record<string, number | null>>({});
+  const valueOf = (quarter: string) =>
+    quarter in edits ? edits[quarter] : (stored.get(quarter) ?? null);
   const name = (quarter: string) =>
     t(QUARTER_MONTHS[Number(quarter.slice(-1)) - 1], { year: Number(quarter.slice(0, 4)) });
 
@@ -38,7 +39,7 @@ export function CapitalGainsCpiForm({ cpi, missingQuarters, isSaving, onSave }: 
           className="flex items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            onSave(quarter, values[quarter] ?? null);
+            onSave(quarter, valueOf(quarter));
           }}
         >
           <div className="flex-1">
@@ -46,14 +47,14 @@ export function CapitalGainsCpiForm({ cpi, missingQuarters, isSaving, onSave }: 
               label={name(quarter)}
               decimalPlaces={2}
               min={1}
-              value={values[quarter]}
-              onChange={(v) => setValues((prev) => ({ ...prev, [quarter]: v }))}
+              value={valueOf(quarter) ?? undefined}
+              onChange={(v) => setEdits((prev) => ({ ...prev, [quarter]: v ?? null }))}
             />
           </div>
           <Button
             type="submit"
             variant="outline"
-            disabled={isSaving || (values[quarter] ?? null) === (stored.get(quarter) ?? null)}
+            disabled={isSaving || valueOf(quarter) === (stored.get(quarter) ?? null)}
             aria-label={t('saveLabel', { quarter: name(quarter) })}
           >
             {t('save')}

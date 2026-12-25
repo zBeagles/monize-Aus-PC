@@ -473,3 +473,81 @@ describe("foldCgtParcels from 1 July 2027 (spec section 7)", () => {
     expect(sales.map((s) => s.parcels[0].gain)).toEqual([250, 250]);
   });
 });
+
+describe("foldCgtParcels from 1 July 2027: dates and parcel choice", () => {
+  const row = (part: Partial<CgtRow>): CgtRow => ({
+    id: "r",
+    date: "2027-08-01",
+    financialYear: 2028,
+    accountId: "a1",
+    taxpayer: "owner",
+    securityId: "s1",
+    action: InvestmentAction.BUY,
+    quantity: 100,
+    linkedTransactionId: null,
+    cost: 1000,
+    proceeds: null,
+    adjustment: null,
+    gap: null,
+    ...part,
+  });
+  const sale = (proceeds: number) =>
+    row({
+      id: "x",
+      date: "2029-08-01",
+      financialYear: 2030,
+      action: InvestmentAction.SELL,
+      cost: null,
+      proceeds,
+    });
+  const reform: CgtReform = {
+    unitValue: () => 15,
+    cpiOf: (q) => ({ "2027-Q3": 100, "2029-Q3": 110 })[q] ?? null,
+  };
+
+  it("states no gain for units that arrive later with no purchase date", () => {
+    const [sold] = foldCgtParcels(
+      [row({ action: InvestmentAction.TRANSFER_IN }), sale(2000)],
+      () => "fifo",
+      reform,
+    );
+    expect(sold.parcels[0]).toMatchObject({
+      gain: null,
+      gap: "unknownPurchaseDate",
+    });
+  });
+
+  it("ranks on the indexed gain", () => {
+    const [sold] = foldCgtParcels(
+      [
+        row({ id: "old" }),
+        row({ id: "new", date: "2029-07-01", cost: 1050 }),
+        sale(1200),
+      ],
+      () => "lowestGain",
+      reform,
+    );
+    expect(sold.parcels[0]).toMatchObject({
+      acquiredOn: "2027-08-01",
+      gain: 100,
+    });
+  });
+
+  it("takes units of unknown earlier cost last", () => {
+    const [sold] = foldCgtParcels(
+      [
+        row({
+          id: "added",
+          date: "2025-01-10",
+          action: InvestmentAction.ADD_SHARES,
+        }),
+        row({ id: "bought" }),
+        sale(2000),
+      ],
+      () => "lowestGain",
+      reform,
+    );
+    expect(sold.parcels).toHaveLength(1);
+    expect(sold.parcels[0].acquiredOn).toBe("2027-08-01");
+  });
+});

@@ -252,6 +252,8 @@ export class CapitalGainsService {
         knownNetCapitalGain: result.netCapitalGain,
         statementOtherGains: statements.otherGains,
         statementDiscountGains: statements.discountGains,
+        // A part of an incomplete figure is not stated as the whole.
+        newRulesGain: trusted ? result.newRulesGain : null,
         netGainBeyondStatements: trusted
           ? sumMoney([result.netCapitalGain, -statements.net], 2)
           : null,
@@ -471,18 +473,23 @@ export class CapitalGainsService {
       context.settings.cpi.map((c) => [c.quarter, c.value]),
     );
     const missingQuarters = new Set<string>();
-    const unitValues =
+    const { values: unitValues, unrated } =
       endDate >= CGT_REFORM_DATE
         ? await this.unitValues(userId, [
             ...new Set(held.map(({ tx }) => tx.securityId as string)),
           ])
-        : new Map<string, number>();
+        : {
+            values: new Map<string, number>(),
+            unrated: new Map<string, string>(),
+          };
     const reform: CgtReform = {
       unitValue: (securityId) => unitValues.get(securityId) ?? null,
+      valueGap: (securityId) =>
+        unrated.has(securityId) ? "unknownRate" : "unknownValue",
       cpiOf: (quarter) => {
-        const value = CPI_INDEX[quarter] ?? typed.get(quarter) ?? null;
-        if (value === null) missingQuarters.add(quarter);
-        return value;
+        const indexNumber = CPI_INDEX[quarter] ?? typed.get(quarter) ?? null;
+        if (indexNumber === null) missingQuarters.add(quarter);
+        return indexNumber;
       },
     };
     const disposals = foldCgtParcels(
@@ -502,7 +509,12 @@ export class CapitalGainsService {
       .filter((d) => d.share > 0);
     return {
       disposals,
-      missingPairs,
+      // With the pair a 30 June 2027 value lacked.
+      missingPairs: (accountId: string, securityId: string) => {
+        const pair = unrated.get(securityId);
+        const own = missingPairs(accountId, securityId);
+        return pair ? [...new Set([...own, pair])] : own;
+      },
       missingQuarters: [...missingQuarters].sort(),
     };
   }
@@ -511,7 +523,11 @@ export class CapitalGainsService {
   private async unitValues(
     userId: string,
     securityIds: string[],
-  ): Promise<Map<string, number>> {
+  ): Promise<{
+    values: Map<string, number>;
+    /** Securities with a price but no rate into AUD, and the pair. */
+    unrated: Map<string, string>;
+  }> {
     const rows: Array<{
       security_id: string;
       close_price: string;
@@ -531,6 +547,7 @@ export class CapitalGainsService {
       ),
     );
     const values = new Map<string, number>();
+    const unrated = new Map<string, string>();
     for (const row of rows) {
       const { rate } = await this.rates.resolveStoredRate(
         row.currency_code,
@@ -538,11 +555,13 @@ export class CapitalGainsService {
         CGT_REFORM_VALUE_DATE,
         { mode: "historical" },
       );
-      if (rate !== null) {
+      if (rate === null) {
+        unrated.set(row.security_id, `${row.currency_code}/${TAX_CURRENCY}`);
+      } else {
         values.set(row.security_id, Number(row.close_price) * rate);
       }
     }
-    return values;
+    return { values, unrated };
   }
 
   private withShare(

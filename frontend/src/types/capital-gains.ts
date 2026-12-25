@@ -72,7 +72,8 @@ export interface CapitalGainsSummary {
   statementDiscountGains: number;
   netGainBeyondStatements: number | null;
   /** Gains left under the rules from 1 July 2027. */
-  newRulesGain: number;
+  /** Null when the net gain is. */
+  newRulesGain: number | null;
 }
 
 export interface CapitalGainsCpi {
