@@ -32,6 +32,7 @@ function getCurrencyFromExchange(
   if (!exchange) return null;
   return IMPORT_CURRENCY_BY_EXCHANGE[importExchangeName(exchange)] || null;
 }
+import { unhideCategory } from "../categories/hidden-category";
 
 @Injectable()
 export class ImportEntityCreatorService {
@@ -84,6 +85,9 @@ export class ImportEntityCreatorService {
       });
 
       if (existingCategory) {
+        if (existingCategory.isHidden) {
+          await unhideCategory(manager, userId, existingCategory.id);
+        }
         categoryMap.set(catMapping.originalName, existingCategory.id);
         processedCategories.set(cacheKey, existingCategory.id);
         continue;
@@ -149,6 +153,7 @@ export class ImportEntityCreatorService {
     });
 
     if (existing) {
+      if (existing.isHidden) await unhideCategory(manager, userId, existing.id);
       processedCategories.set(cacheKey, existing.id);
       return existing.id;
     }

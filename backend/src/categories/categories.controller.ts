@@ -126,9 +126,12 @@ export class CategoriesController {
     includeSystem?: boolean,
     @Query("usage", new ParseBoolPipe({ optional: true }))
     usage?: boolean,
+    @Query("includeHidden", new ParseBoolPipe({ optional: true }))
+    includeHidden?: boolean,
   ) {
     return this.categoriesService.findAll(req.user.id, includeSystem || false, {
       withUsage: usage || false,
+      includeHidden: includeHidden || false,
     });
   }
 
@@ -324,6 +327,18 @@ export class CategoriesController {
       );
     }
     return this.categoriesService.remove(req.user.id, id, reassignTo);
+  }
+
+  @Post(":id/unhide")
+  @ApiOperation({ summary: "Bring a hidden default category back into use" })
+  @ApiParam({ name: "id", description: "Category UUID" })
+  @ApiResponse({ status: 201, description: "Category unhidden" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Category not found" })
+  @AllowDelegate()
+  @DelegateRequiresCapability("categories", "delete")
+  unhide(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
+    return this.categoriesService.unhide(req.user.id, id);
   }
 
   @Get(":id/transaction-count")

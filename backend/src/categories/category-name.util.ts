@@ -123,7 +123,7 @@ export async function loadQualifiedCategoryNames(
   } = {},
 ): Promise<Map<string, string>> {
   const categories = await m.getRepository(Category).find({
-    where: { userId },
+    where: { userId, isHidden: false },
     select: ["id", "name", "parentId", "categoryType"],
   });
   const qualified = qualifiedNamesById(categories);

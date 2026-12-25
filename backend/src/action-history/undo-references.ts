@@ -114,7 +114,10 @@ export async function assertNoReferencesBeforeDelete(
   );
   if (!rows?.length) return;
   const find = (isRedo && check.redoFind) || check.find;
-  const references = await find(manager, action.userId, action.entityId);
+  let references = await find(manager, action.userId, action.entityId);
+  if (action.entityType === "category") {
+    references = await withoutHiddenChildren(manager, action, references);
+  }
   if (references.length === 0) return;
   const name = rows[0].name ?? "";
   const summary = recordInUseSummary(references);
@@ -132,6 +135,28 @@ export async function assertNoReferencesBeforeDelete(
         ),
     references,
   );
+}
+
+/**
+ * A default category is hidden, not removed, so hidden subcategories stay under
+ * it and do not stand in the way (docs/specs/default-categories.md).
+ */
+async function withoutHiddenChildren<T extends { kind: string }>(
+  manager: EntityManager,
+  action: ActionHistory,
+  references: T[],
+): Promise<T[]> {
+  if (!references.some((r) => r.kind === "subcategories")) return references;
+  const rows: { blocked: boolean }[] = await manager.query(
+    `SELECT (default_key IS NULL OR EXISTS (
+              SELECT 1 FROM categories c
+               WHERE c.parent_id = p.id AND NOT c.is_hidden)) AS blocked
+       FROM categories p WHERE p.id = $1 AND p.user_id = $2`,
+    [action.entityId, action.userId],
+  );
+  return rows?.[0]?.blocked === false
+    ? references.filter((r) => r.kind !== "subcategories")
+    : references;
 }
 
 /** The columns of a restored line or bucket a person can edit: [column, snapshot key]. */

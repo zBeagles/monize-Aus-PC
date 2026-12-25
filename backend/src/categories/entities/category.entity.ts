@@ -92,6 +92,22 @@ export class Category {
   @Column({ name: "is_system", default: false })
   isSystem: boolean;
 
+  /**
+   * The default-catalog entry this category is; null for one the person made
+   * (docs/specs/default-categories.md). A default is hidden, never deleted.
+   */
+  @Column({
+    name: "default_key",
+    type: "varchar",
+    length: 150,
+    nullable: true,
+  })
+  defaultKey?: string | null;
+
+  /** Out of use: offered nowhere, listed only (greyed) on the Categories page. */
+  @Column({ name: "is_hidden", type: "boolean", default: false })
+  isHidden?: boolean;
+
   @CreateDateColumn({ name: "created_at" })
   createdAt: Date;
 }

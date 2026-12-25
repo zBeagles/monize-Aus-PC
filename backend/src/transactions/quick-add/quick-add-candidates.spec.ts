@@ -133,7 +133,7 @@ describe("loadQuickAddCandidates", () => {
       expect.objectContaining({ where: { userId: USER } }),
     );
     expect(s.categories.find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: USER } }),
+      expect.objectContaining({ where: { userId: USER, isHidden: false } }),
     );
     expect(loaded.accounts).toEqual([
       { id: "a1", name: "Chequing", currencyCode: "cad", currentBalance: 12.5 },

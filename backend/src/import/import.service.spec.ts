@@ -3332,7 +3332,7 @@ describe("ImportService", () => {
       const result = await service.getExistingCategories(userId);
 
       expect(categoriesRepository.find).toHaveBeenCalledWith({
-        where: { userId },
+        where: { userId, isHidden: false },
         order: { name: "ASC" },
       });
       expect(result).toEqual(categories);

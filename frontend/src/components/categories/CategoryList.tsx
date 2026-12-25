@@ -40,9 +40,26 @@ const logger = createLogger('CategoryList');
  */
 function buildCategoryActions(
   category: Category,
-  labels: { edit: string; delete: string },
-  handlers: { onEdit: (category: Category) => void; onDeleteClick: (category: Category) => void },
+  labels: { edit: string; delete: string; hide: string; unhide: string },
+  handlers: {
+    onEdit: (category: Category) => void;
+    onDeleteClick: (category: Category) => void;
+    onUnhide: (category: Category) => void;
+  },
 ): RowAction[] {
+  // A hidden category can only be brought back.
+  if (category.isHidden) {
+    return [
+      {
+        key: 'unhide',
+        label: labels.unhide,
+        icon: 'activate',
+        tone: 'success',
+        onClick: () => handlers.onUnhide(category),
+      },
+    ];
+  }
+  const isDefault = Boolean(category.defaultKey);
   return [
     {
       key: 'edit',
@@ -53,8 +70,8 @@ function buildCategoryActions(
     },
     {
       key: 'delete',
-      label: labels.delete,
-      icon: 'delete',
+      label: isDefault ? labels.hide : labels.delete,
+      icon: isDefault ? 'hide' : 'delete',
       tone: 'delete',
       destructive: true,
       onClick: () => handlers.onDeleteClick(category),
@@ -167,6 +184,7 @@ interface CategoryRowProps {
   cellPadding: string;
   onEdit: (category: Category) => void;
   onDeleteClick: (category: Category) => void;
+  onUnhide: (category: Category) => void;
   onViewTransactions: (category: Category) => void;
   index: number;
   getRowHandlers: (category: Category) => RowPressHandlers;
@@ -191,6 +209,7 @@ const CategoryRow = memo(function CategoryRow({
   cellPadding,
   onEdit,
   onDeleteClick,
+  onUnhide,
   onViewTransactions,
   index,
   getRowHandlers,
@@ -205,16 +224,24 @@ const CategoryRow = memo(function CategoryRow({
   const actions = useMemo(
     () => buildCategoryActions(
       category,
-      { edit: tc('actions.edit'), delete: tc('actions.delete') },
-      { onEdit, onDeleteClick },
+      {
+        edit: tc('actions.edit'),
+        delete: tc('actions.delete'),
+        hide: t('list.hide'),
+        unhide: t('list.unhide'),
+      },
+      { onEdit, onDeleteClick, onUnhide },
     ),
-    [category, tc, onEdit, onDeleteClick],
+    [category, t, tc, onEdit, onDeleteClick, onUnhide],
   );
 
   // Dense rows drop to the bare colour dot: an icon at that row height is
   // noise rather than a cue.
   const glyphIcon =
     density === 'dense' ? null : (category.effectiveIcon ?? category.icon);
+
+  // Greyed, but the actions stay legible so Unhide reads as available.
+  const greyed = category.isHidden ? 'opacity-50' : '';
 
   const nameCell = (
     <>
@@ -240,6 +267,19 @@ const CategoryRow = memo(function CategoryRow({
       {category.isSystem && density !== 'dense' && (
         <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">{t('list.systemBadge')}</span>
       )}
+      {category.defaultKey && (
+        <span
+          className="ml-2 text-xs text-gray-400 dark:text-gray-500"
+          title={t('list.defaultBadgeTitle')}
+        >
+          {t('list.defaultBadge')}
+        </span>
+      )}
+      {category.isHidden && (
+        <span className="ml-2 text-xs font-semibold text-gray-500 dark:text-gray-400">
+          {t('list.hiddenBadge')}
+        </span>
+      )}
     </>
   );
 
@@ -256,7 +296,7 @@ const CategoryRow = memo(function CategoryRow({
         {...getRowHandlers(category)}
       >
         <td className="p-0">
-          <div className={cellPadding}>
+          <div className={`${cellPadding} ${greyed}`}>
             {/* The tree level indents the whole card, so a subcategory still
                 reads as belonging to the parent above it. */}
             <div
@@ -310,7 +350,7 @@ const CategoryRow = memo(function CategoryRow({
       data-level={category._level || 0}
         {...getRowHandlers(category)}
     >
-      <td className={`${cellPadding} whitespace-nowrap`}>
+      <td className={`${greyed} ${cellPadding} whitespace-nowrap`}>
         <div
           className="flex items-center"
           style={{ paddingLeft: `${(category._level || 0) * (density === 'dense' ? 0.75 : 1.5)}rem` }}
@@ -318,25 +358,25 @@ const CategoryRow = memo(function CategoryRow({
           {nameCell}
         </div>
       </td>
-      <td className={`${cellPadding} whitespace-nowrap hidden sm:table-cell`}>
+      <td className={`${greyed} ${cellPadding} whitespace-nowrap hidden sm:table-cell`}>
         <CategoryTypePill category={category} density={density} />
       </td>
-      <td className={`${cellPadding} whitespace-nowrap text-center hidden sm:table-cell`}>
+      <td className={`${greyed} ${cellPadding} whitespace-nowrap text-center hidden sm:table-cell`}>
         <TaxFlag category={category} source={taxSources.deductible} label={t('list.colTaxDeductible')} />
       </td>
-      <td className={`${cellPadding} whitespace-nowrap text-center hidden sm:table-cell`}>
+      <td className={`${greyed} ${cellPadding} whitespace-nowrap text-center hidden sm:table-cell`}>
         <TaxFlag category={category} source={taxSources.excluded} label={t('list.colTaxExcluded')} />
       </td>
       {ownerName !== undefined && (
-        <td className={`${cellPadding} whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 hidden sm:table-cell`}>
+        <td className={`${greyed} ${cellPadding} whitespace-nowrap text-sm text-gray-600 dark:text-gray-400 hidden sm:table-cell`}>
           {ownerName ?? '-'}
         </td>
       )}
-      <td className={`${cellPadding} whitespace-nowrap text-right text-sm text-gray-600 dark:text-gray-400 hidden md:table-cell`}>
+      <td className={`${greyed} ${cellPadding} whitespace-nowrap text-right text-sm text-gray-600 dark:text-gray-400 hidden md:table-cell`}>
         {formatNumber(category.usageCount ?? category.transactionCount ?? 0, 0)}
       </td>
       {density === 'normal' && (
-        <td className={`${cellPadding}`}>
+        <td className={`${greyed} ${cellPadding}`}>
           <div className="text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate">
             {category.description || '-'}
           </div>
@@ -444,6 +484,20 @@ export function CategoryList({
     router.push(`/transactions?categoryId=${category.id}`);
   }, [router]);
 
+  const handleUnhide = useCallback(
+    async (category: Category) => {
+      try {
+        await categoriesApi.unhide(category.id);
+        toast.success(t('toasts.unhidden'));
+        onRefresh();
+      } catch (error) {
+        toast.error(getErrorMessage(error, t('toasts.unhideFailed')));
+        logger.error(error);
+      }
+    },
+    [t, onRefresh],
+  );
+
   const handleDeleteClick = useCallback((category: Category) => {
     if (category.isSystem) {
       toast.error(t('toasts.cannotDeleteSystem'));
@@ -467,21 +521,32 @@ export function CategoryList({
       // One request: the server moves the rows and deletes in one transaction,
       // so a refusal leaves everything where it was.
       await categoriesApi.delete(deleteCategory.id, reassignToCategoryId);
-      toast.success(t('toasts.deleted'));
-      if (onDelete) {
-        onDelete(deleteCategory.id);
-      }
-      // A reassign changed the target's count too, which dropping the row
-      // does not show.
-      if (!onDelete || reassignToCategoryId !== undefined) {
+      if (deleteCategory.defaultKey) {
+        // Hidden, not gone: the row stays, greyed.
+        toast.success(t('toasts.hidden'));
         onRefresh();
+      } else {
+        toast.success(t('toasts.deleted'));
+        if (onDelete) {
+          onDelete(deleteCategory.id);
+        }
+        // A reassign changed the target's count too, which dropping the row
+        // does not show.
+        if (!onDelete || reassignToCategoryId !== undefined) {
+          onRefresh();
+        }
       }
     } catch (error) {
       const entries = getRecordInUseEntries(error);
       if (entries) {
         setInUse({ category: deleteCategory, entries });
       } else {
-        toast.error(getErrorMessage(error, t('toasts.deleteFailed')));
+        toast.error(
+          getErrorMessage(
+            error,
+            t(deleteCategory.defaultKey ? 'toasts.hideFailed' : 'toasts.deleteFailed'),
+          ),
+        );
         logger.error(error);
       }
     } finally {
@@ -643,6 +708,7 @@ export function CategoryList({
                 cellPadding={cellPadding}
                 onEdit={onEdit}
                 onDeleteClick={handleDeleteClick}
+                onUnhide={handleUnhide}
                 onViewTransactions={handleViewTransactions}
                 index={index}
                 getRowHandlers={getRowHandlers}
@@ -657,7 +723,7 @@ export function CategoryList({
       <DeleteCategoryDialog
         isOpen={deleteCategory !== null}
         category={deleteCategory}
-        categories={categories}
+        categories={categories.filter((c) => !c.isHidden)}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteCategory(null)}
       />
@@ -674,8 +740,13 @@ export function CategoryList({
         actions={actionSheet.category
           ? buildCategoryActions(
               actionSheet.category,
-              { edit: tc('actions.edit'), delete: tc('actions.delete') },
-              { onEdit, onDeleteClick: handleDeleteClick },
+              {
+                edit: tc('actions.edit'),
+                delete: tc('actions.delete'),
+                hide: t('list.hide'),
+                unhide: t('list.unhide'),
+              },
+              { onEdit, onDeleteClick: handleDeleteClick, onUnhide: handleUnhide },
             )
           : []}
         onClose={() => setActionSheet({ open: false, category: null })}

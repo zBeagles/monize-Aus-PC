@@ -115,6 +115,9 @@ function restoredIds(
  * `BackupRestoreDatabaseService` owns everything inside it. The ordering between
  * them is the whole safety argument, and it is stated once, here.
  */
+import { I18nService } from "nestjs-i18n";
+import { syncDefaultCategoriesAfter } from "../categories/default-category-sync";
+
 @Injectable()
 export class BackupRestoreService {
   private readonly logger = new Logger(BackupRestoreService.name);
@@ -138,6 +141,7 @@ export class BackupRestoreService {
      * the early re-read.
      */
     @Optional() private readonly cryptoFx?: CryptoFxProvider,
+    @Optional() private readonly i18n?: I18nService,
   ) {}
 
   /**
@@ -535,6 +539,14 @@ export class BackupRestoreService {
               userId,
               delegationSnapshot,
               idRemap,
+            );
+            // A file from before default categories were marked has none, and
+            // may lack some: mark and add them now rather than at next start.
+            await syncDefaultCategoriesAfter(
+              this.dataSource,
+              this.i18n,
+              userId,
+              this.logger,
             );
             // The restore may have inserted currencies (a coin among them);
             // the crypto adapter re-reads on its next question rather than

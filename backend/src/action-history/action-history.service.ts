@@ -65,6 +65,10 @@ import { Account } from "../accounts/entities/account.entity";
 import { withResolvedMortgageTypeProperty } from "../accounts/legacy-mortgage-type.util";
 import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-flag.util";
 import { Category } from "../categories/entities/category.entity";
+import {
+  clearHiddenPreferences,
+  unhideCategory,
+} from "../categories/hidden-category";
 import { Payee } from "../payees/entities/payee.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import { stripTagFromSchedules } from "../tags/tag-references";
@@ -2929,27 +2933,105 @@ export class ActionHistoryService {
     const action = await this.withLiveHouseholdMember(recorded, manager);
     const moved =
       action.action === "delete" ? movedRowsOf(action.beforeData) : null;
-    if (!moved) {
+    let restoredId = action.entityId;
+    const hideHandled = await this.undoCategoryHide(action, manager);
+    const replacement = hideHandled
+      ? null
+      : await this.replacementDefault(action, manager);
+    if (hideHandled) {
+      // The row never left; only its flag and its moved rows change back.
+    } else if (replacement) {
+      await unhideCategory(manager, action.userId, replacement);
+      restoredId = replacement;
+      // So a redo acts on the category the undo brought back.
+      recorded.entityId = replacement;
+    } else if (!moved) {
       await this.undoSimpleEntity(action, manager, Category, "categories");
       return;
+    } else {
+      const { movedRows: _movedRows, ...snapshot } = action.beforeData ?? {};
+      await this.undoSimpleEntity(
+        { ...action, beforeData: snapshot },
+        manager,
+        Category,
+        "categories",
+      );
     }
-    const { movedRows: _movedRows, ...snapshot } = action.beforeData ?? {};
-    await this.undoSimpleEntity(
-      { ...action, beforeData: snapshot },
-      manager,
-      Category,
-      "categories",
-    );
-    if (action.entityId) {
+    if (moved && restoredId) {
       await moveListedRows(
         manager,
         action.userId,
         moved,
         moved.to,
-        action.entityId,
+        restoredId,
         true,
       );
     }
+  }
+
+  /**
+   * A default category is hidden, never deleted (docs/specs/default-categories.md):
+   * the undo of a hide unhides it, its redo hides it again, undoing the creation
+   * of a category that has since become a default hides it, and redoing that
+   * creation unhides it.
+   */
+  private async undoCategoryHide(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<boolean> {
+    const id = action.entityId;
+    if (!id) return false;
+    // A redo arrives inverted, with the hide's snapshot in `afterData`.
+    if (action.action === "delete" && action.beforeData?.hidden === true) {
+      await unhideCategory(manager, action.userId, id);
+      return true;
+    }
+    if (action.action !== "create" && action.action !== "delete") return false;
+    const rows:
+      { default_key: string | null; is_hidden: boolean }[] | undefined =
+      await manager.query(
+        "SELECT default_key, is_hidden FROM categories WHERE id = $1 AND user_id = $2",
+        [id, action.userId],
+      );
+    const current = rows?.[0];
+    if (action.action === "delete") {
+      // The redo of a creation whose undo could only hide the row.
+      if (current?.is_hidden !== true) return false;
+      await unhideCategory(manager, action.userId, id);
+      return true;
+    }
+    if (!current?.default_key) return false;
+    await clearHiddenPreferences(manager, action.userId, id);
+    await manager.update(
+      Category,
+      { id, userId: action.userId },
+      { isHidden: true },
+    );
+    return true;
+  }
+
+  /**
+   * The default that took a deleted category's place (added at a start since),
+   * or `null`. Re-inserting beside it would make a twin, or break the unique
+   * name, so the undo brings that one back and moves the rows onto it.
+   */
+  private async replacementDefault(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<string | null> {
+    const before = action.beforeData;
+    if (action.action !== "delete" || typeof before?.name !== "string") {
+      return null;
+    }
+    const rows: { id: string }[] | undefined = await manager.query(
+      `SELECT id FROM categories
+        WHERE user_id = $1 AND default_key IS NOT NULL
+          AND parent_id IS NOT DISTINCT FROM $2::uuid
+          AND lower(btrim(name)) = lower(btrim($3))
+        LIMIT 1`,
+      [action.userId, before.parentId ?? null, before.name],
+    );
+    return rows?.[0]?.id ?? null;
   }
 
   /**

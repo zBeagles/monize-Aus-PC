@@ -10,6 +10,10 @@ export interface Category {
   description: string | null;
   icon: string | null;
   color: string | null;
+  /** The default-catalog entry this is; `null` for one the person made. */
+  defaultKey?: string | null;
+  /** A default taken out of use; only the Categories page receives these. */
+  isHidden?: boolean;
   /**
    * The colour and icon actually shown: this category's own, or the nearest
    * ancestor's when it sets none. Resolved server-side in one walk up the

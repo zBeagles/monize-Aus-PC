@@ -100,6 +100,6 @@ describe('renderActionDescription', () => {
     expect(KNOWN_DESCRIPTION_KEYS.has('convertedToTransaction')).toBe(true);
     expect(KNOWN_DESCRIPTION_KEYS.has('postedScheduledTransaction')).toBe(true);
     expect(KNOWN_DESCRIPTION_KEYS.has('confirmedTransactionAmount')).toBe(true);
-    expect(KNOWN_DESCRIPTION_KEYS.size).toBe(48);
+    expect(KNOWN_DESCRIPTION_KEYS.size).toBe(49);
   });
 });

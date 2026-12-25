@@ -123,7 +123,7 @@ describe("CategoriesController", () => {
       expect(mockCategoriesService.findAll).toHaveBeenCalledWith(
         "user-1",
         true,
-        { withUsage: false },
+        { withUsage: false, includeHidden: false },
       );
     });
 
@@ -135,7 +135,7 @@ describe("CategoriesController", () => {
       expect(mockCategoriesService.findAll).toHaveBeenCalledWith(
         "user-1",
         false,
-        { withUsage: true },
+        { withUsage: true, includeHidden: false },
       );
     });
 
@@ -147,7 +147,7 @@ describe("CategoriesController", () => {
       expect(mockCategoriesService.findAll).toHaveBeenCalledWith(
         "user-1",
         false,
-        { withUsage: false },
+        { withUsage: false, includeHidden: false },
       );
     });
   });

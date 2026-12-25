@@ -829,7 +829,7 @@ export class TransactionRuleToolPrepService {
     if (refs.categories.length > 0) {
       await withScopedDb(this.dataSource, async (m) => {
         const categories = await m.getRepository(Category).find({
-          where: { userId },
+          where: { userId, isHidden: false },
           select: ["id", "name", "parentId"],
         });
         for (const match of resolveCategoryNamePaths(

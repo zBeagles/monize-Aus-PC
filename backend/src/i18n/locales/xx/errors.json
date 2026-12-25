@@ -390,7 +390,11 @@
     "reassignOwnerOnly": "[XX-Only the owner can move transactions to another category-XX]",
     "inUse": "[XX-Category \"{{ name }}\" cannot be deleted: it is still used by {{ summary }}. Reassign or remove these first.-XX]",
     "typeChangeHeldByInvestmentCharge": "[XX-{{ name }} must stay an Expense category: a fee or a tax on an investment transaction uses it. Reassign those charges first.-XX]",
-    "typeChangeHeldByInvestmentIncome": "[XX-{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.-XX]"
+    "typeChangeHeldByInvestmentIncome": "[XX-{{ name }} must stay an Income category: an investment distribution reports its income under it. Reassign those distributions first.-XX]",
+    "hidden": "[XX-{{ name }} is hidden. Unhide it first.-XX]",
+    "hiddenNameExists": "[XX-A hidden default category already has this name. Unhide it on the Categories page instead.-XX]",
+    "hideHasSubcategories": "[XX-Cannot hide a category with subcategories. Hide or move the subcategories first.-XX]",
+    "hideInUse": "[XX-Category \"{{ name }}\" cannot be hidden: it is still used by {{ summary }}. Reassign or remove these first.-XX]"
   },
   "common": {
     "invalidUuid": "[XX-Invalid UUID: {{ id }}-XX]",

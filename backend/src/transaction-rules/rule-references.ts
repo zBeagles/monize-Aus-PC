@@ -200,11 +200,16 @@ export async function findMissingReferences(
   const missing = async <T extends { id: string }>(
     entity: EntityTarget<T>,
     wanted: readonly string[],
+    extra: Record<string, unknown> = {},
   ): Promise<string[]> => {
     if (wanted.length === 0) return [];
     const found = await m.getRepository(entity).find({
       select: { id: true } as never,
-      where: { id: In([...wanted]), userId } as unknown as FindOptionsWhere<T>,
+      where: {
+        id: In([...wanted]),
+        userId,
+        ...extra,
+      } as unknown as FindOptionsWhere<T>,
     });
     const present = new Set(found.map((row) => row.id));
     return wanted.filter((id) => !present.has(id));
@@ -212,7 +217,8 @@ export async function findMissingReferences(
   return {
     accountIds: await missing(Account, ids.accountIds),
     payeeIds: await missing(Payee, ids.payeeIds),
-    categoryIds: await missing(Category, ids.categoryIds),
+    // A hidden category reads as missing, as a deleted one does.
+    categoryIds: await missing(Category, ids.categoryIds, { isHidden: false }),
     tagIds: await missing(Tag, ids.tagIds),
   };
 }

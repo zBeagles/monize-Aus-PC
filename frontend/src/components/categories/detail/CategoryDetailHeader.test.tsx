@@ -42,6 +42,7 @@ function renderHeader(
     onViewTransactions: vi.fn(),
     onEdit: vi.fn(),
     onDelete: vi.fn(),
+    onUnhide: vi.fn(),
   };
   const { container } = render(
     <CategoryDetailHeader

@@ -17,7 +17,11 @@
     "switchPlaceholder": "Filter categories...",
     "switchNoMatches": "No categories match",
     "since": "Category since {date}",
-    "transferPill": "Transfer"
+    "transferPill": "Transfer",
+    "hide": "Hide",
+    "unhide": "Unhide",
+    "defaultBadge": "Default",
+    "hiddenBadge": "Hidden"
   },
   "summary": {
     "spentThisYear": "Spent This Year",

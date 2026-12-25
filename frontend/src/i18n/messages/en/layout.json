@@ -100,6 +100,7 @@
       "createdCategory": "Created category \"{name}\"",
       "updatedCategory": "Updated category \"{name}\"",
       "deletedCategory": "Deleted category \"{name}\"",
+      "hidCategory": "Hid category \"{name}\"",
       "createdInstitution": "Created institution \"{name}\"",
       "updatedInstitution": "Updated institution \"{name}\"",
       "deletedInstitution": "Deleted institution \"{name}\"",
