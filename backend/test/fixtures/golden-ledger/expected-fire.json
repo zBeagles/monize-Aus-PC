@@ -1,5 +1,5 @@
 {
-  "status": "Each figure names its source: SPREADSHEET (Beagle's own spreadsheet), HAND (worked from docs/specs/fire-projection.md) or SPEC (stated in the spec as engine output, not independent). Checked against the engine by golden-ledger-fire.integration.spec.ts; the run-out year differs, see DERIVATIONS.md. Not yet reviewed by Beagle.",
+  "status": "Each figure names its source: SPREADSHEET (Beagle's own spreadsheet), HAND (worked from docs/specs/fire-projection.md) or SPEC (stated in the spec as engine output, not independent). Checked against the engine by golden-ledger-fire.integration.spec.ts; see DERIVATIONS.md. Not yet reviewed by Beagle.",
   "scenario": "spreadsheet-option-1",
   "realRates": {
     "accumulation": {
@@ -26,19 +26,19 @@
   },
   "fire": {
     "spreadsheetYear": 2033,
-    "engineYear": 2034,
-    "yearsToFire": 10,
-    "ageAtFire": 56,
+    "engineYear": 2035,
+    "yearsToFire": 11,
+    "ageAtFire": 57,
     "bridgeOk": true,
     "superOk": false,
     "combinedOk": true,
     "additionalSuperHelps": true,
-    "source": "SPEC; the one-year difference from the spreadsheet is deliberate (spec section 6)"
+    "source": "HAND (independent model, DERIVATIONS.md): retiring in 2034 runs short before age 80; differs from the spreadsheet by spec sections 3 and 6"
   },
   "fundsRun": {
-    "outYear": 2056,
-    "ageAtRunOut": 78,
-    "source": "SPEC"
+    "outYear": 2061,
+    "ageAtRunOut": 83,
+    "source": "HAND (independent model, DERIVATIONS.md)"
   },
   "year2024": {
     "salary": 180000.0,

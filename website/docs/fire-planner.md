@@ -52,7 +52,7 @@ At the start of each year, the planner asks two questions:
 1. **Can you bridge to super?** Your investments outside super must cover every year of spending from now until super can be reached at **preservation age** (60 for anyone born after 30 June 1964). Each person's super waits for their own preservation age, so for a couple of different ages, outside investments and the first person's super must also cover the years until the second can reach theirs.
 2. **Will it last after that?** What is left outside super, plus your super grown to preservation age, must cover your spending until the age you set under **Super must last until age**.
 
-The first year both answers are yes is your **FIRE year**. From that year salary and super contributions stop. Spending is paid from investments outside super first, and from super only once it can be reached; the planner never draws on super before preservation age.
+Those two answers are sums that leave some things out, such as tax on your investments, so the planner then runs your plan from that year, one year at a time, to the age super must last to. The first year where both answers are yes and no year goes short is your **FIRE year**. From that year salary and super contributions stop. Spending is paid from investments outside super first, and from super only once it can be reached; the planner never draws on super before preservation age.
 
 Other income that continues after FIRE, such as a defined-benefit pension or net rent, is taken off what each year costs, after its tax. So is the [Age Pension](#age-pension) in the years it would be paid.
 
@@ -149,7 +149,7 @@ Leave **Year you stop full-time work** blank to test your FIRE year, or enter an
 - **FIRE number**: the total you need when you stop, inside and outside super in the proportions the plan expects. **Progress** is what you hold today as a share of it.
 - **Coast FIRE**: the first year you could stop saving and spend all your pay, and still stop work in the year being tested. Enter a later year to see how much sooner you could coast.
 
-This test follows every year's tax on your investments, which the FIRE year on the Planner tab does not. A plan can reach FIRE there and still need a little more here.
+At your expected returns, stopping in your FIRE year always lasts here, because the planner runs the same years to choose that year.
 
 Three stress tests then show whether the money lasts until the age you set under **Super must last until age**:
 

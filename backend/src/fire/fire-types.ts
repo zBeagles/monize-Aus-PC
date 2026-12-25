@@ -388,6 +388,8 @@ export interface FireYearRow {
   bridgeOk: boolean;
   superOk: boolean;
   combinedOk: boolean;
+  /** No year goes short when retiring then, to the age super must last to. */
+  lastsOk: boolean;
   /** Spending no balance could fund this year; 0 when fully funded. */
   shortfall: number;
 }

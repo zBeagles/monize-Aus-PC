@@ -152,6 +152,7 @@ function row(year: number, phase: FireYearRow['phase']): FireYearRow {
     bridgeOk: true,
     superOk: true,
     combinedOk: true,
+    lastsOk: true,
     shortfall: phase === 'SUPER_ACCESSIBLE' ? 500 : 0,
   };
 }
