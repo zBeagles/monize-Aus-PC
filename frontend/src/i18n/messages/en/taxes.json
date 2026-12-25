@@ -487,7 +487,7 @@
     },
     "unavailable": {
       "title": "No figure for this year",
-      "unsupportedYear": "FY{year, number, ::group-off} is outside the years this page covers, FY2001 to FY2027. New capital gains rules start on 1 July 2027.",
+      "unsupportedYear": "FY{year, number, ::group-off} is outside the years this page covers, which start at FY2001.",
       "financialYearNotJuly": "Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.",
       "currencyNotAud": "Capital gains are worked out in Australian dollars. Set your default currency to AUD under Settings, Preferences.",
       "choosePerson": "Choose a person. Tax is worked out for each person separately.",
@@ -507,7 +507,8 @@
         "lossesBroughtForward": "Losses from earlier years",
         "discount": "50% discount, after losses",
         "lossesCarriedForward": "Losses to carry into next year"
-      }
+      },
+      "newRules": "{amount} of your gains accrued from 1 July 2027. The ATO taxes these at no less than 30%, which the Tax Estimate does not work out."
     },
     "gaps": {
       "heading": "The full figure cannot be worked out yet:",
@@ -518,7 +519,9 @@
       "changedOwner": "{holding} in {account}: units moved to another person, or into or out of super. That counts as a sale at market value. Replace the transfer with a sale from one account and a purchase in the other, at that day's value.",
       "noUnits": "{holding} in {account}: a cost base decrease is recorded for a year with no units held or sold. Check the units, or the investment tax statement, for that year.",
       "statementCurrencies": "An investment tax statement has no exchange rate into AUD ({currencies}). Add the rate under Tools, Currencies.",
-      "priorYears": "Some sales in earlier years are incomplete ({years}), so the losses carried in are unknown. Enter the losses you carried into FY{year, number, ::group-off}, or 0 if you had none."
+      "priorYears": "Some sales in earlier years are incomplete ({years}), so the losses carried in are unknown. Enter the losses you carried into FY{year, number, ::group-off}, or 0 if you had none.",
+      "unknownValue": "{holding} in {account}: there is no price for 30 June 2027. Add the price for that date on the Securities page.",
+      "unknownCpi": "{holding} in {account}: a CPI index number is missing. Enter it under CPI index numbers."
     },
     "openingLoss": {
       "heading": "Losses from earlier years",
@@ -548,7 +551,9 @@
       "ownerChange": "Moved to another owner",
       "dateUnknown": "Not recorded",
       "discountYes": "50%",
-      "discountNo": "None"
+      "discountNo": "None",
+      "beforeReform": "Up to 30 June 2027",
+      "afterReform": "From 1 July 2027"
     },
     "empty": {
       "title": "No sales in FY{year, number, ::group-off}",
@@ -563,8 +568,19 @@
       "proceeds": "Proceeds",
       "cost": "Cost base",
       "gain": "Gain or loss",
-      "discount": "Discount"
+      "discount": "Discount",
+      "period": "Part"
     },
-    "notModelled": "Not included: property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead."
+    "notModelled": "Not included: property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.",
+    "cpi": {
+      "heading": "CPI index numbers",
+      "help": "From 1 July 2027 your cost is indexed for inflation. Enter the All Groups CPI index number for each quarter below, from the Australian Bureau of Statistics (abs.gov.au, Consumer Price Index).",
+      "march": "March {year, number, ::group-off} quarter",
+      "june": "June {year, number, ::group-off} quarter",
+      "september": "September {year, number, ::group-off} quarter",
+      "december": "December {year, number, ::group-off} quarter",
+      "save": "Save",
+      "saveLabel": "Save {quarter}"
+    }
   }
 }

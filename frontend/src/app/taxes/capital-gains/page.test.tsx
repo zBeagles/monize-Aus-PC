@@ -3,15 +3,16 @@ import { fireEvent, render, screen, waitFor } from '@/test/render';
 import CapitalGainsPage from './page';
 import type { CapitalGains, CapitalGainsSummary } from '@/types/capital-gains';
 
-const { get, setOpeningLoss, setSaleMethod, exportToCsv, members } = vi.hoisted(() => ({
+const { get, setCpi, setOpeningLoss, setSaleMethod, exportToCsv, members } = vi.hoisted(() => ({
   get: vi.fn(),
+  setCpi: vi.fn(),
   setOpeningLoss: vi.fn(),
   setSaleMethod: vi.fn(),
   exportToCsv: vi.fn(),
   members: { current: [] as Array<{ id: string; name: string }> },
 }));
 
-vi.mock('@/lib/capital-gains', () => ({ capitalGainsApi: { get, setOpeningLoss, setSaleMethod } }));
+vi.mock('@/lib/capital-gains', () => ({ capitalGainsApi: { get, setCpi, setOpeningLoss, setSaleMethod } }));
 vi.mock('@/lib/csv-export', () => ({ exportToCsv }));
 vi.mock('@/hooks/useHouseholdMembers', () => ({
   useHouseholdMembers: () => ({ members: members.current, loaded: true, error: null, reload: vi.fn() }),
@@ -28,7 +29,7 @@ vi.mock('@/components/layout/PageLayout', () => ({
 const summary = (part: Partial<CapitalGainsSummary> = {}): CapitalGainsSummary => ({
   otherGains: 250, discountGains: 1000, losses: 0, lossesBroughtForward: 0, lossesApplied: 0,
   discount: 500, netCapitalGain: 750, knownNetCapitalGain: 750, lossesCarriedForward: 0,
-  statementOtherGains: 0, statementDiscountGains: 0, netGainBeyondStatements: 750,
+  statementOtherGains: 0, statementDiscountGains: 0, netGainBeyondStatements: 750, newRulesGain: 0,
   ...part,
 });
 
@@ -44,7 +45,7 @@ const answer = (part: Partial<CapitalGains> = {}): CapitalGains => ({
       { acquiredOn: '2025-12-01', quantity: 50, proceeds: 1000, cost: 750, gain: 250, discountable: false, gap: null },
     ],
   }],
-  gaps: [], unknownPriorYears: [], missingCurrencies: [], summary: summary(), unavailable: null,
+  gaps: [], unknownPriorYears: [], missingCurrencies: [], cpi: [], missingQuarters: [], summary: summary(), unavailable: null,
   ...part,
 });
 
@@ -55,6 +56,7 @@ describe('CapitalGainsPage', () => {
     get.mockReset().mockResolvedValue(answer());
     setOpeningLoss.mockReset().mockResolvedValue(undefined);
     setSaleMethod.mockReset().mockResolvedValue(undefined);
+    setCpi.mockReset().mockResolvedValue(undefined);
   });
 
   it('shows the net gain, the figure for the Tax Estimate and each parcel', async () => {
@@ -187,5 +189,27 @@ describe('CapitalGainsPage', () => {
     get.mockResolvedValue(answer({ disposals: [] }));
     render(<CapitalGainsPage />);
     expect(await screen.findByText('No sales in FY2026')).toBeInTheDocument();
+  });
+
+  it('shows the two parts of a sale from 1 July 2027 and saves a missing CPI number', async () => {
+    const base = answer();
+    get.mockResolvedValue(answer({
+      disposals: [{
+        ...base.disposals[0],
+        parcels: [
+          { ...base.disposals[0].parcels[0], period: 'beforeReform' },
+          { ...base.disposals[0].parcels[1], period: 'afterReform', gain: null, gap: 'unknownCpi' },
+        ],
+      }],
+      missingQuarters: ['2027-Q3'],
+      summary: summary({ newRulesGain: 350 }),
+    }));
+    render(<CapitalGainsPage />);
+    expect(await screen.findByText('Up to 30 June 2027')).toBeInTheDocument();
+    expect(screen.getByText('From 1 July 2027')).toBeInTheDocument();
+    expect(screen.getByText(/350\.00 of your gains accrued from 1 July 2027/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('September 2027 quarter'), { target: { value: '101.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save September 2027 quarter' }));
+    await waitFor(() => expect(setCpi).toHaveBeenCalledWith('2027-Q3', 101.5));
   });
 });

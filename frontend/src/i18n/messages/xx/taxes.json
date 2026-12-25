@@ -487,7 +487,7 @@
     },
     "unavailable": {
       "title": "[XX-No figure for this year-XX]",
-      "unsupportedYear": "[XX-FY{year, number, ::group-off} is outside the years this page covers, FY2001 to FY2027. New capital gains rules start on 1 July 2027.-XX]",
+      "unsupportedYear": "[XX-FY{year, number, ::group-off} is outside the years this page covers, which start at FY2001.-XX]",
       "financialYearNotJuly": "[XX-Australian tax years start in July. Set your financial year to start in July under Settings, Preferences.-XX]",
       "currencyNotAud": "[XX-Capital gains are worked out in Australian dollars. Set your default currency to AUD under Settings, Preferences.-XX]",
       "choosePerson": "[XX-Choose a person. Tax is worked out for each person separately.-XX]",
@@ -507,7 +507,8 @@
         "lossesBroughtForward": "[XX-Losses from earlier years-XX]",
         "discount": "[XX-50% discount, after losses-XX]",
         "lossesCarriedForward": "[XX-Losses to carry into next year-XX]"
-      }
+      },
+      "newRules": "[XX-{amount} of your gains accrued from 1 July 2027. The ATO taxes these at no less than 30%, which the Tax Estimate does not work out.-XX]"
     },
     "gaps": {
       "heading": "[XX-The full figure cannot be worked out yet:-XX]",
@@ -518,7 +519,9 @@
       "changedOwner": "[XX-{holding} in {account}: units moved to another person, or into or out of super. That counts as a sale at market value. Replace the transfer with a sale from one account and a purchase in the other, at that day's value.-XX]",
       "noUnits": "[XX-{holding} in {account}: a cost base decrease is recorded for a year with no units held or sold. Check the units, or the investment tax statement, for that year.-XX]",
       "statementCurrencies": "[XX-An investment tax statement has no exchange rate into AUD ({currencies}). Add the rate under Tools, Currencies.-XX]",
-      "priorYears": "[XX-Some sales in earlier years are incomplete ({years}), so the losses carried in are unknown. Enter the losses you carried into FY{year, number, ::group-off}, or 0 if you had none.-XX]"
+      "priorYears": "[XX-Some sales in earlier years are incomplete ({years}), so the losses carried in are unknown. Enter the losses you carried into FY{year, number, ::group-off}, or 0 if you had none.-XX]",
+      "unknownValue": "[XX-{holding} in {account}: there is no price for 30 June 2027. Add the price for that date on the Securities page.-XX]",
+      "unknownCpi": "[XX-{holding} in {account}: a CPI index number is missing. Enter it under CPI index numbers.-XX]"
     },
     "openingLoss": {
       "heading": "[XX-Losses from earlier years-XX]",
@@ -548,7 +551,9 @@
       "ownerChange": "[XX-Moved to another owner-XX]",
       "dateUnknown": "[XX-Not recorded-XX]",
       "discountYes": "[XX-50%-XX]",
-      "discountNo": "[XX-None-XX]"
+      "discountNo": "[XX-None-XX]",
+      "beforeReform": "[XX-Up to 30 June 2027-XX]",
+      "afterReform": "[XX-From 1 July 2027-XX]"
     },
     "empty": {
       "title": "[XX-No sales in FY{year, number, ::group-off}-XX]",
@@ -563,8 +568,19 @@
       "proceeds": "[XX-Proceeds-XX]",
       "cost": "[XX-Cost base-XX]",
       "gain": "[XX-Gain or loss-XX]",
-      "discount": "[XX-Discount-XX]"
+      "discount": "[XX-Discount-XX]",
+      "period": "[XX-Part-XX]"
     },
-    "notModelled": "[XX-Not included: property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.-XX]"
+    "notModelled": "[XX-Not included: property and other assets, coins held in a crypto account, capital gain distributions with no investment tax statement, indexation for purchases before 21 September 1999, assets bought before 20 September 1985, rollovers such as scrip-for-scrip takeovers, and small business concessions. Gains on bonds are often taxed as income instead.-XX]",
+    "cpi": {
+      "heading": "[XX-CPI index numbers-XX]",
+      "help": "[XX-From 1 July 2027 your cost is indexed for inflation. Enter the All Groups CPI index number for each quarter below, from the Australian Bureau of Statistics (abs.gov.au, Consumer Price Index).-XX]",
+      "march": "[XX-March {year, number, ::group-off} quarter-XX]",
+      "june": "[XX-June {year, number, ::group-off} quarter-XX]",
+      "september": "[XX-September {year, number, ::group-off} quarter-XX]",
+      "december": "[XX-December {year, number, ::group-off} quarter-XX]",
+      "save": "[XX-Save-XX]",
+      "saveLabel": "[XX-Save {quarter}-XX]"
+    }
   }
 }

@@ -6,6 +6,7 @@ import {
   taxMemberShare,
   type TaxMemberScope,
 } from "../built-in-reports/tax-member-share";
+import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { superFundAccountExclusionSql } from "../common/asset-value-change-filter.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { todayYMD } from "../common/date-utils";
@@ -30,7 +31,13 @@ import {
   CgtSaleMethod,
   disposalTotal,
   foldCgtParcels,
+  CgtReform,
 } from "./cgt-parcels";
+import {
+  CGT_REFORM_DATE,
+  CGT_REFORM_VALUE_DATE,
+  CPI_INDEX,
+} from "./cgt-indexation";
 import {
   cgtAmounts,
   FIRST_CGT_YEAR,
@@ -49,6 +56,8 @@ import {
 
 const TAX_CURRENCY = "AUD";
 const TAX_YEAR_START_MONTH = 7;
+/** How old a close may be and still be the value on 30 June 2027. */
+const VALUE_WINDOW_START = "2027-06-23";
 
 /** A year's statement gains for one person. */
 interface StatementYear {
@@ -71,6 +80,7 @@ function settingsFrom(stored: unknown): CapitalGainsSettings {
   return {
     openingLosses: value.openingLosses ?? [],
     saleMethods: value.saleMethods ?? [],
+    cpi: value.cpi ?? [],
   };
 }
 
@@ -114,6 +124,7 @@ export class CapitalGainsService {
     private readonly dataSource: DataSource,
     private readonly portfolio: PortfolioCalculationService,
     private readonly taxReports: TaxRecurringReportsService,
+    private readonly rates: ExchangeRateService,
   ) {}
 
   async getYear(
@@ -143,6 +154,7 @@ export class CapitalGainsService {
       householdMemberId: member,
       openingLoss,
       unassignedOpeningLoss: member && !openingLoss ? statedFor(null) : null,
+      cpi: context.settings.cpi,
     };
     const status = this.statusOf(taxYear, member, context.memberCount);
     if (status) {
@@ -152,6 +164,7 @@ export class CapitalGainsService {
         gaps: [],
         unknownPriorYears: [],
         missingCurrencies: [],
+        missingQuarters: [],
         summary: null,
         unavailable: status,
       };
@@ -160,7 +173,7 @@ export class CapitalGainsService {
     const scope: TaxMemberScope | null = member
       ? { memberId: member, memberCount: context.memberCount }
       : null;
-    const { disposals, missingPairs } = await this.disposals(
+    const { disposals, missingPairs, missingQuarters } = await this.disposals(
       userId,
       taxYear.endDate,
       scope,
@@ -208,6 +221,7 @@ export class CapitalGainsService {
         known.map((p) => ({
           gain: p.gain as number,
           discountable: p.discountable,
+          deferred: p.period === "beforeReform",
         })),
       );
       const result = netCapitalGain(
@@ -218,8 +232,10 @@ export class CapitalGainsService {
             2,
           ),
           losses: amounts.losses,
+          deferredOtherGains: amounts.deferredOtherGains,
         },
         carried,
+        fy,
       );
       carried = result.lossesCarriedForward;
       const complete =
@@ -236,6 +252,8 @@ export class CapitalGainsService {
         knownNetCapitalGain: result.netCapitalGain,
         statementOtherGains: statements.otherGains,
         statementDiscountGains: statements.discountGains,
+        // A part of an incomplete figure is not stated as the whole.
+        newRulesGain: trusted ? result.newRulesGain : null,
         netGainBeyondStatements: trusted
           ? sumMoney([result.netCapitalGain, -statements.net], 2)
           : null,
@@ -251,6 +269,12 @@ export class CapitalGainsService {
       gaps: this.gapsOf(current, missingPairs),
       unknownPriorYears,
       missingCurrencies: [...missingCurrencies],
+      // Only where a figure waits on one.
+      missingQuarters: disposals.some((d) =>
+        d.parcels.some((p) => p.gap === "unknownCpi"),
+      )
+        ? missingQuarters
+        : [],
       summary,
       unavailable: null,
     };
@@ -277,6 +301,21 @@ export class CapitalGainsService {
           amount === null
             ? others
             : [...others, { memberId: member, financialYear, amount }],
+      };
+    });
+  }
+
+  /** State, or clear, one quarter's CPI index number. */
+  async setCpi(
+    userId: string,
+    quarter: string,
+    value: number | null,
+  ): Promise<void> {
+    await this.updateSettings(userId, async (_m, settings) => {
+      const others = settings.cpi.filter((c) => c.quarter !== quarter);
+      return {
+        ...settings,
+        cpi: value === null ? others : [...others, { quarter, value }],
       };
     });
   }
@@ -430,9 +469,33 @@ export class CapitalGainsService {
         : context.memberCount > 1
           ? (tx.account?.householdMemberId ?? "joint")
           : "owner";
+    const typed = new Map(
+      context.settings.cpi.map((c) => [c.quarter, c.value]),
+    );
+    const missingQuarters = new Set<string>();
+    const { values: unitValues, unrated } =
+      endDate >= CGT_REFORM_DATE
+        ? await this.unitValues(userId, [
+            ...new Set(held.map(({ tx }) => tx.securityId as string)),
+          ])
+        : {
+            values: new Map<string, number>(),
+            unrated: new Map<string, string>(),
+          };
+    const reform: CgtReform = {
+      unitValue: (securityId) => unitValues.get(securityId) ?? null,
+      valueGap: (securityId) =>
+        unrated.has(securityId) ? "unknownRate" : "unknownValue",
+      cpiOf: (quarter) => {
+        const indexNumber = CPI_INDEX[quarter] ?? typed.get(quarter) ?? null;
+        if (indexNumber === null) missingQuarters.add(quarter);
+        return indexNumber;
+      },
+    };
     const disposals = foldCgtParcels(
       held.map(({ tx, step }) => cgtRow(tx, step, taxpayerOf(tx))),
       (id) => methods.get(id) ?? "fifo",
+      reform,
     )
       .filter((d) => !context.superAccountIds.has(d.accountId))
       .map((d) => {
@@ -444,7 +507,61 @@ export class CapitalGainsService {
         );
       })
       .filter((d) => d.share > 0);
-    return { disposals, missingPairs };
+    return {
+      disposals,
+      // With the pair a 30 June 2027 value lacked.
+      missingPairs: (accountId: string, securityId: string) => {
+        const pair = unrated.get(securityId);
+        const own = missingPairs(accountId, securityId);
+        return pair ? [...new Set([...own, pair])] : own;
+      },
+      missingQuarters: [...missingQuarters].sort(),
+    };
+  }
+
+  /** AUD a unit of each security was worth on 30 June 2027, where known. */
+  private async unitValues(
+    userId: string,
+    securityIds: string[],
+  ): Promise<{
+    values: Map<string, number>;
+    /** Securities with a price but no rate into AUD, and the pair. */
+    unrated: Map<string, string>;
+  }> {
+    const rows: Array<{
+      security_id: string;
+      close_price: string;
+      currency_code: string;
+    }> = await withScopedDb(this.dataSource, (m) =>
+      m.query(
+        `SELECT DISTINCT ON (p.security_id)
+                p.security_id, p.close_price, s.currency_code
+           FROM security_prices p
+           JOIN securities s ON s.id = p.security_id
+          WHERE s.user_id = $1
+            AND p.security_id = ANY($2::uuid[])
+            AND p.price_date >= $3 AND p.price_date <= $4
+            AND p.close_price IS NOT NULL
+          ORDER BY p.security_id, p.price_date DESC`,
+        [userId, securityIds, VALUE_WINDOW_START, CGT_REFORM_VALUE_DATE],
+      ),
+    );
+    const values = new Map<string, number>();
+    const unrated = new Map<string, string>();
+    for (const row of rows) {
+      const { rate } = await this.rates.resolveStoredRate(
+        row.currency_code,
+        TAX_CURRENCY,
+        CGT_REFORM_VALUE_DATE,
+        { mode: "historical" },
+      );
+      if (rate === null) {
+        unrated.set(row.security_id, `${row.currency_code}/${TAX_CURRENCY}`);
+      } else {
+        values.set(row.security_id, Number(row.close_price) * rate);
+      }
+    }
+    return { values, unrated };
   }
 
   private withShare(
@@ -481,7 +598,10 @@ export class CapitalGainsService {
       securityName: tx.security?.name ?? null,
       method: disposal.method,
       share,
-      quantity: parcels.reduce((sum, p) => sum + p.quantity, 0),
+      // A `beforeReform` line states the same units a second time.
+      quantity: parcels
+        .filter((p) => p.period !== "beforeReform")
+        .reduce((sum, p) => sum + p.quantity, 0),
       proceeds: disposalTotal(shared, "proceeds"),
       cost: disposalTotal(shared, "cost"),
       gain: disposalTotal(shared, "gain"),

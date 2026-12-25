@@ -5,6 +5,7 @@ import {
   applyActionToQuantity,
   HOLDING_QUANTITY_EPSILON,
 } from "../securities/investment-replay.util";
+import { CGT_REFORM_DATE, indexationFactor } from "./cgt-indexation";
 
 /**
  * The parcel fold (docs/specs/capital-gains-tax.md sections 2 and 3): every
@@ -24,7 +25,35 @@ export type CgtGap =
   /** Moved to or from another taxpayer: a sale at a value nobody recorded. */
   | "changedOwner"
   /** A cost base decrease for a holding with no units it could belong to. */
-  | "noUnits";
+  | "noUnits"
+  /** Held through 30 June 2027 with no market value on that day. */
+  | "unknownValue"
+  /** A gain to be indexed with no CPI number for one of its quarters. */
+  | "unknownCpi";
+
+/** What the rules from 1 July 2027 need that the ledger does not hold. */
+export interface CgtReform {
+  /** AUD a unit of the security was worth on 30 June 2027. */
+  unitValue: (securityId: string) => number | null;
+  /** Why there is no value, where it is not simply a missing price. */
+  valueGap?: (securityId: string) => CgtGap;
+  cpiOf: (quarter: string) => number | null;
+}
+
+const NO_REFORM_FIGURES: CgtReform = {
+  unitValue: () => null,
+  cpiOf: () => null,
+};
+
+/** What a parcel held through 30 June 2027 had before it was revalued. */
+interface BeforeReform {
+  cost: number | null;
+  /** Its market value then, which is its cost from 1 July 2027. */
+  value: number | null;
+  gap: CgtGap | null;
+  /** Why `value` is null. */
+  valueGap: CgtGap;
+}
 
 /** One ledger row, in replay order, with its amounts in AUD. */
 export interface CgtRow {
@@ -59,6 +88,7 @@ interface Parcel {
   gap: CgtGap | null;
   /** The accounts these units left by a transfer, and in which year. */
   left: readonly { accountId: string; financialYear: number }[];
+  before?: BeforeReform;
 }
 
 /** The units a disposal took from one parcel. */
@@ -71,6 +101,12 @@ export interface CgtDisposalParcel {
   /** Held for 12 months, so the discount applies to a gain. */
   discountable: boolean;
   gap: CgtGap | null;
+  /**
+   * On a disposal from 1 July 2027: the part of the gain up to that day, or
+   * from it. A `beforeReform` line repeats the units and states their value on
+   * 30 June 2027 as its proceeds.
+   */
+  period?: "beforeReform" | "afterReform";
 }
 
 export interface CgtDisposal {
@@ -92,6 +128,9 @@ interface SoldParcel {
   units: number;
   financialYear: number;
   left: Parcel["left"];
+  /** The unindexed cost, and the factor that indexes it (1 for none). */
+  cost: number | null;
+  factor: number | null;
 }
 
 interface Position {
@@ -147,12 +186,35 @@ function byTaxableGain(
   parcels: readonly Parcel[],
   unitPrice: number,
   soldOn: string,
+  reform: CgtReform,
 ): Parcel[] {
   const taxable = (parcel: Parcel): number => {
-    if (parcel.cost === null) return Number.POSITIVE_INFINITY;
+    const before = parcel.before;
+    if (
+      parcel.cost === null ||
+      (before && (before.cost === null || before.value === null))
+    ) {
+      return Number.POSITIVE_INFINITY;
+    }
     const gain = unitPrice - parcel.cost / parcel.quantity;
+    const held = heldTwelveMonths(parcel.acquiredOn, soldOn);
+    const halved = (value: number) => (value > 0 && held ? value / 2 : value);
+    if (soldOn < CGT_REFORM_DATE) return roundMoney(halved(gain), 8);
+    // From 1 July 2027: the part up to that day halved, and the rest as the
+    // sale will state it, indexed. With no CPI number it ranks unindexed.
+    const earlier = before
+      ? halved(
+          ((before.value as number) - (before.cost as number)) /
+            parcel.quantity,
+        )
+      : 0;
+    const later = indexed(
+      cents(parcel.cost),
+      cents(unitPrice * parcel.quantity),
+      factorFor(parcel, soldOn, reform),
+    );
     return roundMoney(
-      gain > 0 && heldTwelveMonths(parcel.acquiredOn, soldOn) ? gain / 2 : gain,
+      earlier + (later ? later.gain / parcel.quantity : gain),
       8,
     );
   };
@@ -164,6 +226,29 @@ function byTaxableGain(
     a.taxable === b.taxable ? 0 : a.taxable < b.taxable ? -1 : 1,
   );
   return ranked.map((entry) => entry.parcel);
+}
+
+/** The part of a parcel's pre-reform figures that goes with `units` of it. */
+function splitBefore(
+  parcel: Parcel,
+  units: number,
+  all: boolean,
+): BeforeReform | undefined {
+  const before = parcel.before;
+  if (!before) return undefined;
+  if (all) return { ...before };
+  const part = (value: number | null) =>
+    value === null ? null : cents((value * units) / parcel.quantity);
+  const taken = {
+    ...before,
+    cost: part(before.cost),
+    value: part(before.value),
+  };
+  const kept = (value: number | null, gone: number | null) =>
+    value === null ? null : roundMoney(value - (gone as number), 8);
+  before.cost = kept(before.cost, taken.cost);
+  before.value = kept(before.value, taken.value);
+  return taken;
 }
 
 /** Take `quantity` units off `ordered`; what they could not supply is `missing`. */
@@ -184,7 +269,12 @@ function take(
         : all
           ? parcel.cost
           : cents((parcel.cost * units) / parcel.quantity);
-    taken.push({ ...parcel, quantity: units, cost });
+    taken.push({
+      ...parcel,
+      quantity: units,
+      cost,
+      before: splitBefore(parcel, units, all),
+    });
     parcel.quantity = all ? 0 : parcel.quantity - units;
     if (parcel.cost !== null && cost !== null) {
       parcel.cost = roundMoney(parcel.cost - cost, 8);
@@ -207,43 +297,168 @@ function add(position: Position, parcel: Parcel): void {
     ...parcel,
     quantity: kept,
     cost: parcel.cost === null ? null : (parcel.cost * kept) / parcel.quantity,
+    before: parcel.before && {
+      ...parcel.before,
+      cost:
+        parcel.before.cost === null
+          ? null
+          : (parcel.before.cost * kept) / parcel.quantity,
+      value:
+        parcel.before.value === null
+          ? null
+          : (parcel.before.value * kept) / parcel.quantity,
+    },
   });
+}
+
+/** A cost indexed by `factor`: indexation can end a gain, never make a loss. */
+function indexed(
+  cost: number,
+  proceeds: number,
+  factor: number | null,
+): { cost: number; gain: number } | null {
+  if (proceeds <= cost) return { cost, gain: cents(proceeds - cost) };
+  if (factor === null) return null;
+  const raised = Math.min(proceeds, cents(cost * factor));
+  return { cost: raised, gain: cents(proceeds - raised) };
+}
+
+/** An unknown purchase date only matters where it decides 12 months. */
+function dateDecides(parcel: Parcel, soldOn: string, gain: number | null) {
+  return (
+    parcel.dateIsLatest &&
+    !heldTwelveMonths(parcel.acquiredOn, soldOn) &&
+    gain !== null &&
+    gain > 0
+  );
+}
+
+/**
+ * Recorded as arriving from 1 July 2027 with no purchase date, so it may have
+ * been held on 30 June 2027, and its CPI quarter is not known either way.
+ */
+function undatedSinceReform(parcel: Parcel): boolean {
+  return (
+    parcel.dateIsLatest &&
+    !parcel.before &&
+    parcel.acquiredOn >= CGT_REFORM_DATE
+  );
 }
 
 function saleParcel(
   parcel: Parcel,
   proceeds: number | null,
   soldOn: string,
+  factor: number | null,
 ): CgtDisposalParcel {
-  const cost = parcel.cost === null ? null : cents(parcel.cost);
-  const gain =
-    cost === null || proceeds === null ? null : cents(proceeds - cost);
-  const discountable = heldTwelveMonths(parcel.acquiredOn, soldOn);
-  // An unknown purchase date only matters where it decides the discount.
-  const dateMatters =
-    parcel.dateIsLatest && !discountable && gain !== null && gain > 0;
+  const reform = soldOn >= CGT_REFORM_DATE;
+  const raw = parcel.cost === null ? null : cents(parcel.cost);
+  const figures =
+    raw === null || proceeds === null ? null : indexed(raw, proceeds, factor);
   const gap =
     parcel.gap ??
     (proceeds === null
       ? "unknownRate"
-      : dateMatters
+      : // Bought on a day nobody recorded: it may be before 1 July 2027.
+        undatedSinceReform(parcel) ||
+          dateDecides(
+            parcel,
+            soldOn,
+            raw === null ? null : cents(proceeds - raw),
+          )
         ? "unknownPurchaseDate"
-        : null);
+        : raw !== null && figures === null
+          ? "unknownCpi"
+          : null);
   return {
     acquiredOn: parcel.dateIsLatest ? null : parcel.acquiredOn,
     quantity: parcel.quantity,
     proceeds,
-    cost,
-    gain: gap === null ? gain : null,
-    discountable,
+    cost: figures?.cost ?? raw,
+    gain: gap === null ? (figures?.gain ?? null) : null,
+    discountable: !reform && heldTwelveMonths(parcel.acquiredOn, soldOn),
     gap,
+    ...(reform ? { period: "afterReform" as const } : {}),
   };
 }
 
-function sell(position: Position, row: CgtRow, method: CgtSaleMethod): void {
+/** The gain up to 30 June 2027 of units sold after it: a discount gain still. */
+function beforeReformLine(
+  parcel: Parcel,
+  before: BeforeReform,
+  soldOn: string,
+): CgtDisposalParcel {
+  const cost = before.cost === null ? null : cents(before.cost);
+  const value = before.value === null ? null : cents(before.value);
+  const gain = cost === null || value === null ? null : cents(value - cost);
+  const gap =
+    value === null
+      ? before.valueGap
+      : (before.gap ??
+        (dateDecides(parcel, soldOn, gain) ? "unknownPurchaseDate" : null));
+  return {
+    acquiredOn: parcel.dateIsLatest ? null : parcel.acquiredOn,
+    quantity: parcel.quantity,
+    proceeds: value,
+    cost,
+    gain: gap === null ? gain : null,
+    discountable: heldTwelveMonths(parcel.acquiredOn, soldOn),
+    gap,
+    period: "beforeReform",
+  };
+}
+
+/** Revalue every parcel held at its market value on 30 June 2027. */
+function revalue(
+  parcels: Parcel[],
+  securityId: string,
+  reform: CgtReform,
+): void {
+  const unitValue = reform.unitValue(securityId);
+  const valueGap = reform.valueGap?.(securityId) ?? "unknownValue";
+  for (const parcel of parcels) {
+    const value =
+      unitValue === null ? null : cents(unitValue * parcel.quantity);
+    parcel.before = { cost: parcel.cost, value, gap: parcel.gap, valueGap };
+    parcel.cost = value;
+    parcel.gap = value === null ? valueGap : null;
+  }
+}
+
+/** The factor for one parcel's cost; 1 where it is not indexed. */
+function factorFor(
+  parcel: Parcel,
+  soldOn: string,
+  reform: CgtReform,
+): number | null {
+  if (
+    soldOn < CGT_REFORM_DATE ||
+    !heldTwelveMonths(parcel.acquiredOn, soldOn)
+  ) {
+    return 1;
+  }
+  // A revalued parcel's cost was incurred on the day it was deemed bought.
+  return indexationFactor(
+    parcel.before ? CGT_REFORM_DATE : parcel.acquiredOn,
+    soldOn,
+    reform.cpiOf,
+  );
+}
+
+function sell(
+  position: Position,
+  row: CgtRow,
+  method: CgtSaleMethod,
+  reform: CgtReform,
+): void {
   const ordered =
     method === "lowestGain" && row.proceeds !== null && row.quantity > 0
-      ? byTaxableGain(position.parcels, row.proceeds / row.quantity, row.date)
+      ? byTaxableGain(
+          position.parcels,
+          row.proceeds / row.quantity,
+          row.date,
+          reform,
+        )
       : byAge(position.parcels);
   const { taken, missing } = take(position, ordered, row.quantity);
   if (missing > 0) {
@@ -265,16 +480,29 @@ function sell(position: Position, row: CgtRow, method: CgtSaleMethod): void {
           row.proceeds,
           taken.map((parcel) => parcel.quantity),
         );
+  const factors = taken.map((parcel) => factorFor(parcel, row.date, reform));
   const lines = taken.map((parcel, i) =>
-    saleParcel(parcel, proceeds[i], row.date),
+    saleParcel(parcel, proceeds[i], row.date, factors[i]),
   );
-  record(position, row, "sale", method, lines);
+  record(
+    position,
+    row,
+    "sale",
+    method,
+    taken.flatMap((parcel, i) =>
+      parcel.before
+        ? [beforeReformLine(parcel, parcel.before, row.date), lines[i]]
+        : [lines[i]],
+    ),
+  );
   taken.forEach((parcel, i) =>
     position.sold.push({
       line: lines[i],
       units: parcel.quantity,
       financialYear: row.financialYear,
       left: parcel.left,
+      cost: parcel.cost === null ? null : cents(parcel.cost),
+      factor: factors[i],
     }),
   );
 }
@@ -322,16 +550,20 @@ function costBaseGain(
   quantity: number,
   acquiredOn: string | null,
   discountable: boolean,
+  date: string,
+  undated = false,
 ): CgtDisposalParcel {
-  const known = acquiredOn !== null || discountable;
+  const reform = date >= CGT_REFORM_DATE;
+  const known = undated ? false : reform || acquiredOn !== null || discountable;
   return {
     acquiredOn,
     quantity,
     proceeds: gain,
     cost: 0,
     gain: known ? gain : null,
-    discountable,
+    discountable: !reform && discountable,
     gap: known ? null : "unknownPurchaseDate",
+    ...(reform ? { period: "afterReform" as const } : {}),
   };
 }
 
@@ -379,6 +611,7 @@ function adjustmentTargets(
 
 /** An unconvertible movement leaves every cost it touches unknown. */
 function adjustByUnknown(targets: AdjustmentTargets): void {
+  for (const sold of targets.sold) sold.cost = null;
   for (const parcel of targets.held) {
     parcel.cost = null;
     parcel.gap ??= "unknownRate";
@@ -406,19 +639,33 @@ function adjust(
   const gains: CgtDisposalParcel[] = [];
   // Sold units take whole cents; the units held keep the exact remainder.
   let left = amount;
-  sold.forEach(({ line, units: soldUnits }, i) => {
+  sold.forEach((entry, i) => {
+    const { line, units: soldUnits } = entry;
     const last = held.length === 0 && i === sold.length - 1;
     const share = last ? cents(left) : cents((amount * soldUnits) / units);
     left = roundMoney(left - share, 8);
-    if (line.cost === null) return;
-    const moved = cents(line.cost + share);
-    line.cost = Math.max(0, moved);
-    if (line.gain !== null && line.proceeds !== null) {
-      line.gain = cents(line.proceeds - line.cost);
+    if (entry.cost === null) return;
+    const moved = cents(entry.cost + share);
+    entry.cost = Math.max(0, moved);
+    const figures =
+      line.proceeds === null
+        ? null
+        : indexed(entry.cost, line.proceeds, entry.factor);
+    line.cost = figures?.cost ?? entry.cost;
+    if (line.gap === null) {
+      // A lower cost can leave a gain that now needs its CPI numbers.
+      if (figures === null && line.proceeds !== null) line.gap = "unknownCpi";
+      line.gain = figures?.gain ?? null;
     }
     if (moved < 0) {
       gains.push(
-        costBaseGain(-moved, line.quantity, line.acquiredOn, line.discountable),
+        costBaseGain(
+          -moved,
+          line.quantity,
+          line.acquiredOn,
+          line.discountable,
+          date,
+        ),
       );
     }
   });
@@ -440,6 +687,8 @@ function adjust(
           parcel.quantity,
           parcel.dateIsLatest ? null : parcel.acquiredOn,
           heldTwelveMonths(parcel.acquiredOn, date),
+          date,
+          undatedSinceReform(parcel),
         ),
       );
     }
@@ -491,6 +740,7 @@ function applyAdjustment(
 export function foldCgtParcels(
   rows: readonly CgtRow[],
   methodOf: (transactionId: string) => CgtSaleMethod,
+  reform: CgtReform = NO_REFORM_FIGURES,
 ): CgtDisposal[] {
   const positions = new Map<string, Position>();
   const positionsOf = new Map<string, Position[]>();
@@ -500,7 +750,19 @@ export function foldCgtParcels(
     { row: CgtRow; position: Position; parcels: Parcel[] }
   >();
 
+  let revalued = false;
   for (const row of rows) {
+    if (!revalued && row.date >= CGT_REFORM_DATE) {
+      revalued = true;
+      for (const [securityId, held] of positionsOf) {
+        for (const position of held) {
+          revalue(position.parcels, securityId, reform);
+        }
+      }
+      for (const { row: out, parcels } of inTransit.values()) {
+        revalue(parcels, out.securityId, reform);
+      }
+    }
     const key = `${row.accountId}:${row.securityId}`;
     let position = positions.get(key);
     if (!position) {
@@ -603,7 +865,7 @@ export function foldCgtParcels(
         break;
       }
       case InvestmentAction.SELL:
-        sell(position, row, methodOf(row.id));
+        sell(position, row, methodOf(row.id), reform);
         break;
       case InvestmentAction.SPLIT: {
         const scaled = (units: number) =>
@@ -628,12 +890,24 @@ export function foldCgtParcels(
     .sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1));
 }
 
-/** A disposal's figures added up; null once any parcel's is unknown. */
+/**
+ * A disposal's figures added up; null once any parcel's is unknown. A
+ * `beforeReform` line's proceeds are a value, not money received, so they
+ * leave the cost: proceeds less cost stays the gain.
+ */
 export function disposalTotal(
   disposal: CgtDisposal,
   field: "proceeds" | "cost" | "gain",
 ): number | null {
-  const values = disposal.parcels.map((parcel) => parcel[field]);
+  const values = disposal.parcels.map((parcel) => {
+    if (parcel.period !== "beforeReform" || field === "gain") {
+      return parcel[field];
+    }
+    if (field === "proceeds") return 0;
+    return parcel.cost === null || parcel.proceeds === null
+      ? null
+      : cents(parcel.cost - parcel.proceeds);
+  });
   return values.some((value) => value === null)
     ? null
     : sumMoney(values as number[], CENTS);
