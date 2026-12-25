@@ -2,6 +2,7 @@ import { SuperannuationController } from "./superannuation.controller";
 import { SuperannuationService } from "./superannuation.service";
 import { SuperStatementService } from "./super-statement.service";
 import { SuperTransactionService } from "./super-transaction.service";
+import { SuperCarryForwardService } from "./super-carry-forward.service";
 
 describe("SuperannuationController", () => {
   const service = {
@@ -17,10 +18,15 @@ describe("SuperannuationController", () => {
     create: jest.fn().mockResolvedValue({}),
     update: jest.fn().mockResolvedValue({}),
   };
+  const carry = {
+    getYear: jest.fn().mockResolvedValue({}),
+    setInput: jest.fn().mockResolvedValue(undefined),
+  };
   const controller = new SuperannuationController(
     service as unknown as SuperannuationService,
     statements as unknown as SuperStatementService,
     transactions as unknown as SuperTransactionService,
+    carry as unknown as SuperCarryForwardService,
   );
   const req = { user: { id: "user-1" } };
 
@@ -36,6 +42,20 @@ describe("SuperannuationController", () => {
     await controller.upsertFund(req, "acc-1", { preservationDate: null });
     await controller.removeFund(req, "acc-1");
     await controller.summary(req, { financialYear: 2027 });
+    await controller.carryForward(req, { financialYear: 2027 });
+    await controller.setCarryForward(req, {
+      kind: "balance",
+      financialYear: 2027,
+      amount: 1,
+    });
+    expect(carry.getYear).toHaveBeenCalledWith("user-1", 2027);
+    expect(carry.setInput).toHaveBeenCalledWith(
+      "user-1",
+      "balance",
+      2027,
+      1,
+      null,
+    );
     expect(service.getSettings).toHaveBeenCalledWith("user-1");
     expect(service.updateSettings).toHaveBeenCalledWith("user-1", dto);
     expect(service.listFunds).toHaveBeenCalledWith("user-1");

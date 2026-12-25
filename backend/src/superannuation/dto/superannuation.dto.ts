@@ -19,6 +19,10 @@ import { FIAT_MONEY_DECIMALS } from "../../common/round.util";
 import { SanitizeHtml } from "../../common/decorators/sanitize-html.decorator";
 import { SUPER_ROLES } from "../superannuation-summary";
 import {
+  CARRY_INPUT_KINDS,
+  CarryInputKind,
+} from "../super-carry-forward.service";
+import {
   SUPER_TRACKING_METHODS,
   SuperTrackingMethod,
 } from "../entities/superannuation-fund.entity";
@@ -204,6 +208,35 @@ export class SaveSuperTransactionDto {
   @ValidateIf((_o, v) => v !== null && v !== "")
   @IsUUID()
   categoryId?: string | null;
+}
+
+/** `PUT /superannuation/carry-forward`. */
+export class SetSuperCarryForwardDto {
+  @ApiProperty({
+    enum: CARRY_INPUT_KINDS,
+    description:
+      "`balance` is the total super balance on the 30 June before the year; `unused` is that year's unused cap as ATO online shows it",
+  })
+  @IsIn([...CARRY_INPUT_KINDS])
+  kind: CarryInputKind;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(2019)
+  @Max(2200)
+  financialYear: number;
+
+  @ApiProperty({ nullable: true, description: "Null clears the figure" })
+  @ValidateIf((_o, v) => v !== null)
+  @IsMoneyAmount()
+  @Min(0)
+  @Max(SUPER_BALANCE_MAX)
+  amount: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsUUID()
+  householdMemberId?: string | null;
 }
 
 /** `GET /superannuation/summary`. */

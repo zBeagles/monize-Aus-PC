@@ -17,6 +17,7 @@ import { todayYMD } from "../common/date-utils";
 import { preferredCurrency } from "../common/default-currency.util";
 import { withScopedDb } from "../common/db/scoped-db";
 import { assertCategoryOwned } from "../common/owned-references.util";
+import { FIAT_MONEY_DECIMALS, sumMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import {
@@ -36,6 +37,7 @@ import { SUPER_FUND_SECURITY_TYPE } from "../securities/security-enums";
 import { SuperannuationSettings } from "./entities/superannuation-settings.entity";
 import {
   assembleSuperannuationSummary,
+  CONCESSIONAL_ROLES,
   roleField,
   SUPER_ROLES,
   SuperannuationSummary,
@@ -46,10 +48,25 @@ import {
   SuperRoleCategories,
   SuperUncategorisedTransfers,
 } from "./superannuation-summary";
+import { concessionalCapFor } from "./super-law";
 import {
   superannuationYear,
   superannuationYearOf,
 } from "./superannuation-year";
+
+/** A person's recorded concessional contributions, year by year. */
+export interface SuperContributionHistory {
+  currencyCode: string;
+  settingsCap: number;
+  /** One entry per owner group, as the summary's `people`. */
+  people: Array<{
+    householdMemberId: string | null;
+    /** The first day any of their funds has a row; `null` with none. */
+    firstDate: string | null;
+    /** Contributions per year; `null` where another currency holds some. */
+    byYear: Map<number, number | null>;
+  }>;
+}
 
 /**
  * The caps the settings start from before the owner saves their own: the
@@ -317,7 +334,11 @@ export class SuperannuationService {
           year,
           today,
           currencyCode: settings.currencyCode,
-          concessionalCap: settings.concessionalCap,
+          concessionalCap: concessionalCapFor(
+            year.financialYear,
+            superannuationYearOf(today),
+            settings.concessionalCap,
+          ),
           nonConcessionalCap: settings.nonConcessionalCap,
           roles,
           funds: fundInputs,
@@ -343,6 +364,86 @@ export class SuperannuationService {
         balances: unitValues.get(f.fundId) ?? f.balances,
       })),
     });
+  }
+
+  /**
+   * Each person's concessional contributions from `fromDate` to `toDate`, by
+   * superannuation year: the same rows the summary counts, grouped by year.
+   */
+  async contributionHistory(
+    m: EntityManager,
+    userId: string,
+    fromDate: string,
+    toDate: string,
+  ): Promise<SuperContributionHistory> {
+    const settings = await this.readSettings(m, userId);
+    const funds = await this.readFunds(m, userId);
+    const categoryIds = CONCESSIONAL_ROLES.map(
+      (r) => settings[roleField(r)],
+    ).filter((id): id is string => !!id);
+    const rows =
+      funds.length === 0 || categoryIds.length === 0
+        ? []
+        : await this.queryCategoryTotals(
+            m,
+            userId,
+            fromDate,
+            toDate,
+            categoryIds,
+          );
+    const firsts: Array<{ fund_id: string; first_date: string }> =
+      funds.length === 0
+        ? []
+        : await m.query(
+            `WITH ${FUND_ACCOUNTS_CTE}
+             SELECT fa.fund_id,
+                    TO_CHAR(MIN(t.transaction_date), 'YYYY-MM-DD') AS first_date
+               FROM transactions t
+               JOIN fund_accounts fa ON fa.account_id = t.account_id
+              WHERE t.user_id = $1
+                AND (t.status IS NULL OR t.status <> 'VOID')
+              GROUP BY fa.fund_id`,
+            [userId],
+          );
+    const owners = [...new Set(funds.map((f) => f.householdMemberId))];
+    return {
+      currencyCode: settings.currencyCode,
+      settingsCap: settings.concessionalCap,
+      people: owners.map((owner) => {
+        const own = new Map(
+          funds
+            .filter((f) => f.householdMemberId === owner)
+            .map((f) => [f.id, f.currencyCode]),
+        );
+        const dates = firsts
+          .filter((r) => own.has(r.fund_id))
+          .map((r) => r.first_date)
+          .sort();
+        const amounts = new Map<number, number[]>();
+        const foreign = new Set<number>();
+        for (const row of rows) {
+          const currency = own.get(row.fundId);
+          if (currency === undefined || row.amount === 0) continue;
+          if (currency !== settings.currencyCode) {
+            foreign.add(row.financialYear);
+          }
+          amounts.set(row.financialYear, [
+            ...(amounts.get(row.financialYear) ?? []),
+            row.amount,
+          ]);
+        }
+        return {
+          householdMemberId: owner,
+          firstDate: dates[0] ?? null,
+          byYear: new Map(
+            [...amounts].map(([year, parts]) => [
+              year,
+              foreign.has(year) ? null : sumMoney(parts, FIAT_MONEY_DECIMALS),
+            ]),
+          ),
+        };
+      }),
+    };
   }
 
   /** The owner's top-level default super categories, by name. */
@@ -520,12 +621,16 @@ export class SuperannuationService {
     startDate: string,
     endDate: string,
     categoryIds: string[],
-  ): Promise<SuperCategoryTotal[]> {
-    const rows: { fund_id: string; category_id: string; amount: string }[] =
-      await m.query(
-        `WITH ${FUND_ACCOUNTS_CTE},
+  ): Promise<Array<SuperCategoryTotal & { financialYear: number }>> {
+    const rows: {
+      fund_id: string;
+      category_id: string;
+      financial_year: number;
+      amount: string;
+    }[] = await m.query(
+      `WITH ${FUND_ACCOUNTS_CTE},
          lines AS (
-           SELECT fa.fund_id, t.category_id, t.amount
+           SELECT fa.fund_id, t.category_id, t.amount, t.transaction_date
              FROM transactions t
              JOIN fund_accounts fa ON fa.account_id = t.account_id
             WHERE t.user_id = $1
@@ -535,7 +640,7 @@ export class SuperannuationService {
               AND t.transaction_date BETWEEN $2 AND $3
               AND (t.status IS NULL OR t.status <> 'VOID')
            UNION ALL
-           SELECT fa.fund_id, ts.category_id, ts.amount
+           SELECT fa.fund_id, ts.category_id, ts.amount, t.transaction_date
              FROM transaction_splits ts
              JOIN transactions t ON t.id = ts.transaction_id
              JOIN fund_accounts fa ON fa.account_id = t.account_id
@@ -546,14 +651,18 @@ export class SuperannuationService {
               AND t.transaction_date BETWEEN $2 AND $3
               AND (t.status IS NULL OR t.status <> 'VOID')
          )
-         SELECT fund_id, category_id, SUM(amount)::text AS amount
+         SELECT fund_id, category_id,
+                EXTRACT(YEAR FROM transaction_date + INTERVAL '6 months')::int
+                  AS financial_year,
+                SUM(amount)::text AS amount
            FROM lines
-          GROUP BY fund_id, category_id`,
-        [userId, startDate, endDate, categoryIds],
-      );
+          GROUP BY fund_id, category_id, financial_year`,
+      [userId, startDate, endDate, categoryIds],
+    );
     return rows.map((r) => ({
       fundId: r.fund_id,
       categoryId: r.category_id,
+      financialYear: Number(r.financial_year),
       amount: Number(r.amount),
     }));
   }
