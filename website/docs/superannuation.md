@@ -97,4 +97,4 @@ While a year is not known, the page does not show a total. It shows what the kno
 - The [FIRE Planner](fire-planner.md#people) can use a fund's current value as a person's starting super balance: pick it under **Super accounts**.
 
 > [!NOTE]
-> The caps card compares each year with the current caps you entered for the current and later years, and with the legislated concessional cap for earlier years. The non-concessional bring-forward rule is not worked out for you.
+> The caps card compares each year with the current caps you entered for the current and later years, and with the legislated concessional cap for earlier years. The non-concessional cap is the one you entered, for every year. The non-concessional bring-forward rule is not worked out for you.
