@@ -193,6 +193,12 @@ export class UserPreference {
   @Column({ name: "capital_gains_settings", type: "jsonb", default: {} })
   capitalGainsSettings: Record<string, any>;
 
+  // Balances and contributions typed for the unused concessional cap; written
+  // only by the carry-forward service.
+  @Exclude()
+  @Column({ name: "super_carry_forward", type: "jsonb", default: {} })
+  superCarryForward: Record<string, any>;
+
   @Column({
     name: "default_quote_provider",
     type: "varchar",

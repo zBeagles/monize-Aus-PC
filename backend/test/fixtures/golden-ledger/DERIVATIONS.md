@@ -11,7 +11,7 @@ Each `expected*.json` below is a hand-derived answer sheet. `src/common/golden-l
 | expected-fire.json | 3b0d354adef3a655 |
 | expected-franking.json | 532c601f309d0c81 |
 | expected-loan.json | c8a1740c7df54eb8 |
-| expected-super.json | 1c5a40bde9bc9ef3 |
+| expected-super.json | 16d6b7dcae1ed71b |
 | expected-tax.json | d9fb6f51ea89ae07 |
 | expected-trades.json | c82cf27e4178648d |
 | expected-usd.json | 11513e1cc05c3d08 |
@@ -126,7 +126,7 @@ Roles are the signed sum of rows carrying the category, VOID excluded.
 
 ## 2025-26 summary
 
-Sam concessional **1,200.00**, remaining **31,300.00** (the 30 June row). Alex has nothing that year.
+Sam concessional **1,200.00**, remaining **28,800.00** (the 30 June row). A past year uses its legislated concessional cap, 30,000.00 for 2025-26 (`docs/specs/super-carry-forward-and-division-293.md` section 1), not the current setting: 30,000.00 - 1,200.00. Alex has nothing that year.
 
 ## Scenarios
 

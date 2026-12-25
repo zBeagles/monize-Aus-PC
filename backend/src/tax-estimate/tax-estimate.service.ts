@@ -5,15 +5,18 @@ import { TaxSummaryResponse } from "../built-in-reports/dto";
 import { Category } from "../categories/entities/category.entity";
 import { withScopedDb } from "../common/db/scoped-db";
 import { todayYMD } from "../common/date-utils";
-import { sumMoney } from "../common/round.util";
+import { roundMoney, sumMoney } from "../common/round.util";
 import { financialYearOf } from "../common/financial-year.util";
 import { assertHouseholdMemberOwned } from "../household-members/household-member-owned";
 import { HouseholdMember } from "../household-members/entities/household-member.entity";
+import { SuperCarryForwardService } from "../superannuation/super-carry-forward.service";
+import { division293Tax } from "../superannuation/super-law";
 import { estimateTax } from "./au-tax-estimate";
 import { FIRST_TAX_YEAR, TAX_YEAR_RATES, TaxYearRates } from "./au-tax-rates";
 import {
   defaultTaxEstimateInputs,
   TAX_ESTIMATE_AMOUNT_FIELDS,
+  TaxEstimateDivision293,
   TaxEstimateInputs,
   TaxEstimateResponse,
   TaxEstimateUnavailableStatus,
@@ -65,6 +68,7 @@ export class TaxEstimateService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly taxReports: TaxRecurringReportsService,
+    private readonly carryForward: SuperCarryForwardService,
   ) {}
 
   /** The estimate for one year and person, with the answers it used. */
@@ -122,7 +126,13 @@ export class TaxEstimateService {
     };
     const unavailable = this.unavailableFor(summary, member, memberCount);
     if (unavailable) {
-      return { ...base, estimate: null, projection: null, unavailable };
+      return {
+        ...base,
+        estimate: null,
+        division293: null,
+        projection: null,
+        unavailable,
+      };
     }
 
     const projection = projecting
@@ -135,6 +145,9 @@ export class TaxEstimateService {
     const statements = summary.taxStatements;
     const figures = statements.figures;
     const statementIncome = statements.assessableIncome ?? 0;
+    const scale = projection
+      ? projection.daysInYear / projection.daysElapsed
+      : 1;
     const estimate = estimateTax(
       {
         categoryIncome: sumMoney(
@@ -150,9 +163,87 @@ export class TaxEstimateService {
       },
       inputs,
       rates as TaxYearRates,
-      projection ? projection.daysInYear / projection.daysElapsed : 1,
+      scale,
     );
-    return { ...base, estimate, projection, unavailable: null };
+    const division293 = await this.division293(
+      userId,
+      summary.financialYear,
+      member,
+      inputs,
+      estimate.taxableIncome,
+      scale,
+      projecting ? today : undefined,
+    );
+    return {
+      ...base,
+      estimate,
+      division293,
+      projection,
+      unavailable: null,
+    };
+  }
+
+  private async division293(
+    userId: string,
+    year: number,
+    member: string | null,
+    inputs: TaxEstimateInputs,
+    taxableIncome: number,
+    scale: number,
+    through: string | undefined,
+  ): Promise<TaxEstimateDivision293 | null> {
+    const income = sumMoney(
+      [
+        taxableIncome,
+        inputs.reportableFringeBenefits,
+        inputs.netInvestmentLoss,
+      ],
+      2,
+    );
+    if (division293Tax(year, income, 0) === null) return null;
+    const typed = inputs.concessionalContributions;
+    const { contributions, recorded } =
+      typed === null
+        ? await this.recordedContributions(userId, year, member, scale, through)
+        : { contributions: typed, recorded: null };
+    return {
+      income,
+      contributions,
+      recorded,
+      typed: typed !== null,
+      tax:
+        contributions === null
+          ? null
+          : division293Tax(year, income, contributions),
+    };
+  }
+
+  /**
+   * The person's recorded contributions, and the part that counts: excess
+   * concessional contributions are not counted for Division 293. The counted
+   * part is unknown when nothing is recorded, or when the records pass the cap
+   * and what may be carried is unknown.
+   */
+  private async recordedContributions(
+    userId: string,
+    year: number,
+    member: string | null,
+    scale: number,
+    through: string | undefined,
+  ): Promise<{ contributions: number | null; recorded: number | null }> {
+    const { people } = await this.carryForward.getYear(userId, year, through);
+    const own = people.find((p) => p.householdMemberId === member);
+    if (!own || own.contributed === null) {
+      return { contributions: null, recorded: null };
+    }
+    const recorded = roundMoney(own.contributed * scale, 2);
+    const contributions =
+      own.availableCap !== null
+        ? Math.min(recorded, own.availableCap)
+        : recorded > own.cap
+          ? null
+          : recorded;
+    return { contributions, recorded };
   }
 
   /** Save one year's answers for one person. */
@@ -320,6 +411,7 @@ export class TaxEstimateService {
           ...inputs,
           ...findAnswers(stored, year - 1, memberId),
           workRelatedDeductions: null,
+          concessionalContributions: null,
         };
         for (const field of TAX_ESTIMATE_AMOUNT_FIELDS) inputs[field] = 0;
       }

@@ -175,9 +175,15 @@ Record each pay as a split transaction: the gross salary as income, and the tax 
 
 By default the year in progress is projected to a full year from the days that have passed. A one-off receipt such as a bonus or dividend is scaled up too, so the figure moves around early in the year. Amounts you type and tax statements are already full-year and are not scaled.
 
+### Division 293 tax
+
+Division 293 is an extra 15% on concessional super contributions when your income plus those contributions is over 250,000. It is charged on the part over 250,000 or on the contributions, whichever is smaller. The ATO bills it separately and you can pay it from super, so the page shows it on its own and leaves it out of the total tax and the bill or refund.
+
+The contributions are the ones recorded in your super funds, up to your cap. Type them in **Concessional super contributions** if some are not recorded in Monize, or if your fund is a defined benefit fund that reports a different figure. Contributions over your cap are not counted, so if you are over it and Monize does not know your unused cap, it asks instead of guessing.
+
 ### What is not included
 
-The seniors offset, the family Medicare levy reduction, Division 293 tax, other offsets and part-year residency. Capital gains from share sales are only included if you type the net capital gain, which the [Capital Gains](#capital-gains) page works out for you. Your financial year must start in July with AUD as your default currency. When the household has more than one person, each is estimated separately.
+The seniors offset, the family Medicare levy reduction, other offsets and part-year residency. Capital gains from share sales are only included if you type the net capital gain, which the [Capital Gains](#capital-gains) page works out for you. Your financial year must start in July with AUD as your default currency. When the household has more than one person, each is estimated separately.
 
 ---
 

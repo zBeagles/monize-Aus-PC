@@ -28,8 +28,13 @@ import {
   SuperTransactionService,
 } from "./super-transaction.service";
 import {
+  SuperCarryForwardResponse,
+  SuperCarryForwardService,
+} from "./super-carry-forward.service";
+import {
   RecordSuperBalanceDto,
   SaveSuperTransactionDto,
+  SetSuperCarryForwardDto,
   SuperannuationSummaryQueryDto,
   UpdateSuperannuationSettingsDto,
   UpsertSuperannuationFundDto,
@@ -55,7 +60,35 @@ export class SuperannuationController {
     private readonly service: SuperannuationService,
     private readonly statements: SuperStatementService,
     private readonly transactions: SuperTransactionService,
+    private readonly carry: SuperCarryForwardService,
   ) {}
+
+  @Get("carry-forward")
+  @ApiOperation({ summary: "Each person's unused concessional cap" })
+  @ApiResponse({ status: 200, description: "The unused amounts" })
+  carryForward(
+    @Request() req,
+    @Query() query: SuperannuationSummaryQueryDto,
+  ): Promise<SuperCarryForwardResponse> {
+    return this.carry.getYear(req.user.id, query.financialYear);
+  }
+
+  @Put("carry-forward")
+  @HttpCode(204)
+  @ApiOperation({ summary: "State a super balance or an unused amount" })
+  @ApiResponse({ status: 204, description: "Saved" })
+  setCarryForward(
+    @Request() req,
+    @Body() dto: SetSuperCarryForwardDto,
+  ): Promise<void> {
+    return this.carry.setInput(
+      req.user.id,
+      dto.kind,
+      dto.financialYear,
+      dto.amount,
+      dto.householdMemberId ?? null,
+    );
+  }
 
   @Get("settings")
   @ApiOperation({ summary: "The contribution caps and role categories" })

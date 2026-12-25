@@ -59,5 +59,6 @@ export class TaxEstimateInputsDto implements TaxEstimateInputs {
   @NullableAmount() studyLoanBalance: number | null;
   @IsBoolean() earnsWages: boolean;
   @NullableAmount() workRelatedDeductions: number | null;
+  @NullableAmount() concessionalContributions: number | null;
   @IsBoolean() projectToFullYear: boolean;
 }

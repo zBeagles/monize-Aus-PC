@@ -19,6 +19,8 @@ export interface TaxEstimateInputs extends Record<TaxEstimateAmountField, number
   studyLoanBalance: number | null;
   earnsWages: boolean;
   workRelatedDeductions: number | null;
+  /** For Division 293; null means the contributions recorded in super. */
+  concessionalContributions: number | null;
   projectToFullYear: boolean;
 }
 
@@ -67,7 +69,18 @@ export interface TaxYearRates {
   medicareLevyRate: number;
 }
 
+/** A separate ATO assessment: in neither the total tax nor the balance. */
+export interface TaxEstimateDivision293 {
+  income: number;
+  /** Null when unknown, and then so is `tax`. */
+  contributions: number | null;
+  typed: boolean;
+  recorded: number | null;
+  tax: number | null;
+}
+
 export interface TaxEstimate {
+  division293: TaxEstimateDivision293 | null;
   financialYear: number;
   /** The first year with rates and ledger records. */
   firstYear: number;
