@@ -1,3 +1,4 @@
+import { superFundAccountExclusionSql } from "../common/asset-value-change-filter.util";
 import { DataSource } from "typeorm";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
@@ -4193,8 +4194,8 @@ describe("ReportsService", () => {
        * legacy filters, and a condition with no values restricts nothing.
        */
       describe("investment provenance", () => {
-        const brokerageClause =
-          "(account.accountSubType IS NULL OR account.accountSubType != 'INVESTMENT_BROKERAGE')";
+        // The securities side and every super fund, left out by one clause.
+        const ordinaryAccountClause = `((account.accountSubType IS NULL OR account.accountSubType != 'INVESTMENT_BROKERAGE') AND ${superFundAccountExclusionSql('"transaction"."user_id"', '"transaction"."account_id"')})`;
         const linkageClause =
           "NOT EXISTS (SELECT 1 FROM investment_transactions it WHERE it.transaction_id = transaction.id)";
         const explicitClause =
@@ -4250,7 +4251,7 @@ describe("ReportsService", () => {
 
           await service.execute("user-1", "report-1");
 
-          expect(andWheres(qb)).toContain(brokerageClause);
+          expect(andWheres(qb)).toContain(ordinaryAccountClause);
         });
 
         it("admits the sleeve only for the accounts a legacy filter names", async () => {
@@ -4262,9 +4263,9 @@ describe("ReportsService", () => {
 
           // Not an outright exclusion any more: a bracket that keeps the sleeve
           // out EXCEPT for the named accounts.
-          expect(andWheres(qb)).not.toContain(brokerageClause);
+          expect(andWheres(qb)).not.toContain(ordinaryAccountClause);
           expect(bracketClauses(qb)).toEqual(
-            expect.arrayContaining([brokerageClause, explicitClause]),
+            expect.arrayContaining([ordinaryAccountClause, explicitClause]),
           );
         });
 
@@ -4297,7 +4298,7 @@ describe("ReportsService", () => {
           });
           // ...and the sleeve is still excluded for every OTHER account, so the
           // category arm cannot leak brokerage rows in.
-          expect(bracketClauses(qb)).toContain(brokerageClause);
+          expect(bracketClauses(qb)).toContain(ordinaryAccountClause);
         });
 
         it("names no account when the group's account arm is empty", async () => {
@@ -4316,7 +4317,7 @@ describe("ReportsService", () => {
 
           await service.execute("user-1", "report-1");
 
-          expect(andWheres(qb)).toContain(brokerageClause);
+          expect(andWheres(qb)).toContain(ordinaryAccountClause);
         });
 
         it("ignores a stale accountIds when filter groups are in charge", async () => {
@@ -4333,7 +4334,7 @@ describe("ReportsService", () => {
 
           await service.execute("user-1", "report-1");
 
-          expect(andWheres(qb)).toContain(brokerageClause);
+          expect(andWheres(qb)).toContain(ordinaryAccountClause);
         });
       });
 

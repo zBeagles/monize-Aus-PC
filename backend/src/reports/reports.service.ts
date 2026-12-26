@@ -13,6 +13,7 @@ import { tr } from "../i18n/translate";
 import { localDateForColumn, todayYMD } from "../common/date-utils";
 import { Brackets, DataSource, EntityManager, Repository } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
+import { superFundAccountExclusionSql } from "../common/asset-value-change-filter.util";
 import {
   brokerageExclusionForEntity,
   investmentLinkedTransactionExclusion,
@@ -894,13 +895,17 @@ export class ReportsService {
       // `account = Chequing OR payee = Acme` does not name it, and a
       // whole-report boolean cannot tell those apart (audit F-CUSTOM-OR-001).
       const explicitAccountIds = this.explicitAccountIds(filters);
+      // A super fund's rows are left out on the same terms: they are not the
+      // member's income or spending (docs/specs/superannuation.md 5e), but a
+      // report that names the fund's account asks for them.
+      const ordinaryAccount = `(${brokerageExclusionForEntity("account")} AND ${superFundAccountExclusionSql('"transaction"."user_id"', '"transaction"."account_id"')})`;
       if (explicitAccountIds.length === 0) {
-        queryBuilder.andWhere(brokerageExclusionForEntity("account"));
+        queryBuilder.andWhere(ordinaryAccount);
       } else {
         queryBuilder.andWhere(
           new Brackets((scope) => {
             scope
-              .where(brokerageExclusionForEntity("account"))
+              .where(ordinaryAccount)
               .orWhere(
                 "transaction.accountId IN (:...explicitReportAccountIds)",
                 { explicitReportAccountIds: explicitAccountIds },
@@ -1079,7 +1084,16 @@ export class ReportsService {
     };
     const listOf = (value: string | string[] | undefined) =>
       (Array.isArray(value) ? value : value ? [value] : []).filter(Boolean);
-    const clauses: string[] = [];
+    const notSuper = superFundAccountExclusionSql(
+      "p.user_id",
+      "p.investment_account_id",
+    );
+    const named = this.explicitAccountIds(filters);
+    const clauses: string[] = [
+      named.length === 0
+        ? notSuper
+        : `(${notSuper} OR p.account_id = ANY(${bind(named)}::uuid[]))`,
+    ];
     if (filters.filterGroups && filters.filterGroups.length > 0) {
       for (const group of filters.filterGroups) {
         const ors: string[] = [];

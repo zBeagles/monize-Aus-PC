@@ -33,7 +33,7 @@ import {
   readSuperBalances,
 } from "./super-balance.queries";
 import { readSuperUnitValues, SuperUnitFund } from "./super-unit-values";
-import { SUPER_FUND_SECURITY_TYPE } from "../securities/security-enums";
+import { detectedSuperFundSql } from "../common/asset-value-change-filter.util";
 import { SuperannuationSettings } from "./entities/superannuation-settings.entity";
 import {
   assembleSuperannuationSummary,
@@ -711,20 +711,11 @@ export class SuperannuationService {
  * not closed, and it has traded a Super Fund security. `a` is the accounts
  * alias. A saved row always wins, so the account is never counted twice.
  */
-const DETECTED_FUND_PREDICATE = `a.account_type = 'INVESTMENT'
-  AND a.account_sub_type IS DISTINCT FROM 'INVESTMENT_CASH'
-  AND a.is_closed IS NOT TRUE
+const DETECTED_FUND_PREDICATE = `a.is_closed IS NOT TRUE
   AND NOT EXISTS (
     SELECT 1 FROM superannuation_funds sf WHERE sf.account_id = a.id
   )
-  AND EXISTS (
-    SELECT 1 FROM investment_transactions it
-      JOIN securities s ON s.id = it.security_id
-     WHERE it.account_id = a.id
-       AND it.user_id = $1
-       AND it.status != 'VOID'
-       AND s.security_type = '${SUPER_FUND_SECURITY_TYPE}'
-  )`;
+  AND ${detectedSuperFundSql("a")}`;
 
 /** Every account of every fund of `$1`: the keyed account and its linked half. */
 const FUND_ACCOUNTS_CTE = `detected_funds AS (
