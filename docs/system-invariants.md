@@ -256,6 +256,7 @@ implied.
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
 | INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
+| INV-GOLDEN-001 | A golden ledger answer sheet changes only in a diff that also changes its derivation | partial |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -11311,6 +11312,40 @@ Status              enforced
 No two-connection test of two concurrent closes exists; the matrix lists that
 kind as supporting only, and the serialising lock is the one the existing
 period close already holds.
+
+## Golden ledger
+
+Specification: `docs/future-plans/golden-ledger-regression.md`, task G6. This
+entry is about the test data, not the product: it protects the check that
+guards the product's figures.
+
+### INV-GOLDEN-001 -- an answer sheet changes with its derivation
+
+```text
+Statement           Each hand-derived answer sheet under
+                    backend/test/fixtures/golden-ledger/ (expected*.json) has
+                    its working in DERIVATIONS.md, and a figure on a sheet
+                    changes only in a diff that also changes that file. A sheet
+                    is never filled in from the app's own output, because a
+                    check against the app's answer is a copy of the app.
+Source of truth     the expected*.json files, and the checksum table at the top
+                    of DERIVATIONS.md
+Enforcement         backend/src/common/golden-ledger-derivations.guard.spec.ts
+                    compares each sheet's SHA-256 (first 16 characters) with
+                    its row in that table and fails on a changed sheet, a
+                    sheet with no row, or a row with no sheet. The guard
+                    cannot read the working: a checksum pasted across without
+                    the derivation being revised passes it.
+Concurrency scope   --
+Retry semantics     --
+Crash semantics     --
+Failure response    the guard fails the backend unit job, naming the sheet,
+                    the new checksum and the old one
+Required tests      Present: the guard itself, with a changed sheet shown to
+                    fail it. Still owed: a review habit, not a test, for
+                    reading the working beside the figure.
+Status              partial
+```
 
 ## Shared expenses
 

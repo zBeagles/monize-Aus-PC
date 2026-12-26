@@ -38,6 +38,12 @@ export class TaxStatementTotals {
   count: number;
   /** Each figure's sum, keyed by field (13U, 13C, 13Q, 13R, 18A, ...). */
   figures: Record<string, number>;
+  /** The same sums over trust and fund statements only (item 13). */
+  trustFigures: Record<string, number>;
+  /** The same sums over company dividend statements only (item 11). */
+  companyFigures: Record<string, number>;
+  /** How many of `count` are company dividend statements. */
+  companyCount: number;
   /**
    * Each statement's total (18H) and net (18A) capital gain, which can only be
    * taken apart one statement at a time (docs/specs/capital-gains-tax.md).

@@ -2770,8 +2770,7 @@ describe("CategoriesService", () => {
         "Charitable Donations",
         "Investment Property Expenses",
         "Other Tax Deductions",
-        "Super Contributions (Concessional)",
-        "Super Contributions (Salary Sacrifice)",
+        "Superannuation (expenses)",
         "Taxes",
       ]);
       const deductible = expenseParents
@@ -2783,6 +2782,13 @@ describe("CategoriesService", () => {
         "Charitable Donations",
         "Investment Property Expenses",
         "Other Tax Deductions",
+      ]);
+      // The super subcategories carry their own flags, since a parent's would reach them all.
+      const superDeductible = created
+        .filter((c) => c.parentId && c.taxDeductible === true)
+        .map((c) => c.name)
+        .sort();
+      expect(superDeductible).toEqual([
         "Super Contributions (Concessional)",
         "Super Contributions (Salary Sacrifice)",
       ]);
@@ -2814,21 +2820,26 @@ describe("CategoriesService", () => {
       const excludedIncome = parents
         .filter((c) => c.categoryType === "income" && c.taxExcluded === true)
         .map((c) => c.name);
-      expect(excludedIncome).toEqual([
-        "Retirement Income",
-        "Super Contributions (Non-concessional)",
-        "Super Contributions (SG)",
-        "Super Investment Returns",
-      ]);
+      expect(excludedIncome).toEqual(["Retirement Income"]);
       expect(
         parents.filter(
           (c) => c.categoryType === "transfer" && c.taxExcluded !== false,
         ),
       ).toEqual([]);
-      // Subcategories inherit from their parent and carry no flag of their own.
-      expect(created.filter((c) => c.parentId && "taxExcluded" in c)).toEqual(
-        [],
-      );
+      // A subcategory carries a flag only where its catalog entry sets one: the super ones.
+      expect(
+        created
+          .filter((c) => c.parentId && c.taxExcluded === true)
+          .map((c) => c.name)
+          .sort(),
+      ).toEqual([
+        "Contribution Tax",
+        "Super Contributions (Non-concessional)",
+        "Super Contributions (SG)",
+        "Super Fees",
+        "Super Insurance",
+        "Super Investment Returns",
+      ]);
     });
 
     const importedNames = async (options?: {

@@ -20,6 +20,8 @@ const CASH_ROW_MIGRATION =
 const SCHEDULED_CHARGES_MIGRATION =
   "20261202105349_scheduled_investment_charges.sql";
 const ICONS_MIGRATION = "20261204145327_lucide_icon_names.sql";
+const COMPANY_MIGRATION =
+  "20261226131500_investment_tax_statements_company_dividend.sql";
 const entry = LEGACY_NORMALIZATIONS.find(
   (e) => e.migration === SKIP_PRICE_MIGRATION,
 )!;
@@ -181,7 +183,7 @@ describe("restore legacy normalizations", () => {
         manager,
         "user-1",
         artifact({
-          producedBy: { schemaMigration: ICONS_MIGRATION },
+          producedBy: { schemaMigration: COMPANY_MIGRATION },
         }),
       );
       expect(query).not.toHaveBeenCalled();
@@ -200,9 +202,16 @@ describe("restore legacy normalizations", () => {
     const migrationsRun = (data: BackupData) =>
       legacyNormalizationsFor(data)
         .map((e) => e.migration)
-        // The two entries outside this sequence: the older price switch and
-        // the icon rename, which every artifact before it also gets.
-        .filter((m) => m !== SKIP_PRICE_MIGRATION && m !== ICONS_MIGRATION);
+        // The entries outside this sequence: the older price switch, and the
+        // icon rename and company statements every artifact before them gets.
+        .filter(
+          (m) =>
+            ![
+              SKIP_PRICE_MIGRATION,
+              ICONS_MIGRATION,
+              COMPANY_MIGRATION,
+            ].includes(m),
+        );
 
     const managerDouble = () => {
       const query = jest.fn().mockResolvedValue([]);
@@ -321,9 +330,9 @@ describe("restore legacy normalizations", () => {
       );
       // Newer than the skip_price_updates migration, so only these two run,
       // and the charge-line backfill, the cash row move and the template
-      // charge-line backfill and the icon rename every artifact this old
-      // also needs.
-      expect(query.mock.calls).toHaveLength(6);
+      // charge-line backfill, the icon rename and the company statements every
+      // artifact this old also needs.
+      expect(query.mock.calls).toHaveLength(7);
       const calls = query.mock.calls.slice(0, 2);
       const [backfill, strip] = calls;
 
@@ -356,8 +365,9 @@ describe("restore legacy normalizations", () => {
 
     it("is registered after the entries whose rows it reads", () => {
       // The cash row move and the schedules' template backfill follow it;
-      // the icon rename, which reads none of their rows, is last.
-      expect(LEGACY_NORMALIZATIONS.slice(-4, -1)).toEqual([
+      // the icon rename and company statements, which read none of their rows,
+      // come after.
+      expect(LEGACY_NORMALIZATIONS.slice(-5, -2)).toEqual([
         charges,
         LEGACY_NORMALIZATIONS.find((e) => e.migration === CASH_ROW_MIGRATION),
         LEGACY_NORMALIZATIONS.find(
@@ -481,8 +491,8 @@ describe("restore legacy normalizations", () => {
       (e) => e.migration === SCHEDULED_CHARGES_MIGRATION,
     )!;
 
-    it("is registered after the cash row move, followed only by the icon rename", () => {
-      expect(LEGACY_NORMALIZATIONS.slice(-2)).toEqual([
+    it("is registered after the cash row move, followed by the icon rename", () => {
+      expect(LEGACY_NORMALIZATIONS.slice(-3, -1)).toEqual([
         scheduled,
         LEGACY_NORMALIZATIONS.find((e) => e.migration === ICONS_MIGRATION),
       ]);
@@ -548,6 +558,34 @@ describe("restore legacy normalizations", () => {
       expect(query.mock.calls).toEqual([
         ["SELECT rename_legacy_icon_names($1::uuid)", ["user-1"]],
       ]);
+    });
+  });
+
+  describe("company dividend statements", () => {
+    const company = LEGACY_NORMALIZATIONS.find(
+      (e) => e.migration === COMPANY_MIGRATION,
+    )!;
+
+    it("is older when its statement rows lack company_dividend", () => {
+      const rows = (row: Record<string, unknown>) =>
+        artifact({
+          producedBy: {
+            schemaMigration: "20991231235959_some_later_migration.sql",
+          },
+          investment_tax_statements: [row],
+        });
+      expect(artifactPredates(company, rows({ id: "s" }))).toBe(true);
+      expect(
+        artifactPredates(company, rows({ id: "s", company_dividend: false })),
+      ).toBe(false);
+    });
+
+    it("backfills the restoring user's stock statements", async () => {
+      const query = jest.fn().mockResolvedValue([]);
+      await company.apply({ query } as unknown as EntityManager, "user-1");
+      const [sql, params] = query.mock.calls[0];
+      expect(params).toEqual(["user-1"]);
+      expect(String(sql)).toContain("s.franking_credits > 0");
     });
   });
 

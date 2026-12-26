@@ -71,3 +71,31 @@ describe("cgtAmounts", () => {
     ).toEqual({ otherGains: 10, discountGains: 20, losses: 12 });
   });
 });
+
+describe("netCapitalGain from 1 July 2027", () => {
+  const amounts = {
+    otherGains: 800,
+    discountGains: 1000,
+    losses: 0,
+    deferredOtherGains: 300,
+  };
+
+  it("takes losses off the deferred gains before the new-rules ones", () => {
+    const result = netCapitalGain(amounts, 1500, 2028);
+    // 300 then 1,000 deferred, then 200 of the 500 new.
+    expect(result).toMatchObject({
+      discount: 0,
+      netCapitalGain: 300,
+      newRulesGain: 300,
+      lossesCarriedForward: 0,
+    });
+  });
+
+  it("discounts only what is left of the deferred discount gains", () => {
+    expect(netCapitalGain(amounts, 0, 2028)).toMatchObject({
+      discount: 500,
+      netCapitalGain: 1300,
+      newRulesGain: 500,
+    });
+  });
+});

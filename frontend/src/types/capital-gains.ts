@@ -8,7 +8,9 @@ export type CgtGap =
   | 'unknownPurchaseDate'
   | 'unitsNotRecorded'
   | 'changedOwner'
-  | 'noUnits';
+  | 'noUnits'
+  | 'unknownValue'
+  | 'unknownCpi';
 
 export interface CapitalGainsParcel {
   /** Null when the purchase date is not recorded. */
@@ -19,6 +21,8 @@ export interface CapitalGainsParcel {
   gain: number | null;
   discountable: boolean;
   gap: CgtGap | null;
+  /** From 1 July 2027: which side of that day the line's gain accrued. */
+  period?: 'beforeReform' | 'afterReform';
 }
 
 export interface CapitalGainsDisposal {
@@ -67,6 +71,15 @@ export interface CapitalGainsSummary {
   statementOtherGains: number;
   statementDiscountGains: number;
   netGainBeyondStatements: number | null;
+  /** Gains left under the rules from 1 July 2027. */
+  /** Null when the net gain is. */
+  newRulesGain: number | null;
+}
+
+export interface CapitalGainsCpi {
+  /** `YYYY-Qn`, a calendar quarter. */
+  quarter: string;
+  value: number;
 }
 
 export type CapitalGainsUnavailableStatus =
@@ -88,6 +101,9 @@ export interface CapitalGains {
   gaps: CapitalGainsGap[];
   unknownPriorYears: number[];
   missingCurrencies: string[];
+  cpi: CapitalGainsCpi[];
+  /** Quarters whose CPI number a figure is waiting on. */
+  missingQuarters: string[];
   summary: CapitalGainsSummary | null;
   unavailable: CapitalGainsUnavailableStatus | null;
 }

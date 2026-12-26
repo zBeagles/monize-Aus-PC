@@ -20,6 +20,14 @@ export interface CgtOpeningLoss {
 export interface CapitalGainsSettings {
   openingLosses: CgtOpeningLoss[];
   saleMethods: Array<{ transactionId: string; method: CgtSaleMethod }>;
+  /** CPI index numbers the owner typed, for quarters the app does not hold. */
+  cpi: CgtCpiQuarter[];
+}
+
+export interface CgtCpiQuarter {
+  /** `YYYY-Qn`, a calendar quarter. */
+  quarter: string;
+  value: number;
 }
 
 export type CapitalGainsUnavailableStatus =
@@ -61,8 +69,10 @@ export interface CapitalGainsGap {
 
 export interface CapitalGainsSummary extends Omit<
   CgtYearResult,
-  "netCapitalGain"
+  "netCapitalGain" | "newRulesGain"
 > {
+  /** Null when the net gain is. */
+  newRulesGain: number | null;
   /** Null when anything it depends on is unknown. */
   netCapitalGain: number | null;
   /** The figure from what is known, when `netCapitalGain` is null. */
@@ -91,6 +101,9 @@ export interface CapitalGainsResponse {
   unknownPriorYears: number[];
   /** Statement currencies with no rate into AUD, this year's or an earlier one's. */
   missingCurrencies: string[];
+  /** From 1 July 2027: the typed CPI numbers, and the quarters still needed. */
+  cpi: CgtCpiQuarter[];
+  missingQuarters: string[];
   summary: CapitalGainsSummary | null;
   unavailable: CapitalGainsUnavailableStatus | null;
 }

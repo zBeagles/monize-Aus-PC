@@ -11,8 +11,7 @@ import { useReportData } from '@/hooks/useReportData';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { ReportError } from '@/components/reports/ReportError';
 import { PartialTotal } from '@/components/ui/PartialTotal';
-import { TaxStatementsSummary } from '@/components/reports/TaxStatementsSummary';
-import { STATEMENT_AMOUNT_FIELDS, STATEMENT_RETURN_LABELS } from '@/types/investment-tax-statement';
+import { TaxStatementsSummary, statementLabelRows } from '@/components/reports/TaxStatementsSummary';
 import { isComplete, reportTotal } from '@/lib/currency-total';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -129,13 +128,11 @@ export function TaxSummaryReport() {
       rows.push([t('taxSummary.csvSectionExpenses'), item.name, item.total]);
     }
     if (statements) {
-      for (const field of STATEMENT_AMOUNT_FIELDS) {
-        const code = STATEMENT_RETURN_LABELS[field];
-        if (code === null) continue;
+      for (const { code, nameKey, amount } of statementLabelRows(statements)) {
         rows.push([
           t('taxSummary.csvSectionStatements'),
-          t('taxSummary.statementsLabel', { code, label: tStatements(`fields.${field}`) }),
-          statements.figures[field],
+          t('taxSummary.statementsLabel', { code, label: tStatements(`fields.${nameKey}`) }),
+          amount,
         ]);
       }
     }

@@ -507,10 +507,28 @@ describe("TaxRecurringReportsService", () => {
             amitCostBaseIncrease: 0,
             amitCostBaseDecrease: 12.5,
           },
+          trustFigures: expect.objectContaining({ frankedDistributions: 150 }),
+          companyFigures: expect.objectContaining({ frankedDistributions: 0 }),
+          companyCount: 0,
           assessableIncome: 266.43,
           knownAssessableIncome: 266.43,
           complete: true,
         });
+      });
+
+      it("sums company and trust statements apart", async () => {
+        scopedManager.query.mockResolvedValue([
+          statementRow,
+          {
+            ...statementRow,
+            statement: { frankedDistributions: 70, companyDividend: true },
+          },
+        ]);
+        const { taxStatements } = await service.getTaxSummary(mockUserId, 2026);
+        expect(taxStatements.companyCount).toBe(1);
+        expect(taxStatements.companyFigures.frankedDistributions).toBe(70);
+        expect(taxStatements.trustFigures.frankedDistributions).toBe(150);
+        expect(taxStatements.figures.frankedDistributions).toBe(220);
       });
 
       it("shares a joint account's statement equally in one person's view", async () => {

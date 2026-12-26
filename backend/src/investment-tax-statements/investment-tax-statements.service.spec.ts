@@ -73,6 +73,7 @@ describe("InvestmentTaxStatementsService", () => {
     amit_cost_base_decrease: "12.50000000",
     adjustment_transaction_id: null,
     return_of_capital_in_year: false,
+    company_dividend: false,
   };
   const vasAud = { id: "sec-1", userId, symbol: "VAS", currencyCode: "AUD" };
 
@@ -152,6 +153,7 @@ describe("InvestmentTaxStatementsService", () => {
         amitCostBaseDecrease: 12.5,
         adjustmentTransactionId: null,
         returnOfCapitalInYear: false,
+        companyDividend: false,
       },
     ]);
     const [sql, params] = scoped.manager.query.mock.calls[0];
@@ -199,7 +201,41 @@ describe("InvestmentTaxStatementsService", () => {
       financialYear: 2026,
       ...zeroStatementAmounts(),
       frankingCredits: 51.4286,
+      companyDividend: false,
     });
+  });
+
+  it.each([
+    ["STOCK", undefined, true],
+    ["ETF", undefined, false],
+    ["STOCK", false, false],
+  ])(
+    "saves a %s statement (chosen %s) with company dividend %s",
+    async (securityType, companyDividend, expected) => {
+      securities.findOne.mockResolvedValue({ ...vasAud, securityType });
+      await service.create(userId, {
+        accountId: "acc-1",
+        securityId: "sec-1",
+        financialYear: 2026,
+        companyDividend,
+      });
+      expect(statements.save).toHaveBeenCalledWith(
+        expect.objectContaining({ companyDividend: expected }),
+      );
+    },
+  );
+
+  it("writes a changed statement type", async () => {
+    statements.findOne.mockResolvedValue({
+      ...stored,
+      ...zeroStatementAmounts(),
+      companyDividend: false,
+    });
+    await service.update(userId, "s-1", { companyDividend: true });
+    expect(statements.update).toHaveBeenCalledWith(
+      { id: "s-1", userId },
+      { companyDividend: true },
+    );
   });
 
   it("refuses a second statement for the same holding and year", async () => {

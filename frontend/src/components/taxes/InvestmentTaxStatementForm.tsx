@@ -13,7 +13,8 @@ import type { Account } from '@/types/account';
 import type { Security } from '@/types/investment';
 import {
   STATEMENT_AMOUNT_FIELDS,
-  STATEMENT_RETURN_LABELS,
+  fieldName,
+  returnLabel,
   type CreateInvestmentTaxStatementData,
   type InvestmentTaxStatement,
   type StatementAmountField,
@@ -78,6 +79,10 @@ export function InvestmentTaxStatementForm({
     [statement],
   );
   const [draft, setDraft] = useState<Draft>(initial);
+  // Unless chosen, a stock's statement is a company's dividend statement.
+  const [chosenType, setChosenType] = useState<boolean | null>(statement?.companyDividend ?? null);
+  const companyDividend =
+    chosenType ?? securities.find((s) => s.id === securityId)?.securityType === 'STOCK';
   const [submitting, setSubmitting] = useState(false);
 
   const currencyCode =
@@ -115,7 +120,7 @@ export function InvestmentTaxStatementForm({
       const amounts = Object.fromEntries(
         STATEMENT_AMOUNT_FIELDS.map((field) => [field, draft[field] ?? 0]),
       ) as Record<StatementAmountField, number>;
-      await onSubmit({ accountId, securityId, financialYear, ...amounts });
+      await onSubmit({ accountId, securityId, financialYear, companyDividend, ...amounts });
     } catch {
       // The page reports the failure; the form stays open with what was typed.
     } finally {
@@ -149,6 +154,18 @@ export function InvestmentTaxStatementForm({
           }}
           required
         />
+        <Select
+          label={t('form.statementType')}
+          options={[
+            { value: 'trust', label: t('form.trustStatement') },
+            { value: 'company', label: t('form.companyStatement') },
+          ]}
+          value={companyDividend ? 'company' : 'trust'}
+          onChange={(e) => {
+            setChosenType(e.target.value === 'company');
+            markDirty();
+          }}
+        />
       </div>
       {SECTIONS.map((section) => (
         <fieldset key={section.key}>
@@ -157,11 +174,12 @@ export function InvestmentTaxStatementForm({
           </legend>
           <div className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
             {section.fields.map((field) => {
-              const code = STATEMENT_RETURN_LABELS[field];
+              const code = returnLabel(field, companyDividend);
+              const name = t(`fields.${fieldName(field, companyDividend)}`);
               return (
                 <CurrencyInput
                   key={field}
-                  label={code ? t('form.labelWithCode', { code, label: t(`fields.${field}`) }) : t(`fields.${field}`)}
+                  label={code ? t('form.labelWithCode', { code, label: name }) : name}
                   value={draft[field]}
                   decimalPlaces={decimalPlaces}
                   allowNegative={false}

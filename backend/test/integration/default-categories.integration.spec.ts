@@ -64,7 +64,7 @@ describe("default categories (integration)", () => {
     expect(
       first.filter((c) => c.name.toLowerCase() === "food" && !c.parentId),
     ).toHaveLength(1);
-    expect(first.find((c) => c.name === "Franking Credits")?.taxExcluded).toBe(
+    expect(first.find((c) => c.name === "Interest Expense")?.taxExcluded).toBe(
       true,
     );
   });
@@ -74,7 +74,7 @@ describe("default categories (integration)", () => {
     await createTestCategory(dataSource, user.id, { name: "Mine" });
     await startup.onApplicationBootstrap();
     const target = (await all(user.id)).find(
-      (c) => c.name === "Franking Credits",
+      (c) => c.name === "Interest Expense",
     )!;
     const as = <T>(fn: () => Promise<T>) => withUserContext(user.id, fn);
     const listed = async () =>
@@ -105,7 +105,7 @@ describe("default categories (integration)", () => {
     const user = await createTestUserDirect(dataSource);
     const as = <T>(fn: () => Promise<T>) => withUserContext(user.id, fn);
     const old = await createTestCategory(dataSource, user.id, {
-      name: "Franking Credits",
+      name: "Interest Expense",
     });
     await as(() => service.remove(user.id, old.id));
     await createTestCategory(dataSource, user.id, { name: "Mine" });
@@ -115,7 +115,7 @@ describe("default categories (integration)", () => {
     await as(() => history.undo(user.id));
 
     expect(
-      (await all(user.id)).filter((c) => c.name === "Franking Credits"),
+      (await all(user.id)).filter((c) => c.name === "Interest Expense"),
     ).toHaveLength(1);
   });
 });

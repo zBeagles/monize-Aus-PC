@@ -36,6 +36,33 @@ export const STATEMENT_RETURN_LABELS: Record<StatementAmountField, string | null
   amitCostBaseDecrease: null,
 };
 
+/** Where a company's dividend statement differs: item 11, not item 13. */
+const COMPANY_RETURN_LABELS: Partial<Record<StatementAmountField, string>> = {
+  nonPrimaryProductionIncome: '11S',
+  frankedDistributions: '11T',
+  frankingCredits: '11U',
+  tfnAmountsWithheld: '11V',
+};
+
+const COMPANY_FIELD_NAMES: Partial<Record<StatementAmountField, string>> = {
+  nonPrimaryProductionIncome: 'unfrankedDividends',
+  frankedDistributions: 'frankedDividends',
+};
+
+/** Whether the figure goes to a different label on a company's statement. */
+export function isItemField(field: StatementAmountField): boolean {
+  return field in COMPANY_RETURN_LABELS;
+}
+
+export function returnLabel(field: StatementAmountField, companyDividend: boolean): string | null {
+  return (companyDividend ? COMPANY_RETURN_LABELS[field] : undefined) ?? STATEMENT_RETURN_LABELS[field];
+}
+
+/** The message key under `taxes.statements.fields`. */
+export function fieldName(field: StatementAmountField, companyDividend: boolean): string {
+  return (companyDividend ? COMPANY_FIELD_NAMES[field] : undefined) ?? field;
+}
+
 export type StatementAmounts = Record<StatementAmountField, number>;
 
 export interface InvestmentTaxStatement extends StatementAmounts {
@@ -55,15 +82,18 @@ export interface InvestmentTaxStatement extends StatementAmounts {
   adjustmentTransactionId: string | null;
   /** The holding also has a return of capital in the same year (possible double count). */
   returnOfCapitalInYear: boolean;
+  /** A company's dividend statement (item 11), not a trust's (item 13). */
+  companyDividend: boolean;
 }
 
 export interface CreateInvestmentTaxStatementData extends Partial<StatementAmounts> {
   accountId: string;
   securityId: string;
   financialYear: number;
+  companyDividend?: boolean;
 }
 
-export type UpdateInvestmentTaxStatementData = Partial<StatementAmounts>;
+export type UpdateInvestmentTaxStatementData = Partial<StatementAmounts> & { companyDividend?: boolean };
 
 /** One security's statements and what their AMIT figures did to its cost base. */
 export interface SecurityCostBase {

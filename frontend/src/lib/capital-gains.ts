@@ -25,6 +25,11 @@ export const capitalGainsApi = {
     );
   },
 
+  /** State a quarter's CPI index number; null clears it. */
+  setCpi: async (quarter: string, value: number | null): Promise<void> => {
+    await apiClient.put('/capital-gains/cpi', { quarter, value });
+  },
+
   setSaleMethod: async (transactionId: string, method: CgtSaleMethod): Promise<void> => {
     await apiClient.put(`/capital-gains/sales/${transactionId}/method`, { method });
   },

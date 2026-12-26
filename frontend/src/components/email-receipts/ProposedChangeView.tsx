@@ -11,6 +11,7 @@ import type {
 
 /** The three fields a person may change before the proposal is approved. */
 export interface ProposedChangeEdit {
+  categoryName: string;
   payeeName: string;
   description: string;
   referenceNumber: string;
@@ -37,6 +38,7 @@ export function ProposedChangeView({
   const t = useTranslations("emailReceipts.detail.proposedChange");
   const { formatCurrency } = useNumberFormat();
   const [draft, setDraft] = useState<ProposedChangeEdit>({
+    categoryName: change.categoryName ?? "",
     payeeName: change.payeeName ?? "",
     description: change.description ?? "",
     referenceNumber: change.referenceNumber ?? "",
@@ -53,6 +55,7 @@ export function ProposedChangeView({
     new Set([...current.tagNames, ...change.tagNames]),
   );
   const dirty =
+    draft.categoryName !== (change.categoryName ?? "") ||
     draft.payeeName !== (change.payeeName ?? "") ||
     draft.description !== (change.description ?? "") ||
     draft.referenceNumber !== (change.referenceNumber ?? "");
@@ -90,6 +93,10 @@ export function ProposedChangeView({
         ? t("splitLines", { count: currentSplits.length })
         : (current.categoryName ?? none),
       after: splits ? "" : change.categoryName,
+      // A split proposal keeps its lines: the category is typed only for a single category.
+      edit: splits
+        ? undefined
+        : { key: "categoryName", aria: t("editCategory") },
     },
     {
       label: t("description"),

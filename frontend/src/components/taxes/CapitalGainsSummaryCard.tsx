@@ -68,6 +68,11 @@ export function CapitalGainsSummaryCard({
             </ul>
           </div>
         )}
+        {summary.newRulesGain !== null && summary.newRulesGain > 0 && (
+          <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+            {t('summary.newRules', { amount: money(summary.newRulesGain) })}
+          </p>
+        )}
         {beyond !== null && (
           <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
             {beyond < 0

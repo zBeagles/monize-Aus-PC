@@ -26,7 +26,7 @@ describe("planDefaultCategories", () => {
     const { marks, creates } = plan([cat("a", "My own thing")]);
     expect(marks).toEqual([]);
     expect(creates).toEqual(generic.map((e) => ({ ...e, hidden: false })));
-    expect(creates.map((e) => e.key)).toContain("frankingCredits");
+    expect(creates.map((e) => e.key)).toContain("interestExpense");
   });
 
   it("lists a parent before its subcategories", () => {

@@ -66,6 +66,7 @@ export const EMAIL_RECEIPTS_AI_CLAIM_KEY = "email-receipts-ai";
 /** One category line of a proposal, exactly as `manage_transactions` takes it. */
 /** The proposal fields a person may change before approving (`editProposal`). */
 export const AI_REVIEW_PROPOSAL_EDIT_FIELDS = [
+  "categoryName",
   "payeeName",
   "description",
   "referenceNumber",
