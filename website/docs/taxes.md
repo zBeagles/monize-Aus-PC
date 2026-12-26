@@ -266,7 +266,16 @@ After each financial year ends, the share registry or fund manager sends you a t
 | **Foreign income tax offset** | 20O |
 | **Cost base increase (shortfall)** and **Cost base decrease (excess)** | Not on the return: the AMIT cost base net amount |
 
-For a company's annual dividend statement, put the franked amount in **Franked distributions**, the franking credit in **Franking credits** and any unfranked amount in **Share of net income from trusts**.
+The labels above are for a trust or fund statement. **Statement type** on the form switches to **Company dividend statement (item 11)**, which is chosen for you when the security is a stock. A company statement's figures go to these labels instead:
+
+| Field | Tax return label |
+| --- | --- |
+| **Unfranked dividends** | 11S |
+| **Franked dividends** | 11T |
+| **Franking credits** | 11U |
+| **TFN amounts withheld** | 11V |
+
+A listed trust, such as a property trust, can show as a stock. Change the statement type to **Trust or fund statement** for it.
 
 To change a statement, click its pencil icon; the account, security and year stay as they are. To remove one, click its bin icon.
 

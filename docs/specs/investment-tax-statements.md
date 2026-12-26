@@ -8,7 +8,7 @@ At the end of a financial year a share registry or fund manager sends each holde
 
 An **investment tax statement** records those figures once a year, for one security in one investment account (one HIN), for one financial year. The Tax Summary uses it instead of the cash distributions recorded for that holding in that year.
 
-Before this, the app had no field for franking credits, and the default "Franking Credits" category was a deductible expense, so a credit recorded there lowered taxable income instead of adding to it (found by the golden ledger, `backend/test/fixtures/golden-ledger/DERIVATIONS.md` slice 5). The category now starts Tax excluded, so a credit recorded there is not counted twice beside its statement; a migration applies the same to categories still in the old seeded state.
+Before this, the app had no field for franking credits, and the default "Franking Credits" category was a deductible expense, so a credit recorded there lowered taxable income instead of adding to it (found by the golden ledger, `backend/test/fixtures/golden-ledger/DERIVATIONS.md` slice 5). Franking Credits is no longer a default category: migration `20261226130000_remove_franking_credits_category.sql` deletes an unused one and leaves a used one as an ordinary category.
 
 ## 2. The record
 
@@ -42,6 +42,8 @@ For the selected financial year and person:
 - **TS-6 Currency.** Converted on the year's last day like any row of that currency; a missing rate withholds `totals.income` and the statement totals (null), names the currency, and keeps the known subtotal.
 
 Worked example (FY2026, reporting AUD). Recorded cash: VAS distributions 120.00 (Oct) + 70.00 (Jan) under "Dividends", salary 50,000.00. Statement for VAS on that HIN: 13U 40.00, 13C 150.00, 13Q 51.43, 18A 20.00, 18H 40.00, 20E 5.00, 20O 0.75. Income = 50,000.00 + 40.00 + 150.00 + 51.43 + 20.00 + 5.00 = **50,266.43** (the 190.00 cash is replaced). Offsets: franking 51.43, foreign 0.75.
+
+`company_dividend` says which item of the return a statement's figures go to. A company's dividend statement uses 11S (`non_primary_production_income`, shown as unfranked dividends), 11T, 11U and 11V; a trust's uses 13U, 13C, 13Q and 13R. Omitted on a create, it is true when the security's type is `STOCK`. It changes labels only, never a total. The Tax Summary sends `trustFigures` and `companyFigures` beside `figures`.
 
 Franking credit arithmetic, when a statement gives only the franked share: credit = franked amount x t / (1 - t), to the cent (30%: 120.00 fully franked -> 51.43; 70.00 half franked -> 15.00). The FIRE planner's `frankingCreditShare` (`backend/src/fire/fire-tax.ts`) uses the same formula on a projected year.
 

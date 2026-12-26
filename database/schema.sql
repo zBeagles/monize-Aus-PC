@@ -4001,6 +4001,8 @@ CREATE TABLE investment_tax_statements (
     amit_cost_base_decrease NUMERIC(24, 8) NOT NULL DEFAULT 0 CHECK (amit_cost_base_decrease >= 0),
     -- The COST_BASE_ADJUSTMENT row this statement owns (docs/specs/amit-cost-base-adjustment.md).
     adjustment_transaction_id UUID REFERENCES investment_transactions(id) ON DELETE SET NULL,
+    -- A company's dividend statement (tax return item 11), not a trust's (item 13).
+    company_dividend BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_investment_tax_statements_holding_year

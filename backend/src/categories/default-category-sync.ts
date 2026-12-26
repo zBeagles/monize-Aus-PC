@@ -6,6 +6,7 @@ import { lockCategoryOwnerExclusive } from "../common/db/locks";
 import { translateInLocale } from "../i18n/translate";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { UserPreference } from "../users/entities/user-preference.entity";
+import { RETIRED_DEFAULT_KEYS } from "./default-categories";
 import { Category } from "./entities/category.entity";
 import { DefaultEntry, planDefaultCategories } from "./default-category-plan";
 
@@ -38,6 +39,13 @@ export async function syncDefaultCategories(
     order: { createdAt: "ASC" },
   });
   if (existing.length === 0) return { marked: 0, created: 0 };
+
+  // A restored backup can bring back a default the catalog has since dropped.
+  for (const category of existing) {
+    if (category.defaultKey && RETIRED_DEFAULT_KEYS.has(category.defaultKey)) {
+      await repo.update({ id: category.id, userId }, { defaultKey: null });
+    }
+  }
 
   const lang = await resolveUserEmailLocale(
     m.getRepository(UserPreference),

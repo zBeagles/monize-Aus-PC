@@ -378,10 +378,6 @@
         "savingsContributions": "Savings Contributions"
       }
     },
-    "frankingCredits": {
-      "name": "Franking Credits",
-      "sub": {}
-    },
     "investmentPropertyExpenses": {
       "name": "Investment Property Expenses",
       "sub": {

@@ -23,7 +23,9 @@ least one category of their own:
 
 A default renamed before it was ever marked, and not recognised by its
 subcategories, cannot be told apart, so the original name is added beside it.
-Country-overlay entries are adopted, never added. The same runs after a backup
+Country-overlay entries are adopted, never added.
+A key listed in `RETIRED_DEFAULT_KEYS` is cleared, so a category from a
+dropped entry can be deleted again. The same runs after a backup
 restore and after an import. A person with no category is left for "Import default categories".
 
 ## Hiding

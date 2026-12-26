@@ -52,6 +52,8 @@ export interface InvestmentTaxStatementView extends StatementAmounts {
    * year, which the AMIT excess already includes (spec section 6).
    */
   returnOfCapitalInYear: boolean;
+  /** A company's dividend statement (item 11), not a trust's (item 13). */
+  companyDividend: boolean;
 }
 
 export interface SecurityCostBaseView {
@@ -71,6 +73,7 @@ interface RawStatementRow {
   financial_year: number;
   adjustment_transaction_id: string | null;
   return_of_capital_in_year: boolean;
+  company_dividend: boolean;
   [column: string]: unknown;
 }
 
@@ -170,6 +173,8 @@ export class InvestmentTaxStatementsService {
           accountId: dto.accountId,
           securityId: dto.securityId,
           financialYear: dto.financialYear,
+          companyDividend:
+            dto.companyDividend ?? holding.securityType === "STOCK",
           ...amounts,
         }),
       );
@@ -199,7 +204,15 @@ export class InvestmentTaxStatementsService {
         next,
       );
       // A form resends every figure: only a changed value is written.
-      const changes: Partial<StatementAmounts> = {};
+      const changes: Partial<StatementAmounts & { companyDividend: boolean }> =
+        {};
+      const { companyDividend } = dto;
+      if (
+        typeof companyDividend === "boolean" &&
+        companyDividend !== row.companyDividend
+      ) {
+        changes.companyDividend = companyDividend;
+      }
       for (const field of STATEMENT_AMOUNT_FIELDS) {
         if (next[field] !== roundMoney(Number(row[field]))) {
           changes[field] = next[field];
@@ -286,6 +299,7 @@ export class InvestmentTaxStatementsService {
       accountCurrency: account.currencyCode,
       securityCurrency: security.currencyCode,
       securitySymbol: security.symbol,
+      securityType: security.securityType,
     };
   }
 
@@ -419,7 +433,7 @@ export class InvestmentTaxStatementsService {
       `SELECT s.id, s.account_id, a.name AS account_name, a.currency_code,
               s.security_id, sec.symbol AS security_symbol,
               sec.name AS security_name, s.financial_year,
-              s.adjustment_transaction_id,
+              s.adjustment_transaction_id, s.company_dividend,
               EXISTS (
                 SELECT 1 FROM investment_transactions it
                  WHERE it.user_id = s.user_id
@@ -484,6 +498,7 @@ function toView(row: RawStatementRow): InvestmentTaxStatementView {
     financialYear: Number(row.financial_year),
     adjustmentTransactionId: row.adjustment_transaction_id ?? null,
     returnOfCapitalInYear: row.return_of_capital_in_year === true,
+    companyDividend: row.company_dividend === true,
     ...amounts,
   };
 }
@@ -502,6 +517,7 @@ interface HoldingCurrencies {
   accountCurrency: string;
   securityCurrency: string;
   securitySymbol: string;
+  securityType: string | null;
 }
 
 /** The signed AMIT net: increase less decrease, to money places. */
