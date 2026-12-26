@@ -1,6 +1,7 @@
 -- A company's dividend statement goes to item 11 of the tax return and a
 -- trust's to item 13 (docs/specs/investment-tax-statements.md). Existing
--- statements for a stock with no trust-only figure are company statements.
+-- statements for a stock with franking credits and no trust-only figure are
+-- company statements.
 -- The backfill runs only with the column's creation, so a second pass cannot
 -- overwrite a choice made since.
 
@@ -20,6 +21,7 @@ BEGIN
           FROM securities sec
          WHERE sec.id = s.security_id
            AND sec.security_type = 'STOCK'
+           AND s.franking_credits > 0
            AND s.net_capital_gain = 0
            AND s.total_capital_gains = 0
            AND s.assessable_foreign_income = 0

@@ -43,7 +43,14 @@ export async function syncDefaultCategories(
   // A restored backup can bring back a default the catalog has since dropped.
   for (const category of existing) {
     if (category.defaultKey && RETIRED_DEFAULT_KEYS.has(category.defaultKey)) {
-      await repo.update({ id: category.id, userId }, { defaultKey: null });
+      await repo.update(
+        { id: category.id, userId },
+        {
+          // Only a default may be hidden (chk_categories_hidden_is_default).
+          defaultKey: null,
+          isHidden: false,
+        },
+      );
     }
   }
 

@@ -50,6 +50,7 @@ describe("migration 20261226130000_remove_franking_credits_category.sql", () => 
     });
     await dataSource.manager.update(Category, kept.id, {
       defaultKey: "frankingCredits",
+      isHidden: true,
     });
     await dataSource.manager.insert(Payee, {
       userId: used.id,
@@ -64,6 +65,9 @@ describe("migration 20261226130000_remove_franking_credits_category.sql", () => 
       dataSource.manager.findOne(Category, { where: { id } });
     expect(await find(gone.id)).toBeNull();
     expect(await find(other.id)).not.toBeNull();
-    expect((await find(kept.id))?.defaultKey).toBeNull();
+    expect(await find(kept.id)).toMatchObject({
+      defaultKey: null,
+      isHidden: false,
+    });
   });
 });

@@ -39,10 +39,15 @@ used AS (
                 x.personal_concessional_category_id, x.salary_sacrifice_category_id, x.tax_category_id))
         OR EXISTS (SELECT 1 FROM shared_postings x WHERE x.category_id = ref.id)
         OR EXISTS (SELECT 1 FROM custom_reports x WHERE position(ref.id::text IN x.filters::text) > 0)
+        OR EXISTS (SELECT 1 FROM transaction_rules x
+                    WHERE position(ref.id::text IN lower(x.condition::text || x.actions::text)) > 0)
+        OR EXISTS (SELECT 1 FROM email_receipt_parsers x WHERE position(ref.id::text IN lower(x.definition::text)) > 0)
+        OR EXISTS (SELECT 1 FROM ai_review_requests x WHERE position(ref.id::text IN lower(x.proposal::text)) > 0)
 ),
 released AS (
+    -- Only a default may be hidden, so a released one is shown again.
     UPDATE categories
-       SET default_key = NULL
+       SET default_key = NULL, is_hidden = false
      WHERE id IN (SELECT id FROM used)
        AND default_key = 'frankingCredits'
 )
