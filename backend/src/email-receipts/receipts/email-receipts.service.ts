@@ -824,6 +824,9 @@ export class EmailReceiptsService {
       );
     }
     await this.work.editProposal(userId, detail.aiReviewRequestId, {
+      ...(dto.categoryName === undefined
+        ? {}
+        : { categoryName: dto.categoryName }),
       ...(dto.payeeName === undefined ? {} : { payeeName: dto.payeeName }),
       ...(dto.description === undefined
         ? {}

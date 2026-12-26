@@ -1999,6 +1999,50 @@ describe("email receipts pipeline (integration)", () => {
       expect(tx.payee_name).toBe("Edited Shop");
     });
 
+    it("a person sets the category of an open proposal to a visible category, not a hidden one, and approval writes it", async () => {
+      const [groceries] = await db.query(
+        `INSERT INTO categories (user_id, name, category_type) VALUES ($1, 'Groceries', 'expense') RETURNING id`,
+        [aliceId],
+      );
+      await db.query(
+        `INSERT INTO categories (user_id, name, category_type, default_key, is_hidden) VALUES ($1, 'Old Groceries', 'expense', 'test-old-groceries', true) RETURNING id`,
+        [aliceId],
+      );
+      await upload("paypal", PAYPAL);
+      const [row] = await db.query(
+        `SELECT id, ai_review_request_id FROM email_receipts ORDER BY received_at LIMIT 1`,
+      );
+      await expect(
+        asAlice(() =>
+          receipts.editProposal(aliceId, row.id, {
+            categoryName: "Old Groceries",
+          }),
+        ),
+      ).rejects.toThrow();
+      const unchanged = await asAlice(() => receipts.get(aliceId, row.id));
+      expect(unchanged.proposedChange?.categoryName ?? null).not.toBe(
+        "Old Groceries",
+      );
+
+      const edited = await asAlice(() =>
+        receipts.editProposal(aliceId, row.id, { categoryName: "Groceries" }),
+      );
+      expect(edited.proposedChange).toMatchObject({
+        categoryName: "Groceries",
+      });
+
+      await asAlice(() =>
+        module
+          .get(AiReviewApprovalService)
+          .approveBatch(aliceId, [row.ai_review_request_id]),
+      );
+      const [tx] = await db.query(
+        `SELECT category_id FROM transactions WHERE id = $1`,
+        [txId],
+      );
+      expect(tx.category_id).toBe(groceries.id);
+    });
+
     it("never matches a transaction in an account of another currency", async () => {
       const eur = PAYPAL.replace(/"USD"/g, '"EUR"');
       await db.query(

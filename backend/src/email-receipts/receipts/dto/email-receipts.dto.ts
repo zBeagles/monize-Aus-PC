@@ -227,6 +227,12 @@ export class EditEmailReceiptProposalDto {
   @IsOptional()
   @IsString()
   @MaxLength(255)
+  categoryName?: string;
+
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
   payeeName?: string;
 
   @ApiPropertyOptional({ maxLength: 750 })
