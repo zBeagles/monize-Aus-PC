@@ -83,6 +83,9 @@ describe('TaxSummaryReport', () => {
         taxStatements: {
           count: 1,
           figures,
+          trustFigures: figures,
+          companyFigures: figures,
+          companyCount: 0,
           assessableIncome: 266.43,
           knownAssessableIncome: 266.43,
           complete: true,
@@ -104,6 +107,36 @@ describe('TaxSummaryReport', () => {
         'href',
         '/taxes/investment-tax-statements',
       );
+    });
+
+    it('splits the labels between company (item 11) and trust (item 13) statements', async () => {
+      mockGetTaxSummary.mockResolvedValue({
+        incomeBySource: [],
+        deductibleExpenses: [],
+        nonDeductibleExpenses: [],
+        allExpenses: [],
+        totals: { income: 0, expenses: 0, deductible: 0, nonDeductible: 0 },
+        taxStatements: {
+          count: 2,
+          figures: { ...figures, frankedDistributions: 220 },
+          trustFigures: figures,
+          companyFigures: { ...figures, frankedDistributions: 70 },
+          companyCount: 1,
+          assessableIncome: 266.43,
+          knownAssessableIncome: 266.43,
+          complete: true,
+        },
+        currency: 'AUD',
+        missingCurrencies: [],
+        excludedCount: 0,
+      });
+      await act(async () => {
+        render(<TaxSummaryReport />);
+      });
+      expect(await screen.findByText('11T Franked dividends')).toBeInTheDocument();
+      expect(screen.getByText('13C Franked distributions')).toBeInTheDocument();
+      expect(screen.getByText('$70.00')).toBeInTheDocument();
+      expect(screen.getByText('$150.00')).toBeInTheDocument();
     });
 
     it('shows no statements section for a year without any', async () => {

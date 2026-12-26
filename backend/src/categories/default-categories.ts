@@ -205,7 +205,6 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Takeout",
     ],
   },
-  { name: "Franking Credits", subcategories: [] },
   {
     name: "Furnishings",
     subcategories: [
@@ -428,6 +427,15 @@ export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
 
 export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
   "Retirement Income",
+]);
+
+/**
+ * `default_key`s no catalog creates any more. A category still carrying one is
+ * an ordinary category again, so it can be deleted. `frankingCredits`: a
+ * franking credit is recorded on the investment tax statement, not as a category.
+ */
+export const RETIRED_DEFAULT_KEYS: ReadonlySet<string> = new Set([
+  "frankingCredits",
 ]);
 
 /** Whether a name is in one of the sets above, ignoring case: an imported file's own spelling. */

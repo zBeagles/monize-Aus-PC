@@ -361,10 +361,6 @@ describe("defaultTaxExcluded", () => {
     expect(defaultTaxExcluded("expense", "Charitable Donations")).toBe(false);
     expect(defaultTaxExcluded("expense", "Professional Services")).toBe(true);
     expect(defaultTaxExcluded("expense", "Business")).toBe(false);
-    // A credit is assessable income and an offset, never a deduction: the
-    // investment tax statement records it.
-    expect(defaultTaxExcluded("expense", "Franking Credits")).toBe(true);
-    expect(defaultTaxDeductible("expense", "Franking Credits")).toBe(false);
     expect(defaultTaxExcluded("expense", "Other Tax Deductions")).toBe(false);
     expect(defaultTaxExcluded("expense", "Investment Property Expenses")).toBe(
       false,
