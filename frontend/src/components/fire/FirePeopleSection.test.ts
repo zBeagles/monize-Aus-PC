@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { accountOptions } from './FirePeopleSection';
+import { accountOptions, fundAccountIds } from './FirePeopleSection';
 import type { Account } from '@/types/account';
+import type { SuperannuationFund } from '@/types/superannuation';
 
 const account = (id: string, name: string, extra: Partial<Account> = {}) =>
   ({ id, name, accountType: 'INVESTMENT', isClosed: false, ...extra }) as Account;
@@ -32,5 +33,30 @@ describe('accountOptions', () => {
     const options = accountOptions(accounts, [], 'Gone');
     expect(options.map((o) => o.label)).toEqual(['Aussie shares', 'Bank savings', 'Zed super']);
     expect(options.some((o) => o.separatorAfter)).toBe(false);
+  });
+
+  it('offers only the accounts the box allows, but keeps a picked one', () => {
+    const inBox = (a: Account) => a.id === 'z';
+    expect(accountOptions(accounts, [], 'Gone', undefined, inBox).map((o) => o.value)).toEqual(['z']);
+    // A pick outside the box stays listed, so it can be unticked.
+    const options = accountOptions(accounts, ['a'], 'Gone', undefined, inBox);
+    expect(options.map((o) => o.value)).toEqual(['a', 'z']);
+  });
+});
+
+describe('fundAccountIds', () => {
+  const fund = (accountId: string, linkedAccountId: string | null) =>
+    ({ accountId, linkedAccountId }) as SuperannuationFund;
+
+  it('splits a fund into its investment account and its paired cash account', () => {
+    const { fundIds, cashIds } = fundAccountIds([fund('f1', 'c1'), fund('f2', null)]);
+    expect([...fundIds].sort()).toEqual(['f1', 'f2']);
+    expect([...cashIds]).toEqual(['c1']);
+  });
+
+  it('is empty when there are no funds', () => {
+    const { fundIds, cashIds } = fundAccountIds([]);
+    expect(fundIds.size).toBe(0);
+    expect(cashIds.size).toBe(0);
   });
 });
