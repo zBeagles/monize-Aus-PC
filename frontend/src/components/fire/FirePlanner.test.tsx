@@ -38,6 +38,12 @@ vi.mock("@/lib/accounts", async (importOriginal) => ({
   accountsApi: { getAll: (...a: unknown[]) => getAllAccounts(...a) },
 }));
 
+const listFunds = vi.fn();
+vi.mock("@/lib/superannuation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/superannuation")>()),
+  superannuationApi: { listFunds: (...a: unknown[]) => listFunds(...a) },
+}));
+
 describe("FirePlanner", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -45,6 +51,7 @@ describe("FirePlanner", () => {
     listScenarios.mockResolvedValue([]);
     project.mockResolvedValue(fireProjectionFixture());
     getAllAccounts.mockResolvedValue([]);
+    listFunds.mockResolvedValue([]);
     recordProgress.mockResolvedValue({ scenarios: [], notRecorded: [] });
   });
 

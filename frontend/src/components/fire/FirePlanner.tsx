@@ -10,7 +10,9 @@ import { tabId, tabPanelId, Tabs } from '@/components/ui/Tabs';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { accountsApi } from '@/lib/accounts';
 import { fireApi, refusalReason, returnMixIsComplete, withRuleDefaults } from '@/lib/fire';
+import { superannuationApi } from '@/lib/superannuation';
 import type { Account } from '@/types/account';
+import type { SuperannuationFund } from '@/types/superannuation';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import type { FireInputs, FireProjection, FireScenario } from '@/types/fire';
@@ -78,6 +80,9 @@ export function FirePlanner() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [result, setResult] = useState<ProjectionState | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
+  // The owner's super funds, which split the two account pickers. Empty until
+  // loaded or when the load fails, so the pickers then offer every account.
+  const [superFunds, setSuperFunds] = useState<SuperannuationFund[]>([]);
   // Bumped by the Refresh button: asks for the projection again even though
   // nothing was typed, and marks the one on screen as being refreshed.
   const [refreshCount, setRefreshCount] = useState(0);
@@ -92,6 +97,14 @@ export function FirePlanner() {
       .then((list) => {
         // The server values the owner's own accounts, not ones shared to them.
         if (!cancelled) setAccounts(list.filter((a) => !a.isJoint));
+      })
+      .catch((error) => {
+        if (!cancelled) logger.error(error);
+      });
+    superannuationApi
+      .listFunds()
+      .then((funds) => {
+        if (!cancelled) setSuperFunds(funds);
       })
       .catch((error) => {
         if (!cancelled) logger.error(error);
@@ -246,6 +259,7 @@ export function FirePlanner() {
                   onChange={setDraft}
                   newPerson={defaults.people[0]}
                   accounts={accounts}
+                  superFunds={superFunds}
                   linkedBalances={projection && !stale ? projection.linkedBalances : null}
                 />
                 <FireAssumptionsSection inputs={draft} onChange={setDraft} />
