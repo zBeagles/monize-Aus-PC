@@ -37,20 +37,20 @@ The caps are defaults, not constants: the reader updates them when the law chang
 
 ### 3a. Default categories
 
-The default catalog holds these top-level categories. Before the first save of the settings, each role is the category of its name.
+The default catalog holds two parents, "Superannuation (income)" and "Superannuation (expenses)". A child takes its parent's type, and the parents carry no tax flag, since a child inherits one from its ancestors. Each subcategory carries its own flags:
 
-| Category | Type | Tax flag | Role |
-|---|---|---|---|
-| Super Contributions (SG) | income | excluded | employer |
-| Super Contributions (Salary Sacrifice) | expense | deductible | salary sacrifice |
-| Super Contributions (Concessional) | expense | deductible | personal concessional |
-| Super Contributions (Non-concessional) | income | excluded | non-concessional |
-| Contribution Tax | expense | excluded | contributions tax |
-| Super Fees | expense | excluded | fees |
-| Super Insurance | expense | excluded | insurance |
-| Super Investment Returns | income | excluded | none (the earnings category) |
+| Subcategory | Parent | Type | Tax flag | Role |
+|---|---|---|---|---|
+| Super Contributions (SG) | income | income | excluded | employer |
+| Super Contributions (Non-concessional) | income | income | excluded | non-concessional |
+| Super Investment Returns | income | income | excluded | none (the earnings category) |
+| Super Contributions (Salary Sacrifice) | expenses | expense | deductible | salary sacrifice |
+| Super Contributions (Concessional) | expenses | expense | deductible | personal concessional |
+| Contribution Tax | expenses | expense | excluded | contributions tax |
+| Super Fees | expenses | expense | excluded | fees |
+| Super Insurance | expenses | expense | excluded | insurance |
 
-A book that already had categories received them by migration.
+Before the first save of the settings, each role is the category of its name. A new book gets all of these from the catalog. A book that already had them has them moved under their parents by the migration `20261226120000`, which keeps each one's default key, so the catalog still recognises it. The two parents have different names because a name may not be used on both the income and the expense side of the catalog.
 
 ## 4. The year
 

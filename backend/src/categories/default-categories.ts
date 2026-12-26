@@ -16,6 +16,12 @@
 export interface DefaultCategoryDefinition {
   name: string;
   subcategories: string[];
+  /**
+   * Tax flags of a subcategory that differ from its parent's. A child inherits a
+   * flag from its ancestors, so a parent must not carry the flags its children
+   * set, and a subcategory without an entry carries neither flag.
+   */
+  subFlags?: Record<string, { taxExcluded: boolean; taxDeductible: boolean }>;
 }
 
 /** A complete catalog: the income, expense and transfer trees. */
@@ -39,6 +45,16 @@ export const SUPER_CATEGORY_NAMES = {
   fees: "Super Fees",
   insurance: "Super Insurance",
   earnings: "Super Investment Returns",
+} as const;
+
+/**
+ * The two parents the super categories sit under, one per type: a child takes
+ * its parent's type, and no name may be used on both the income and expense
+ * sides (the catalog test below). Shown as they are named here.
+ */
+export const SUPER_PARENT_NAMES = {
+  income: "Superannuation (income)",
+  expense: "Superannuation (expenses)",
 } as const;
 
 export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
@@ -66,9 +82,22 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Retirement Income",
     subcategories: ["Annuity", "Pension", "Retirement Account Withdrawal"],
   },
-  { name: SUPER_CATEGORY_NAMES.nonConcessional, subcategories: [] },
-  { name: SUPER_CATEGORY_NAMES.employer, subcategories: [] },
-  { name: SUPER_CATEGORY_NAMES.earnings, subcategories: [] },
+  {
+    name: SUPER_PARENT_NAMES.income,
+    subcategories: [
+      "Super Contributions (Non-concessional)",
+      "Super Contributions (SG)",
+      "Super Investment Returns",
+    ],
+    subFlags: {
+      "Super Contributions (SG)": { taxExcluded: true, taxDeductible: false },
+      "Super Contributions (Non-concessional)": {
+        taxExcluded: true,
+        taxDeductible: false,
+      },
+      "Super Investment Returns": { taxExcluded: true, taxDeductible: false },
+    },
+  },
   {
     name: "Wages & Salary",
     subcategories: [
@@ -162,7 +191,6 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Clothing",
     subcategories: ["Accessories", "Clothes", "Outerwear", "Shoes"],
   },
-  { name: SUPER_CATEGORY_NAMES.tax, subcategories: [] },
   {
     name: "Education",
     subcategories: ["Books", "Fees", "Supplies", "Tuition"],
@@ -308,10 +336,29 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     name: "Professional Services",
     subcategories: ["Accounting", "Financial Advice", "Legal"],
   },
-  { name: SUPER_CATEGORY_NAMES.personalConcessional, subcategories: [] },
-  { name: SUPER_CATEGORY_NAMES.salarySacrifice, subcategories: [] },
-  { name: SUPER_CATEGORY_NAMES.fees, subcategories: [] },
-  { name: SUPER_CATEGORY_NAMES.insurance, subcategories: [] },
+  {
+    name: SUPER_PARENT_NAMES.expense,
+    subcategories: [
+      "Contribution Tax",
+      "Super Contributions (Concessional)",
+      "Super Contributions (Salary Sacrifice)",
+      "Super Fees",
+      "Super Insurance",
+    ],
+    subFlags: {
+      "Super Contributions (Salary Sacrifice)": {
+        taxExcluded: false,
+        taxDeductible: true,
+      },
+      "Super Contributions (Concessional)": {
+        taxExcluded: false,
+        taxDeductible: true,
+      },
+      "Contribution Tax": { taxExcluded: true, taxDeductible: false },
+      "Super Fees": { taxExcluded: true, taxDeductible: false },
+      "Super Insurance": { taxExcluded: true, taxDeductible: false },
+    },
+  },
   {
     name: "Taxes",
     subcategories: ["Income Tax", "Other", "Property Tax", "Sales Tax"],
@@ -371,26 +418,45 @@ export const DEFAULT_TAX_DEDUCTIBLE_EXPENSE: ReadonlySet<string> = new Set([
   "Charitable Donations",
   "Investment Property Expenses",
   "Other Tax Deductions",
-  SUPER_CATEGORY_NAMES.personalConcessional,
-  SUPER_CATEGORY_NAMES.salarySacrifice,
 ]);
 
 export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
   ...DEFAULT_TAX_DEDUCTIBLE_EXPENSE,
+  SUPER_PARENT_NAMES.expense,
   "Taxes",
 ]);
 
 export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
   "Retirement Income",
-  SUPER_CATEGORY_NAMES.employer,
-  SUPER_CATEGORY_NAMES.nonConcessional,
-  SUPER_CATEGORY_NAMES.earnings,
 ]);
 
 /** Whether a name is in one of the sets above, ignoring case: an imported file's own spelling. */
 function inDefaultSet(set: ReadonlySet<string>, name: string): boolean {
   const wanted = name.trim().toLowerCase();
   return [...set].some((entry) => entry.toLowerCase() === wanted);
+}
+
+/** The type of a default subcategory, by its English name; null when it is not a default. */
+export function defaultSubType(name: string): "income" | "expense" | null {
+  if (DEFAULT_INCOME_CATEGORIES.some((c) => c.subcategories.includes(name)))
+    return "income";
+  if (DEFAULT_EXPENSE_CATEGORIES.some((c) => c.subcategories.includes(name)))
+    return "expense";
+  return null;
+}
+
+/** The tax flags a default subcategory starts with, by its English name; none when it is not a default. */
+export function defaultSubFlags(name: string): {
+  taxExcluded: boolean;
+  taxDeductible: boolean;
+} {
+  for (const set of [DEFAULT_INCOME_CATEGORIES, DEFAULT_EXPENSE_CATEGORIES]) {
+    for (const cat of set) {
+      const flags = cat.subFlags?.[name];
+      if (flags) return { ...flags };
+    }
+  }
+  return { taxExcluded: false, taxDeductible: false };
 }
 
 /** Whether a default parent category starts with Tax excluded switched on. */

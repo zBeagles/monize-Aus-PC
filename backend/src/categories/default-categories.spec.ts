@@ -405,8 +405,6 @@ describe("defaultTaxDeductible", () => {
       "Charitable Donations",
       "Investment Property Expenses",
       "Other Tax Deductions",
-      "Super Contributions (Concessional)",
-      "Super Contributions (Salary Sacrifice)",
     ]);
   });
 

@@ -1542,6 +1542,8 @@ export class CategoriesService {
                 parentId: savedParent.id,
                 name: localizeSubcategory(cat.name, subName),
                 categoryType: type,
+                taxExcluded: cat.subFlags?.[subName]?.taxExcluded ?? false,
+                taxDeductible: cat.subFlags?.[subName]?.taxDeductible ?? false,
                 defaultKey: defaultKeyOf(
                   defaultSubcategoryNameKey(cat.name, subName),
                 ),

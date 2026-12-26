@@ -407,37 +407,23 @@
       "name": "[XX-Other Tax Deductions-XX]",
       "sub": {}
     },
-    "superContributionsSg": {
-      "name": "[XX-Super Contributions (SG)-XX]",
-      "sub": {}
+    "superannuationIncome": {
+      "name": "[XX-Superannuation (income)-XX]",
+      "sub": {
+        "superContributionsNonConcessional": "[XX-Super Contributions (Non-concessional)-XX]",
+        "superContributionsSg": "[XX-Super Contributions (SG)-XX]",
+        "superInvestmentReturns": "[XX-Super Investment Returns-XX]"
+      }
     },
-    "superContributionsConcessional": {
-      "name": "[XX-Super Contributions (Concessional)-XX]",
-      "sub": {}
-    },
-    "superContributionsNonConcessional": {
-      "name": "[XX-Super Contributions (Non-concessional)-XX]",
-      "sub": {}
-    },
-    "contributionTax": {
-      "name": "[XX-Contribution Tax-XX]",
-      "sub": {}
-    },
-    "superFees": {
-      "name": "[XX-Super Fees-XX]",
-      "sub": {}
-    },
-    "superInsurance": {
-      "name": "[XX-Super Insurance-XX]",
-      "sub": {}
-    },
-    "superInvestmentReturns": {
-      "name": "[XX-Super Investment Returns-XX]",
-      "sub": {}
-    },
-    "superContributionsSalarySacrifice": {
-      "name": "[XX-Super Contributions (Salary Sacrifice)-XX]",
-      "sub": {}
+    "superannuationExpenses": {
+      "name": "[XX-Superannuation (expenses)-XX]",
+      "sub": {
+        "superContributionsConcessional": "[XX-Super Contributions (Concessional)-XX]",
+        "superContributionsSalarySacrifice": "[XX-Super Contributions (Salary Sacrifice)-XX]",
+        "contributionTax": "[XX-Contribution Tax-XX]",
+        "superFees": "[XX-Super Fees-XX]",
+        "superInsurance": "[XX-Super Insurance-XX]"
+      }
     }
   }
 }

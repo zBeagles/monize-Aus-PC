@@ -1,3 +1,4 @@
+import { createSuperCategory } from "./super-default-category";
 import {
   BadRequestException,
   Injectable,
@@ -111,14 +112,16 @@ export class SuperStatementService {
     const categoryId =
       found.known ??
       (
-        await this.categoriesService.create(userId, {
-          name: tr(
+        await createSuperCategory(
+          this.categoriesService,
+          this.dataSource,
+          userId,
+          tr(
             "common.superannuation.earningsCategoryName",
             SUPER_EARNINGS_CATEGORY,
           ),
-          type: "income",
-          taxExcluded: true,
-        })
+          "income",
+        )
       ).id;
     return { account: found.account, categoryId };
   }

@@ -64,6 +64,7 @@ function entriesOf(set: DefaultCategorySet, generic: boolean): DefaultEntry[] {
         parent,
         ...cat.subcategories.map((sub): DefaultEntry => {
           const subKey = defaultSubcategoryNameKey(cat.name, sub);
+          const flags = cat.subFlags?.[sub];
           return {
             key: defaultKeyOf(subKey),
             parentKey: parent.key,
@@ -71,8 +72,8 @@ function entriesOf(set: DefaultCategorySet, generic: boolean): DefaultEntry[] {
             name: sub,
             i18nKey: subKey,
             generic,
-            taxExcluded: false,
-            taxDeductible: false,
+            taxExcluded: flags?.taxExcluded ?? false,
+            taxDeductible: flags?.taxDeductible ?? false,
           };
         }),
       ];

@@ -407,37 +407,23 @@
       "name": "Other Tax Deductions",
       "sub": {}
     },
-    "superContributionsSg": {
-      "name": "Super Contributions (SG)",
-      "sub": {}
+    "superannuationIncome": {
+      "name": "Superannuation (income)",
+      "sub": {
+        "superContributionsNonConcessional": "Super Contributions (Non-concessional)",
+        "superContributionsSg": "Super Contributions (SG)",
+        "superInvestmentReturns": "Super Investment Returns"
+      }
     },
-    "superContributionsConcessional": {
-      "name": "Super Contributions (Concessional)",
-      "sub": {}
-    },
-    "superContributionsNonConcessional": {
-      "name": "Super Contributions (Non-concessional)",
-      "sub": {}
-    },
-    "contributionTax": {
-      "name": "Contribution Tax",
-      "sub": {}
-    },
-    "superFees": {
-      "name": "Super Fees",
-      "sub": {}
-    },
-    "superInsurance": {
-      "name": "Super Insurance",
-      "sub": {}
-    },
-    "superInvestmentReturns": {
-      "name": "Super Investment Returns",
-      "sub": {}
-    },
-    "superContributionsSalarySacrifice": {
-      "name": "Super Contributions (Salary Sacrifice)",
-      "sub": {}
+    "superannuationExpenses": {
+      "name": "Superannuation (expenses)",
+      "sub": {
+        "superContributionsConcessional": "Super Contributions (Concessional)",
+        "superContributionsSalarySacrifice": "Super Contributions (Salary Sacrifice)",
+        "contributionTax": "Contribution Tax",
+        "superFees": "Super Fees",
+        "superInsurance": "Super Insurance"
+      }
     }
   }
 }
