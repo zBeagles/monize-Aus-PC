@@ -74,13 +74,20 @@ export function CapitalGainsDisposals({ disposals, isSaving, onMethodChange }: C
                 {d.parcels.map((p, i) => (
                   <tr key={`${d.transactionId}:${i}`}>
                     <Td />
-                    <Td>{p.acquiredOn === null ? t('table.dateUnknown') : formatDate(p.acquiredOn)}</Td>
+                    <Td>
+                      {p.acquiredOn === null ? t('table.dateUnknown') : formatDate(p.acquiredOn)}
+                      {p.period && (
+                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                          {t(`table.${p.period}`)}
+                        </span>
+                      )}
+                    </Td>
                     <Td align="right">{formatShareQuantity(p.quantity)}</Td>
                     <Td align="right">{money(p.proceeds)}</Td>
                     <Td align="right">{money(p.cost)}</Td>
                     <Td align="right">{money(p.gain)}</Td>
                     <Td>
-                      {p.gain !== null && p.gain > 0 && (
+                      {p.gain !== null && p.gain > 0 && p.period !== 'afterReform' && (
                         <Badge variant={p.discountable ? 'green' : 'gray'}>
                           {p.discountable ? t('table.discountYes') : t('table.discountNo')}
                         </Badge>

@@ -14,7 +14,11 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CapitalGainsService } from "./capital-gains.service";
-import { SetOpeningLossDto, SetSaleMethodDto } from "./dto/capital-gains.dto";
+import {
+  SetCpiDto,
+  SetOpeningLossDto,
+  SetSaleMethodDto,
+} from "./dto/capital-gains.dto";
 
 /**
  * Capital gains for tax (docs/specs/capital-gains-tax.md). Owner-only: no
@@ -51,6 +55,13 @@ export class CapitalGainsController {
       dto.amount,
       member,
     );
+  }
+
+  @Put("cpi")
+  @HttpCode(204)
+  @ApiOperation({ summary: "State a quarter's CPI index number" })
+  setCpi(@Request() req, @Body() dto: SetCpiDto) {
+    return this.service.setCpi(req.user.id, dto.quarter, dto.value);
   }
 
   @Put("sales/:transactionId/method")
