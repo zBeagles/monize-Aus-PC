@@ -194,7 +194,7 @@ describe("ProposedChangeView", () => {
           categoryName: null,
           description: null,
           referenceNumber: null,
-          splits: [{ categoryName: "Dining", amount: -12 }],
+          splits: [{ categoryName: "Dining", amount: -12, memo: null }],
           tagNames: [],
         }}
         onSave={vi.fn(async () => undefined)}
