@@ -90,8 +90,15 @@ describe("SuperTransactionService", () => {
   it("creates and adopts a category for a role that has none", async () => {
     await service.create("user-1", "acc-1", { ...base, type: "tax" });
     expect(categoriesService.create).toHaveBeenCalledWith("user-1", {
+      name: "Superannuation (expenses)",
+      type: "expense",
+      taxExcluded: false,
+      taxDeductible: false,
+    });
+    expect(categoriesService.create).toHaveBeenCalledWith("user-1", {
       name: "Contribution Tax",
       type: "expense",
+      parentId: "cat-new",
       taxExcluded: true,
       taxDeductible: false,
     });
@@ -114,6 +121,7 @@ describe("SuperTransactionService", () => {
     expect(categoriesService.create).toHaveBeenCalledWith("user-1", {
       name: "Super Contributions (Concessional)",
       type: "expense",
+      parentId: "cat-new",
       taxExcluded: false,
       taxDeductible: true,
     });

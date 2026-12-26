@@ -1,3 +1,4 @@
+import { createSuperCategory } from "./super-default-category";
 import {
   BadRequestException,
   Injectable,
@@ -6,9 +7,7 @@ import {
 import { DataSource, EntityManager } from "typeorm";
 import { CategoriesService } from "../categories/categories.service";
 import {
-  DEFAULT_EXPENSE_CATEGORIES,
-  defaultTaxDeductible,
-  defaultTaxExcluded,
+  defaultSubType,
   SUPER_CATEGORY_NAMES,
 } from "../categories/default-categories";
 import { Category } from "../categories/entities/category.entity";
@@ -188,18 +187,17 @@ export class SuperTransactionService {
       if (found?.isHidden) await unhideCategory(m, userId, found.id);
       return found;
     });
-    const type = DEFAULT_EXPENSE_CATEGORIES.some((c) => c.name === name)
-      ? "expense"
-      : "income";
+    const type = defaultSubType(name) ?? "income";
     const id =
       existing?.id ??
       (
-        await this.categoriesService.create(userId, {
+        await createSuperCategory(
+          this.categoriesService,
+          this.dataSource,
+          userId,
           name,
           type,
-          taxExcluded: defaultTaxExcluded(type, name),
-          taxDeductible: defaultTaxDeductible(type, name),
-        })
+        )
       ).id;
     await this.superannuation.adoptRoleCategory(userId, dto.type, id);
     return id;
