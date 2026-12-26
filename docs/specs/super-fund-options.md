@@ -62,7 +62,7 @@ A defined benefit part (such as a military scheme's employer share) is a `SUPER_
 
 - Superannuation page: options of a fund with balance, and the statement and switch forms.
 - Holdings list and portfolio summary: one row per option (cost, value, gain; shares and price blank) under the fund's account, plus **Earned before switching** when not zero. Net invested and totals equal what the account showed before options.
-- Allocation by security: a slice per option; asset class and look-through allocations use the option security's asset-class weights.
+- Allocation by security: a slice per option. Asset class, look-through and target allocations treat the fund as they did before options; splitting them by the option securities' weights is a later change.
 - Performance charts and reports keep the fund as one row (5f); a row per option is a later change.
 
 ## 6. Worked example

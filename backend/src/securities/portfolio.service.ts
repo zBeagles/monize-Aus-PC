@@ -3,6 +3,11 @@ import {
   StatementBalanceAccount,
   loadStatementCapital,
 } from "../net-worth/statement-balance-accounts.util";
+import {
+  loadStatementValueSecurities,
+  loadSuperOptionBreakdown,
+  SuperOptionBreakdown,
+} from "../superannuation/super-option-figures.queries";
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -228,6 +233,10 @@ export interface AccountHoldings {
    * then its earnings less fees, over this. `null` for every other account.
    */
   statementCapital: number | null;
+  /** A balance-tracked super fund split into its investment options. */
+  superOptions?: SuperOptionBreakdown;
+  /** Holdings whose value a statement gives, so units and price mean nothing. */
+  statementValueSecurityIds?: string[];
   netInvested: number;
   /**
    * Completeness of *this account's* totals, which is a different question from
@@ -1319,6 +1328,7 @@ export class PortfolioService {
         statementCapital,
       );
 
+    await this.attachSuperOptions(userId, holdingsByAccount);
     const statement = await this.statementTotals(
       holdingsByAccount,
       defaultCurrency,
@@ -1563,6 +1573,7 @@ export class PortfolioService {
   }> {
     const gain = new FxAggregate();
     const funds: Array<{ name: string; value: FxAggregate }> = [];
+    const values: FxAggregate[] = [];
     for (const acct of accounts) {
       if (acct.statementCapital === null) continue;
       const convert = (amount: number) =>
@@ -1572,20 +1583,51 @@ export class PortfolioService {
           defaultCurrency,
           rateCache,
         );
-      const value = new FxAggregate();
-      value.add(
-        await convert(acct.cashBalance),
-        acct.currencyCode,
-        defaultCurrency,
-      );
+      const slice = async (amount: number) => {
+        const sliced = new FxAggregate();
+        sliced.add(await convert(amount), acct.currencyCode, defaultCurrency);
+        return sliced;
+      };
+      values.push(await slice(acct.cashBalance));
+      for (const option of acct.superOptions?.options ?? []) {
+        funds.push({ name: option.name, value: await slice(option.value) });
+      }
+      if (!acct.superOptions) {
+        funds.push({
+          name: acct.accountName,
+          value: values[values.length - 1],
+        });
+      }
       gain.add(
         await convert(acct.totalGainLoss),
         acct.currencyCode,
         defaultCurrency,
       );
-      funds.push({ name: acct.accountName, value });
     }
-    return { value: FxAggregate.sum(funds.map((f) => f.value)), gain, funds };
+    return { value: FxAggregate.sum(values), gain, funds };
+  }
+
+  /** Splits each super fund that has investment options, in place. */
+  private async attachSuperOptions(
+    userId: string,
+    accounts: AccountHoldings[],
+  ): Promise<void> {
+    await withScopedDb(this.dataSource, async (m) => {
+      const stated = await loadStatementValueSecurities(m, userId);
+      for (const acct of accounts) {
+        const ids = acct.holdings
+          .map((h) => h.securityId)
+          .filter((id) => stated.has(id));
+        if (ids.length > 0) acct.statementValueSecurityIds = ids;
+        if (acct.statementCapital === null) continue;
+        const breakdown = await loadSuperOptionBreakdown(
+          m,
+          userId,
+          acct.accountId,
+        );
+        if (breakdown) acct.superOptions = breakdown;
+      }
+    });
   }
 
   /**

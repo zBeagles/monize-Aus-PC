@@ -4,6 +4,8 @@ import { AccountsModule } from "@/accounts/accounts.module";
 import { AccountsService } from "@/accounts/accounts.service";
 import { Account } from "@/accounts/entities/account.entity";
 import { withUserContext } from "@/common/db/with-context";
+import { PortfolioService } from "@/securities/portfolio.service";
+import { SecuritiesModule } from "@/securities/securities.module";
 import { SuperOptionService } from "@/superannuation/super-option.service";
 import { SuperTransactionService } from "@/superannuation/super-transaction.service";
 import { SuperannuationModule } from "@/superannuation/superannuation.module";
@@ -32,6 +34,7 @@ describe("super fund investment options (integration)", () => {
       AccountsModule,
       SuperannuationModule,
       TransactionsModule,
+      SecuritiesModule,
     ]);
     db = module.get(DataSource);
     options = module.get(SuperOptionService);
@@ -46,7 +49,7 @@ describe("super fund investment options (integration)", () => {
   const security = async (symbol: string): Promise<string> => {
     const [{ id }] = await db.query(
       `INSERT INTO securities (user_id, symbol, name, security_type, currency_code)
-       VALUES ($1, $2, $2, 'SUPER_FUND', 'AUD') RETURNING id`,
+       VALUES ($1, $2, $2, 'SUPER_FUND', 'USD') RETURNING id`,
       [userId, symbol],
     );
     return id;
@@ -71,7 +74,7 @@ describe("super fund investment options (integration)", () => {
       const account = (await module.get(AccountsService).create(userId, {
         name: "Example Super",
         accountType: "INVESTMENT",
-        currencyCode: "AUD",
+        currencyCode: "USD",
         openingBalance: 100000,
       } as never)) as Account;
       await funds.upsertFund(userId, account.id, {
@@ -128,6 +131,23 @@ describe("super fund investment options (integration)", () => {
       ["AGG", 53000, 51500],
     ]);
     expect(view.beforeSwitching).toBe(500);
+
+    const summary = await as(() =>
+      module.get(PortfolioService).getPortfolioSummary(userId),
+    );
+    const [held] = summary.holdingsByAccount;
+    expect(held.superOptions).toMatchObject({
+      options: [
+        { symbol: "BAL", value: 51000, cost: 50000, gain: 1000 },
+        { symbol: "AGG", value: 53000, cost: 51500, gain: 1500 },
+      ],
+      beforeSwitching: 500,
+    });
+    expect(held.totalGainLoss).toBe(3000);
+    expect(summary.allocation.map((a) => [a.name, a.value])).toEqual([
+      ["AGG", 53000],
+      ["BAL", 51000],
+    ]);
 
     // The newest statements lock what came before them.
     await expect(
