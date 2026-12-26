@@ -54,6 +54,7 @@ export const SUPERANNUATION_RULES: Record<string, TableRules> = {
     foreign_income_tax_offset: scale,
     amit_cost_base_increase: scale,
     amit_cost_base_decrease: scale,
+    company_dividend: keep,
     adjustment_transaction_id: keep,
     created_at: keep,
     updated_at: keep,

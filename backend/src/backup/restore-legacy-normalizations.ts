@@ -140,6 +140,20 @@ function lacksProducedByMember(data: BackupData): boolean {
   return !Object.prototype.hasOwnProperty.call(data, "producedBy");
 }
 
+/**
+ * Evidence that an artifact predates `investment_tax_statements.company_dividend`
+ * (`20261226131500_investment_tax_statements_company_dividend.sql`): the export
+ * writes every column, so statement rows lacking the key were written before it.
+ */
+function lacksCompanyDividend(data: BackupData): boolean {
+  const rows = backupTables(data).investment_tax_statements;
+  if (!Array.isArray(rows) || rows.length === 0) return false;
+  return rows.every(
+    (row) =>
+      typeof row === "object" && row !== null && !("company_dividend" in row),
+  );
+}
+
 export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
   {
     // `skip_price_updates` became the user's own "disable price updates" switch:
@@ -262,6 +276,32 @@ export const LEGACY_NORMALIZATIONS: readonly LegacyNormalization[] = [
       await manager.query("SELECT rename_legacy_icon_names($1::uuid)", [
         userId,
       ]);
+    },
+  },
+  {
+    // A stock's statement with franking credits and no trust-only figure is a
+    // company's dividend statement (item 11). The migration's own backfill.
+    migration: "20261226131500_investment_tax_statements_company_dividend.sql",
+    markerlessArtifactIsOlder: lacksCompanyDividend,
+    olderDespiteMarker: lacksCompanyDividend,
+    apply: async (manager, userId) => {
+      await manager.query(
+        `UPDATE investment_tax_statements s
+            SET company_dividend = true
+           FROM securities sec
+          WHERE s.user_id = $1
+            AND sec.id = s.security_id
+            AND sec.security_type = 'STOCK'
+            AND s.franking_credits > 0
+            AND s.net_capital_gain = 0
+            AND s.total_capital_gains = 0
+            AND s.assessable_foreign_income = 0
+            AND s.other_net_foreign_income = 0
+            AND s.foreign_income_tax_offset = 0
+            AND s.amit_cost_base_increase = 0
+            AND s.amit_cost_base_decrease = 0`,
+        [userId],
+      );
     },
   },
 ];

@@ -48,6 +48,9 @@ export function InvestmentTaxStatementList({ statements, onEdit, onDelete }: Inv
                 <Td>
                   <span className="font-medium">{s.securitySymbol}</span>
                   <span className="block text-xs text-gray-500 dark:text-gray-400">{s.accountName}</span>
+                  {s.companyDividend && (
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">{t('form.companyStatement')}</span>
+                  )}
                   {s.returnOfCapitalInYear && s.amitCostBaseDecrease > 0 && (
                     <span className="block text-xs text-amber-700 dark:text-amber-400">
                       {t('list.returnOfCapitalWarning')}

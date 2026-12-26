@@ -186,7 +186,12 @@ function monthsBetween(startYmd: string, endYmd: string): number {
 /** A statement's figures as one JSON object, keyed by field. */
 const STATEMENT_JSON_SQL = `json_build_object(${STATEMENT_AMOUNT_FIELDS.map(
   (field) => `'${field}', s.${STATEMENT_AMOUNT_COLUMNS[field]}`,
-).join(", ")})`;
+).join(", ")}, 'companyDividend', s.company_dividend)`;
+
+/** A statement row's figures, and which item of the return they go to. */
+type StatementJson = Partial<Record<StatementAmountField, string | number>> & {
+  companyDividend?: boolean;
+};
 
 /**
  * The year's tax statements summed per figure, each the selected person's
@@ -199,7 +204,7 @@ function sumTaxStatements(
   rows: ReadonlyArray<
     RawRateBasis & {
       share: number;
-      statement?: Partial<Record<StatementAmountField, string | number>> | null;
+      statement?: StatementJson | null;
     }
   >,
   convert: (amount: number, row: RawRateBasis) => number | null,
@@ -214,6 +219,13 @@ function sumTaxStatements(
   const sums = new Map<StatementAmountField, FxAggregate>(
     STATEMENT_AMOUNT_FIELDS.map((field) => [field, new FxAggregate()]),
   );
+  const itemSums = [false, true].map(
+    () =>
+      new Map<StatementAmountField, FxAggregate>(
+        STATEMENT_AMOUNT_FIELDS.map((field) => [field, new FxAggregate()]),
+      ),
+  );
+  let companyCount = 0;
   const gaps = new ConversionGaps();
   const capitalGains: TaxStatementTotals["capitalGains"] = [];
   let count = 0;
@@ -230,9 +242,14 @@ function sumTaxStatements(
       continue;
     }
     count += 1;
-    STATEMENT_AMOUNT_FIELDS.forEach((field, i) =>
-      sums.get(field)!.addConverted(converted[i] as number),
-    );
+    const company = row.statement?.companyDividend === true;
+    if (company) companyCount += 1;
+    STATEMENT_AMOUNT_FIELDS.forEach((field, i) => {
+      sums.get(field)!.addConverted(converted[i] as number);
+      itemSums[Number(company)]
+        .get(field)!
+        .addConverted(converted[i] as number);
+    });
     const figure = (field: StatementAmountField) =>
       roundMoney(
         converted[STATEMENT_AMOUNT_FIELDS.indexOf(field)] as number,
@@ -242,12 +259,14 @@ function sumTaxStatements(
     const net = figure("netCapitalGain");
     if (total !== 0 || net !== 0) capitalGains.push({ total, net });
   }
-  const figures = Object.fromEntries(
-    STATEMENT_AMOUNT_FIELDS.map((field) => [
-      field,
-      sums.get(field)!.knownSubtotalAt(places),
-    ]),
-  ) as Record<StatementAmountField, number>;
+  const subtotals = (by: Map<StatementAmountField, FxAggregate>) =>
+    Object.fromEntries(
+      STATEMENT_AMOUNT_FIELDS.map((field) => [
+        field,
+        by.get(field)!.knownSubtotalAt(places),
+      ]),
+    ) as Record<StatementAmountField, number>;
+  const figures = subtotals(sums);
   const knownAssessableIncome = sumMoney(
     ASSESSABLE_INCOME_FIELDS.map((field) => figures[field]),
     places,
@@ -256,6 +275,9 @@ function sumTaxStatements(
     response: {
       count,
       figures,
+      trustFigures: subtotals(itemSums[0]),
+      companyFigures: subtotals(itemSums[1]),
+      companyCount,
       capitalGains,
       assessableIncome: gaps.headline(knownAssessableIncome),
       knownAssessableIncome,
@@ -398,7 +420,7 @@ export class TaxRecurringReportsService {
       household_member_id: string | null;
       follows_account?: boolean | null;
       /** A tax statement's figures; absent or null on every other row. */
-      statement?: Partial<Record<StatementAmountField, string | number>> | null;
+      statement?: StatementJson | null;
     }
 
     // One person's view (docs/specs/household-members.md section 3): the

@@ -84,6 +84,13 @@ export class InvestmentTaxStatement {
   @Column({ type: "int", name: "financial_year" })
   financialYear: number;
 
+  /**
+   * A company's dividend statement: its figures go to item 11 of the return
+   * (11S, 11T, 11U, 11V), not item 13.
+   */
+  @Column({ type: "boolean", name: "company_dividend", default: false })
+  companyDividend: boolean;
+
   /** 13U */
   @amountColumn("non_primary_production_income")
   nonPrimaryProductionIncome: number;

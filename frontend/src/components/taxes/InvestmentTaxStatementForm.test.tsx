@@ -100,4 +100,32 @@ describe('InvestmentTaxStatementForm', () => {
     expect(screen.getByLabelText('Security')).toBeDisabled();
     expect(screen.getByLabelText('13C Franked distributions')).toHaveValue('150.00');
   });
+
+  it('labels a stock as a company dividend statement, item 11, and can be switched', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <InvestmentTaxStatementForm
+        statement={null}
+        financialYear={2026}
+        accounts={accounts}
+        securities={[{ id: 'sec-2', symbol: 'BHP', name: 'BHP Group', securityType: 'STOCK' } as Security]}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
+    fireEvent.click(screen.getByRole('option', { name: /CommSec HIN 1/ }));
+    fireEvent.change(screen.getByLabelText('Security'), { target: { value: 'sec-2' } });
+    expect(screen.getByLabelText('11S Unfranked dividends')).toBeInTheDocument();
+    expect(screen.getByLabelText('11T Franked dividends')).toBeInTheDocument();
+    expect(screen.getByLabelText('11U Franking credits')).toBeInTheDocument();
+    expect(screen.getByLabelText('11V TFN amounts withheld')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Statement type'), { target: { value: 'trust' } });
+    expect(screen.getByLabelText('13C Franked distributions')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ companyDividend: false }));
+  });
 });

@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsInt, IsOptional, IsUUID, Max, Min } from "class-validator";
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Max,
+  Min,
+} from "class-validator";
 import { IsMoneyAmount } from "../../common/validators/is-money-amount.validator";
 
 /** The largest figure accepted; far above any one holding's year. */
@@ -11,6 +18,14 @@ export const STATEMENT_AMOUNT_MAX = 1_000_000_000_000;
  * a create and left as it is on an update.
  */
 export class InvestmentTaxStatementAmountsDto {
+  @ApiPropertyOptional({
+    description:
+      "A company's dividend statement (item 11) rather than a trust's (item 13). Omitted on a create: true for a stock",
+  })
+  @IsOptional()
+  @IsBoolean()
+  companyDividend?: boolean;
+
   @ApiPropertyOptional({
     description:
       "13U Share of net income from trusts, less capital gains, foreign income and franked distributions",

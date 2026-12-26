@@ -562,6 +562,11 @@ export interface CategoryTotal {
 export interface TaxStatementTotals {
   count: number;
   figures: Record<StatementAmountField, number>;
+  /** Trust and fund statements only (item 13). */
+  trustFigures: Record<StatementAmountField, number>;
+  /** Company dividend statements only (item 11). */
+  companyFigures: Record<StatementAmountField, number>;
+  companyCount: number;
   assessableIncome: number | null;
   knownAssessableIncome: number;
   complete: boolean;
