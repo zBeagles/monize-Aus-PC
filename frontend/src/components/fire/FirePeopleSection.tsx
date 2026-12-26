@@ -9,6 +9,7 @@ import { MultiSelect, type MultiSelectOption } from '@/components/ui/MultiSelect
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { isLiabilityAccountType, type Account } from '@/types/account';
 import { accountsInUse } from '@/lib/fire';
+import type { SuperannuationFund } from '@/types/superannuation';
 import { MoneyField, PercentField, WholeField } from './FireFields';
 import { MAX_FIRE_LINKED_ACCOUNTS, MAX_FIRE_PEOPLE, type FireInputs, type FirePersonInputs } from '@/types/fire';
 
@@ -19,6 +20,8 @@ interface FirePeopleSectionProps {
   newPerson: FirePersonInputs;
   /** The owner's Monize accounts to pick from; null when they could not be loaded. */
   accounts: Account[] | null;
+  /** The owner's super funds; they split the two account boxes. Empty when none or unknown. */
+  superFunds: SuperannuationFund[];
   /** What each person's picked accounts are worth now, from the last projection; null while unknown. */
   linkedBalances: { nonSuper: number; super: number }[] | null;
 }
@@ -36,10 +39,11 @@ export function accountOptions(
   picked: string[],
   missingLabel: string,
   offered: (type: Account['accountType']) => boolean = (type) => !isLiabilityAccountType(type),
+  inBox: (account: Account) => boolean = () => true,
 ): MultiSelectOption[] {
   const known = new Set(accounts.map((a) => a.id));
   const listed = accounts
-    .filter((a) => picked.includes(a.id) || (offered(a.accountType) && !a.isClosed))
+    .filter((a) => picked.includes(a.id) || (inBox(a) && offered(a.accountType) && !a.isClosed))
     .sort((a, b) => Number(a.isClosed) - Number(b.isClosed) || a.name.localeCompare(b.name))
     .map((a): MultiSelectOption => ({ value: a.id, label: a.name }));
   const pickedSet = new Set(picked);
@@ -54,17 +58,40 @@ export function accountOptions(
   ];
 }
 
+/**
+ * The account ids a super fund owns: its investment account (the fund itself)
+ * and the cash account paired with it. The outside-super box leaves both out;
+ * the super box offers only the fund accounts.
+ */
+export function fundAccountIds(funds: SuperannuationFund[]): { fundIds: Set<string>; cashIds: Set<string> } {
+  return {
+    fundIds: new Set(funds.map((f) => f.accountId)),
+    cashIds: new Set(funds.flatMap((f) => (f.linkedAccountId ? [f.linkedAccountId] : []))),
+  };
+}
+
 /** Each person's balances, salary and super rates; one or two people. */
-export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linkedBalances }: FirePeopleSectionProps) {
+export function FirePeopleSection({
+  inputs,
+  onChange,
+  newPerson,
+  accounts,
+  superFunds,
+  linkedBalances,
+}: FirePeopleSectionProps) {
   const t = useTranslations('fire.people');
   const { formatCurrency } = useNumberFormat();
   // An account counts once: what another box already holds is not offered here.
   const taken = accountsInUse(inputs);
-  const optionsFor = (picked: string[]) => {
+  const { fundIds, cashIds } = fundAccountIds(superFunds);
+  const optionsFor = (picked: string[], box: 'nonSuper' | 'super') => {
     if (!accounts) return [];
-    // What this box already holds always stays in its list, even if another
-    // box holds it too, so it can be unticked here.
-    return accountOptions(accounts, picked, t('accountMissing')).filter(
+    // Outside super offers everything except a fund's own accounts; the super
+    // box offers only the funds. What a box already holds always stays in its
+    // list (even in the wrong box), so a saved pick can be unticked here.
+    const inBox =
+      box === 'super' ? (a: Account) => fundIds.has(a.id) : (a: Account) => !fundIds.has(a.id) && !cashIds.has(a.id);
+    return accountOptions(accounts, picked, t('accountMissing'), undefined, inBox).filter(
       (o) => picked.includes(o.value) || !taken.has(o.value),
     );
   };
@@ -126,7 +153,7 @@ export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linke
                 <MultiSelect
                   label={t('nonSuperAccounts')}
                   placeholder={accounts ? t('noAccountsPicked') : t('accountsUnavailable')}
-                  options={optionsFor(person.nonSuperAccountIds ?? [])}
+                  options={optionsFor(person.nonSuperAccountIds ?? [], 'nonSuper')}
                   value={person.nonSuperAccountIds ?? []}
                   disabled={!accounts}
                   showSearch
@@ -144,7 +171,7 @@ export function FirePeopleSection({ inputs, onChange, newPerson, accounts, linke
                 <MultiSelect
                   label={t('superAccounts')}
                   placeholder={accounts ? t('noAccountsPicked') : t('accountsUnavailable')}
-                  options={optionsFor(person.superAccountIds ?? [])}
+                  options={optionsFor(person.superAccountIds ?? [], 'super')}
                   value={person.superAccountIds ?? []}
                   disabled={!accounts}
                   showSearch
