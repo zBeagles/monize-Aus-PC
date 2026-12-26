@@ -201,6 +201,18 @@ export class SuperOptionService {
         await this.sharedOption(m, userId, fund, optionId);
       }
       await this.refuseBeforeEarnings(m, userId, fund, dto.effectiveDate, true);
+      const input = await readLedgerInput(m, userId, fund);
+      this.refuseNewInconsistency(input, {
+        ...input,
+        splits: [
+          ...input.splits.filter((s) => s.effectiveDate !== dto.effectiveDate),
+          ...dto.shares.map((s) => ({
+            effectiveDate: dto.effectiveDate,
+            optionId: s.optionId,
+            weight: Math.round(s.percent * 100),
+          })),
+        ],
+      });
       await m.query(
         `DELETE FROM super_option_splits
           WHERE user_id = $1 AND fund_id = $2 AND effective_date = $3`,
@@ -223,6 +235,31 @@ export class SuperOptionService {
     });
   }
 
+  async deleteSplit(
+    userId: string,
+    accountId: string,
+    effectiveDate: string,
+  ): Promise<SuperOptionsResponse> {
+    return this.locked(userId, accountId, async (m, fund) => {
+      const input = await readLedgerInput(m, userId, fund);
+      if (!input.splits.some((s) => s.effectiveDate === effectiveDate)) {
+        throw new NotFoundException(
+          tr("errors.superannuation.splitNotFound", "Split not found"),
+        );
+      }
+      await this.refuseBeforeEarnings(m, userId, fund, effectiveDate, true);
+      this.refuseNewInconsistency(input, {
+        ...input,
+        splits: input.splits.filter((s) => s.effectiveDate !== effectiveDate),
+      });
+      await m.query(
+        `DELETE FROM super_option_splits
+          WHERE user_id = $1 AND fund_id = $2 AND effective_date = $3`,
+        [userId, fund.fundId, effectiveDate],
+      );
+    });
+  }
+
   async createSwitch(
     userId: string,
     accountId: string,
@@ -237,16 +274,25 @@ export class SuperOptionService {
       }
       await this.sharedOption(m, userId, fund, dto.fromOptionId);
       await this.sharedOption(m, userId, fund, dto.toOptionId);
-      await this.refuseLaterEarnings(m, userId, fund, dto.date, [
-        dto.fromOptionId,
-        dto.toOptionId,
-      ]);
+      await this.refuseBeforeEarnings(m, userId, fund, dto.date, false);
       const [{ next }]: { next: number }[] = await m.query(
         `SELECT COALESCE(MAX(sequence), 0) + 1 AS next
            FROM super_option_switches WHERE fund_id = $1 AND switch_date = $2`,
         [fund.fundId, dto.date],
       );
       const input = await readLedgerInput(m, userId, fund);
+      if (input.rows.length === 0) {
+        throw refuse(
+          "noLedgerRow",
+          "Nothing is recorded in this account yet. Enter a statement or a transaction first.",
+        );
+      }
+      if (replaySuperOptions(input).inconsistent) {
+        throw refuse(
+          "optionsInconsistent",
+          "The fund's entries no longer match its switches. Correct them first.",
+        );
+      }
       const added = {
         id: "new",
         date: dto.date,
@@ -289,10 +335,7 @@ export class SuperOptionService {
           tr("errors.superannuation.switchNotFound", "Switch not found"),
         );
       }
-      await this.refuseLaterEarnings(m, userId, fund, found.date, [
-        found.fromOptionId,
-        found.toOptionId,
-      ]);
+      await this.refuseBeforeEarnings(m, userId, fund, found.date, false);
       this.refuseNewInconsistency(input, {
         ...input,
         switches: input.switches.filter((s) => s.id !== switchId),
@@ -339,14 +382,7 @@ export class SuperOptionService {
       await lockAccountsForBalanceWrite(m, [fund.ledgerId], userId);
       const current = await this.fund(m, userId, accountId);
       await this.sharedOption(m, userId, current, optionId);
-      await this.refuseBeforeEarnings(
-        m,
-        userId,
-        current,
-        dto.date,
-        false,
-        optionId,
-      );
+      await this.refuseBeforeEarnings(m, userId, current, dto.date, false);
       const input = await readLedgerInput(m, userId, current);
       const later = input.switches.some(
         (s) =>
@@ -385,6 +421,19 @@ export class SuperOptionService {
       const held = replay.options.find((o) => o.optionId === optionId)!.balance;
       const earnings = roundMoney(dto.balance - held, current.decimals);
       if (earnings === 0) return { earnings: 0, transaction: null };
+      // A switch of the same day follows the statement, and must still fit.
+      this.refuseNewInconsistency(input, {
+        ...input,
+        rows: [
+          ...input.rows,
+          {
+            date: dto.date,
+            amount: earnings,
+            kind: "earnings" as const,
+            optionId,
+          },
+        ],
+      });
       const transaction = await this.transactionsService.create(
         userId,
         {
@@ -411,6 +460,7 @@ export class SuperOptionService {
       this.transactionsService.recordCreatedHistory(
         userId,
         written.transaction,
+        optionId,
       );
     }
     return {
@@ -485,42 +535,30 @@ export class SuperOptionService {
     }
   }
 
-  /** Refuses a change dated on or before (or before) an earnings row. */
+  /**
+   * Refuses a change dated before (or on) an earnings row of any option: rows
+   * shared by balance would move figures that statement has already stated.
+   */
   private async refuseBeforeEarnings(
     m: EntityManager,
     userId: string,
     fund: SuperOptionFund,
     date: string,
     inclusive: boolean,
-    optionId: string | null = null,
   ): Promise<void> {
     const rows: unknown[] = await m.query(
       `SELECT 1 FROM transactions t
-         LEFT JOIN super_option_rows r ON r.transaction_id = t.id
         WHERE t.user_id = $1 AND t.account_id = $2 AND t.category_id = $3
           AND t.transaction_date ${inclusive ? ">=" : ">"} $4
-          AND ($5::uuid IS NULL OR r.option_id IS NULL OR r.option_id = $5)
           AND COALESCE(t.status, '') <> 'VOID'
         LIMIT 1`,
-      [userId, fund.ledgerId, fund.earningsCategoryId, date, optionId],
+      [userId, fund.ledgerId, fund.earningsCategoryId, date],
     );
     if (rows.length > 0) {
       throw refuse(
         "laterStatement",
         "A later statement is already recorded. Delete its earnings transaction first, then enter the statements oldest first.",
       );
-    }
-  }
-
-  private async refuseLaterEarnings(
-    m: EntityManager,
-    userId: string,
-    fund: SuperOptionFund,
-    date: string,
-    optionIds: readonly string[],
-  ): Promise<void> {
-    for (const optionId of optionIds) {
-      await this.refuseBeforeEarnings(m, userId, fund, date, false, optionId);
     }
   }
 

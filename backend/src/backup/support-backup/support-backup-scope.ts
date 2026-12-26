@@ -196,6 +196,14 @@ export function applyDateRange(
   out.transactions = (tables.transactions ?? []).filter((t) =>
     within(t.transaction_date),
   );
+  // Rows folded into an opening balance belong to no option, so a trimmed
+  // fund travels without its options rather than with wrong ones.
+  if (from) {
+    out.super_fund_options = [];
+    out.super_option_splits = [];
+    out.super_option_rows = [];
+    out.super_option_switches = [];
+  }
   out.investment_transactions = (tables.investment_transactions ?? []).filter(
     (t) => within(t.transaction_date),
   );

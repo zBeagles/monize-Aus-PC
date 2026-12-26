@@ -322,7 +322,8 @@
       "option": "[XX-Investment option-XX]",
       "required": "[XX-Choose an investment option-XX]",
       "saved": "[XX-Saved-XX]",
-      "failed": "[XX-Failed to save the investment options-XX]"
+      "failed": "[XX-Failed to save the investment options-XX]",
+      "deleteSplit": "[XX-Delete the split from {date}-XX]"
     }
   },
   "statements": {

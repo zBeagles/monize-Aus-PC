@@ -60,6 +60,7 @@ export class SuperTransactionService {
     const fund = await this.fundLedger(userId, accountId);
     const categoryId = await this.categoryFor(userId, accountId, dto);
     // One transaction, so an earnings row never exists without its option.
+    let filedUnder: string | null = null;
     const row = await withScopedDb(this.dataSource, async (m) => {
       const optionId = await this.earningsOption(m, userId, fund.id, dto);
       const created = await this.transactionsService.create(
@@ -76,9 +77,14 @@ export class SuperTransactionService {
         { skipRules: true, recordHistory: false },
       );
       await this.fileUnderOption(m, userId, created.id, optionId);
+      filedUnder = optionId;
       return created;
     });
-    this.transactionsService.recordCreatedHistory(userId, row);
+    this.transactionsService.recordCreatedHistory(
+      userId,
+      row,
+      ...(filedUnder ? [filedUnder] : []),
+    );
     return { transactionId: row.id };
   }
 
@@ -93,23 +99,33 @@ export class SuperTransactionService {
       this.assertPlainRow(m, userId, fund.id, transactionId),
     );
     const categoryId = await this.categoryFor(userId, accountId, dto);
-    await withScopedDb(this.dataSource, async (m) => {
-      const optionId = await this.earningsOption(
-        m,
-        userId,
-        fund.id,
-        dto,
-        transactionId,
-      );
-      await this.transactionsService.update(userId, transactionId, {
+    await this.transactionsService.update(
+      userId,
+      transactionId,
+      {
         transactionDate: dto.date,
         amount: signedAmount(dto),
         // An `other` row may have none; null clears the one it had.
         categoryId: (categoryId ?? null) as string | undefined,
         description: (dto.description || null) as string | undefined,
-      });
-      await this.fileUnderOption(m, userId, transactionId, optionId);
-    });
+      },
+      {
+        alsoWrite: async (m) => {
+          const optionId = await this.earningsOption(
+            m,
+            userId,
+            fund.id,
+            dto,
+            transactionId,
+          );
+          // Another kind keeps its filing: only earnings rows read it, and
+          // undoing the change of kind then finds it again.
+          if (optionId) {
+            await this.fileUnderOption(m, userId, transactionId, optionId);
+          }
+        },
+      },
+    );
     return { transactionId };
   }
 

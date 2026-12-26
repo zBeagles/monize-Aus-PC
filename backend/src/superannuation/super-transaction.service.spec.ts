@@ -179,12 +179,17 @@ describe("SuperTransactionService", () => {
       type: "other",
       direction: "in",
     });
-    expect(transactions.update).toHaveBeenCalledWith("user-1", "tx-1", {
-      transactionDate: "2026-06-30",
-      amount: 100,
-      categoryId: null,
-      description: null,
-    });
+    expect(transactions.update).toHaveBeenCalledWith(
+      "user-1",
+      "tx-1",
+      {
+        transactionDate: "2026-06-30",
+        amount: 100,
+        categoryId: null,
+        description: null,
+      },
+      { alsoWrite: expect.any(Function) },
+    );
   });
 
   it("refuses a row outside the fund, and one with a second side", async () => {

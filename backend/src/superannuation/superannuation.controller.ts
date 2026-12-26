@@ -1,3 +1,4 @@
+import { ParseCalendarDatePipe } from "../common/pipes/parse-calendar-date.pipe";
 import {
   Body,
   Controller,
@@ -239,6 +240,16 @@ export class SuperannuationController {
     @Body() dto: SetSuperSplitDto,
   ): Promise<SuperOptionsResponse> {
     return this.options.setSplit(req.user.id, accountId, dto);
+  }
+
+  @Delete("funds/:accountId/splits/:effectiveDate")
+  @ApiOperation({ summary: "Delete the split that applies from a date" })
+  deleteSplit(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Param("effectiveDate", ParseCalendarDatePipe) effectiveDate: string,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.deleteSplit(req.user.id, accountId, effectiveDate);
   }
 
   @Post("funds/:accountId/switches")

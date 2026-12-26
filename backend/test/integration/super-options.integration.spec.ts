@@ -4,6 +4,10 @@ import { AccountsModule } from "@/accounts/accounts.module";
 import { AccountsService } from "@/accounts/accounts.service";
 import { Account } from "@/accounts/entities/account.entity";
 import { withUserContext } from "@/common/db/with-context";
+import { ActionHistoryModule } from "@/action-history/action-history.module";
+import { ActionHistoryService } from "@/action-history/action-history.service";
+import { SecuritiesService } from "@/securities/securities.service";
+import { TransactionsService } from "@/transactions/transactions.service";
 import { PortfolioService } from "@/securities/portfolio.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import { SuperOptionService } from "@/superannuation/super-option.service";
@@ -35,6 +39,7 @@ describe("super fund investment options (integration)", () => {
       SuperannuationModule,
       TransactionsModule,
       SecuritiesModule,
+      ActionHistoryModule,
     ]);
     db = module.get(DataSource);
     options = module.get(SuperOptionService);
@@ -164,13 +169,20 @@ describe("super fund investment options (integration)", () => {
   it("refuses a switch of more than the source holds, writing nothing", async () => {
     const balanced = await add("BAL");
     const aggressive = await add("AGG");
+    await as(() =>
+      rows.create(userId, accountId, {
+        date: "2025-09-30",
+        type: "employer",
+        amount: 1,
+      } as never),
+    );
     await expect(
       as(() =>
         options.createSwitch(userId, accountId, {
           date: "2025-10-01",
           fromOptionId: balanced,
           toOptionId: aggressive,
-          amount: 100000.01,
+          amount: 100001.01,
         }),
       ),
     ).rejects.toThrow("more than the option holds");
@@ -194,5 +206,108 @@ describe("super fund investment options (integration)", () => {
     );
     const view = await as(() => options.list(userId, accountId));
     expect(view.options[0]).toMatchObject({ balance: 100010, cost: 100000 });
+  });
+
+  const contribute = (date: string, amount: number) =>
+    as(() =>
+      rows.create(userId, accountId, {
+        date,
+        type: "employer",
+        amount,
+      } as never),
+    );
+  const swap = (date: string, from: string, to: string, amount: number) =>
+    as(() =>
+      options.createSwitch(userId, accountId, {
+        date,
+        fromOptionId: from,
+        toOptionId: to,
+        amount,
+      }),
+    );
+
+  it("refuses a statement dated before another option's statement", async () => {
+    const balanced = await add("BAL");
+    const aggressive = await add("AGG");
+    await statement(balanced, "2025-12-31", 101000);
+    await expect(statement(aggressive, "2025-09-30", 10)).rejects.toThrow(
+      "later statement",
+    );
+  });
+
+  it("refuses a same-day statement or a backdated split that breaks a switch", async () => {
+    const balanced = await add("BAL");
+    const aggressive = await add("AGG");
+    await contribute("2025-07-01", 1000);
+    await swap("2025-07-02", balanced, aggressive, 101000);
+    await expect(statement(balanced, "2025-07-02", 99000)).rejects.toThrow(
+      "more than the option holds",
+    );
+    await expect(
+      as(() =>
+        options.setSplit(userId, accountId, {
+          effectiveDate: "2025-07-01",
+          shares: [{ optionId: aggressive, percent: 100 }],
+        }),
+      ),
+    ).rejects.toThrow("more than the option holds");
+  });
+
+  it("deletes a split, so the options and the fund can be removed", async () => {
+    await add("BAL");
+    const aggressive = await add("AGG");
+    await as(() =>
+      options.setSplit(userId, accountId, {
+        effectiveDate: "2025-07-01",
+        shares: [{ optionId: aggressive, percent: 100 }],
+      }),
+    );
+    await as(() => options.deleteSplit(userId, accountId, "2025-07-01"));
+    const view = await as(() =>
+      options.removeOption(userId, accountId, aggressive),
+    );
+    expect(view.options).toHaveLength(1);
+  });
+
+  it("will not delete an option's security", async () => {
+    await add("BAL");
+    const [{ security_id }] = await db.query(
+      `SELECT security_id FROM super_fund_options`,
+    );
+    await expect(
+      as(() => module.get(SecuritiesService).remove(userId, security_id)),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("keeps an earnings row's option through an edit, a delete and an undo", async () => {
+    await add("BAL");
+    const aggressive = await add("AGG");
+    const { transactionId } = await as(() =>
+      rows.create(userId, accountId, {
+        date: "2025-09-30",
+        type: "earnings",
+        amount: 10,
+        optionId: aggressive,
+      } as never),
+    );
+    await as(() =>
+      rows.update(userId, accountId, transactionId, {
+        date: "2025-09-30",
+        type: "earnings",
+        amount: 20,
+      } as never),
+    );
+    const aggressiveNow = async () =>
+      (await as(() => options.list(userId, accountId))).options[1].balance;
+    expect(await aggressiveNow()).toBe(20);
+
+    await as(() =>
+      module.get(TransactionsService).remove(userId, transactionId),
+    );
+    expect(await aggressiveNow()).toBe(0);
+    // History is written without being awaited.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await as(() => module.get(ActionHistoryService).undo(userId));
+    expect(await aggressiveNow()).toBe(20);
   });
 });

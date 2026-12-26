@@ -50,15 +50,26 @@ export function SuperOptionSplitForm({
       <h3 className={HEADING}>{t('options.splitTitle')}</h3>
       {dates.length === 0 && <p className={NOTE}>{t('options.splitNone')}</p>}
       {dates.map((d) => (
-        <p key={d} className={NOTE}>
-          {t('options.splitCurrent', {
-            date: formatDate(d),
-            shares: splits
-              .filter((s) => s.effectiveDate === d)
-              .map((s) => `${nameOf.get(s.optionId) ?? ''} ${formatPercent(s.percent)}`)
-              .join(', '),
-          })}
-        </p>
+        <div key={d} className="flex flex-wrap items-center gap-2">
+          <p className={NOTE}>
+            {t('options.splitCurrent', {
+              date: formatDate(d),
+              shares: splits
+                .filter((s) => s.effectiveDate === d)
+                .map((s) => `${nameOf.get(s.optionId) ?? ''} ${formatPercent(s.percent)}`)
+                .join(', '),
+            })}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            aria-label={t('options.deleteSplit', { date: formatDate(d) })}
+            onClick={() => run(() => superannuationApi.deleteSplit(account.id, d))}
+          >
+            {t('options.deleteSwitch')}
+          </Button>
+        </div>
       ))}
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-full sm:w-48">

@@ -1,3 +1,4 @@
+import { readSuperOptionId } from "../superannuation/super-option-undo.queries";
 import {
   IncomeExpenseSide,
   registerIncomeExpensePosting,
@@ -3875,6 +3876,8 @@ export class TransactionsService {
         accountIds: Set<string>;
         securityIds: Set<string>;
       };
+      /** A caller's own write, committed or rolled back with this update. */
+      alsoWrite?: (m: EntityManager) => Promise<void>;
     },
   ): Promise<Transaction> {
     const transaction = await this.findOne(userId, id);
@@ -4548,6 +4551,7 @@ export class TransactionsService {
           await this.accountsService.touchAccount(userId, newAccountId);
         }
       }
+      await options?.alsoWrite?.(m);
     });
 
     const finalTransaction = await this.findOne(userId, id);
@@ -4705,6 +4709,11 @@ export class TransactionsService {
     // One transaction: split side effects, linked/parent cleanup, the delete
     // itself, and the balance adjustment commit or roll back together.
     await withScopedDb(this.dataSource, async (m) => {
+      // Only a categorised row can be filed under a super investment option.
+      const superOptionId = transaction.categoryId
+        ? await readSuperOptionId(m, userId, id)
+        : null;
+      if (superOptionId) beforeSnapshot.superOptionId = superOptionId;
       // Parent-before-leg (audit RV4-005). If this row is a leg of a split
       // parent, lock the parent *before* the leg -- the same order
       // TransactionSplitService.removeSplit takes, which cannot know a leg id
@@ -5938,8 +5947,18 @@ export class TransactionsService {
    * The history entry of a create made with `recordHistory: false`, called
    * after the caller's transaction commits.
    */
-  recordCreatedHistory(userId: string, tx: Transaction): void {
-    this.recordTransactionAction(userId, tx, "create");
+  recordCreatedHistory(
+    userId: string,
+    tx: Transaction,
+    superOptionId?: string,
+  ): void {
+    this.recordTransactionAction(
+      userId,
+      tx,
+      "create",
+      undefined,
+      superOptionId,
+    );
   }
 
   private recordTransactionAction(
@@ -5947,9 +5966,15 @@ export class TransactionsService {
     tx: Transaction,
     action: "create" | "update" | "delete",
     beforeData?: Record<string, any>,
+    superOptionId?: string,
   ): void {
     const snapshot =
-      action === "delete" ? beforeData : this.snapshotTransaction(tx);
+      action === "delete"
+        ? beforeData
+        : {
+            ...this.snapshotTransaction(tx),
+            ...(superOptionId && { superOptionId }),
+          };
     this.actionHistoryService.record(userId, {
       entityType: "transaction",
       entityId: tx.id,

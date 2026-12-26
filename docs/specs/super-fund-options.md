@@ -43,16 +43,21 @@ Checks run in the same transaction as the write, under the account's balance loc
 
 - **Add option.** The security is the owner's, of type `SUPER_FUND`, and has no holding or investment transaction. The fund is tracked by `balance` and its account holds no trades. In a fund tracked by units, the security must instead be a holding of exactly one unit (4a).
 - **Set split.** Percents positive and adding to 100, over options of this fund. Replaces any split of the same date. Refused when its date is on or before the newest earnings row of the fund.
-- **Statement.** A fund with options records one per option: earnings = stated balance minus the option's balance on that date before that date's switches, filed as in 5c and given to the option. Refused for a fund-level amount; when a later earnings row of that option exists; when a switch of that option is dated after it; and when the fund's ledger balance on the date is zero.
-- **Switch.** Two different options of the fund; positive amount no more than the source holds on that date, leaving no option negative on any later date; refused when either option has an earnings row dated after it.
+- **Statement.** A fund with options records one per option: earnings = stated balance minus the option's balance on that date before that date's switches, filed as in 5c and given to the option. Refused for a fund-level amount; when any option has a later earnings row; when a switch of that option is dated after it; and when the fund's ledger balance on the date is zero.
+- **Switch.** Two different options of the fund; positive amount no more than the source holds on that date, leaving no option negative on any later date; refused when the fund has no ledger row, is already inconsistent, or has an earnings row dated after it.
+- **Delete split** follows the checks of set split.
 - **Delete switch** follows the same later-earnings and non-negative checks. To correct an older figure, delete newest first.
 - **Earnings on the fund's form** name an option.
 - **Remove option.** Refused while it has a row, split or switch, or while it is the first option and another exists.
+- **Security.** A security that is an option cannot be deleted.
+- **Undo.** A deleted or redone earnings row is filed under its option again.
 - **Fund.** While it has options, changing it to units or removing it is refused.
 
 Ordinary ledger writes (edit, VOID, delete, import, bulk) are not guarded: every reader replays the ledger, and a replay that leaves an option negative or a switch larger than its source answers **inconsistent**, naming the switch, with no option figures (the fund shows as one row as in 5f).
 
 A contribution recorded late, dated before a statement, is shared by the split; entering that option's statement again writes the correcting row.
+
+A support backup cut to a date window carries no option tables.
 
 ## 4a. A statement value inside a fund tracked by units
 

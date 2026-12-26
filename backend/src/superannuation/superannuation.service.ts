@@ -15,6 +15,7 @@ import {
 import { Currency } from "../currencies/entities/currency.entity";
 import { todayYMD } from "../common/date-utils";
 import { preferredCurrency } from "../common/default-currency.util";
+import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { withScopedDb } from "../common/db/scoped-db";
 import { assertCategoryOwned } from "../common/owned-references.util";
 import { FIAT_MONEY_DECIMALS, sumMoney } from "../common/round.util";
@@ -279,6 +280,17 @@ export class SuperannuationService {
     fundAccountId: string,
     trackingMethod: SuperTrackingMethod | null,
   ): Promise<void> {
+    const ledgers: { id: string }[] = await m.query(
+      `SELECT COALESCE(linked_account_id, id) AS id FROM accounts
+        WHERE id = $1 AND user_id = $2`,
+      [fundAccountId, userId],
+    );
+    // The lock `addOption` holds, so neither can pass the other's check.
+    await lockAccountsForBalanceWrite(
+      m,
+      ledgers.map((l) => l.id),
+      userId,
+    );
     const rows: unknown[] = await m.query(
       `SELECT 1 FROM super_fund_options o
          JOIN superannuation_funds f ON f.id = o.fund_id

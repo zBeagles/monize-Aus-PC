@@ -14,7 +14,8 @@ export type SecurityReferenceKind =
   | "scheduledTransactions"
   | "gemStrategies"
   | "securityDocuments"
-  | "aiReviewProposals";
+  | "aiReviewProposals"
+  | "superFundOptions";
 
 /**
  * How deleting a security treats each column with a foreign key to
@@ -64,6 +65,12 @@ export const SECURITY_REFERENCES = {
     policy: "refuse",
     kind: "securityDocuments",
     sql: "SELECT count(*)::int AS count FROM security_documents WHERE user_id = $1 AND security_id = $2",
+  },
+  // An option holds money by the fund's ledger, not by a holding.
+  "super_fund_options.security_id": {
+    policy: "refuse",
+    kind: "superFundOptions",
+    sql: "SELECT count(*)::int AS count FROM super_fund_options WHERE user_id = $1 AND security_id = $2",
   },
   "security_prices.security_id": { policy: "part" },
   "security_tags.security_id": { policy: "part" },

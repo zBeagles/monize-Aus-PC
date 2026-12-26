@@ -1239,7 +1239,9 @@
     "switchTooLarge": "That would move more than the option holds on that date, or leave a later entry short.",
     "statementPerOption": "This fund has investment options. Record the balance of each option instead.",
     "earningsNeedOption": "Choose which investment option these earnings belong to.",
-    "fundHasOptions": "Remove the fund's investment options first."
+    "fundHasOptions": "Remove the fund's investment options first.",
+    "noLedgerRow": "Nothing is recorded in this account yet. Enter a statement or a transaction first.",
+    "splitNotFound": "Split not found"
   },
   "householdMembers": {
     "notFound": "Household member with ID {{ id }} not found",

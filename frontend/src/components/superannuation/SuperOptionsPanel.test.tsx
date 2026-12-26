@@ -13,6 +13,7 @@ const api = {
   setSplit: vi.fn(),
   createSwitch: vi.fn(),
   deleteSwitch: vi.fn(),
+  deleteSplit: vi.fn(),
 };
 vi.mock('@/lib/superannuation', () => ({
   superannuationApi: new Proxy(
@@ -86,7 +87,11 @@ describe('SuperOptionsPanel', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     });
     expect(api.deleteSwitch).toHaveBeenCalledWith('acc', 'sw');
-    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(3));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Delete the split from/ }));
+    });
+    expect(api.deleteSplit).toHaveBeenCalledWith('acc', '2025-10-01');
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(4));
   });
 
   it('keeps the save buttons off until a split totals 100 and a switch is complete', async () => {

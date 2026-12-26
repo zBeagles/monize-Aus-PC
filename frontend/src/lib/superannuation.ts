@@ -124,6 +124,14 @@ export const superannuationApi = {
     return response.data;
   },
 
+  deleteSplit: async (accountId: string, effectiveDate: string): Promise<SuperOptions> => {
+    const response = await apiClient.delete<SuperOptions>(
+      `/superannuation/funds/${accountId}/splits/${effectiveDate}`,
+    );
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
   createSwitch: async (
     accountId: string,
     data: { date: string; fromOptionId: string; toOptionId: string; amount: number },

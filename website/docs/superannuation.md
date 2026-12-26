@@ -39,7 +39,7 @@ Use this when one fund tracked by statement balance splits your money between op
 
 The holdings list shows a row for each option, and the allocation chart shows a slice for each. Performance charts still show the fund as one row.
 
-To change an older figure, delete the newer switches and statement earnings first, then enter them again in order. If a transaction you edit leaves an option short, the page says which date no longer matches.
+To change an older figure, delete the newer splits, switches and statement earnings first, then enter them again in order. If a transaction you edit leaves an option short, the page says which date no longer matches.
 
 **A part your statement gives as an amount** inside a fund tracked by units, such as a military scheme's employer share: hold exactly one unit of a Super Fund security for it, add it under **Investment options**, and record its statement balance. The holdings list then shows its value without units or a price.
 

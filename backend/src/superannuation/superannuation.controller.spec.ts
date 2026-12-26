@@ -30,6 +30,7 @@ describe("SuperannuationController", () => {
     setSplit: jest.fn().mockResolvedValue({}),
     createSwitch: jest.fn().mockResolvedValue({}),
     deleteSwitch: jest.fn().mockResolvedValue({}),
+    deleteSplit: jest.fn().mockResolvedValue({}),
     recordBalance: jest.fn().mockResolvedValue({}),
   };
   const controller = new SuperannuationController(
@@ -50,6 +51,12 @@ describe("SuperannuationController", () => {
     await controller.setSplit(req, "acc-1", dto);
     await controller.createSwitch(req, "acc-1", dto);
     await controller.deleteSwitch(req, "acc-1", "sw-1");
+    await controller.deleteSplit(req, "acc-1", "2025-10-01");
+    expect(options.deleteSplit).toHaveBeenCalledWith(
+      "user-1",
+      "acc-1",
+      "2025-10-01",
+    );
     expect(options.list).toHaveBeenCalledWith("user-1", "acc-1");
     expect(options.addOption).toHaveBeenCalledWith("user-1", "acc-1", dto);
     expect(options.removeOption).toHaveBeenCalledWith(

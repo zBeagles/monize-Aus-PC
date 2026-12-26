@@ -185,7 +185,7 @@ export async function readLedgerInput(
     `SELECT TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS date, t.amount::text,
             (t.category_id = $4::uuid) AS is_earnings,
             (t.category_id = ${SUPER_FEES_CATEGORY_SQL}) AS is_fee,
-            r.option_id
+            CASE WHEN t.category_id = $4::uuid THEN r.option_id END AS option_id
        FROM transactions t
        JOIN superannuation_funds f ON f.id = $2
        LEFT JOIN superannuation_settings st ON st.user_id = f.user_id
