@@ -1152,6 +1152,8 @@ export class AiReviewWorkService {
       const text = value.trim();
       if (text === "") delete input[field];
       else input[field] = text;
+      // A category the person typed is theirs, not the AI's suggestion.
+      if (field === "categoryName") delete input.categorySource;
     }
     const action = await this.buildCard(userId, request, input);
     const saved = await this.requests.replaceProposal(userId, requestId, {
