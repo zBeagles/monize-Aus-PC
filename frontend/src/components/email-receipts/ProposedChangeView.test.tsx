@@ -125,24 +125,83 @@ describe("ProposedChangeView", () => {
     expect(within(category).getByText(/Tools/)).toBeInTheDocument();
   });
 
-  it('lets the person change the payee, description and Ref # in If approved, and saves what they typed', async () => {
+  it("lets the person change the payee, description and Ref # in If approved, and saves what they typed", async () => {
     const onSave = vi.fn(async () => undefined);
     render(
       <ProposedChangeView
         current={current}
-        change={{ payeeName: 'Example Shop', categoryName: null, description: null, referenceNumber: null, splits: null, tagNames: [] }}
+        change={{
+          payeeName: "Example Shop",
+          categoryName: null,
+          description: null,
+          referenceNumber: null,
+          splits: null,
+          tagNames: [],
+        }}
         onSave={onSave}
       />,
     );
-    const payee = screen.getByRole('textbox', { name: 'Payee to set' });
-    expect(payee).toHaveValue('Example Shop');
-    const save = screen.getByRole('button', { name: 'Save changes' });
+    const payee = screen.getByRole("textbox", { name: "Payee to set" });
+    expect(payee).toHaveValue("Example Shop");
+    const save = screen.getByRole("button", { name: "Save changes" });
     expect(save).toBeDisabled();
-    fireEvent.change(payee, { target: { value: 'Edited Shop' } });
+    fireEvent.change(payee, { target: { value: "Edited Shop" } });
     expect(save).toBeEnabled();
     fireEvent.click(save);
     await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({ payeeName: 'Edited Shop', description: '', referenceNumber: '' }),
+      expect(onSave).toHaveBeenCalledWith({
+        categoryName: "",
+        payeeName: "Edited Shop",
+        description: "",
+        referenceNumber: "",
+      }),
     );
+  });
+
+  it("lets the person type the category in If approved and saves it", async () => {
+    const onSave = vi.fn(async () => undefined);
+    render(
+      <ProposedChangeView
+        current={current}
+        change={{
+          payeeName: null,
+          categoryName: "Dining",
+          description: null,
+          referenceNumber: null,
+          splits: null,
+          tagNames: [],
+        }}
+        onSave={onSave}
+      />,
+    );
+    const category = screen.getByRole("textbox", { name: "Category to set" });
+    expect(category).toHaveValue("Dining");
+    fireEvent.change(category, { target: { value: "Groceries" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ categoryName: "Groceries" }),
+      ),
+    );
+  });
+
+  it("keeps a split proposal read only in the category row", () => {
+    render(
+      <ProposedChangeView
+        current={current}
+        change={{
+          payeeName: null,
+          categoryName: null,
+          description: null,
+          referenceNumber: null,
+          splits: [{ categoryName: "Dining", amount: -12 }],
+          tagNames: [],
+        }}
+        onSave={vi.fn(async () => undefined)}
+      />,
+    );
+    expect(
+      screen.queryByRole("textbox", { name: "Category to set" }),
+    ).toBeNull();
   });
 });

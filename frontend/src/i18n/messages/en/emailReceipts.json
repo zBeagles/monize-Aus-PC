@@ -1065,6 +1065,7 @@
       "saving": "Saving...",
       "saveFailed": "Could not change the proposal",
       "saved": "Proposal changed",
+      "editCategory": "Category to set",
       "editPayee": "Payee to set",
       "editDescription": "Description to set",
       "editReference": "Reference to set",
