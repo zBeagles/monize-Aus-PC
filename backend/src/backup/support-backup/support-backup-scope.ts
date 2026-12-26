@@ -361,6 +361,16 @@ export function scopeToAccounts(
   out.superannuation_funds = (tables.superannuation_funds ?? []).filter((f) =>
     inScope(f.account_id),
   );
+  const fundIds = new Set(out.superannuation_funds.map((f) => str(f.id)));
+  out.super_fund_options = (tables.super_fund_options ?? []).filter((o) =>
+    fundIds.has(str(o.fund_id)),
+  );
+  out.super_option_splits = (tables.super_option_splits ?? []).filter((x) =>
+    fundIds.has(str(x.fund_id)),
+  );
+  out.super_option_switches = (tables.super_option_switches ?? []).filter((x) =>
+    fundIds.has(str(x.fund_id)),
+  );
   out.investment_tax_statements = (
     tables.investment_tax_statements ?? []
   ).filter((s) => inScope(s.account_id));

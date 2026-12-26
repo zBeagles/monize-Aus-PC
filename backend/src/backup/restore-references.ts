@@ -193,6 +193,23 @@ export const RESTORE_REFERENCE_COLUMNS: Readonly<
   loan_rate_changes: { account_id: "accounts" },
   loan_fees: { account_id: "accounts", category_id: "categories" },
   superannuation_funds: { account_id: "accounts" },
+  super_fund_options: {
+    fund_id: "superannuation_funds",
+    security_id: "securities",
+  },
+  super_option_splits: {
+    fund_id: "superannuation_funds",
+    option_id: "super_fund_options",
+  },
+  super_option_rows: {
+    transaction_id: "transactions",
+    option_id: "super_fund_options",
+  },
+  super_option_switches: {
+    fund_id: "superannuation_funds",
+    from_option_id: "super_fund_options",
+    to_option_id: "super_fund_options",
+  },
   investment_tax_statements: {
     account_id: "accounts",
     security_id: "securities",

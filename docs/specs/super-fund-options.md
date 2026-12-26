@@ -41,7 +41,7 @@ A fund with no recorded ledger row is still cash (5f): it shows no option rows a
 
 Checks run in the same transaction as the write, under the account's balance lock.
 
-- **Add option.** The security is the owner's, of type `SUPER_FUND`, and has no holding or investment transaction. The fund is tracked by `balance` and its account holds no trades.
+- **Add option.** The security is the owner's, of type `SUPER_FUND`, and has no holding or investment transaction. The fund is tracked by `balance` and its account holds no trades. In a fund tracked by units, the security must instead be a holding of exactly one unit (4a).
 - **Set split.** Percents positive and adding to 100, over options of this fund. Replaces any split of the same date. Refused when its date is on or before the newest earnings row of the fund.
 - **Statement.** A fund with options records one per option: earnings = stated balance minus the option's balance on that date before that date's switches, filed as in 5c and given to the option. Refused for a fund-level amount; when a later earnings row of that option exists; when a switch of that option is dated after it; and when the fund's ledger balance on the date is zero.
 - **Switch.** Two different options of the fund; positive amount no more than the source holds on that date, leaving no option negative on any later date; refused when either option has an earnings row dated after it.

@@ -18,10 +18,15 @@ describe("SuperTransactionService", () => {
   const base = { date: "2026-06-30", amount: 100 };
   let funds: unknown[];
   let trades: unknown[];
+  let options: { id: string }[];
   let row: Record<string, unknown> | null;
   let settings: Record<string, string | boolean | null>;
   const categories = { findOne: jest.fn() };
-  const transactions = { create: jest.fn(), update: jest.fn() };
+  const transactions = {
+    create: jest.fn(),
+    update: jest.fn(),
+    recordCreatedHistory: jest.fn(),
+  };
   const categoriesService = { create: jest.fn() };
   const superannuation = {
     listFunds: jest.fn(),
@@ -37,6 +42,7 @@ describe("SuperTransactionService", () => {
       { accountId: "acc-1", linkedAccountId: "acc-cash", currencyCode: "AUD" },
     ];
     trades = [];
+    options = [];
     row = { id: "tx-1", isTransfer: false, isSplit: false };
     settings = {
       saved: true,
@@ -47,7 +53,9 @@ describe("SuperTransactionService", () => {
       [Category, categories],
       [Transaction, { findOne: jest.fn(async () => row) }],
     ]);
-    scoped.manager.query.mockImplementation(async () => trades);
+    scoped.manager.query.mockImplementation(async (sql: string) =>
+      sql.includes("SELECT o.id FROM super_fund_options") ? options : trades,
+    );
     superannuation.listFunds.mockImplementation(async () => funds);
     categories.findOne.mockResolvedValue(null);
     transactions.create.mockResolvedValue({ id: "tx-new" });
@@ -75,7 +83,7 @@ describe("SuperTransactionService", () => {
     await expect(
       service.create("user-1", "acc-1", { ...base, ...dto } as never),
     ).resolves.toEqual({ transactionId: "tx-new" });
-    const [userId, written, options] = transactions.create.mock.calls[0];
+    const [userId, written, writeOptions] = transactions.create.mock.calls[0];
     expect(userId).toBe("user-1");
     expect(written).toMatchObject({
       accountId: "acc-cash",
@@ -84,7 +92,22 @@ describe("SuperTransactionService", () => {
       amount,
     });
     expect(written.categoryId).toBe(categoryId);
-    expect(options).toEqual({ skipRules: true });
+    expect(writeOptions).toEqual({ skipRules: true, recordHistory: false });
+  });
+
+  it("files earnings under the chosen option, and refuses without one", async () => {
+    options = [{ id: "opt-1" }];
+    const earnings = { ...base, type: "earnings" } as never;
+    await expect(service.create("user-1", "acc-1", earnings)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(transactions.create).not.toHaveBeenCalled();
+    await service.create("user-1", "acc-1", {
+      ...base,
+      type: "earnings",
+      optionId: "opt-1",
+    });
+    expect(transactions.create).toHaveBeenCalledTimes(1);
   });
 
   it("creates and adopts a category for a role that has none", async () => {

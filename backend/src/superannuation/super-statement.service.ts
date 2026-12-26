@@ -69,6 +69,22 @@ export class SuperStatementService {
       // Category-owner lock before any row lock (common/db/locks.ts).
       await lockCategoryOwnerShared(m, userId);
       await lockAccountsForBalanceWrite(m, [accountRow.id], userId);
+      const optioned: unknown[] = await m.query(
+        `SELECT 1 FROM super_fund_options o
+           JOIN superannuation_funds f ON f.id = o.fund_id
+           JOIN accounts a ON a.id = f.account_id
+          WHERE f.user_id = $1 AND o.kind = 'shared'
+            AND (a.id = $2 OR a.linked_account_id = $2) LIMIT 1`,
+        [userId, accountRow.id],
+      );
+      if (optioned.length > 0) {
+        throw new BadRequestException(
+          tr(
+            "errors.superannuation.statementPerOption",
+            "This fund has investment options. Record the balance of each option instead.",
+          ),
+        );
+      }
       // Re-checked under the lock: a trade may have committed since.
       await assertNoInvestmentTransactions(m, userId, accountId);
       if (accountRow.assetCategoryId !== categoryId) {

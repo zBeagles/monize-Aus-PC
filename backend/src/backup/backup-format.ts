@@ -427,6 +427,10 @@ export interface BackupData {
   loan_fees?: Record<string, unknown>[];
   /** Absent from an artifact written before superannuation existed. */
   superannuation_funds?: Record<string, unknown>[];
+  super_fund_options?: Record<string, unknown>[];
+  super_option_splits?: Record<string, unknown>[];
+  super_option_rows?: Record<string, unknown>[];
+  super_option_switches?: Record<string, unknown>[];
   superannuation_settings?: Record<string, unknown>[];
   /** Absent from an artifact written before investment tax statements existed. */
   investment_tax_statements?: Record<string, unknown>[];
