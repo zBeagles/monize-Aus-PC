@@ -61,7 +61,9 @@ export function SuperOptionSplitForm({
         </p>
       ))}
       <div className="flex flex-wrap items-end gap-2">
-        <DateInput label={t('options.splitDate')} value={date} onDateChange={setDate} />
+        <div className="w-full sm:w-48">
+          <DateInput label={t('options.splitDate')} value={date} onDateChange={setDate} />
+        </div>
         {options.map((o) => (
           <div key={o.id} className="w-full sm:w-44">
             <NumericInput
@@ -109,7 +111,9 @@ export function SuperOptionSwitchForm({
     <div className="space-y-2">
       <h3 className={HEADING}>{t('options.switchTitle')}</h3>
       <div className="flex flex-wrap items-end gap-2">
-        <DateInput label={t('options.switchDate')} value={date} onDateChange={setDate} />
+        <div className="w-full sm:w-48">
+          <DateInput label={t('options.switchDate')} value={date} onDateChange={setDate} />
+        </div>
         <div className="w-full sm:w-48">
           <Select
             id={`super-switch-from-${account.id}`}

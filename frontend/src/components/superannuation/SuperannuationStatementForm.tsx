@@ -57,7 +57,9 @@ export function SuperannuationStatementForm({ account, onRecorded, option }: Sup
     <div className="space-y-2">
       {!option && <p className="text-sm text-gray-600 dark:text-gray-400">{t('statement.help')}</p>}
       <div className="flex flex-wrap items-end gap-2">
-        <DateInput label={t('statement.date')} value={date} onDateChange={setDate} />
+        <div className="w-full sm:w-48">
+          <DateInput label={t('statement.date')} value={date} onDateChange={setDate} />
+        </div>
         <div className="w-full sm:w-56">
           <CurrencyInput
             id={`statement-balance-${option?.id ?? account.id}`}
