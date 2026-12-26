@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -36,6 +36,7 @@ import type { Category } from '@/types/category';
 import {
   SUPER_TRANSACTION_TYPES,
   type SuperannuationFund,
+  type SuperOption,
   type SuperTransactionData,
 } from '@/types/superannuation';
 
@@ -62,6 +63,7 @@ const buildSchema = (t: (key: string) => string) =>
     description: z.string().max(500),
     direction: z.enum(['in', 'out']),
     categoryId: z.string(),
+    optionId: z.string(),
   });
 type FormValues = z.infer<ReturnType<typeof buildSchema>>;
 
@@ -124,6 +126,7 @@ export function SuperTransactionForm({
       description: initial?.description ?? '',
       direction: initial?.direction ?? 'in',
       categoryId: initial?.categoryId ?? '',
+      optionId: '',
     },
   });
   const type = useWatch({ control, name: 'type' });
@@ -139,6 +142,8 @@ export function SuperTransactionForm({
             date: values.date,
             amount: values.amount,
             description: values.description.trim() || null,
+            ...(values.type === 'earnings' &&
+              values.optionId && { optionId: values.optionId }),
             ...(values.type === 'other' && {
               direction: values.direction,
               categoryId: values.categoryId || null,
@@ -164,6 +169,25 @@ export function SuperTransactionForm({
     [canCreateAnother, fund.accountId, onCreateAndNew, onSuccess, reset, submitMode, t, transactionId],
   );
   useFormSubmitRef(submitRef, handleSubmit, save);
+
+  // The fund's investment options, which earnings are filed under.
+  const [options, setOptions] = useState<SuperOption[]>([]);
+  useEffect(() => {
+    if (fund.trackingMethod !== 'balance') return;
+    let active = true;
+    const load = async () => {
+      try {
+        const data = await superannuationApi.getOptions(fund.accountId);
+        if (active) setOptions(data.options.filter((o) => o.kind === 'shared'));
+      } catch {
+        // The server still asks for an option when one is needed.
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [fund.accountId, fund.trackingMethod]);
   useFormDirtyNotify(isDirty, onDirtyChange);
 
   const categoryOptions = useMemo(
@@ -244,6 +268,17 @@ export function SuperTransactionForm({
           </p>
         )}
       </div>
+      {type === 'earnings' && options.length > 0 && (
+        <Select
+          id="super-transaction-option"
+          label={t('options.option')}
+          options={[
+            { value: '', label: t('options.choose') },
+            ...options.map((o) => ({ value: o.id, label: o.name })),
+          ]}
+          {...register('optionId')}
+        />
+      )}
       {type === 'other' && (
         <Controller
           control={control}

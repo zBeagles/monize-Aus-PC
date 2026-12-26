@@ -163,6 +163,7 @@
     "cashLabel": "Cash",
     "availableBalance": "Available Balance",
     "statementLabel": "Statement balance",
+    "beforeSwitching": "Earned before switching",
     "cashClickTitle": "Click to view cash account transactions",
     "symbolClickTitle": "Click to open this security",
     "accountTotal": "Account Total",

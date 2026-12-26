@@ -94,7 +94,13 @@ export class SuperTransactionService {
     );
     const categoryId = await this.categoryFor(userId, accountId, dto);
     await withScopedDb(this.dataSource, async (m) => {
-      const optionId = await this.earningsOption(m, userId, fund.id, dto);
+      const optionId = await this.earningsOption(
+        m,
+        userId,
+        fund.id,
+        dto,
+        transactionId,
+      );
       await this.transactionsService.update(userId, transactionId, {
         transactionDate: dto.date,
         amount: signedAmount(dto),
@@ -116,6 +122,7 @@ export class SuperTransactionService {
     userId: string,
     ledgerId: string,
     dto: SaveSuperTransactionDto,
+    transactionId?: string,
   ): Promise<string | null> {
     if (dto.type !== "earnings") return null;
     const options: { id: string }[] = await m.query(
@@ -127,7 +134,17 @@ export class SuperTransactionService {
       [userId, ledgerId],
     );
     if (options.length === 0) return null;
-    if (!options.some((o) => o.id === dto.optionId)) {
+    // An edit that names none keeps the option the row is filed under.
+    let chosen = dto.optionId ?? null;
+    if (!chosen && transactionId) {
+      const filed: { option_id: string }[] = await m.query(
+        `SELECT option_id FROM super_option_rows
+          WHERE transaction_id = $1 AND user_id = $2`,
+        [transactionId, userId],
+      );
+      chosen = filed[0]?.option_id ?? null;
+    }
+    if (!options.some((o) => o.id === chosen)) {
       throw new BadRequestException(
         tr(
           "errors.superannuation.earningsNeedOption",
@@ -135,7 +152,7 @@ export class SuperTransactionService {
         ),
       );
     }
-    return dto.optionId!;
+    return chosen;
   }
 
   private async fileUnderOption(

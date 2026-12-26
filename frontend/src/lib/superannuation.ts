@@ -3,6 +3,7 @@ import { invalidateBalanceCaches, invalidateCache } from './apiCache';
 import type {
   SuperCarryForward,
   SuperCarryInput,
+  SuperOptions,
   SuperannuationFund,
   SuperannuationSettings,
   SuperannuationSettingsData,
@@ -71,6 +72,72 @@ export const superannuationApi = {
     invalidateBalanceCaches();
     // The first row of a kind can create its category.
     invalidateCache('categories:');
+    return response.data;
+  },
+
+  getOptions: async (accountId: string): Promise<SuperOptions> => {
+    const response = await apiClient.get<SuperOptions>(`/superannuation/funds/${accountId}/options`);
+    return response.data;
+  },
+
+  addOption: async (accountId: string, securityId: string): Promise<SuperOptions> => {
+    const response = await apiClient.post<SuperOptions>(`/superannuation/funds/${accountId}/options`, {
+      securityId,
+    });
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
+  removeOption: async (accountId: string, optionId: string): Promise<SuperOptions> => {
+    const response = await apiClient.delete<SuperOptions>(
+      `/superannuation/funds/${accountId}/options/${optionId}`,
+    );
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
+  /** What one option's statement says on a date. */
+  recordOptionBalance: async (
+    accountId: string,
+    optionId: string,
+    date: string,
+    balance: number,
+  ): Promise<{ earnings: number; transactionId: string | null }> => {
+    const response = await apiClient.post<{ earnings: number; transactionId: string | null }>(
+      `/superannuation/funds/${accountId}/options/${optionId}/balance`,
+      { date, balance },
+    );
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
+  setSplit: async (
+    accountId: string,
+    effectiveDate: string,
+    shares: { optionId: string; percent: number }[],
+  ): Promise<SuperOptions> => {
+    const response = await apiClient.put<SuperOptions>(`/superannuation/funds/${accountId}/splits`, {
+      effectiveDate,
+      shares,
+    });
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
+  createSwitch: async (
+    accountId: string,
+    data: { date: string; fromOptionId: string; toOptionId: string; amount: number },
+  ): Promise<SuperOptions> => {
+    const response = await apiClient.post<SuperOptions>(`/superannuation/funds/${accountId}/switches`, data);
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
+  deleteSwitch: async (accountId: string, switchId: string): Promise<SuperOptions> => {
+    const response = await apiClient.delete<SuperOptions>(
+      `/superannuation/funds/${accountId}/switches/${switchId}`,
+    );
+    invalidateBalanceCaches();
     return response.data;
   },
 

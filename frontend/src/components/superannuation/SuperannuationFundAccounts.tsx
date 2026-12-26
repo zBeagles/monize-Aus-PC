@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { AccountOwnerSelect } from '@/components/accounts/AccountOwnerSelect';
+import { SuperOptionsPanel } from '@/components/superannuation/SuperOptionsPanel';
 import { SuperannuationStatementForm } from '@/components/superannuation/SuperannuationStatementForm';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -142,7 +143,8 @@ function FundRow({ account, fund, members, onChanged }: FundRowProps) {
           </Button>
         </div>
       )}
-      {fund?.trackingMethod === 'balance' && (
+      {fund && !fund.detected && <SuperOptionsPanel account={account} fund={fund} onChanged={onChanged} />}
+      {fund?.detected && fund.trackingMethod === 'balance' && (
         <SuperannuationStatementForm account={account} onRecorded={onChanged} />
       )}
     </li>

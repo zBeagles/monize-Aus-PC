@@ -96,6 +96,8 @@ export interface SuperTransactionData {
   /** For `other` only. */
   direction?: 'in' | 'out';
   categoryId?: string | null;
+  /** The investment option earnings belong to, where the fund has options. */
+  optionId?: string | null;
 }
 
 export interface SuperFundYear {
@@ -183,4 +185,38 @@ export interface SuperCarryInput {
   financialYear: number;
   amount: number | null;
   householdMemberId: string | null;
+}
+
+export interface SuperOption {
+  id: string;
+  securityId: string;
+  symbol: string;
+  name: string;
+  /** `value`: a stated amount held beside a units fund's holdings. */
+  kind: 'shared' | 'value';
+  /** `null` for a `value` option, and while the entries are inconsistent. */
+  balance: number | null;
+  cost: number | null;
+}
+
+export interface SuperOptionSplit {
+  effectiveDate: string;
+  optionId: string;
+  percent: number;
+}
+
+export interface SuperOptionSwitch {
+  id: string;
+  date: string;
+  fromOptionId: string;
+  toOptionId: string;
+  amount: number;
+}
+
+export interface SuperOptions {
+  options: SuperOption[];
+  splits: SuperOptionSplit[];
+  switches: SuperOptionSwitch[];
+  beforeSwitching: number | null;
+  inconsistent: { date: string; switchId: string | null } | null;
 }
