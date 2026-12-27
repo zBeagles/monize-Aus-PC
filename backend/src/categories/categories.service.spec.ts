@@ -2834,6 +2834,7 @@ describe("CategoriesService", () => {
           .sort(),
       ).toEqual([
         "Contribution Tax",
+        "Government Co-contribution",
         "Super Contributions (Concessional)",
         "Super Contributions (Non-concessional)",
         "Super Contributions (SG)",

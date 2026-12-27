@@ -93,6 +93,7 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
   {
     name: SUPER_PARENT_NAMES.income,
     subcategories: [
+      "Government Co-contribution",
       "Super Contributions (Concessional)",
       "Super Contributions (Non-concessional)",
       "Super Contributions (Salary Sacrifice)",
@@ -100,6 +101,7 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
       "Super Investment Returns",
     ],
     subFlags: {
+      "Government Co-contribution": { taxExcluded: true, taxDeductible: false },
       "Super Contributions (Concessional)": {
         taxExcluded: true,
         taxDeductible: false,

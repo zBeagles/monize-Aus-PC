@@ -390,6 +390,7 @@
     "superannuationIncome": {
       "name": "[XX-Superannuation (income)-XX]",
       "sub": {
+        "governmentCoContribution": "[XX-Government Co-contribution-XX]",
         "superContributionsConcessional": "[XX-Super Contributions (Concessional)-XX]",
         "superContributionsNonConcessional": "[XX-Super Contributions (Non-concessional)-XX]",
         "superContributionsSg": "[XX-Super Contributions (SG)-XX]",

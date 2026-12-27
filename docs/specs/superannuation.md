@@ -42,6 +42,7 @@ The default catalog holds two parents, "Superannuation (income)" and "Superannua
 | Subcategory | Parent | Type | Tax flag | Role |
 |---|---|---|---|---|
 | Super Contributions (SG) | income | income | excluded | employer |
+| Government Co-contribution | income | income | excluded | none (a government payment, outside the caps and tax) |
 | Super Contributions (Concessional) | income | income | excluded | personal concessional |
 | Super Contributions (Non-concessional) | income | income | excluded | non-concessional |
 | Super Contributions (Salary Sacrifice) | income | income | excluded | salary sacrifice |
