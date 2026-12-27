@@ -69,6 +69,64 @@ describe("default categories (integration)", () => {
     );
   });
 
+  it("moves the insurance defaults under their new parents, once", async () => {
+    const user = await createTestUserDirect(dataSource);
+    const insurance = await createTestCategory(dataSource, user.id, {
+      name: "Insurance",
+    });
+    const moved = async (name: string, key: string) => {
+      const c = await createTestCategory(dataSource, user.id, {
+        name,
+        parentId: insurance.id,
+      });
+      await dataSource.manager.update(Category, c.id, { defaultKey: key });
+      return c.id;
+    };
+    const auto = await moved("Automobile", "insurance.sub.automobile");
+    const health = await moved("Health", "insurance.sub.health");
+
+    await startup.onApplicationBootstrap();
+    const first = await all(user.id);
+    await startup.onApplicationBootstrap();
+
+    const byId = new Map(first.map((c) => [c.id, c]));
+    const parentOf = (id: string) => byId.get(byId.get(id)!.parentId!)?.name;
+    expect(byId.get(auto)).toMatchObject({
+      name: "Insurance",
+      defaultKey: "automobile.sub.insurance",
+    });
+    expect(parentOf(auto)).toBe("Automobile");
+    expect(parentOf(health)).toBe("Healthcare");
+    expect(first.filter((c) => c.name === "Health")).toHaveLength(1);
+    expect(await all(user.id)).toHaveLength(first.length);
+  });
+
+  it("keeps both when an unmarked renamed parent already holds the place", async () => {
+    const user = await createTestUserDirect(dataSource);
+    const make = (name: string, parentId?: string) =>
+      createTestCategory(dataSource, user.id, { name, parentId });
+    const insurance = await make("Insurance");
+    const old = await make("Automobile", insurance.id);
+    const car = await make("Car costs");
+    for (const n of ["Accessories", "Car Payment", "Charging", "Cleaning"]) {
+      await make(n, car.id);
+    }
+    for (const n of ["Fines", "Fuel", "Maintenance", "Parking"]) {
+      await make(n, car.id);
+    }
+    const mine = await make("Insurance", car.id);
+
+    await startup.onApplicationBootstrap();
+
+    const byId = new Map((await all(user.id)).map((c) => [c.id, c]));
+    expect(byId.get(car.id)?.defaultKey).toBe("automobile");
+    expect(byId.get(mine.id)?.defaultKey).toBe("automobile.sub.insurance");
+    expect(byId.get(old.id)).toMatchObject({
+      parentId: insurance.id,
+      defaultKey: null,
+    });
+  });
+
   it("hides, restores by undo, and unhides a default", async () => {
     const user = await createTestUserDirect(dataSource);
     await createTestCategory(dataSource, user.id, { name: "Mine" });

@@ -142,6 +142,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Cleaning",
       "Fines",
       "Fuel",
+      "Insurance",
       "Maintenance",
       "Parking",
       "Parts",
@@ -246,8 +247,10 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     subcategories: [
       "Counselling",
       "Dental",
+      "Disability",
       "Eyecare",
       "Fitness",
+      "Health",
       "Hospital",
       "Medication",
       "Physician",
@@ -271,15 +274,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
   },
   {
     name: "Insurance",
-    subcategories: [
-      "Automobile",
-      "Disability",
-      "Health",
-      "Home",
-      "Life",
-      "Renter",
-      "Travel",
-    ],
+    subcategories: ["Home", "Life", "Renter", "Travel"],
   },
   { name: "Interest Expense", subcategories: [] },
   {
