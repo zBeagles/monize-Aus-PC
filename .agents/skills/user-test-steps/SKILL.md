@@ -18,3 +18,5 @@ Read the PR body and diff with `gh api`. Return:
 - the build needed, as "newer than X" for the newest published release X
 
 Keep it under 10 steps, with made-up values only. If the PR changes nothing a user can see, say that in one line.
+
+Removing resolved threads: when a thread is resolved, its entries leave the checklist. Remove the PR's `- [ ]` line and its numbered steps, along with the thread's heading if it has no entries left. Do this only for threads the coordinator confirms as resolved, and never remove a thread that is still open or has unticked boxes.
