@@ -5,6 +5,7 @@
       "sub": {
         "accessories": "Accessories",
         "carPayment": "Car Payment",
+        "charging": "Charging",
         "cleaning": "Cleaning",
         "congestionCharge": "Congestion Charge",
         "fines": "Fines",
@@ -38,6 +39,8 @@
         "internet": "Internet",
         "mobilePhone": "Mobile Phone",
         "naturalGas": "Natural Gas",
+        "rates": "Rates",
+        "rent": "Rent",
         "streamingServices": "Streaming Services",
         "telephone": "Telephone",
         "television": "Television",
@@ -114,21 +117,6 @@
         "takeout": "Takeout"
       }
     },
-    "furnishings": {
-      "name": "Furnishings",
-      "sub": {
-        "accessories": "Accessories",
-        "appliances": "Appliances",
-        "bathroom": "Bathroom",
-        "bedroom": "Bedroom",
-        "decor": "Decor",
-        "dishes": "Dishes",
-        "kitchen": "Kitchen",
-        "livingRoom": "Living Room",
-        "office": "Office",
-        "outdoor": "Outdoor"
-      }
-    },
     "gifts": {
       "name": "Gifts",
       "sub": {
@@ -203,7 +191,8 @@
         "capitalGains": "Capital Gains",
         "dividends": "Dividends",
         "interest": "Interest",
-        "respGrant": "RESP Grant"
+        "respGrant": "RESP Grant",
+        "taxExemptInterest": "Tax-Exempt Interest"
       }
     },
     "leisure": {
@@ -213,7 +202,6 @@
         "camping": "Camping",
         "concerts": "Concerts",
         "culturalEvents": "Cultural Events",
-        "electronics": "Electronics",
         "games": "Games",
         "hobbies": "Hobbies",
         "movies": "Movies",
@@ -235,10 +223,7 @@
     },
     "miscellaneous": {
       "name": "Miscellaneous",
-      "sub": {
-        "other": "Other",
-        "postage": "Postage"
-      }
+      "sub": {}
     },
     "otherIncome": {
       "name": "Other Income",
@@ -251,7 +236,6 @@
         "freelance": "Freelance",
         "giftsReceived": "Gifts Received",
         "gstHstCredit": "GST/HST Credit",
-        "rentalIncome": "Rental Income",
         "stateTaxRefund": "State Tax Refund",
         "taxRefund": "Tax Refund"
       }
@@ -363,9 +347,7 @@
         "grossPay": "Gross Pay",
         "netPay": "Net Pay",
         "overtime": "Overtime",
-        "stockOptions": "Stock Options",
-        "tips": "Tips",
-        "vacationPay": "Vacation Pay"
+        "stockOptions": "Stock Options"
       }
     },
     "transfers": {
@@ -386,9 +368,11 @@
         "insurance": "Insurance",
         "interest": "Interest",
         "landTax": "Land Tax",
+        "leasingFees": "Leasing Fees",
         "propertyManagement": "Property Management",
         "repairsMaintenance": "Repairs & Maintenance",
         "strataFees": "Strata Fees",
+        "sundry": "Sundry",
         "water": "Water"
       }
     },
@@ -414,12 +398,16 @@
     "superannuationExpenses": {
       "name": "Superannuation (expenses)",
       "sub": {
+        "contributionTax": "Contribution Tax",
         "superContributionsConcessional": "Super Contributions (Concessional)",
         "superContributionsSalarySacrifice": "Super Contributions (Salary Sacrifice)",
-        "contributionTax": "Contribution Tax",
         "superFees": "Super Fees",
         "superInsurance": "Super Insurance"
       }
+    },
+    "propertyValueChanges": {
+      "name": "Property Value Changes",
+      "sub": {}
     }
   }
 }

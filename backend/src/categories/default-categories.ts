@@ -60,7 +60,15 @@ export const SUPER_PARENT_NAMES = {
 export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
   {
     name: "Investment Income",
-    subcategories: ["Capital Gains", "Dividends", "Interest"],
+    subcategories: [
+      "Capital Gains",
+      "Dividends",
+      "Interest",
+      "Tax-Exempt Interest",
+    ],
+    subFlags: {
+      "Tax-Exempt Interest": { taxExcluded: true, taxDeductible: false },
+    },
   },
   {
     name: "Investment Property Income",
@@ -74,10 +82,10 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
       "Credit Card Reward",
       "Freelance",
       "Gifts Received",
-      "Rental Income",
       "Tax Refund",
     ],
   },
+  { name: "Property Value Changes", subcategories: [] },
   {
     name: "Retirement Income",
     subcategories: ["Annuity", "Pension", "Retirement Account Withdrawal"],
@@ -108,8 +116,6 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
       "Net Pay",
       "Overtime",
       "Stock Options",
-      "Tips",
-      "Vacation Pay",
     ],
   },
 ];
@@ -120,6 +126,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
     subcategories: [
       "Accessories",
       "Car Payment",
+      "Charging",
       "Cleaning",
       "Fines",
       "Fuel",
@@ -148,6 +155,8 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Internet",
       "Mobile Phone",
       "Natural Gas",
+      "Rates",
+      "Rent",
       "Streaming Services",
       "Telephone",
       "Television",
@@ -203,21 +212,6 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Dining Out",
       "Groceries",
       "Takeout",
-    ],
-  },
-  {
-    name: "Furnishings",
-    subcategories: [
-      "Accessories",
-      "Appliances",
-      "Bathroom",
-      "Bedroom",
-      "Decor",
-      "Dishes",
-      "Kitchen",
-      "Living Room",
-      "Office",
-      "Outdoor",
     ],
   },
   {
@@ -284,9 +278,11 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Insurance",
       "Interest",
       "Land Tax",
+      "Leasing Fees",
       "Property Management",
       "Repairs & Maintenance",
       "Strata Fees",
+      "Sundry",
       "Water",
     ],
   },
@@ -297,7 +293,6 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Camping",
       "Concerts",
       "Cultural Events",
-      "Electronics",
       "Games",
       "Hobbies",
       "Movies",
@@ -313,7 +308,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
   },
   {
     name: "Miscellaneous",
-    subcategories: ["Other", "Postage"],
+    subcategories: [],
   },
   { name: "Other Tax Deductions", subcategories: [] },
   {
@@ -426,6 +421,7 @@ export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
 ]);
 
 export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
+  "Property Value Changes",
   "Retirement Income",
 ]);
 
@@ -433,9 +429,27 @@ export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
  * `default_key`s no catalog creates any more. A category still carrying one is
  * an ordinary category again, so it can be deleted. `frankingCredits`: a
  * franking credit is recorded on the investment tax statement, not as a category.
+ * The rest were taken out of the catalog by its owner (2026-12-27).
  */
 export const RETIRED_DEFAULT_KEYS: ReadonlySet<string> = new Set([
   "frankingCredits",
+  "otherIncome.sub.rentalIncome",
+  "wagesSalary.sub.tips",
+  "wagesSalary.sub.vacationPay",
+  "leisure.sub.electronics",
+  "miscellaneous.sub.other",
+  "miscellaneous.sub.postage",
+  "furnishings",
+  "furnishings.sub.accessories",
+  "furnishings.sub.appliances",
+  "furnishings.sub.bathroom",
+  "furnishings.sub.bedroom",
+  "furnishings.sub.decor",
+  "furnishings.sub.dishes",
+  "furnishings.sub.kitchen",
+  "furnishings.sub.livingRoom",
+  "furnishings.sub.office",
+  "furnishings.sub.outdoor",
 ]);
 
 /** Whether a name is in one of the sets above, ignoring case: an imported file's own spelling. */

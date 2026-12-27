@@ -367,11 +367,12 @@ describe("defaultTaxExcluded", () => {
     );
   });
 
-  it("excludes Retirement Income and the super income parents only", () => {
+  it("excludes Retirement Income, Property Value Changes and the super parents only", () => {
     expect(defaultTaxExcluded("income", "Retirement Income")).toBe(true);
     for (const category of DEFAULT_INCOME_CATEGORIES) {
       expect(defaultTaxExcluded("income", category.name)).toBe(
         category.name === "Retirement Income" ||
+          category.name === "Property Value Changes" ||
           category.name.startsWith("Super "),
       );
     }

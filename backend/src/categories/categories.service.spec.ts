@@ -2820,7 +2820,10 @@ describe("CategoriesService", () => {
       const excludedIncome = parents
         .filter((c) => c.categoryType === "income" && c.taxExcluded === true)
         .map((c) => c.name);
-      expect(excludedIncome).toEqual(["Retirement Income"]);
+      expect(excludedIncome).toEqual([
+        "Property Value Changes",
+        "Retirement Income",
+      ]);
       expect(
         parents.filter(
           (c) => c.categoryType === "transfer" && c.taxExcluded !== false,
@@ -2839,6 +2842,7 @@ describe("CategoriesService", () => {
         "Super Fees",
         "Super Insurance",
         "Super Investment Returns",
+        "Tax-Exempt Interest",
       ]);
     });
 
