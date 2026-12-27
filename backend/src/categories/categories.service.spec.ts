@@ -2788,10 +2788,7 @@ describe("CategoriesService", () => {
         .filter((c) => c.parentId && c.taxDeductible === true)
         .map((c) => c.name)
         .sort();
-      expect(superDeductible).toEqual([
-        "Super Contributions (Concessional)",
-        "Super Contributions (Salary Sacrifice)",
-      ]);
+      expect(superDeductible).toEqual([]);
       expect(
         created.filter(
           (c) => c.categoryType !== "expense" && c.taxDeductible === true,
@@ -2837,8 +2834,11 @@ describe("CategoriesService", () => {
           .sort(),
       ).toEqual([
         "Contribution Tax",
+        "Government Co-contribution",
+        "Super Contributions (Concessional)",
         "Super Contributions (Non-concessional)",
         "Super Contributions (SG)",
+        "Super Contributions (Salary Sacrifice)",
         "Super Fees",
         "Super Insurance",
         "Super Investment Returns",

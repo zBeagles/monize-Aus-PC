@@ -93,11 +93,23 @@ export const DEFAULT_INCOME_CATEGORIES: DefaultCategoryDefinition[] = [
   {
     name: SUPER_PARENT_NAMES.income,
     subcategories: [
+      "Government Co-contribution",
+      "Super Contributions (Concessional)",
       "Super Contributions (Non-concessional)",
+      "Super Contributions (Salary Sacrifice)",
       "Super Contributions (SG)",
       "Super Investment Returns",
     ],
     subFlags: {
+      "Government Co-contribution": { taxExcluded: true, taxDeductible: false },
+      "Super Contributions (Concessional)": {
+        taxExcluded: true,
+        taxDeductible: false,
+      },
+      "Super Contributions (Salary Sacrifice)": {
+        taxExcluded: true,
+        taxDeductible: false,
+      },
       "Super Contributions (SG)": { taxExcluded: true, taxDeductible: false },
       "Super Contributions (Non-concessional)": {
         taxExcluded: true,
@@ -332,22 +344,8 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
   },
   {
     name: SUPER_PARENT_NAMES.expense,
-    subcategories: [
-      "Contribution Tax",
-      "Super Contributions (Concessional)",
-      "Super Contributions (Salary Sacrifice)",
-      "Super Fees",
-      "Super Insurance",
-    ],
+    subcategories: ["Contribution Tax", "Super Fees", "Super Insurance"],
     subFlags: {
-      "Super Contributions (Salary Sacrifice)": {
-        taxExcluded: false,
-        taxDeductible: true,
-      },
-      "Super Contributions (Concessional)": {
-        taxExcluded: false,
-        taxDeductible: true,
-      },
       "Contribution Tax": { taxExcluded: true, taxDeductible: false },
       "Super Fees": { taxExcluded: true, taxDeductible: false },
       "Super Insurance": { taxExcluded: true, taxDeductible: false },

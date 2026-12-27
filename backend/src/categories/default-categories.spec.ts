@@ -8,6 +8,8 @@ import {
   defaultTaxExcluded,
   DEFAULT_TAX_DEDUCTIBLE_EXPENSE,
   DEFAULT_TAX_INCLUDED_EXPENSE,
+  defaultSubFlags,
+  SUPER_CATEGORY_NAMES,
 } from "./default-categories";
 import { getDefaultCategories } from "./country-category-additions";
 
@@ -376,6 +378,16 @@ describe("defaultTaxExcluded", () => {
           category.name.startsWith("Super "),
       );
     }
+  });
+
+  it("gives the government co-contribution no super role, and tax excludes it", () => {
+    expect(Object.values(SUPER_CATEGORY_NAMES)).not.toContain(
+      "Government Co-contribution",
+    );
+    expect(defaultSubFlags("Government Co-contribution")).toEqual({
+      taxExcluded: true,
+      taxDeductible: false,
+    });
   });
 
   it("never excludes a transfer category", () => {
