@@ -5,6 +5,7 @@
       "sub": {
         "accessories": "[XX-Accessories-XX]",
         "carPayment": "[XX-Car Payment-XX]",
+        "charging": "[XX-Charging-XX]",
         "cleaning": "[XX-Cleaning-XX]",
         "congestionCharge": "[XX-Congestion Charge-XX]",
         "fines": "[XX-Fines-XX]",
@@ -38,6 +39,8 @@
         "internet": "[XX-Internet-XX]",
         "mobilePhone": "[XX-Mobile Phone-XX]",
         "naturalGas": "[XX-Natural Gas-XX]",
+        "rates": "[XX-Rates-XX]",
+        "rent": "[XX-Rent-XX]",
         "streamingServices": "[XX-Streaming Services-XX]",
         "telephone": "[XX-Telephone-XX]",
         "television": "[XX-Television-XX]",
@@ -114,21 +117,6 @@
         "takeout": "[XX-Takeout-XX]"
       }
     },
-    "furnishings": {
-      "name": "[XX-Furnishings-XX]",
-      "sub": {
-        "accessories": "[XX-Accessories-XX]",
-        "appliances": "[XX-Appliances-XX]",
-        "bathroom": "[XX-Bathroom-XX]",
-        "bedroom": "[XX-Bedroom-XX]",
-        "decor": "[XX-Decor-XX]",
-        "dishes": "[XX-Dishes-XX]",
-        "kitchen": "[XX-Kitchen-XX]",
-        "livingRoom": "[XX-Living Room-XX]",
-        "office": "[XX-Office-XX]",
-        "outdoor": "[XX-Outdoor-XX]"
-      }
-    },
     "gifts": {
       "name": "[XX-Gifts-XX]",
       "sub": {
@@ -203,7 +191,8 @@
         "capitalGains": "[XX-Capital Gains-XX]",
         "dividends": "[XX-Dividends-XX]",
         "interest": "[XX-Interest-XX]",
-        "respGrant": "[XX-RESP Grant-XX]"
+        "respGrant": "[XX-RESP Grant-XX]",
+        "taxExemptInterest": "[XX-Tax-Exempt Interest-XX]"
       }
     },
     "leisure": {
@@ -213,7 +202,6 @@
         "camping": "[XX-Camping-XX]",
         "concerts": "[XX-Concerts-XX]",
         "culturalEvents": "[XX-Cultural Events-XX]",
-        "electronics": "[XX-Electronics-XX]",
         "games": "[XX-Games-XX]",
         "hobbies": "[XX-Hobbies-XX]",
         "movies": "[XX-Movies-XX]",
@@ -235,10 +223,7 @@
     },
     "miscellaneous": {
       "name": "[XX-Miscellaneous-XX]",
-      "sub": {
-        "other": "[XX-Other-XX]",
-        "postage": "[XX-Postage-XX]"
-      }
+      "sub": {}
     },
     "otherIncome": {
       "name": "[XX-Other Income-XX]",
@@ -251,7 +236,6 @@
         "freelance": "[XX-Freelance-XX]",
         "giftsReceived": "[XX-Gifts Received-XX]",
         "gstHstCredit": "[XX-GST/HST Credit-XX]",
-        "rentalIncome": "[XX-Rental Income-XX]",
         "stateTaxRefund": "[XX-State Tax Refund-XX]",
         "taxRefund": "[XX-Tax Refund-XX]"
       }
@@ -363,9 +347,7 @@
         "grossPay": "[XX-Gross Pay-XX]",
         "netPay": "[XX-Net Pay-XX]",
         "overtime": "[XX-Overtime-XX]",
-        "stockOptions": "[XX-Stock Options-XX]",
-        "tips": "[XX-Tips-XX]",
-        "vacationPay": "[XX-Vacation Pay-XX]"
+        "stockOptions": "[XX-Stock Options-XX]"
       }
     },
     "transfers": {
@@ -386,9 +368,11 @@
         "insurance": "[XX-Insurance-XX]",
         "interest": "[XX-Interest-XX]",
         "landTax": "[XX-Land Tax-XX]",
+        "leasingFees": "[XX-Leasing Fees-XX]",
         "propertyManagement": "[XX-Property Management-XX]",
         "repairsMaintenance": "[XX-Repairs & Maintenance-XX]",
         "strataFees": "[XX-Strata Fees-XX]",
+        "sundry": "[XX-Sundry-XX]",
         "water": "[XX-Water-XX]"
       }
     },
@@ -414,12 +398,16 @@
     "superannuationExpenses": {
       "name": "[XX-Superannuation (expenses)-XX]",
       "sub": {
+        "contributionTax": "[XX-Contribution Tax-XX]",
         "superContributionsConcessional": "[XX-Super Contributions (Concessional)-XX]",
         "superContributionsSalarySacrifice": "[XX-Super Contributions (Salary Sacrifice)-XX]",
-        "contributionTax": "[XX-Contribution Tax-XX]",
         "superFees": "[XX-Super Fees-XX]",
         "superInsurance": "[XX-Super Insurance-XX]"
       }
+    },
+    "propertyValueChanges": {
+      "name": "[XX-Property Value Changes-XX]",
+      "sub": {}
     }
   }
 }
