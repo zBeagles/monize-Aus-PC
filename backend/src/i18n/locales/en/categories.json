@@ -390,8 +390,10 @@
     "superannuationIncome": {
       "name": "Superannuation (income)",
       "sub": {
+        "superContributionsConcessional": "Super Contributions (Concessional)",
         "superContributionsNonConcessional": "Super Contributions (Non-concessional)",
         "superContributionsSg": "Super Contributions (SG)",
+        "superContributionsSalarySacrifice": "Super Contributions (Salary Sacrifice)",
         "superInvestmentReturns": "Super Investment Returns"
       }
     },
@@ -399,8 +401,6 @@
       "name": "Superannuation (expenses)",
       "sub": {
         "contributionTax": "Contribution Tax",
-        "superContributionsConcessional": "Super Contributions (Concessional)",
-        "superContributionsSalarySacrifice": "Super Contributions (Salary Sacrifice)",
         "superFees": "Super Fees",
         "superInsurance": "Super Insurance"
       }

@@ -143,10 +143,10 @@ describe("SuperTransactionService", () => {
     });
     expect(categoriesService.create).toHaveBeenCalledWith("user-1", {
       name: "Super Contributions (Concessional)",
-      type: "expense",
+      type: "income",
       parentId: "cat-new",
-      taxExcluded: false,
-      taxDeductible: true,
+      taxExcluded: true,
+      taxDeductible: false,
     });
     // Money into the fund all the same.
     expect(transactions.create.mock.calls[0][1].amount).toBe(100);
