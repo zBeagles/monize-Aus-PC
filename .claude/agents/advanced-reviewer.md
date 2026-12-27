@@ -1,6 +1,6 @@
 ---
 name: advanced-reviewer
-description: Reviews a finished diff for advanced work (hard design, FIRE or tax maths, cross-cutting changes).
+description: Reviews a finished diff for advanced work (hard design, FIRE or tax maths, cross-cutting changes, 10 or more files or more than 3 PRs).
 tools: Read, Grep, Glob, Bash
 model: claude-opus-5-5
 effort: medium

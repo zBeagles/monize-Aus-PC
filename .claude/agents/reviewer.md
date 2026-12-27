@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Regular review of a finished diff. Use advanced-reviewer for hard design, money maths or cross-cutting changes.
+description: Regular review of a finished diff. Use advanced-reviewer for hard design, money maths, cross-cutting, 10 or more files or more than 3 PRs.
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-6
 effort: medium
