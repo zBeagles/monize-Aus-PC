@@ -4,7 +4,8 @@ description: Write the user test checklist entry for a merged pull request.
 argument-hint: "<PR number>"
 context: fork
 agent: general-purpose
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 background: false
 ---
 

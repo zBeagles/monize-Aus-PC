@@ -1,7 +1,8 @@
 ---
 name: mechanical-editor
 description: Small, fully specified edits (wording, help text, renames, one-line fixes). Not for design or money maths.
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 ---
 
 Make only the edit described, following `AGENTS.md` and the layer `CLAUDE.md`. Run the focused test for what you touched.

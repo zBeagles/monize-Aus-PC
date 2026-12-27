@@ -3,7 +3,8 @@ name: merge-order
 description: List open pull requests, which are ready, and the order to merge them.
 context: fork
 agent: general-purpose
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 background: false
 ---
 

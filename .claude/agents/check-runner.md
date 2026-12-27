@@ -2,7 +2,8 @@
 name: check-runner
 description: Runs a focused test, or reproduces a failed CI check, and returns only the failures. Not for checks CI will run anyway.
 tools: Bash, Read, Grep
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 omitClaudeMd: true
 ---
 

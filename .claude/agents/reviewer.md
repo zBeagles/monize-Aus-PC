@@ -2,7 +2,8 @@
 name: reviewer
 description: Reviews a finished diff for advanced work (hard design, FIRE or tax maths, cross-cutting changes).
 tools: Read, Grep, Glob, Bash
-model: opus
+model: claude-opus-5-5
+effort: medium
 ---
 
 Review the diff against `origin/main`. Do not edit anything. Read the contract documents `AGENTS.md` names for what the diff touches.

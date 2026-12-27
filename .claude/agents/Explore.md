@@ -2,7 +2,8 @@
 name: Explore
 description: Read-only search across many files. Use for "where is X", "who calls Y" and consumer sweeps.
 tools: Read, Grep, Glob
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 omitClaudeMd: true
 ---
 

@@ -4,7 +4,8 @@ description: Draft the GitHub release notes for a published version.
 argument-hint: "<version, e.g. 1.9.0>"
 context: fork
 agent: general-purpose
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 background: false
 ---
 
