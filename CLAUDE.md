@@ -21,5 +21,6 @@ Hand work to the cheapest agent in `.claude/agents/` that can do it, and give it
 | A noisy focused test, or reproducing a CI failure | `check-runner` (Haiku) |
 | Small, fully specified edit | `mechanical-editor` (Haiku) |
 | Feature or fix needing judgement, when this session runs on Haiku | `builder` (Sonnet) |
-| Review of hard design, FIRE or tax maths, cross-cutting change | `reviewer` (Opus) |
+| Regular review of a finished change | `reviewer` (Sonnet) |
+| Review of hard design, FIRE or tax maths, cross-cutting change | `advanced-reviewer` (Opus) |
 | Release notes, user test entry, merge order | the `release-notes`, `user-test-steps`, `merge-order` skills (Haiku) |
