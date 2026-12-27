@@ -4,6 +4,14 @@ import { AccountsModule } from "../accounts/accounts.module";
 import { CategoriesModule } from "../categories/categories.module";
 import { TransactionsModule } from "../transactions/transactions.module";
 import { SuperCarryForwardService } from "./super-carry-forward.service";
+import { SecuritiesModule } from "../securities/securities.module";
+import { SuperOptionService } from "./super-option.service";
+import {
+  SuperFundOption,
+  SuperOptionRow,
+  SuperOptionSplitRow,
+  SuperOptionSwitchRow,
+} from "./entities/super-option.entities";
 import { SuperStatementService } from "./super-statement.service";
 import { SuperTransactionService } from "./super-transaction.service";
 import { SuperannuationFund } from "./entities/superannuation-fund.entity";
@@ -20,7 +28,15 @@ import { SuperannuationService } from "./superannuation.service";
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([SuperannuationFund, SuperannuationSettings]),
+    TypeOrmModule.forFeature([
+      SuperannuationFund,
+      SuperannuationSettings,
+      SuperFundOption,
+      SuperOptionSplitRow,
+      SuperOptionRow,
+      SuperOptionSwitchRow,
+    ]),
+    SecuritiesModule,
     AccountsModule,
     CategoriesModule,
     TransactionsModule,
@@ -29,6 +45,7 @@ import { SuperannuationService } from "./superannuation.service";
     SuperannuationService,
     SuperStatementService,
     SuperTransactionService,
+    SuperOptionService,
     SuperCarryForwardService,
   ],
   exports: [SuperCarryForwardService],

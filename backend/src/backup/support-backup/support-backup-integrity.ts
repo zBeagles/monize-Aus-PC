@@ -1,5 +1,6 @@
 import { TableMap } from "./support-backup-scope";
 import { withSharedSupportRefs } from "./support-backup-shared-refs";
+import { SUPERANNUATION_REFS } from "./support-backup-rules.superannuation";
 
 /**
  * Referential-integrity scrub for trimmed exports. Account scoping and date
@@ -370,9 +371,7 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "category_id", refTable: "categories", onMissing: "dropRow" },
   ],
   // A fund cannot outlive its account (NOT NULL, CASCADE).
-  superannuation_funds: [
-    { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
-  ],
+  ...SUPERANNUATION_REFS,
   investment_tax_statements: [
     { column: "account_id", refTable: "accounts", onMissing: "dropRow" },
     { column: "security_id", refTable: "securities", onMissing: "dropRow" },

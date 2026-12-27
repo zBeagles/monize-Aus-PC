@@ -27,6 +27,22 @@ The [Investments](investments.md#portfolio-performance) page, the **Investment P
 
 UniSuper's Defined Benefit Division works out your benefit by formula. You can enter the stated benefit as a balance, but its changes are not investment returns.
 
+### Investment Options
+
+Use this when one fund tracked by statement balance splits your money between options such as Balanced and Aggressive.
+
+1. On the **Securities** page, create one security for each option with the type **Super Fund**.
+2. On the **Superannuation** page, open **Investment options** under the fund and add each security. The first one you add takes everything recorded so far.
+3. Under **Split of new money**, say what share of new money each option receives from a date. Until you save a split, new money goes to the first option.
+4. Enter each option's statement balance. Monize records the difference as that option's earnings. Enter statements oldest first.
+5. When you move money between options, record a **switch** with its date and amount. A gain or loss made before the switch is listed separately as **Earned before switching**, so the fund's total does not change.
+
+The holdings list shows a row for each option, and the allocation chart shows a slice for each. Performance charts still show the fund as one row.
+
+To change an older figure, delete the newer splits, switches and statement earnings first, then enter them again in order. If a transaction you edit leaves an option short, the page says which date no longer matches.
+
+**A part your statement gives as an amount** inside a fund tracked by units, such as a military scheme's employer share: hold exactly one unit of a Super Fund security for it, add it under **Investment options**, and record its statement balance. The holdings list then shows its value without units or a price.
+
 ### More Than One Person
 
 Contribution caps belong to each person, not to the household. If you keep super for more than one person, such as you and your partner, add each person under **Settings > Household** (see [Settings and Security](settings-and-security.md#household)). Then choose the **Owner** of each fund under **Super funds**, or in the fund account's own settings.

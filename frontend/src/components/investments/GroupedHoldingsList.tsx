@@ -437,6 +437,7 @@ export function GroupedHoldingsList({
                         <HoldingRow
                           key={holding.id}
                           holding={holding}
+                          statedValue={account.statementValueSecurityIds?.includes(holding.securityId) === true}
                           hidden={hiddenColumns}
                           placement={placement.row}
                           defaultCurrency={defaultCurrency}
@@ -452,9 +453,14 @@ export function GroupedHoldingsList({
                         />
                       ))}
 
-                      {/* Cash Row */}
-                      {account.cashBalance !== 0 && (
-                        <tr role="row" className="grid grid-cols-4 items-start gap-x-3 gap-y-1.5 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/20 sm:table-row sm:p-0">
+                      {/* Cash Row, or one row per investment option */}
+                      {cashRows(account, {
+                        cash: t('groupedHoldings.cashLabel'),
+                        available: t('groupedHoldings.availableBalance'),
+                        statement: t('groupedHoldings.statementLabel'),
+                        beforeSwitching: t('groupedHoldings.beforeSwitching'),
+                      }).map((row) => (
+                        <tr key={row.key} role="row" className="grid grid-cols-4 items-start gap-x-3 gap-y-1.5 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/20 sm:table-row sm:p-0">
                           <td role="cell" className="col-span-2 row-start-1 p-0 whitespace-nowrap sm:table-cell sm:px-6 sm:py-3">
                             <button
                               onClick={() => account.cashAccountId && onCashClick(account.cashAccountId)}
@@ -465,8 +471,8 @@ export function GroupedHoldingsList({
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                               </svg>
                               <div>
-                                <div className="font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">{statementCapital !== null ? account.accountName : t('groupedHoldings.cashLabel')}</div>
-                                <div className="text-xs text-gray-500 dark:text-gray-400">{statementCapital !== null ? t('groupedHoldings.statementLabel') : t('groupedHoldings.availableBalance')}</div>
+                                <div className="font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">{row.name}</div>
+                                <div className="text-xs text-gray-500 dark:text-gray-400">{row.caption}</div>
                               </div>
                             </button>
                           </td>
@@ -491,26 +497,28 @@ export function GroupedHoldingsList({
                           {isVisible('costBasis') && (
                             <td role="cell" className={`${placement.row.costBasis} text-gray-500 dark:text-gray-400 ${FIGURE_CELL}`}>
                               <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.costBasisColumn')}</CellLabel>
-                              {fmtAcct(statementCapital ?? account.cashBalance)}
+                              {fmtAcct(row.cost)}
                             </td>
                           )}
                           {isVisible('mktValue') && (
                             <td role="cell" className={`${placement.row.mktValue} font-medium text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
                               <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.mktValueColumn')}</CellLabel>
-                              {fmtAcct(account.cashBalance)}
+                              {fmtAcct(row.value)}
                             </td>
                           )}
                           {isVisible('gainLoss') && (
                             <td role="cell" className={`${placement.row.gainLoss} text-gray-400 dark:text-gray-500 ${FIGURE_CELL}`}>
                               <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.gainLossColumn')}</CellLabel>
-                              {statementCapital === null ? '-' : (
+                              {row.gain === null ? '-' : (
                                 <>
-                                  <div data-sign={signOf(account.totalGainLoss)} className={`ui-gain text-sm font-medium ${getGainLossColor(account.totalGainLoss)}`}>
-                                    {fmtAcct(account.totalGainLoss)}
+                                  <div data-sign={signOf(row.gain)} className={`ui-gain text-sm font-medium ${getGainLossColor(row.gain)}`}>
+                                    {fmtAcct(row.gain)}
                                   </div>
-                                  <div className={`text-xs ${getGainLossColor(account.totalGainLossPercent)}`}>
-                                    {formatPercent(account.totalGainLossPercent)}
-                                  </div>
+                                  {row.gainPercent !== null && (
+                                    <div className={`text-xs ${getGainLossColor(row.gainPercent)}`}>
+                                      {formatPercent(row.gainPercent)}
+                                    </div>
+                                  )}
                                 </>
                               )}
                             </td>
@@ -518,11 +526,11 @@ export function GroupedHoldingsList({
                           {isVisible('portfolioPercent') && (
                             <td role="cell" className={`${placement.row.portfolioPercent} text-gray-500 dark:text-gray-400 ${FIGURE_CELL}`}>
                               <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.portfolioPercentColumn')}</CellLabel>
-                              {getPortfolioPercent(account.cashBalance, acctDisplayCurrency || account.currencyCode)}
+                              {getPortfolioPercent(row.value, acctDisplayCurrency || account.currencyCode)}
                             </td>
                           )}
                         </tr>
-                      )}
+                      ))}
 
                       {/* Account Summary Row */}
                       <tr role="row" className="ui-holding-total grid grid-cols-4 items-start gap-x-3 gap-y-1.5 px-4 py-3 bg-gray-50 dark:bg-gray-700/30 font-medium sm:table-row sm:p-0">
@@ -584,11 +592,70 @@ export function GroupedHoldingsList({
   );
 }
 
+interface CashRow {
+  key: string;
+  name: string;
+  caption: string;
+  cost: number;
+  value: number;
+  gain: number | null;
+  gainPercent: number | null;
+}
+
+/**
+ * The rows under an account's holdings: its cash, a balance-tracked super
+ * fund's one balance, or that fund's investment options.
+ */
+function cashRows(
+  account: AccountHoldings,
+  labels: { cash: string; available: string; statement: string; beforeSwitching: string },
+): CashRow[] {
+  if (account.superOptions) {
+    const { options, beforeSwitching } = account.superOptions;
+    const rows: CashRow[] = options.map((o) => ({
+      key: o.securityId,
+      name: o.name,
+      caption: labels.statement,
+      cost: o.cost,
+      value: o.value,
+      gain: o.gain,
+      gainPercent: o.cost > 0 ? (o.gain / o.cost) * 100 : 0,
+    }));
+    if (beforeSwitching !== 0) {
+      rows.push({
+        key: 'before-switching',
+        name: labels.beforeSwitching,
+        caption: labels.statement,
+        cost: -beforeSwitching,
+        value: 0,
+        gain: beforeSwitching,
+        gainPercent: null,
+      });
+    }
+    return rows;
+  }
+  if (account.cashBalance === 0) return [];
+  const capital = account.statementCapital ?? null;
+  return [
+    {
+      key: 'cash',
+      name: capital !== null ? account.accountName : labels.cash,
+      caption: capital !== null ? labels.statement : labels.available,
+      cost: capital ?? account.cashBalance,
+      value: account.cashBalance,
+      gain: capital === null ? null : account.totalGainLoss,
+      gainPercent: capital === null ? null : account.totalGainLossPercent,
+    },
+  ];
+}
+
 /** The direction a signed figure points, for the Folio style's mark. */
 const signOf = (value: number | null | undefined) =>
   value == null || value === 0 ? undefined : value > 0 ? 'up' : 'down';
 
 interface HoldingRowProps {
+  /** A statement gives this holding's value, so units and price mean nothing. */
+  statedValue: boolean;
   holding: HoldingWithMarketValue;
   /**
    * The hidden columns (`useHiddenColumns('investmentHoldings').hidden`, a
@@ -613,6 +680,7 @@ interface HoldingRowProps {
 
 const HoldingRow = memo(function HoldingRow({
   holding,
+  statedValue,
   hidden,
   placement,
   defaultCurrency,
@@ -700,19 +768,19 @@ const HoldingRow = memo(function HoldingRow({
       {isVisible('shares') && (
         <td role="cell" className={`${placement.shares} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
           <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.sharesColumn')}</CellLabel>
-          {formatQuantity(holding.quantity)}
+          {statedValue ? '-' : formatQuantity(holding.quantity)}
         </td>
       )}
       {isVisible('avgCost') && (
         <td role="cell" className={`${placement.avgCost} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
           <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.avgCostColumn')}</CellLabel>
-          {fmtPrice(holding.averageCost)}
+          {statedValue ? '-' : fmtPrice(holding.averageCost)}
         </td>
       )}
       {isVisible('price') && (
         <td role="cell" className={`${placement.price} text-gray-900 dark:text-gray-100 ${FIGURE_CELL}`}>
           <CellLabel className={CAPTION_CLASS}>{t('groupedHoldings.priceColumn')}</CellLabel>
-          {fmtPrice(holding.currentPrice)}
+          {statedValue ? '-' : fmtPrice(holding.currentPrice)}
         </td>
       )}
       {isVisible('costBasis') && (

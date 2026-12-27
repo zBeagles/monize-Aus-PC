@@ -353,6 +353,18 @@ export async function deleteAllUserData(
     "DELETE FROM investment_tax_statements WHERE user_id = $1",
     [userId],
   );
+  await manager.query("DELETE FROM super_option_switches WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM super_option_rows WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM super_option_splits WHERE user_id = $1", [
+    userId,
+  ]);
+  await manager.query("DELETE FROM super_fund_options WHERE user_id = $1", [
+    userId,
+  ]);
   await manager.query("DELETE FROM superannuation_funds WHERE user_id = $1", [
     userId,
   ]);

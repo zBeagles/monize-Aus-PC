@@ -335,6 +335,7 @@
       "investmentTransactions": "{count, plural, one {# investment transaction} other {# investment transactions}}",
       "gemStrategies": "{count, plural, one {# GEM strategy} other {# GEM strategies}}",
       "securityDocuments": "{count, plural, one {# security document} other {# security documents}}",
+      "superFundOptions": "{count, plural, one {# super investment option} other {# super investment options}}",
       "bankSyncLinks": "{count, plural, one {# bank sync link} other {# bank sync links}}",
       "sharedIntegrations": "{count, plural, one {# shared integration} other {# shared integrations}}",
       "linkedAccounts": "{count, plural, one {# linked account} other {# linked accounts}}",

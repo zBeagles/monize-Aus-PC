@@ -28,6 +28,7 @@ describe("SuperStatementService", () => {
     fund: { account_id: string; tracking_method: string }[];
     units: unknown[];
     later: unknown[];
+    options: unknown[];
     used: { id: string }[];
     balance: string;
   };
@@ -44,6 +45,7 @@ describe("SuperStatementService", () => {
       fund: [{ account_id: "acc-cash", tracking_method: "balance" }],
       units: [],
       later: [],
+      options: [],
       used: [],
       balance: "1000.00000000",
     };
@@ -62,6 +64,7 @@ describe("SuperStatementService", () => {
       ],
     ]);
     scoped.manager.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("super_fund_options")) return db.options;
       if (sql.includes("f.tracking_method")) return db.fund;
       if (sql.includes("investment_transactions")) return db.units;
       if (sql.includes("t.category_id = $3")) return db.later;
@@ -95,6 +98,14 @@ describe("SuperStatementService", () => {
     expect(transactions.recordCreatedHistory).toHaveBeenCalledWith(userId, {
       id: "tx-1",
     });
+  });
+
+  it("refuses a fund-level amount once the fund has options", async () => {
+    db.options = [{}];
+    await expect(service.recordBalance(userId, "acc-1", dto)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(transactions.create).not.toHaveBeenCalled();
   });
 
   it("hands the fund form its earnings category, adopting a new one", async () => {

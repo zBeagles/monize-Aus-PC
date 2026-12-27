@@ -3,6 +3,7 @@ import { SuperannuationService } from "./superannuation.service";
 import { SuperStatementService } from "./super-statement.service";
 import { SuperTransactionService } from "./super-transaction.service";
 import { SuperCarryForwardService } from "./super-carry-forward.service";
+import { SuperOptionService } from "./super-option.service";
 
 describe("SuperannuationController", () => {
   const service = {
@@ -22,13 +23,61 @@ describe("SuperannuationController", () => {
     getYear: jest.fn().mockResolvedValue({}),
     setInput: jest.fn().mockResolvedValue(undefined),
   };
+  const options = {
+    list: jest.fn().mockResolvedValue({}),
+    addOption: jest.fn().mockResolvedValue({}),
+    removeOption: jest.fn().mockResolvedValue({}),
+    setSplit: jest.fn().mockResolvedValue({}),
+    createSwitch: jest.fn().mockResolvedValue({}),
+    deleteSwitch: jest.fn().mockResolvedValue({}),
+    deleteSplit: jest.fn().mockResolvedValue({}),
+    recordBalance: jest.fn().mockResolvedValue({}),
+  };
   const controller = new SuperannuationController(
     service as unknown as SuperannuationService,
+    options as unknown as SuperOptionService,
     statements as unknown as SuperStatementService,
     transactions as unknown as SuperTransactionService,
     carry as unknown as SuperCarryForwardService,
   );
   const req = { user: { id: "user-1" } };
+
+  it("passes the JWT's user to every option route", async () => {
+    const dto = {} as never;
+    await controller.listOptions(req, "acc-1");
+    await controller.addOption(req, "acc-1", dto);
+    await controller.removeOption(req, "acc-1", "opt-1");
+    await controller.recordOptionBalance(req, "acc-1", "opt-1", dto);
+    await controller.setSplit(req, "acc-1", dto);
+    await controller.createSwitch(req, "acc-1", dto);
+    await controller.deleteSwitch(req, "acc-1", "sw-1");
+    await controller.deleteSplit(req, "acc-1", "2025-10-01");
+    expect(options.deleteSplit).toHaveBeenCalledWith(
+      "user-1",
+      "acc-1",
+      "2025-10-01",
+    );
+    expect(options.list).toHaveBeenCalledWith("user-1", "acc-1");
+    expect(options.addOption).toHaveBeenCalledWith("user-1", "acc-1", dto);
+    expect(options.removeOption).toHaveBeenCalledWith(
+      "user-1",
+      "acc-1",
+      "opt-1",
+    );
+    expect(options.recordBalance).toHaveBeenCalledWith(
+      "user-1",
+      "acc-1",
+      "opt-1",
+      dto,
+    );
+    expect(options.setSplit).toHaveBeenCalledWith("user-1", "acc-1", dto);
+    expect(options.createSwitch).toHaveBeenCalledWith("user-1", "acc-1", dto);
+    expect(options.deleteSwitch).toHaveBeenCalledWith(
+      "user-1",
+      "acc-1",
+      "sw-1",
+    );
+  });
 
   it("passes the JWT's user to every route", async () => {
     const dto = {

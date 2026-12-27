@@ -1,3 +1,4 @@
+import { ParseCalendarDatePipe } from "../common/pipes/parse-calendar-date.pipe";
 import {
   Body,
   Controller,
@@ -32,6 +33,13 @@ import {
   SuperCarryForwardService,
 } from "./super-carry-forward.service";
 import {
+  SuperOptionService,
+  SuperOptionsResponse,
+} from "./super-option.service";
+import {
+  AddSuperOptionDto,
+  CreateSuperSwitchDto,
+  SetSuperSplitDto,
   RecordSuperBalanceDto,
   SaveSuperTransactionDto,
   SetSuperCarryForwardDto,
@@ -58,6 +66,7 @@ import { SuperannuationSummary } from "./superannuation-summary";
 export class SuperannuationController {
   constructor(
     private readonly service: SuperannuationService,
+    private readonly options: SuperOptionService,
     private readonly statements: SuperStatementService,
     private readonly transactions: SuperTransactionService,
     private readonly carry: SuperCarryForwardService,
@@ -180,5 +189,86 @@ export class SuperannuationController {
     @Query() query: SuperannuationSummaryQueryDto,
   ): Promise<SuperannuationSummary> {
     return this.service.summary(req.user.id, query.financialYear);
+  }
+
+  @Get("funds/:accountId/options")
+  @ApiOperation({ summary: "A fund's investment options and their figures" })
+  listOptions(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.list(req.user.id, accountId);
+  }
+
+  @Post("funds/:accountId/options")
+  @ApiOperation({ summary: "Add an investment option to a fund" })
+  addOption(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Body() dto: AddSuperOptionDto,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.addOption(req.user.id, accountId, dto);
+  }
+
+  @Delete("funds/:accountId/options/:optionId")
+  @ApiOperation({ summary: "Remove an unused investment option" })
+  removeOption(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Param("optionId", ParseUUIDPipe) optionId: string,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.removeOption(req.user.id, accountId, optionId);
+  }
+
+  @Post("funds/:accountId/options/:optionId/balance")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Record an option's statement balance" })
+  recordOptionBalance(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Param("optionId", ParseUUIDPipe) optionId: string,
+    @Body() dto: RecordSuperBalanceDto,
+  ): Promise<SuperStatementResult> {
+    return this.options.recordBalance(req.user.id, accountId, optionId, dto);
+  }
+
+  @Put("funds/:accountId/splits")
+  @ApiOperation({ summary: "Set how new money is shared from a date" })
+  setSplit(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Body() dto: SetSuperSplitDto,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.setSplit(req.user.id, accountId, dto);
+  }
+
+  @Delete("funds/:accountId/splits/:effectiveDate")
+  @ApiOperation({ summary: "Delete the split that applies from a date" })
+  deleteSplit(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Param("effectiveDate", ParseCalendarDatePipe) effectiveDate: string,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.deleteSplit(req.user.id, accountId, effectiveDate);
+  }
+
+  @Post("funds/:accountId/switches")
+  @ApiOperation({ summary: "Move money between two options" })
+  createSwitch(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Body() dto: CreateSuperSwitchDto,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.createSwitch(req.user.id, accountId, dto);
+  }
+
+  @Delete("funds/:accountId/switches/:switchId")
+  @ApiOperation({ summary: "Delete a switch" })
+  deleteSwitch(
+    @Request() req,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Param("switchId", ParseUUIDPipe) switchId: string,
+  ): Promise<SuperOptionsResponse> {
+    return this.options.deleteSwitch(req.user.id, accountId, switchId);
   }
 }

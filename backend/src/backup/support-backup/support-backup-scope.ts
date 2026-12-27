@@ -196,6 +196,14 @@ export function applyDateRange(
   out.transactions = (tables.transactions ?? []).filter((t) =>
     within(t.transaction_date),
   );
+  // Rows folded into an opening balance belong to no option, so a trimmed
+  // fund travels without its options rather than with wrong ones.
+  if (from) {
+    out.super_fund_options = [];
+    out.super_option_splits = [];
+    out.super_option_rows = [];
+    out.super_option_switches = [];
+  }
   out.investment_transactions = (tables.investment_transactions ?? []).filter(
     (t) => within(t.transaction_date),
   );
@@ -360,6 +368,16 @@ export function scopeToAccounts(
   out.loan_fees = (tables.loan_fees ?? []).filter((f) => inScope(f.account_id));
   out.superannuation_funds = (tables.superannuation_funds ?? []).filter((f) =>
     inScope(f.account_id),
+  );
+  const fundIds = new Set(out.superannuation_funds.map((f) => str(f.id)));
+  out.super_fund_options = (tables.super_fund_options ?? []).filter((o) =>
+    fundIds.has(str(o.fund_id)),
+  );
+  out.super_option_splits = (tables.super_option_splits ?? []).filter((x) =>
+    fundIds.has(str(x.fund_id)),
+  );
+  out.super_option_switches = (tables.super_option_switches ?? []).filter((x) =>
+    fundIds.has(str(x.fund_id)),
   );
   out.investment_tax_statements = (
     tables.investment_tax_statements ?? []

@@ -89,6 +89,8 @@ export function securityInUseHref(securityId: string, entry: RecordInUseEntry): 
     case 'investmentTransactions':
     case 'securityDocuments':
       return `/securities/${securityId}`;
+    case 'superFundOptions':
+      return '/superannuation';
     case 'scheduledTransactions':
       return '/bills';
     case 'gemStrategies':

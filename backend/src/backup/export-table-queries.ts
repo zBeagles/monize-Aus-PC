@@ -618,6 +618,22 @@ export function buildExportTableQueries(
       sql: "SELECT * FROM superannuation_funds WHERE user_id = $1 ORDER BY created_at, id",
     },
     {
+      key: "super_fund_options",
+      sql: "SELECT * FROM super_fund_options WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
+      key: "super_option_splits",
+      sql: "SELECT * FROM super_option_splits WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
+      key: "super_option_rows",
+      sql: "SELECT * FROM super_option_rows WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
+      key: "super_option_switches",
+      sql: "SELECT * FROM super_option_switches WHERE user_id = $1 ORDER BY created_at, id",
+    },
+    {
       // After the accounts and securities it references
       // (docs/specs/investment-tax-statements.md).
       key: "investment_tax_statements",

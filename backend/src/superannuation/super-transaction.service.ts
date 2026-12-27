@@ -58,18 +58,31 @@ export class SuperTransactionService {
   ): Promise<SuperTransactionResult> {
     const fund = await this.fundLedger(userId, accountId);
     const categoryId = await this.categoryFor(userId, accountId, dto);
-    const row = await this.transactionsService.create(
+    // One transaction, so an earnings row never exists without its option.
+    let filedUnder: string | null = null;
+    const row = await withScopedDb(this.dataSource, async (m) => {
+      const optionId = await this.earningsOption(m, userId, fund.id, dto);
+      const created = await this.transactionsService.create(
+        userId,
+        {
+          accountId: fund.id,
+          currencyCode: fund.currencyCode,
+          transactionDate: dto.date,
+          amount: signedAmount(dto),
+          ...(categoryId && { categoryId }),
+          ...(dto.description && { description: dto.description }),
+        },
+        // The category is what marks the kind, so the owner's rules leave it.
+        { skipRules: true, recordHistory: false },
+      );
+      await this.fileUnderOption(m, userId, created.id, optionId);
+      filedUnder = optionId;
+      return created;
+    });
+    this.transactionsService.recordCreatedHistory(
       userId,
-      {
-        accountId: fund.id,
-        currencyCode: fund.currencyCode,
-        transactionDate: dto.date,
-        amount: signedAmount(dto),
-        ...(categoryId && { categoryId }),
-        ...(dto.description && { description: dto.description }),
-      },
-      // The category is what marks the kind, so the owner's rules leave it.
-      { skipRules: true },
+      row,
+      ...(filedUnder ? [filedUnder] : []),
     );
     return { transactionId: row.id };
   }
@@ -85,14 +98,94 @@ export class SuperTransactionService {
       this.assertPlainRow(m, userId, fund.id, transactionId),
     );
     const categoryId = await this.categoryFor(userId, accountId, dto);
-    await this.transactionsService.update(userId, transactionId, {
-      transactionDate: dto.date,
-      amount: signedAmount(dto),
-      // An `other` row may have none; null clears the one it had.
-      categoryId: (categoryId ?? null) as string | undefined,
-      description: (dto.description || null) as string | undefined,
-    });
+    await this.transactionsService.update(
+      userId,
+      transactionId,
+      {
+        transactionDate: dto.date,
+        amount: signedAmount(dto),
+        // An `other` row may have none; null clears the one it had.
+        categoryId: (categoryId ?? null) as string | undefined,
+        description: (dto.description || null) as string | undefined,
+      },
+      {
+        alsoWrite: async (m) => {
+          const optionId = await this.earningsOption(
+            m,
+            userId,
+            fund.id,
+            dto,
+            transactionId,
+          );
+          // Another kind keeps its filing: only earnings rows read it, and
+          // undoing the change of kind then finds it again.
+          if (optionId) {
+            await this.fileUnderOption(m, userId, transactionId, optionId);
+          }
+        },
+      },
+    );
     return { transactionId };
+  }
+
+  /**
+   * Which investment option an earnings row is filed under. `null` for any
+   * other kind, and for a fund without options.
+   */
+  private async earningsOption(
+    m: EntityManager,
+    userId: string,
+    ledgerId: string,
+    dto: SaveSuperTransactionDto,
+    transactionId?: string,
+  ): Promise<string | null> {
+    if (dto.type !== "earnings") return null;
+    const options: { id: string }[] = await m.query(
+      `SELECT o.id FROM super_fund_options o
+         JOIN superannuation_funds f ON f.id = o.fund_id
+         JOIN accounts a ON a.id = f.account_id
+        WHERE f.user_id = $1 AND o.kind = 'shared'
+          AND (a.id = $2 OR a.linked_account_id = $2)`,
+      [userId, ledgerId],
+    );
+    if (options.length === 0) return null;
+    // An edit that names none keeps the option the row is filed under.
+    let chosen = dto.optionId ?? null;
+    if (!chosen && transactionId) {
+      const filed: { option_id: string }[] = await m.query(
+        `SELECT option_id FROM super_option_rows
+          WHERE transaction_id = $1 AND user_id = $2`,
+        [transactionId, userId],
+      );
+      chosen = filed[0]?.option_id ?? null;
+    }
+    if (!options.some((o) => o.id === chosen)) {
+      throw new BadRequestException(
+        tr(
+          "errors.superannuation.earningsNeedOption",
+          "Choose which investment option these earnings belong to.",
+        ),
+      );
+    }
+    return chosen;
+  }
+
+  private async fileUnderOption(
+    m: EntityManager,
+    userId: string,
+    transactionId: string,
+    optionId: string | null,
+  ): Promise<void> {
+    await m.query(
+      `DELETE FROM super_option_rows WHERE transaction_id = $1 AND user_id = $2`,
+      [transactionId, userId],
+    );
+    if (!optionId) return;
+    await m.query(
+      `INSERT INTO super_option_rows (user_id, transaction_id, option_id)
+       VALUES ($1, $2, $3)`,
+      [userId, transactionId, optionId],
+    );
   }
 
   /**

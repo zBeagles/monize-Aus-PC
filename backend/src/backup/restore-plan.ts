@@ -286,6 +286,30 @@ export const RESTORE_PLAN: ReadonlyArray<RestoreStep> = [
     countKey: "superannuationSettings",
     scopeToUser: true,
   },
+  {
+    // After the fund, security, transaction and option rows it references.
+    table: "super_fund_options",
+    countKey: "superFundOptions",
+    scopeToUser: true,
+  },
+  {
+    // After the fund, security, transaction and option rows it references.
+    table: "super_option_splits",
+    countKey: "superOptionSplits",
+    scopeToUser: true,
+  },
+  {
+    // After the fund, security, transaction and option rows it references.
+    table: "super_option_rows",
+    countKey: "superOptionRows",
+    scopeToUser: true,
+  },
+  {
+    // After the fund, security, transaction and option rows it references.
+    table: "super_option_switches",
+    countKey: "superOptionSwitches",
+    scopeToUser: true,
+  },
   { table: "loan_scenarios", countKey: "loanScenarios", scopeToUser: true },
   { table: "budgets", countKey: "budgets", scopeToUser: true },
   {

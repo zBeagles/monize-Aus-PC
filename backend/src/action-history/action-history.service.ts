@@ -1,3 +1,4 @@
+import { restoreSuperOptionRow } from "../superannuation/super-option-undo.queries";
 import {
   Injectable,
   NotFoundException,
@@ -1828,6 +1829,12 @@ export class ActionHistoryService {
         before.originalCurrencyCode ?? null,
         before.amountIsProvisional ?? false,
       ],
+    );
+    await restoreSuperOptionRow(
+      manager,
+      action.userId,
+      before.id,
+      before.superOptionId,
     );
 
     // Re-insert splits

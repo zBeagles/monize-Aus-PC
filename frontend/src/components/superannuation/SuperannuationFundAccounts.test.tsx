@@ -7,6 +7,8 @@ const upsertFund = vi.fn();
 const removeFund = vi.fn();
 const updateAccount = vi.fn();
 const recordBalance = vi.fn();
+const getOptions = vi.fn();
+vi.mock('@/lib/investments', () => ({ investmentsApi: { getSecurities: () => Promise.resolve([]) } }));
 vi.mock('@/lib/accounts', () => ({
   accountsApi: { update: (...args: unknown[]) => updateAccount(...args) },
 }));
@@ -15,6 +17,7 @@ vi.mock('@/lib/superannuation', () => ({
     upsertFund: (...args: unknown[]) => upsertFund(...args),
     removeFund: (...args: unknown[]) => removeFund(...args),
     recordBalance: (...args: unknown[]) => recordBalance(...args),
+    getOptions: (...args: unknown[]) => getOptions(...args),
   },
 }));
 
@@ -45,6 +48,9 @@ describe('SuperannuationFundAccounts', () => {
   beforeEach(() => {
     upsertFund.mockReset().mockResolvedValue({});
     removeFund.mockReset().mockResolvedValue(undefined);
+    getOptions
+      .mockReset()
+      .mockResolvedValue({ options: [], splits: [], switches: [], beforeSwitching: 0, inconsistent: null });
   });
 
   it('marks an account as a fund when switched on', async () => {
@@ -149,7 +155,7 @@ describe('SuperannuationFundAccounts', () => {
         onChanged={onChanged}
       />,
     );
-    const input = screen.getByLabelText('Statement balance of Industry Super');
+    const input = await screen.findByLabelText('Statement balance of Industry Super');
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: '1100' } });
     fireEvent.blur(input);

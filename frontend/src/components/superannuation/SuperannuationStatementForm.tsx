@@ -16,13 +16,15 @@ import type { Account } from '@/types/account';
 interface SuperannuationStatementFormProps {
   account: Account;
   onRecorded: () => void;
+  /** Set for one investment option's statement. */
+  option?: { id: string; name: string };
 }
 
 /**
  * Records the balance a fund states for a balance-tracked investment
  * (docs/specs/superannuation.md 5c). The server works out the earnings.
  */
-export function SuperannuationStatementForm({ account, onRecorded }: SuperannuationStatementFormProps) {
+export function SuperannuationStatementForm({ account, onRecorded, option }: SuperannuationStatementFormProps) {
   const t = useTranslations('taxes.superannuation');
   const { formatCurrency } = useNumberFormat();
   const today = useFinancialToday();
@@ -34,7 +36,9 @@ export function SuperannuationStatementForm({ account, onRecorded }: Superannuat
     if (balance === undefined || !date) return;
     setBusy(true);
     try {
-      const { earnings } = await superannuationApi.recordBalance(account.id, date, balance);
+      const { earnings } = option
+        ? await superannuationApi.recordOptionBalance(account.id, option.id, date, balance)
+        : await superannuationApi.recordBalance(account.id, date, balance);
       toast.success(
         earnings === 0
           ? t('toasts.balanceUnchanged')
@@ -51,14 +55,16 @@ export function SuperannuationStatementForm({ account, onRecorded }: Superannuat
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('statement.help')}</p>
+      {!option && <p className="text-sm text-gray-600 dark:text-gray-400">{t('statement.help')}</p>}
       <div className="flex flex-wrap items-end gap-2">
-        <DateInput label={t('statement.date')} value={date} onDateChange={setDate} />
+        <div className="w-full sm:w-48">
+          <DateInput label={t('statement.date')} value={date} onDateChange={setDate} />
+        </div>
         <div className="w-full sm:w-56">
           <CurrencyInput
-            id={`statement-balance-${account.id}`}
+            id={`statement-balance-${option?.id ?? account.id}`}
             label={t('statement.balance')}
-            aria-label={t('statement.balanceOf', { name: account.name })}
+            aria-label={t('statement.balanceOf', { name: option?.name ?? account.name })}
             decimalPlaces={entryDecimalPlaces(account.currencyCode)}
             allowNegative={false}
             value={balance}

@@ -304,6 +304,14 @@ export interface AccountHoldings {
    * an older backend. Read the split through `accountValueParts`.
    */
   statementCapital?: number | null;
+  /** A balance-tracked super fund split into its investment options. */
+  superOptions?: {
+    options: { securityId: string; symbol: string; name: string; value: number; cost: number; gain: number }[];
+    /** Gain or loss that left an option with switched money. */
+    beforeSwitching: number;
+  };
+  /** Holdings whose value a statement gives, so units and price mean nothing. */
+  statementValueSecurityIds?: string[];
   netInvested: number;
   /**
    * Whether every component of *this account's* totals is known. The totals above

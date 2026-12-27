@@ -1,8 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -11,6 +15,7 @@ import {
   Min,
   NotEquals,
   ValidateIf,
+  ValidateNested,
 } from "class-validator";
 import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
 import { IsCurrencyCode } from "../../common/validators/is-currency-code.validator";
@@ -208,6 +213,17 @@ export class SaveSuperTransactionDto {
   @ValidateIf((_o, v) => v !== null && v !== "")
   @IsUUID()
   categoryId?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      "The investment option an `earnings` row belongs to; required when the fund has options",
+  })
+  @Transform(emptyAsNull)
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== "")
+  @IsUUID()
+  optionId?: string | null;
 }
 
 /** `PUT /superannuation/carry-forward`. */
@@ -251,4 +267,59 @@ export class SuperannuationSummaryQueryDto {
   @Min(1900)
   @Max(2200)
   financialYear?: number;
+}
+
+/** `POST /superannuation/funds/:accountId/options` (super-fund-options.md). */
+export class AddSuperOptionDto {
+  @ApiProperty({ description: "A Super Fund security" })
+  @IsUUID()
+  securityId: string;
+}
+
+export class SuperOptionShareDto {
+  @ApiProperty()
+  @IsUUID()
+  optionId: string;
+
+  @ApiProperty({ description: "Percent of new money, up to two decimals" })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  @Max(100)
+  percent: number;
+}
+
+/** `PUT /superannuation/funds/:accountId/splits`. */
+export class SetSuperSplitDto {
+  @ApiProperty({ description: "Date it applies from (YYYY-MM-DD)" })
+  @IsCalendarDate()
+  effectiveDate: string;
+
+  @ApiProperty({ type: [SuperOptionShareDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => SuperOptionShareDto)
+  shares: SuperOptionShareDto[];
+}
+
+/** `POST /superannuation/funds/:accountId/switches`. */
+export class CreateSuperSwitchDto {
+  @ApiProperty({ description: "Switch date (YYYY-MM-DD)" })
+  @IsCalendarDate()
+  date: string;
+
+  @ApiProperty()
+  @IsUUID()
+  fromOptionId: string;
+
+  @ApiProperty()
+  @IsUUID()
+  toOptionId: string;
+
+  @ApiProperty()
+  @IsMoneyAmount(FIAT_MONEY_DECIMALS)
+  @Min(0.01)
+  @Max(SUPER_BALANCE_MAX)
+  amount: number;
 }

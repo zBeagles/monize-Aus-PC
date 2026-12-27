@@ -127,6 +127,31 @@ describe('GroupedHoldingsList', () => {
     expect(screen.getAllByText('+1.00%')).toHaveLength(2);
   });
 
+  it('shows a row per investment option, and what was earned before switching', () => {
+    const holdingsByAccount = [
+      {
+        accountId: 's1', accountName: 'Example Super', currencyCode: 'CAD',
+        totalMarketValue: 0, totalCostBasis: 0, totalGainLoss: 3000,
+        totalGainLossPercent: 2.97, cashBalance: 104000, statementCapital: 101000,
+        cashAccountId: 's1', holdings: [],
+        superOptions: {
+          options: [
+            { securityId: 'o1', symbol: 'BAL', name: 'Balanced', value: 51000, cost: 50000, gain: 1000 },
+            { securityId: 'o2', symbol: 'AGG', name: 'Aggressive', value: 53000, cost: 51500, gain: 1500 },
+          ],
+          beforeSwitching: 500,
+        },
+      },
+    ] as any[];
+
+    render(<GroupedHoldingsList {...clickHandlers} holdingsByAccount={holdingsByAccount} isLoading={false} totalPortfolioValue={104000} />);
+    expect(screen.getByText('Balanced')).toBeInTheDocument();
+    expect(screen.getByText('Aggressive')).toBeInTheDocument();
+    expect(screen.getByText('Earned before switching')).toBeInTheDocument();
+    expect(screen.getByText('$51500.00')).toBeInTheDocument();
+    expect(screen.getByText(/^(-\$|\$-)500\.00$/)).toBeInTheDocument();
+  });
+
   it('wraps each holding row into a labelled grid card below the mobile breakpoint', () => {
     const holdingsByAccount = [
       {

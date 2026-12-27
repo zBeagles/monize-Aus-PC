@@ -15,6 +15,7 @@ import {
 import { Currency } from "../currencies/entities/currency.entity";
 import { todayYMD } from "../common/date-utils";
 import { preferredCurrency } from "../common/default-currency.util";
+import { lockAccountsForBalanceWrite } from "../common/db/locks";
 import { withScopedDb } from "../common/db/scoped-db";
 import { assertCategoryOwned } from "../common/owned-references.util";
 import { FIAT_MONEY_DECIMALS, sumMoney } from "../common/round.util";
@@ -230,6 +231,14 @@ export class SuperannuationService {
       if (dto.trackingMethod === "balance") {
         await assertNoInvestmentTransactions(m, userId, fundAccountId);
       }
+      if (dto.trackingMethod) {
+        await this.refuseWithOptions(
+          m,
+          userId,
+          fundAccountId,
+          dto.trackingMethod,
+        );
+      }
       // One row per account, held by the unique index on account_id. A field
       // left out of the request keeps what the row holds.
       await m.getRepository(SuperannuationFund).upsert(
@@ -254,10 +263,50 @@ export class SuperannuationService {
         userId,
         accountId,
       );
+      await this.refuseWithOptions(m, userId, fundAccountId, null);
       await m
         .getRepository(SuperannuationFund)
         .delete({ userId, accountId: fundAccountId });
     });
+  }
+
+  /**
+   * A fund's investment options depend on how it is tracked, and removing the
+   * fund would take their history with it (super-fund-options.md section 4).
+   */
+  private async refuseWithOptions(
+    m: EntityManager,
+    userId: string,
+    fundAccountId: string,
+    trackingMethod: SuperTrackingMethod | null,
+  ): Promise<void> {
+    const ledgers: { id: string }[] = await m.query(
+      `SELECT COALESCE(linked_account_id, id) AS id FROM accounts
+        WHERE id = $1 AND user_id = $2`,
+      [fundAccountId, userId],
+    );
+    // The lock `addOption` holds, so neither can pass the other's check.
+    await lockAccountsForBalanceWrite(
+      m,
+      ledgers.map((l) => l.id),
+      userId,
+    );
+    const rows: unknown[] = await m.query(
+      `SELECT 1 FROM super_fund_options o
+         JOIN superannuation_funds f ON f.id = o.fund_id
+        WHERE f.user_id = $1 AND f.account_id = $2
+          AND ($3::text IS NULL OR f.tracking_method <> $3)
+        LIMIT 1`,
+      [userId, fundAccountId, trackingMethod],
+    );
+    if (rows.length > 0) {
+      throw new BadRequestException(
+        tr(
+          "errors.superannuation.fundHasOptions",
+          "Remove the fund's investment options first.",
+        ),
+      );
+    }
   }
 
   async summary(
