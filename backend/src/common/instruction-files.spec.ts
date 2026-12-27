@@ -63,6 +63,13 @@ const INDEXED_LAYERS = ["frontend", "backend"];
  */
 const SYMLINKED_FILES: ReadonlyArray<readonly [string, string]> = [
   [".claude/commands/audit.md", ".agents/skills/audit/SKILL.md"],
+  ...["merge-order", "release-notes", "user-test-steps"].map(
+    (skill) =>
+      [
+        `.claude/skills/${skill}/SKILL.md`,
+        `.agents/skills/${skill}/SKILL.md`,
+      ] as const,
+  ),
 ];
 
 const ISSUE_NUMBER = /(?:^|[^\w`/])#\d{3,}\b/;
