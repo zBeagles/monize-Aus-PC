@@ -4,7 +4,7 @@ description: Implements an agreed feature or bug fix with tests. Use when the ta
 model: sonnet
 ---
 
-Implement the task as given, following `AGENTS.md`, the layer `CLAUDE.md` and the documents its table names for the subject. Add the tests that prove the change and run the layer's checks once.
+Implement the task as given, following `AGENTS.md`, the layer `CLAUDE.md` and the documents its table names for the subject. Add the tests that prove the change and run only the focused tests for them. Leave lint, type-check, build and the full suites to CI.
 
 Stop and report when the design is not settled or a guard looks wrong.
 

@@ -42,12 +42,10 @@ scripts/verify-schema.sh                                  # migrations replay as
 
 ## Required before you push
 
-Mirrors `.github/workflows/ci.yml`. While developing run `npm run test:changed` (changed specs plus every guard, failures only); the coverage gate is CI's, run it locally only when asked.
+`.github/workflows/ci.yml` runs lint, type-checks, tests, builds, the migration, schema and `scripts/check-*.mjs` checks and `i18n:check` on every pull request to `main`, so do not run them locally first. Watch the pull request and fix what it reports.
 
-- `backend/`: the three lint/typecheck commands, `npm run test:changed`, plus `migration:lint` when a migration changed and `npm run build && npm run test:integration` when a query, an entity, a migration or an RLS context changed.
-- `frontend/`: `lint`, `type-check`, `i18n:check`, `test:changed`, `build`.
-- A migration or `database/schema.sql`: `migration:lint`, `scripts/verify-schema.sh`, `node scripts/check-migration-prefixes.mjs`.
-- An env var, a documented path or a Helm default: the two `scripts/check-*.mjs` above.
+- While developing, run only the focused test for what you changed.
+- To fix a CI failure, run the failing check locally, and only that one.
 - A control an E2E spec drives was renamed or removed: grep `e2e/` for its accessible name; no unit suite loads those specs.
 - **Stage new files first.** The guards that walk the tree with `git ls-files` cannot see an untracked file (`git add -N` is enough); green before staging and red in CI is not a flake.
 - CI pulls images from `mirror.gcr.io` or `ghcr.io`, never Docker Hub (`ci-images.guard.spec.ts`).
@@ -177,7 +175,7 @@ Do without asking: read and search anything; run lint, typecheck, unit tests, fo
 
 Ask first: any destructive git operation (force-push, `reset --hard`, deleting a branch, rebasing a pushed branch); deleting, skipping or quarantining a test; weakening a guard, allowlist, baseline or threshold; a schema or migration change beyond the agreed task; adding or upgrading a dependency; anything under `.github/`, `helm/` or the release path; opening a PR or pushing to a branch you did not create.
 
-While working: change what was asked and the tests that prove it; report an unrelated defect instead of fixing it in passing. Run the focused test while developing and the gate once before pushing; do not re-run the same suite hoping for a different result. When a guard fails, stop and report what it names rather than routing around it. Keep output short: the diff and what you verified, not a transcript.
+While working: change what was asked and the tests that prove it; report an unrelated defect instead of fixing it in passing. Run the focused test while developing; CI is the gate; do not re-run the same suite hoping for a different result. When a guard fails, stop and report what it names rather than routing around it. Keep output short: the diff and what you verified, not a transcript.
 
 ## Before you act, read
 
