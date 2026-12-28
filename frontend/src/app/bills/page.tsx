@@ -596,7 +596,7 @@ function BillsContent() {
       const dateB = b.nextOverride?.overrideDate || b.nextDueDate || '';
       return dateA.localeCompare(dateB);
     });
-  }, [scheduledTransactions, filterType, filters.filterState, linkedBillId]);
+  }, [scheduledTransactions, categories, filterType, filters.filterState, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
   // `billKind` the filter above uses, so a count never disagrees with its list.
