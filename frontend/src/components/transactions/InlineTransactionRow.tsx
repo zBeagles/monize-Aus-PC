@@ -7,11 +7,13 @@ import { Combobox } from '@/components/ui/Combobox';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DateInput } from '@/components/ui/DateInput';
+import { MakeAliasButton } from '@/components/payees/MakeAliasButton';
 import { payeePickerOptions } from '@/components/payees/withPayeeIcons';
 import { Button } from '@/components/ui/Button';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { entryDecimalPlaces, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { createPayeeFromName } from '@/lib/payee-create';
+import { noteKeepingPayeeName } from './transaction-note-merge';
 import { transactionsApi } from '@/lib/transactions';
 import { getErrorMessage } from '@/lib/errors';
 import { inputBaseClasses, cn } from '@/lib/utils';
@@ -94,7 +96,7 @@ export function InlineTransactionRow({
 }: InlineTransactionRowProps) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
-  const [original] = useState(() => draftOf(transaction));
+  const [original, setOriginal] = useState(() => draftOf(transaction));
   const [draft, setDraft] = useState(original);
   // Saving reads the ref: a field that commits on blur has updated it before
   // React has re-rendered with the new value.
@@ -105,7 +107,19 @@ export function InlineTransactionRow({
   // A foreign-currency entry's amount is tied to its rate, which the full form holds.
   const isForeign = !!transaction.originalCurrencyCode;
 
-  const payeeOptions = useMemo(() => payeePickerOptions(payees), [payees]);
+  // Payees created or merged away from this row, ahead of the list's reload.
+  const [aliasChange, setAliasChange] = useState<{ added: Payee[]; removedIds: string[] }>({
+    added: [],
+    removedIds: [],
+  });
+  const knownPayees = useMemo(
+    () =>
+      [...payees, ...aliasChange.added.filter((a) => !payees.some((p) => p.id === a.id))].filter(
+        (p) => !aliasChange.removedIds.includes(p.id),
+      ),
+    [payees, aliasChange],
+  );
+  const payeeOptions = useMemo(() => payeePickerOptions(knownPayees), [knownPayees]);
   const categoryOptions = useMemo(
     () =>
       buildCategoryPickerOptions(categories, 'category', (category, label) => ({
@@ -135,7 +149,7 @@ export function InlineTransactionRow({
   };
 
   const handlePayee = (payeeId: string, payeeName: string) => {
-    const defaultCategoryId = payees.find((p) => p.id === payeeId)?.defaultCategoryId;
+    const defaultCategoryId = knownPayees.find((p) => p.id === payeeId)?.defaultCategoryId;
     update({
       payeeId,
       payeeName,
@@ -154,6 +168,21 @@ export function InlineTransactionRow({
     } catch (error) {
       toast.error(getErrorMessage(error, t('list.inline.saveError')));
     }
+  };
+
+  const handleAliasApplied = (payee: Payee, removedPayeeId?: string) => {
+    setAliasChange((prev) => ({
+      added: [...prev.added, payee],
+      removedIds: removedPayeeId ? [...prev.removedIds, removedPayeeId] : prev.removedIds,
+    }));
+    // A merge writes the old name into the stored note; keep it in the one here.
+    if (removedPayeeId) {
+      const alias = draftRef.current.payeeName;
+      const keep = (note: string) => noteKeepingPayeeName(note, alias, payee.name);
+      setOriginal((prev) => ({ ...prev, description: keep(prev.description) }));
+      update({ description: keep(draftRef.current.description) });
+    }
+    handlePayee(payee.id, payee.name);
   };
 
   const save = async (confirmed = false) => {
@@ -219,19 +248,28 @@ export function InlineTransactionRow({
             onDateChange={(date) => update({ transactionDate: date })}
             autoFocus
           />
-          <Combobox
-            aria-label={t('list.header.payee')}
-            placeholder={t('list.header.payee')}
-            options={payeeOptions}
-            value={draft.payeeId}
-            initialDisplayValue={draft.payeeName}
-            onChange={handlePayee}
-            onCreateNew={handlePayeeCreate}
-            allowCustomValue
-            submitOnIdleEnter
-            valueIsId
-            usePortal
-          />
+          <div className="flex items-stretch gap-1">
+            <div className="flex-1 min-w-0">
+              <Combobox
+                aria-label={t('list.header.payee')}
+                placeholder={t('list.header.payee')}
+                options={payeeOptions}
+                value={draft.payeeId}
+                initialDisplayValue={draft.payeeName}
+                onChange={handlePayee}
+                onCreateNew={handlePayeeCreate}
+                allowCustomValue
+                submitOnIdleEnter
+                valueIsId
+                usePortal
+              />
+            </div>
+            <MakeAliasButton
+              name={draft.payeeName}
+              payees={knownPayees}
+              onApplied={handleAliasApplied}
+            />
+          </div>
           <Combobox
             aria-label={t('list.header.category')}
             placeholder={t('list.header.category')}

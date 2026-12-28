@@ -54,6 +54,8 @@ interface NormalTransactionFieldsProps {
    *  resolves its id, and on its own when it names a payee not created yet. */
   initialPayeeName?: string;
   createdAtSlot?: ReactNode;
+  /** The "Make alias" button, shown beside the payee field. */
+  payeeAliasSlot?: ReactNode;
   /** Foreign-currency entry: button placed left of the Amount input. */
   currencyPickerSlot?: ReactNode;
   /** Foreign-currency entry: the converted account-currency amount input, placed
@@ -99,6 +101,7 @@ export function NormalTransactionFields({
   transaction,
   initialPayeeName,
   createdAtSlot,
+  payeeAliasSlot,
   currencyPickerSlot,
   convertedAmountSlot,
   fxCaptionSlot,
@@ -176,6 +179,7 @@ export function NormalTransactionFields({
               error={errors.payeeName?.message as string | undefined}
             />
           </div>
+          {payeeAliasSlot}
           {onQuickFill && (
             // mt-6 (1.5rem) = label line-height (text-sm = 1.25rem) + mb-1 (0.25rem),
             // pushing the button past the Combobox label so it visually aligns

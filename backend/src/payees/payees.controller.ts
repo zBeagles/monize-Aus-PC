@@ -39,6 +39,7 @@ import { CreatePayeeDto } from "./dto/create-payee.dto";
 import { UpdatePayeeDto } from "./dto/update-payee.dto";
 import { CreatePayeeAliasDto } from "./dto/create-payee-alias.dto";
 import { UpdateIgnoredTermsDto } from "./dto/update-ignored-terms.dto";
+import { MakePayeeAliasDto } from "./dto/make-payee-alias.dto";
 import { MergePayeeDto } from "./dto/merge-payee.dto";
 import { ApplyAutoMergeDto } from "./dto/apply-auto-merge.dto";
 import { ApplyCategorySuggestionsDto } from "./dto/apply-category-suggestions.dto";
@@ -255,6 +256,16 @@ export class PayeesController {
     @Body() dto: CreatePayeeAliasDto,
   ): Promise<PayeeAlias> {
     return this.payeesService.createAlias(req.user.id, dto);
+  }
+
+  @Post("make-alias")
+  @ApiOperation({
+    summary: "Make a payee name an alias of an existing or new payee",
+  })
+  @ApiResponse({ status: 201, description: "Alias made" })
+  @ApiResponse({ status: 409, description: "Alias conflicts with another" })
+  makeAlias(@Request() req, @Body() dto: MakePayeeAliasDto) {
+    return this.payeesService.makeAlias(req.user.id, dto);
   }
 
   @Delete("aliases/:aliasId")

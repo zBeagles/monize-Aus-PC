@@ -2993,6 +2993,91 @@ describe("PayeesService", () => {
 
   // ─── Merge ──────────────────────────────────────────────────────────
 
+  describe("makeAlias", () => {
+    const target = { ...mockPayee, id: "payee-2", name: "Woolworths" };
+    const lookups = (...results: unknown[]) => {
+      for (const result of results) {
+        payeesRepository.createQueryBuilder.mockReturnValueOnce({
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          orderBy: jest.fn().mockReturnThis(),
+          getOne: jest.fn().mockResolvedValue(result),
+        } as never);
+      }
+    };
+
+    beforeEach(() => {
+      payeesRepository.createQueryBuilder = jest.fn();
+      aliasRepository.find.mockResolvedValue([]);
+    });
+
+    it("creates the typed payee and its alias", async () => {
+      lookups(null, null);
+      payeesRepository.save.mockResolvedValue(target);
+
+      const result = await service.makeAlias(userId, {
+        alias: "WOOLIES 123",
+        newPayeeName: "Woolworths",
+      });
+
+      expect(result).toEqual({ payee: target, mergedPayeeId: null });
+      expect(aliasRepository.create).toHaveBeenCalledWith({
+        payeeId: "payee-2",
+        userId,
+        alias: "WOOLIES 123",
+      });
+    });
+
+    it("writes nothing when another payee's alias covers the name", async () => {
+      lookups(null, null);
+      aliasRepository.find.mockResolvedValue([
+        { payeeId: "payee-9", alias: "WOOLIES*" },
+      ]);
+
+      await expect(
+        service.makeAlias(userId, {
+          alias: "WOOLIES 123",
+          newPayeeName: "Woolworths",
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(payeesRepository.save).not.toHaveBeenCalled();
+      expect(aliasRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("merges a name that is a payee of its own", async () => {
+      lookups({ ...mockPayee, name: "WOOLIES 123" }, target);
+      const merge = jest.spyOn(service, "mergePayees").mockResolvedValue({
+        transactionsMigrated: 1,
+        aliasAdded: true,
+        sourcePayeeDeleted: true,
+      });
+
+      const result = await service.makeAlias(userId, {
+        alias: "WOOLIES 123",
+        newPayeeName: "Woolworths",
+      });
+
+      expect(merge).toHaveBeenCalledWith(userId, {
+        targetPayeeId: "payee-2",
+        sourcePayeeId: "payee-1",
+        addAsAlias: true,
+      });
+      expect(result.mergedPayeeId).toBe("payee-1");
+    });
+
+    it("refuses an inactive payee", async () => {
+      lookups(null, { ...target, isActive: false });
+
+      await expect(
+        service.makeAlias(userId, {
+          alias: "WOOLIES 123",
+          newPayeeName: "Woolworths",
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(aliasRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe("mergePayees", () => {
     it("should merge payees successfully", async () => {
       const sourcePayee = {
