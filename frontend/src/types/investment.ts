@@ -304,6 +304,11 @@ export interface AccountHoldings {
    * an older backend. Read the split through `accountValueParts`.
    */
   statementCapital?: number | null;
+  /**
+   * When this statement-tracked fund's balance was last recorded (null: none).
+   * Absent from an older backend, so the note is not drawn then.
+   */
+  statementLastDate?: string | null;
   /** A balance-tracked super fund split into its investment options. */
   superOptions?: {
     options: { securityId: string; symbol: string; name: string; value: number; cost: number; gain: number }[];
