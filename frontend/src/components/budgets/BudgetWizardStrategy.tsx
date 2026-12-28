@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { formatAccountType } from '@/lib/account-utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { DateInput } from '@/components/ui/DateInput';
@@ -37,6 +38,7 @@ export function BudgetWizardStrategy({
   onBack,
 }: BudgetWizardStrategyProps) {
   const t = useTranslations('budgets');
+  const tc = useTranslations('common');
   const { formatCurrency } = useNumberFormat();
   const [showFlexGroups, setShowFlexGroups] = useState(false);
 
@@ -417,7 +419,7 @@ export function BudgetWizardStrategy({
                     {account.name}
                   </div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">
-                    {account.accountType.replace(/_/g, ' ')}
+                    {formatAccountType(account.accountType, tc)}
                     {account.institution ? ` - ${account.institution}` : ''}
                   </div>
                 </div>
