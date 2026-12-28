@@ -1,6 +1,7 @@
 import { stripPairSuffix } from "../accounts/account-name.util";
 import {
   StatementBalanceAccount,
+  loadStatementBalanceAccounts,
   loadStatementCapital,
 } from "../net-worth/statement-balance-accounts.util";
 import {
@@ -233,6 +234,12 @@ export interface AccountHoldings {
    * then its earnings less fees, over this. `null` for every other account.
    */
   statementCapital: number | null;
+  /**
+   * The newest recorded earnings on or before today, for a fund tracked by
+   * statement balance (`docs/specs/superannuation.md` 5f). `null` is none
+   * recorded. Absent on every other account and from an older backend.
+   */
+  statementLastDate?: string | null;
   /** A balance-tracked super fund split into its investment options. */
   superOptions?: SuperOptionBreakdown;
   /** Holdings whose value a statement gives, so units and price mean nothing. */
@@ -1329,6 +1336,7 @@ export class PortfolioService {
       );
 
     await this.attachSuperOptions(userId, holdingsByAccount);
+    await this.attachStatementLastDates(userId, holdingsByAccount);
     const statement = await this.statementTotals(
       holdingsByAccount,
       defaultCurrency,
@@ -1605,6 +1613,32 @@ export class PortfolioService {
       );
     }
     return { value: FxAggregate.sum(values), gain, funds };
+  }
+
+  /**
+   * Stamps each statement-tracked fund with when its balance was last
+   * recorded. Keyed by the cash half, as `statementCapital` is.
+   */
+  private async attachStatementLastDates(
+    userId: string,
+    accounts: AccountHoldings[],
+  ): Promise<void> {
+    const tracked = accounts.filter((a) => a.statementCapital !== null);
+    if (tracked.length === 0) return;
+    const rows = await withScopedDb(this.dataSource, (m) =>
+      loadStatementBalanceAccounts((sql, params) => m.query(sql, params), {
+        userId,
+        accountIds: tracked.map((a) => a.cashAccountId ?? a.accountId),
+        throughDate: todayYMD(),
+      }),
+    );
+    const lastById = new Map(
+      rows.map((r) => [r.accountId, r.lastStatementDate]),
+    );
+    for (const acct of tracked) {
+      acct.statementLastDate =
+        lastById.get(acct.cashAccountId ?? acct.accountId) ?? null;
+    }
   }
 
   /** Splits each super fund that has investment options, in place. */

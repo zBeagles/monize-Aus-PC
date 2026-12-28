@@ -127,6 +127,35 @@ describe('GroupedHoldingsList', () => {
     expect(screen.getAllByText('+1.00%')).toHaveLength(2);
   });
 
+  it("notes when a statement fund's balance was last recorded, under its header", () => {
+    const holdingsByAccount = [
+      {
+        accountId: 's1', accountName: 'Example Super', currencyCode: 'CAD',
+        totalMarketValue: 0, totalCostBasis: 0, totalGainLoss: 1000,
+        totalGainLossPercent: 1, cashBalance: 101000, statementCapital: 100000,
+        cashAccountId: 's1', holdings: [], statementLastDate: '2026-06-30',
+      },
+    ] as any[];
+
+    const { unmount } = render(<GroupedHoldingsList {...clickHandlers} holdingsByAccount={holdingsByAccount} isLoading={false} totalPortfolioValue={101000} />);
+    expect(screen.getByTestId('statement-funds-note')).toHaveTextContent('Example Super');
+    unmount();
+  });
+
+  it("draws no statement note for a fund whose backend does not send its date", () => {
+    const holdingsByAccount = [
+      {
+        accountId: 's1', accountName: 'Example Super', currencyCode: 'CAD',
+        totalMarketValue: 0, totalCostBasis: 0, totalGainLoss: 1000,
+        totalGainLossPercent: 1, cashBalance: 101000, statementCapital: 100000,
+        cashAccountId: 's1', holdings: [],
+      },
+    ] as any[];
+
+    render(<GroupedHoldingsList {...clickHandlers} holdingsByAccount={holdingsByAccount} isLoading={false} totalPortfolioValue={101000} />);
+    expect(screen.queryByTestId('statement-funds-note')).not.toBeInTheDocument();
+  });
+
   it('shows a row per investment option, and what was earned before switching', () => {
     const holdingsByAccount = [
       {

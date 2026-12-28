@@ -11,6 +11,7 @@ import { gainLossColor } from '@/lib/format';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { portfolioPartialTotal } from '@/lib/net-worth-completeness';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
+import { StatementFundsNote } from './StatementFundsNote';
 import {
   CAPTION_CLASS,
   CellLabel,
@@ -354,6 +355,12 @@ export function GroupedHoldingsList({
                         ? t('groupedHoldings.positionsWithCash', { count: account.holdings.length, plural: account.holdings.length !== 1 ? 's' : '' })
                         : t('groupedHoldings.positions', { count: account.holdings.length, plural: account.holdings.length !== 1 ? 's' : '' })}
                     </div>
+                    {statementCapital !== null && account.statementLastDate !== undefined && (
+                      <StatementFundsNote
+                        funds={[{ accountId: account.accountId, name: account.accountName, lastStatementDate: account.statementLastDate }]}
+                        className="mt-0.5"
+                      />
+                    )}
                     {/* This account's totals are in its OWN currency, a different
                         conversion from the portfolio's, so the global state cannot
                         speak for them (recheck RR4-002 / RR3-005). */}
