@@ -1,6 +1,11 @@
 import { execFileSync } from "child_process";
 import { join } from "path";
-import { PDF_OPEN_OPTIONS, pagesToText, PdfTextItem } from "./pdf-text";
+import {
+  PDF_OPEN_OPTIONS,
+  pagesToRows,
+  pagesToText,
+  PdfTextItem,
+} from "./pdf-text";
 
 const LETTER = join(
   __dirname,
@@ -47,6 +52,26 @@ describe("the issue letter PDF", () => {
     expect(text).toContain("z dnia 22 sierpnia 2024 r.");
     expect(text).toContain("W pierwszym okresie odsetkowym stopa procentowa");
     expect(text).toContain("EDO0934");
+  });
+
+  it("groups slightly offset columns into rows, left to right", () => {
+    const item = (str: string, x: number, y: number, width = 10) => ({
+      str,
+      width,
+      transform: [1, 0, 0, 1, x, y],
+    });
+    expect(
+      pagesToRows([
+        [
+          item("$6.35", 500, 699),
+          item("13U", 300, 702),
+          item("Share", 20, 700, 30),
+          item("$1,0", 500, 686, 18),
+          item("79.73", 518, 686),
+          item("Franked", 20, 686),
+        ],
+      ]),
+    ).toEqual(["Share 13U $6.35", "Franked $1,079.73"]);
   });
 
   it("joins items into lines and pages", () => {

@@ -95,6 +95,18 @@ export interface CreateInvestmentTaxStatementData extends Partial<StatementAmoun
 
 export type UpdateInvestmentTaxStatementData = Partial<StatementAmounts> & { companyDividend?: boolean };
 
+/** What the app could read from a statement PDF; nothing is saved by reading. */
+export interface StatementPdfReading {
+  amounts: Partial<StatementAmounts>;
+  /** Figures the statement shows unclearly, left for the reader to type. */
+  unclear: StatementAmountField[];
+  financialYear: number | null;
+  /** Upper-case words in the PDF, for matching the holding's code. */
+  codes: string[];
+  /** The statement's text, for matching the holding's name. */
+  text: string;
+}
+
 /** One security's statements and what their AMIT figures did to its cost base. */
 export interface SecurityCostBase {
   statements: InvestmentTaxStatement[];

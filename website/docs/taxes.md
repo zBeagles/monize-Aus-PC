@@ -268,8 +268,9 @@ After each financial year ends, the share registry or fund manager sends you a t
 2. Choose the **Financial year** the statement is for. The page opens on last financial year, since statements arrive after the year ends.
 3. Click **New Statement**.
 4. Choose the **Investment account (HIN)** and the **Security**. Only investment accounts that hold securities are offered, not the cash half of an investment pair.
-5. Copy each figure from the statement into the matching field. Each field shows the tax return label it belongs to, as the statement's summary does. Leave a field empty when the statement shows nothing for it.
-6. Click **Save**.
+5. For an AMIT (AMMA) statement, click **Fill from PDF** and choose the PDF from the fund or registry. It fills the figures it can read beside each tax return label and the AMIT cost base lines, chooses the security when the statement shows its name or code, and tells you about any it could not fill or a different financial year. Check them against the statement. The file is read inside the app, is not sent anywhere and is not saved. A scan or photo cannot be read.
+6. Otherwise, copy each figure from the statement into the matching field. Each field shows the tax return label it belongs to, as the statement's summary does. Leave a field empty when the statement shows nothing for it.
+7. Click **Save**.
 
 | Field | Tax return label |
 |-------|------------------|

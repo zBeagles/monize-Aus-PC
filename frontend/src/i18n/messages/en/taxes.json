@@ -367,6 +367,15 @@
       "labelWithCode": "{code} {label}",
       "costBaseNote": "The net of these two is added to the holding as a Cost Base Adjustment on the last day of the financial year. It changes the holding's cost base and later capital gains. Change or delete it here, not in the register."
     },
+    "pdf": {
+      "button": "Fill from PDF",
+      "hint": "Reads an AMIT (AMMA) tax statement. The file stays in the app and is not saved.",
+      "filled": "Filled {count, plural, one {# figure} other {# figures}} from the PDF. Check them against the statement before you save.",
+      "nothingFound": "No tax figures were found in that PDF. Type them from the statement.",
+      "unclear": "Not filled because the statement was unclear: {fields}. Type these from the statement.",
+      "otherYear": "The PDF is for FY{found}, but this statement is for FY{year}.",
+      "failed": "Failed to read the PDF"
+    },
     "sections": {
       "australianIncome": "Australian income and credits",
       "capitalGains": "Capital gains",

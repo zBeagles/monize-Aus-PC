@@ -3,6 +3,7 @@ import type {
   CreateInvestmentTaxStatementData,
   InvestmentTaxStatement,
   SecurityCostBase,
+  StatementPdfReading,
   UpdateInvestmentTaxStatementData,
 } from '@/types/investment-tax-statement';
 
@@ -21,6 +22,15 @@ export const investmentTaxStatementsApi = {
     const response = await apiClient.get<SecurityCostBase>(
       `/investment-tax-statements/securities/${securityId}/cost-base`,
     );
+    return response.data;
+  },
+
+  readPdf: async (file: File): Promise<StatementPdfReading> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post<StatementPdfReading>('/investment-tax-statements/read-pdf', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return response.data;
   },
 

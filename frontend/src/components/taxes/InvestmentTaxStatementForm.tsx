@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { FormActions } from '@/components/ui/FormActions';
+import { StatementPdfImport } from '@/components/taxes/StatementPdfImport';
 import { Select } from '@/components/ui/Select';
 import { useAccountOptionLabel } from '@/hooks/useMainAccountName';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
@@ -18,6 +19,7 @@ import {
   type CreateInvestmentTaxStatementData,
   type InvestmentTaxStatement,
   type StatementAmountField,
+  type StatementPdfReading,
 } from '@/types/investment-tax-statement';
 
 /** The form's sections, in the order a statement lists them. */
@@ -112,6 +114,26 @@ export function InvestmentTaxStatementForm({
 
   const markDirty = () => onDirtyChange?.(true);
 
+  const [pdfReading, setPdfReading] = useState<StatementPdfReading | null>(null);
+  const applyReading = (reading: StatementPdfReading) => {
+    setPdfReading(reading);
+    if (Object.keys(reading.amounts).length === 0) return;
+    // From the start each time, so a second PDF leaves nothing of the first.
+    setDraft({ ...initial, ...reading.amounts });
+    // An AMIT statement is a trust's.
+    setChosenType(false);
+    // The fund's name first: a statement need not print the code.
+    const plain = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+    const text = plain(reading.text);
+    const named = securities.filter((s) => text.includes(plain(s.name)));
+    const held = named.length
+      ? named
+      : securities.filter((s) => reading.codes.includes(s.symbol.split('.')[0].toUpperCase()));
+    if (!statement && !securityId && held.length === 1) setSecurityId(held[0].id);
+    markDirty();
+  };
+  const fieldLabel = (field: StatementAmountField) => t(`fields.${fieldName(field, companyDividend)}`);
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!accountId || !securityId) return;
@@ -131,6 +153,26 @@ export function InvestmentTaxStatementForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <p className="text-sm text-gray-600 dark:text-gray-400">{t('form.help', { year: financialYear })}</p>
+      <StatementPdfImport onRead={applyReading} />
+      {pdfReading && (
+        <div role="status" className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+          <p>
+            {Object.keys(pdfReading.amounts).length === 0
+              ? t('pdf.nothingFound')
+              : t('pdf.filled', { count: Object.keys(pdfReading.amounts).length })}
+          </p>
+          {pdfReading.unclear.length > 0 && (
+            <p className="text-amber-700 dark:text-amber-400">
+              {t('pdf.unclear', { fields: pdfReading.unclear.map(fieldLabel).join(', ') })}
+            </p>
+          )}
+          {pdfReading.financialYear !== null && pdfReading.financialYear !== financialYear && (
+            <p className="text-amber-700 dark:text-amber-400">
+              {t('pdf.otherYear', { found: pdfReading.financialYear, year: financialYear })}
+            </p>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <AccountSelect
           label={t('form.account')}

@@ -58,3 +58,14 @@ No statement for a holding: its recorded cash distributions count as today (prov
 ## 6. Tests
 
 Unit: statement validation (owner's account and security, non-negative, unique per year), Tax Summary TS-1..TS-6 with the worked example, per-person share, rate gap. Not covered: the AI assistant and MCP tools do not read statements yet.
+
+## 7. Filling from a PDF
+
+`POST /investment-tax-statements/read-pdf` (multipart `file`, 5 MiB, 40 pages) reads a PDF's text layer in the backend and returns figures for the form. It writes nothing, keeps no copy and calls no outside service; the owner checks the form and saves as usual.
+
+- A figure is taken from a row carrying its return label (13U .. 20O) or an AMIT cost base excess / shortfall line, the one "$" or cents amount on that row, or a whole number ending it.
+- It never guesses: a negative amount, several amounts on a row, or two different amounts for one figure leaves it unset and names it as unclear.
+- The form picks the security when exactly one security's name, or failing that its code, is in the text.
+- 20F (New Zealand franking credits) has no field and is not read.
+- "year ended 30 June YYYY" is compared with the form's year and a difference is shown.
+- A scan or image-only PDF is refused. Company dividend statements (item 11) are not read.
