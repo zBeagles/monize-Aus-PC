@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -11,16 +12,24 @@ import {
   Post,
   Query,
   Request,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiQuery,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
+import { memoryStorage } from "multer";
+import { extractPdfRows } from "../common/pdf-text";
+import { tr } from "../i18n/translate";
+import { readStatementRows, StatementReading } from "./statement-pdf.parser";
 import {
   CreateInvestmentTaxStatementDto,
   UpdateInvestmentTaxStatementDto,
@@ -30,6 +39,9 @@ import {
   InvestmentTaxStatementView,
   SecurityCostBaseView,
 } from "./investment-tax-statements.service";
+
+const STATEMENT_PDF_MAX_BYTES = 5 * 1024 * 1024;
+const STATEMENT_PDF_MAX_PAGES = 40;
 
 /**
  * End-of-financial-year tax statements per holding
@@ -68,6 +80,39 @@ export class InvestmentTaxStatementsController {
     @Param("securityId", ParseUUIDPipe) securityId: string,
   ): Promise<SecurityCostBaseView> {
     return this.service.securityCostBase(req.user.id, securityId);
+  }
+
+  @Post("read-pdf")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Read a statement PDF's figures; saves nothing" })
+  @ApiConsumes("multipart/form-data")
+  @ApiResponse({ status: 200, description: "The figures found" })
+  @ApiResponse({ status: 400, description: "Not a readable text PDF" })
+  @UseInterceptors(
+    FileInterceptor("file", {
+      storage: memoryStorage(),
+      limits: { fileSize: STATEMENT_PDF_MAX_BYTES, files: 1 },
+    }),
+  )
+  async readPdf(
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<StatementReading> {
+    let rows: string[] = [];
+    try {
+      if (file)
+        rows = await extractPdfRows(file.buffer, STATEMENT_PDF_MAX_PAGES);
+    } catch {
+      rows = [];
+    }
+    if (rows.length === 0) {
+      throw new BadRequestException(
+        tr(
+          "errors.investmentTaxStatements.unreadablePdf",
+          "No text could be read from that file. Choose the statement PDF from the registry or fund, not a scan or photo.",
+        ),
+      );
+    }
+    return readStatementRows(rows);
   }
 
   @Post()

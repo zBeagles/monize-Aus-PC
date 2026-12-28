@@ -24,6 +24,18 @@ const securities = [
   { id: 'sec-1', symbol: 'VAS', name: 'Vanguard Australian Shares' } as Security,
 ];
 
+vi.mock('@/lib/investment-tax-statements', () => ({
+  investmentTaxStatementsApi: {
+    readPdf: vi.fn().mockResolvedValue({
+      amounts: { frankingCredits: 12.34, amitCostBaseIncrease: 30 },
+      unclear: ['netCapitalGain'],
+      financialYear: 2025,
+      codes: [],
+      text: 'VANGUARD AUSTRALIAN SHARES ETF (VAS)\nannual statement',
+    }),
+  },
+}));
+
 describe('InvestmentTaxStatementForm', () => {
   it('offers only the accounts that hold securities', () => {
     expect(accounts.filter(holdsSecurities).map((a) => a.id)).toEqual(['acc-1']);
@@ -127,5 +139,37 @@ describe('InvestmentTaxStatementForm', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     });
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ companyDividend: false }));
+  });
+
+  it('fills the figures and the security from a PDF, and says what it did not', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <InvestmentTaxStatementForm
+        statement={null}
+        financialYear={2026}
+        accounts={accounts}
+        securities={securities}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+    const file = new File(['%PDF'], 'statement.pdf', { type: 'application/pdf' });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Fill from PDF', { selector: 'input' }), {
+        target: { files: [file] },
+      });
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Filled 2 figures');
+    expect(screen.getByRole('status')).toHaveTextContent('Net capital gain');
+    expect(screen.getByRole('status')).toHaveTextContent('FY2025');
+    expect(screen.getByLabelText('Security')).toHaveValue('sec-1');
+    fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
+    fireEvent.click(screen.getByRole('option', { name: /CommSec HIN 1/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ frankingCredits: 12.34, amitCostBaseIncrease: 30, companyDividend: false }),
+    );
   });
 });
