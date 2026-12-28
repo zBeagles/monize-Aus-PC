@@ -2,6 +2,20 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within, fireEvent, waitFor } from "@/test/render";
 import { ProposedChangeView } from "./ProposedChangeView";
 
+vi.mock("@/lib/categories", () => ({
+  categoriesApi: {
+    getAll: vi.fn(async () => [
+      {
+        id: "cat-groceries",
+        name: "Groceries",
+        parentId: null,
+        categoryType: "expense",
+        isHidden: false,
+      },
+    ]),
+  },
+}));
+
 const current = {
   id: "tx-1",
   date: "2026-09-11",
@@ -158,14 +172,14 @@ describe("ProposedChangeView", () => {
     );
   });
 
-  it("lets the person type the category in If approved and saves it", async () => {
+  it("offers the existing categories in If approved and saves the one chosen", async () => {
     const onSave = vi.fn(async () => undefined);
     render(
       <ProposedChangeView
         current={current}
         change={{
           payeeName: null,
-          categoryName: "Dining",
+          categoryName: null,
           description: null,
           referenceNumber: null,
           splits: null,
@@ -174,9 +188,11 @@ describe("ProposedChangeView", () => {
         onSave={onSave}
       />,
     );
-    const category = screen.getByRole("textbox", { name: "Category to set" });
-    expect(category).toHaveValue("Dining");
-    fireEvent.change(category, { target: { value: "Groceries" } });
+    const category = await screen.findByLabelText("Category to set");
+    fireEvent.focus(category);
+    fireEvent.change(category, { target: { value: "Groc" } });
+    const option = await screen.findByText("Groceries");
+    fireEvent.click(option);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(
@@ -200,8 +216,6 @@ describe("ProposedChangeView", () => {
         onSave={vi.fn(async () => undefined)}
       />,
     );
-    expect(
-      screen.queryByRole("textbox", { name: "Category to set" }),
-    ).toBeNull();
+    expect(screen.queryByLabelText("Category to set")).toBeNull();
   });
 });

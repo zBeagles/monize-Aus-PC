@@ -33,6 +33,7 @@ import { EmailReceiptPollService } from "./poll/email-receipt-poll.service";
 import { EmailReceiptsAttentionAlertService } from "./poll/email-receipts-attention-alert.service";
 import { ScheduledTransactionsModule } from "../scheduled-transactions/scheduled-transactions.module";
 import { EmailReceiptsController } from "./receipts/email-receipts.controller";
+import { CategoriesModule } from "../categories/categories.module";
 import { EmailReceiptsService } from "./receipts/email-receipts.service";
 import { EmailReceiptProfileBatchService } from "./receipts/email-receipt-profile-batch.service";
 
@@ -69,6 +70,8 @@ import { EmailReceiptProfileBatchService } from "./receipts/email-receipt-profil
     AiReviewModule,
     AiReviewQueueModule,
     TransactionsModule,
+    // A category typed into a proposal is created on save.
+    CategoriesModule,
     // The scheduled bill or deposit a linked trade pays: marked paid on link.
     forwardRef(() => ScheduledTransactionsModule),
     // For NotificationDispatchService: the poll raises one "emails need
