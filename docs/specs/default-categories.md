@@ -46,3 +46,7 @@ a default hides it. Undoing an older deletion of a category whose name a default
 has since taken brings that default back and moves the rows onto it.
 
 Reset and restore still remove every category.
+
+## Moved defaults
+
+`MOVED_DEFAULTS` (`backend/src/categories/default-category-moves.ts`) lists each default the catalog has moved under another parent. The sync moves the existing row before planning, so its id and everything filed under it stay. A row under its old default name takes the new one; a renamed row keeps its name. A hidden new parent is shown again for a visible child. A row whose new place is taken (same name, another type, or the new entry already held) is released as the owner's own category and shown again. Restored backups carrying old keys go through the same path.

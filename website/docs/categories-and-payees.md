@@ -76,6 +76,8 @@ Click **Edit** on a category's row, or **Edit** on its detail page, to change an
 
 The categories Monize comes with are marked **Default**. Once you have any category of your own, every missing default is added each time Monize starts, and after an import or a backup restore. A category you already have under the same name is used instead of adding a second one. One you renamed before it was marked may not be recognised, in which case the default is added beside it and you can hide whichever you do not want.
 
+Automobile insurance is the default **Insurance** subcategory of **Automobile**, and **Disability** and **Health** are under **Healthcare**. Categories you already have in the old places under **Insurance** are moved there, with their transactions, the next time Monize starts or after a restore. One whose new place already has a category of that name stays where it is as your own.
+
 A default category has **Hide** in place of **Delete**. Hiding works like deleting: the same checks, and the same choice of where its transactions go. The category is then offered nowhere, and stays on the Categories page greyed out and marked **Hidden**. Click **Unhide** to use it again. Importing a file that files transactions under its name also unhides it.
 
 #### Deleting a Category

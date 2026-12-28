@@ -10,6 +10,7 @@
         "congestionCharge": "[XX-Congestion Charge-XX]",
         "fines": "[XX-Fines-XX]",
         "fuel": "[XX-Fuel-XX]",
+        "insurance": "[XX-Insurance-XX]",
         "maintenance": "[XX-Maintenance-XX]",
         "mot": "[XX-MOT-XX]",
         "parking": "[XX-Parking-XX]",
@@ -142,8 +143,10 @@
         "copay": "[XX-Copay-XX]",
         "counselling": "[XX-Counselling-XX]",
         "dental": "[XX-Dental-XX]",
+        "disability": "[XX-Disability-XX]",
         "eyecare": "[XX-Eyecare-XX]",
         "fitness": "[XX-Fitness-XX]",
+        "health": "[XX-Health-XX]",
         "healthSavingsAccount": "[XX-Health Savings Account-XX]",
         "hospital": "[XX-Hospital-XX]",
         "medication": "[XX-Medication-XX]",
@@ -171,9 +174,6 @@
     "insurance": {
       "name": "[XX-Insurance-XX]",
       "sub": {
-        "automobile": "[XX-Automobile-XX]",
-        "disability": "[XX-Disability-XX]",
-        "health": "[XX-Health-XX]",
         "home": "[XX-Home-XX]",
         "life": "[XX-Life-XX]",
         "provincialHealthPremium": "[XX-Provincial Health Premium-XX]",
