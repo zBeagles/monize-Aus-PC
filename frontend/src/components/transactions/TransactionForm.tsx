@@ -56,6 +56,7 @@ import { useLastUsedPayeeCategory } from './useLastUsedPayeeCategory';
 import { isLinkablePurchase } from '@/lib/warranties';
 import { createPayeeFromName } from '@/lib/payee-create';
 import { MakeAliasButton } from '@/components/payees/MakeAliasButton';
+import { noteKeepingPayeeName } from './transaction-note-merge';
 import { categoriesApi } from '@/lib/categories';
 import { createCategoryFromInput } from '@/lib/category-create';
 import { accountsApi } from '@/lib/accounts';
@@ -1431,17 +1432,11 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     setPayeeAliasMap(prev => ({ ...prev, [payee.id]: [...(prev[payee.id] ?? []), alias] }));
     handlePayeeChange(payee.id, payee.name);
     // A merge writes the old name into the saved row's note; a save from the
-    // note loaded here would drop it.
+    // note held here would drop it.
     if (removedPayeeId && transaction) {
-      const loaded = transaction.description ?? '';
-      transactionsApi
-        .getById(transaction.id)
-        .then((saved) => {
-          if ((getValues('description') ?? '') === loaded) {
-            setValue('description', saved.description ?? '', { shouldDirty: true });
-          }
-        })
-        .catch((error) => logger.error('Failed to reload the merged note:', error));
+      const note = getValues('description') ?? '';
+      const merged = noteKeepingPayeeName(note, alias, payee.name);
+      if (merged !== note) setValue('description', merged, { shouldDirty: true });
     }
   };
 

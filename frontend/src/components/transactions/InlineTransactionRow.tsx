@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { entryDecimalPlaces, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { createPayeeFromName } from '@/lib/payee-create';
+import { noteKeepingPayeeName } from './transaction-note-merge';
 import { transactionsApi } from '@/lib/transactions';
 import { getErrorMessage } from '@/lib/errors';
 import { inputBaseClasses, cn } from '@/lib/utils';
@@ -95,7 +96,7 @@ export function InlineTransactionRow({
 }: InlineTransactionRowProps) {
   const t = useTranslations('transactions');
   const tc = useTranslations('common');
-  const [original] = useState(() => draftOf(transaction));
+  const [original, setOriginal] = useState(() => draftOf(transaction));
   const [draft, setDraft] = useState(original);
   // Saving reads the ref: a field that commits on blur has updated it before
   // React has re-rendered with the new value.
@@ -174,6 +175,13 @@ export function InlineTransactionRow({
       added: [...prev.added, payee],
       removedIds: removedPayeeId ? [...prev.removedIds, removedPayeeId] : prev.removedIds,
     }));
+    // A merge writes the old name into the stored note; keep it in the one here.
+    if (removedPayeeId) {
+      const alias = draftRef.current.payeeName;
+      const keep = (note: string) => noteKeepingPayeeName(note, alias, payee.name);
+      setOriginal((prev) => ({ ...prev, description: keep(prev.description) }));
+      update({ description: keep(draftRef.current.description) });
+    }
     handlePayee(payee.id, payee.name);
   };
 

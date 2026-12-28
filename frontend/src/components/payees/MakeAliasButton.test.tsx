@@ -3,17 +3,10 @@ import { render, screen, fireEvent, act } from '@/test/render';
 import { MakeAliasButton } from './MakeAliasButton';
 import { payeesApi } from '@/lib/payees';
 import { notifyAiAction } from '@/lib/aiActionSignal';
+import { useAuthStore } from '@/store/authStore';
 import type { Payee } from '@/types/payee';
 
-vi.mock('@/lib/payees', () => ({
-  payeesApi: {
-    getAllAliases: vi.fn(),
-    findInactiveByName: vi.fn(),
-    create: vi.fn(),
-    createAlias: vi.fn(),
-    mergePayees: vi.fn(),
-  },
-}));
+vi.mock('@/lib/payees', () => ({ payeesApi: { makeAlias: vi.fn() } }));
 vi.mock('@/lib/aiActionSignal', () => ({ notifyAiAction: vi.fn() }));
 
 const shop = { id: 'p-shop', name: 'Woolworths' } as Payee;
@@ -24,9 +17,8 @@ describe('MakeAliasButton', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(payeesApi.getAllAliases).mockResolvedValue([]);
-    vi.mocked(payeesApi.findInactiveByName).mockResolvedValue(null);
-    vi.mocked(payeesApi.mergePayees).mockResolvedValue({ aliasAdded: true } as never);
+    useAuthStore.setState({ actingAsUserId: null });
+    vi.mocked(payeesApi.makeAlias).mockResolvedValue({ payee: shop, mergedPayeeId: null });
   });
 
   const open = async (payees: Payee[]) => {
@@ -59,47 +51,41 @@ describe('MakeAliasButton', () => {
     expect(screen.getByRole('button', { name: 'Make alias' })).toBeDisabled();
   });
 
-  it('adds the name as an alias of the payee found by search', async () => {
+  it('aliases the name to the payee found by search', async () => {
     await open([shop]);
     await type('Woolworths');
     await confirm('Make alias');
-    expect(payeesApi.createAlias).toHaveBeenCalledWith({ payeeId: 'p-shop', alias: 'WOOLIES 123' });
-    expect(payeesApi.create).not.toHaveBeenCalled();
+    expect(payeesApi.makeAlias).toHaveBeenCalledWith({
+      alias: 'WOOLIES 123',
+      targetPayeeId: 'p-shop',
+    });
     expect(onApplied).toHaveBeenCalledWith(shop, undefined);
     expect(notifyAiAction).toHaveBeenCalled();
   });
 
-  it('creates the payee typed when nobody has that name', async () => {
-    const fresh = { id: 'p-new', name: 'Coles' } as Payee;
-    vi.mocked(payeesApi.create).mockResolvedValue(fresh);
+  it('asks for a new payee when nobody has the name typed, and says so', async () => {
     await open([shop]);
     await type('Coles');
+    expect(screen.getByText('A new payee "Coles" will be created.')).toBeInTheDocument();
     await confirm('Make alias');
-    expect(payeesApi.create).toHaveBeenCalledWith({ name: 'Coles' });
-    expect(payeesApi.createAlias).toHaveBeenCalledWith({ payeeId: 'p-new', alias: 'WOOLIES 123' });
+    expect(payeesApi.makeAlias).toHaveBeenCalledWith({
+      alias: 'WOOLIES 123',
+      newPayeeName: 'Coles',
+    });
   });
 
-  it('merges a name that is a payee of its own', async () => {
+  it('warns of a merge and reports the payee removed', async () => {
+    vi.mocked(payeesApi.makeAlias).mockResolvedValue({ payee: shop, mergedPayeeId: 'p-raw' });
     await open([shop, imported]);
     expect(screen.getByText(/is a payee of its own/)).toBeInTheDocument();
     await type('Woolworths');
     await confirm('Merge and make alias');
-    expect(payeesApi.mergePayees).toHaveBeenCalledWith({
-      targetPayeeId: 'p-shop',
-      sourcePayeeId: 'p-raw',
-      addAsAlias: true,
-    });
-    expect(payeesApi.createAlias).not.toHaveBeenCalled();
     expect(onApplied).toHaveBeenCalledWith(shop, 'p-raw');
   });
 
-  it('creates no payee when the name is already an alias', async () => {
-    vi.mocked(payeesApi.getAllAliases).mockResolvedValue([{ alias: 'woolies 123' }] as never);
-    await open([shop]);
-    await type('Coles');
-    await confirm('Make alias');
-    expect(payeesApi.create).not.toHaveBeenCalled();
-    expect(payeesApi.createAlias).not.toHaveBeenCalled();
-    expect(onApplied).not.toHaveBeenCalled();
+  it('is not offered to a delegate', () => {
+    useAuthStore.setState({ actingAsUserId: 'owner' });
+    render(<MakeAliasButton name="WOOLIES 123" payees={[shop]} onApplied={onApplied} />);
+    expect(screen.queryByRole('button', { name: 'Make alias' })).not.toBeInTheDocument();
   });
 });

@@ -286,6 +286,21 @@ export const payeesApi = {
     return response.data;
   },
 
+  // Make a name an alias of an existing or new payee, merging the payee that
+  // holds the name, in one server transaction
+  makeAlias: async (data: {
+    alias: string;
+    targetPayeeId?: string;
+    newPayeeName?: string;
+  }): Promise<{ payee: Payee; mergedPayeeId: string | null }> => {
+    const response = await apiClient.post<{ payee: Payee; mergedPayeeId: string | null }>(
+      '/payees/make-alias',
+      data,
+    );
+    invalidateCache('payees:');
+    return response.data;
+  },
+
   // Other payees whose name an alias matches
   getAliasMatches: async (aliasId: string): Promise<AliasMatch[]> => {
     const response = await apiClient.get<AliasMatch[]>(`/payees/aliases/${aliasId}/matches`);

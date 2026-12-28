@@ -330,12 +330,12 @@
     "mergeMessage": "\"{name}\" is a payee of its own. All its transactions will move to the payee you choose, \"{name}\" will become its alias, and the old payee will be deleted.",
     "mergeConfirm": "Merge and make alias",
     "done": "\"{name}\" is now an alias of {payee}. Save the transaction to keep the payee.",
-    "mergedOnly": "Merged \"{name}\" into {payee}, but the alias clashes with another one and was not added.",
     "chooseOther": "Choose or type a different payee.",
-    "taken": "\"{name}\" is already an alias of a payee.",
-    "inactive": "{name} is inactive. Reactivate it on the Payees page first.",
     "failed": "Could not make the alias.",
     "merged": "\"{name}\" was merged into {payee} and is now its alias.",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "willUse": "Payee: {payee}",
+    "willCreate": "A new payee \"{payee}\" will be created.",
+    "wildcard": "The * in this name works as a wildcard, so the alias will also match other names."
   }
 }
