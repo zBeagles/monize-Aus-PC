@@ -7,6 +7,7 @@ import { translateInLocale } from "../i18n/translate";
 import { resolveUserEmailLocale } from "../i18n/resolve-user-email-locale";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { RETIRED_DEFAULT_KEYS } from "./default-categories";
+import { planDefaultMoves } from "./default-category-moves";
 import { Category } from "./entities/category.entity";
 import { DefaultEntry, planDefaultCategories } from "./default-category-plan";
 
@@ -54,13 +55,34 @@ export async function syncDefaultCategories(
     }
   }
 
+  const { moves, releases } = planDefaultMoves(existing);
+  for (const id of releases) {
+    await repo.update({ id, userId }, { defaultKey: null, isHidden: false });
+    // Shown again, so its parent cannot stay hidden.
+    const parentId = existing.find((c) => c.id === id)?.parentId;
+    if (parentId) {
+      await repo.update(
+        { id: parentId, userId, isHidden: true },
+        { isHidden: false },
+      );
+    }
+  }
+  // A moving row already answers for its new entry, so no second one is made.
+  const planned = existing.map((c) => {
+    const moving = moves.find((m) => m.row.id === c.id);
+    if (moving) return { ...c, defaultKey: moving.move.toKey };
+    return releases.includes(c.id)
+      ? { ...c, defaultKey: null, isHidden: false }
+      : c;
+  });
+
   const lang = await resolveUserEmailLocale(
     m.getRepository(UserPreference),
     userId,
   );
   const localized = (entry: DefaultEntry, locale: string): string =>
     translateInLocale(i18n, locale, entry.i18nKey, entry.name);
-  const { marks, creates } = planDefaultCategories(existing, (entry) => [
+  const { marks, creates } = planDefaultCategories(planned, (entry) => [
     entry.name,
     ...NAME_LOCALES.map((locale) => localized(entry, locale)),
   ]);
@@ -70,7 +92,7 @@ export async function syncDefaultCategories(
   }
 
   const idByKey = new Map<string, string>(
-    existing.flatMap((c) => (c.defaultKey ? [[c.defaultKey, c.id]] : [])),
+    planned.flatMap((c) => (c.defaultKey ? [[c.defaultKey, c.id]] : [])),
   );
   for (const mark of marks) idByKey.set(mark.key, mark.id);
 
@@ -88,6 +110,55 @@ export async function syncDefaultCategories(
       }),
     );
     idByKey.set(entry.key, saved.id);
+  }
+
+  for (const { row, move, reparent } of moves) {
+    const parentId = reparent ? idByKey.get(move.toParentKey) : undefined;
+    // The planner can adopt a renamed parent the move plan could not see, so
+    // the place is checked again against the parent actually used.
+    const name = row.name.trim().toLowerCase();
+    const newName =
+      name === move.fromName.toLowerCase() ? move.toName.toLowerCase() : name;
+    const occupant = existing.find(
+      (c) =>
+        c.id !== row.id &&
+        c.parentId === parentId &&
+        c.name.trim().toLowerCase() === newName,
+    );
+    const parent = existing.find((c) => c.id === parentId);
+    if (
+      parentId &&
+      (occupant || (parent && parent.categoryType !== row.categoryType))
+    ) {
+      await repo.update(
+        { id: row.id, userId },
+        { defaultKey: null, isHidden: false },
+      );
+      if (occupant && !occupant.defaultKey) {
+        await repo.update(
+          { id: occupant.id, userId },
+          { defaultKey: move.toKey },
+        );
+      }
+      continue;
+    }
+    const renamed =
+      row.name.trim().toLowerCase() !== move.fromName.toLowerCase();
+    await repo.update(
+      { id: row.id, userId },
+      {
+        defaultKey: move.toKey,
+        ...(parentId ? { parentId } : {}),
+        ...(parentId && !renamed ? { name: move.toName } : {}),
+      },
+    );
+    // A subcategory in use cannot sit under a hidden parent.
+    if (parentId && !row.isHidden) {
+      await repo.update(
+        { id: parentId, userId, isHidden: true },
+        { isHidden: false },
+      );
+    }
   }
 
   return { marked: marks.length, created: creates.length };

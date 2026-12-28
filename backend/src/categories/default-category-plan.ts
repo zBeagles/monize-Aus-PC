@@ -18,6 +18,7 @@ import {
   defaultSubcategoryNameKey,
 } from "./default-category-i18n";
 import { CategoryType } from "./category-type.util";
+import { MOVED_DEFAULTS } from "./default-category-moves";
 
 export interface DefaultEntry {
   /** Stored in `categories.default_key`. */
@@ -146,6 +147,12 @@ export function planDefaultCategories(
         entry,
       ]);
     }
+  }
+
+  // A name a moved default used to share stays ambiguous: an old book still has it.
+  for (const move of MOVED_DEFAULTS) {
+    const name = fold(move.fromName);
+    nameUses.set(name, (nameUses.get(name) ?? 0) + 1);
   }
 
   const marks: { id: string; key: string }[] = [];

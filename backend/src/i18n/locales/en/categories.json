@@ -10,6 +10,7 @@
         "congestionCharge": "Congestion Charge",
         "fines": "Fines",
         "fuel": "Fuel",
+        "insurance": "Insurance",
         "maintenance": "Maintenance",
         "mot": "MOT",
         "parking": "Parking",
@@ -142,8 +143,10 @@
         "copay": "Copay",
         "counselling": "Counselling",
         "dental": "Dental",
+        "disability": "Disability",
         "eyecare": "Eyecare",
         "fitness": "Fitness",
+        "health": "Health",
         "healthSavingsAccount": "Health Savings Account",
         "hospital": "Hospital",
         "medication": "Medication",
@@ -171,9 +174,6 @@
     "insurance": {
       "name": "Insurance",
       "sub": {
-        "automobile": "Automobile",
-        "disability": "Disability",
-        "health": "Health",
         "home": "Home",
         "life": "Life",
         "provincialHealthPremium": "Provincial Health Premium",

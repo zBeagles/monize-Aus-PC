@@ -141,8 +141,8 @@ describe("default-categories", () => {
         (c) => c.name === "Insurance",
       );
       expect(found).toBeDefined();
-      expect(found!.subcategories).toContain("Automobile");
-      expect(found!.subcategories).toContain("Health");
+      expect(found!.subcategories).toContain("Home");
+      expect(found!.subcategories).toContain("Travel");
       expect(found!.subcategories).toContain("Life");
     });
 
