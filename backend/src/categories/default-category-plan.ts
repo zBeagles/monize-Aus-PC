@@ -10,6 +10,7 @@ import {
 } from "./country-category-additions";
 import {
   DefaultCategorySet,
+  defaultAutoSign,
   defaultTaxDeductible,
   defaultTaxExcluded,
 } from "./default-categories";
@@ -33,6 +34,7 @@ export interface DefaultEntry {
   generic: boolean;
   taxExcluded: boolean;
   taxDeductible: boolean;
+  autoSign: false | null;
 }
 
 const PREFIX = "categories.defaults.";
@@ -60,6 +62,7 @@ function entriesOf(set: DefaultCategorySet, generic: boolean): DefaultEntry[] {
         generic,
         taxExcluded: defaultTaxExcluded(type, cat.name),
         taxDeductible: defaultTaxDeductible(type, cat.name),
+        autoSign: defaultAutoSign(defaultKeyOf(i18nKey)),
       };
       return [
         parent,
@@ -75,6 +78,7 @@ function entriesOf(set: DefaultCategorySet, generic: boolean): DefaultEntry[] {
             generic,
             taxExcluded: flags?.taxExcluded ?? false,
             taxDeductible: flags?.taxDeductible ?? false,
+            autoSign: defaultAutoSign(defaultKeyOf(subKey)),
           };
         }),
       ];

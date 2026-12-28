@@ -105,6 +105,7 @@ export async function syncDefaultCategories(
         categoryType: entry.type,
         taxExcluded: entry.taxExcluded,
         taxDeductible: entry.taxDeductible,
+        autoSign: entry.autoSign,
         defaultKey: entry.key,
         isHidden: entry.hidden,
       }),
