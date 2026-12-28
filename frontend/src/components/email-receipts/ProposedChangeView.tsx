@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Combobox } from "@/components/ui/Combobox";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
+import { categoriesApi } from "@/lib/categories";
+import { buildCategoryPickerOptions } from "@/lib/categoryUtils";
 import { getErrorMessage } from "@/lib/errors";
 import type {
   EmailReceiptCurrentTransaction,
@@ -45,6 +48,34 @@ export function ProposedChangeView({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [categoryOptions, setCategoryOptions] = useState<
+    { value: string; label: string }[]
+  >([]);
+  const editable = onSave !== undefined;
+  const categoryEditable = editable && !change.splits;
+
+  // The categories offered are the person's own, by their path ("Food:Groceries"),
+  // which is the name the proposal and the server resolve.
+  useEffect(() => {
+    if (!categoryEditable) return;
+    let active = true;
+    categoriesApi
+      .getAll()
+      .then((all) => {
+        if (active) {
+          setCategoryOptions(
+            buildCategoryPickerOptions(all, "category", (category, label) => ({
+              value: label,
+              label,
+            })),
+          );
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [categoryEditable]);
 
   const none = t("none");
   const noChange = t("noChange");
@@ -73,7 +104,6 @@ export function ProposedChangeView({
     }
   };
 
-  const editable = onSave !== undefined;
   type EditKey = keyof ProposedChangeEdit;
   const rows: {
     label: string;
@@ -182,7 +212,25 @@ export function ProposedChangeView({
                 )}
               </td>
               <td className="py-1">
-                {row.edit && editable ? (
+                {row.label === t("category") && categoryEditable ? (
+                  <Combobox
+                    aria-label={t("editCategory")}
+                    placeholder={t("selectOrCreateCategory")}
+                    options={categoryOptions}
+                    value={draft.categoryName}
+                    onChange={(value, label) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        categoryName: value || label,
+                      }))
+                    }
+                    onCreateNew={(name) =>
+                      setDraft((prev) => ({ ...prev, categoryName: name }))
+                    }
+                    allowCustomValue
+                    usePortal
+                  />
+                ) : row.edit && editable ? (
                   <input
                     type="text"
                     aria-label={row.edit.aria}

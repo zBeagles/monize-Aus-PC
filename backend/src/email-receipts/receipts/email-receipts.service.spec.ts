@@ -70,11 +70,13 @@ function setup() {
     link: jest.fn(async () => undefined),
   };
   const work = { editProposal: jest.fn(async () => ({})) };
+  const categories = { create: jest.fn(async () => ({})) };
   const service = new EmailReceiptsService(
     dataSource as never,
     pipeline,
     tradeLinks as never,
     work as never,
+    categories as never,
   );
   return { service, manager, receiptRepo, pipeline, tradeLinks };
 }

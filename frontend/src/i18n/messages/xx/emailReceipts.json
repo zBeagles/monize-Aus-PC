@@ -1072,6 +1072,7 @@
       "saveFailed": "[XX-Could not change the proposal-XX]",
       "saved": "[XX-Proposal changed-XX]",
       "editCategory": "[XX-Category to set-XX]",
+      "selectOrCreateCategory": "[XX-Choose a category, or type a new one-XX]",
       "editPayee": "[XX-Payee to set-XX]",
       "editDescription": "[XX-Description to set-XX]",
       "editReference": "[XX-Reference to set-XX]",

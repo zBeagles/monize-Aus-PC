@@ -5,6 +5,8 @@ import { tr } from "../../i18n/translate";
 import type { EditEmailReceiptProposalDto } from "./dto/email-receipts.dto";
 import { returnedRows } from "../../common/db/query-result";
 import { withScopedDb } from "../../common/db/scoped-db";
+import { CategoriesService } from "../../categories/categories.service";
+import { loadQualifiedCategoryNames } from "../../categories/category-name.util";
 import { EmailReceipt } from "../entities/email-receipt.entity";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
 import { orderFromStructuredData } from "../parsing/schema-org-order";
@@ -305,6 +307,7 @@ export class EmailReceiptsService {
     private readonly pipeline: EmailReceiptPipelineService,
     private readonly tradeLinks: EmailReceiptTradeLinkService,
     private readonly work: AiReviewWorkService,
+    private readonly categories: CategoriesService,
   ) {}
 
   /**
@@ -823,6 +826,9 @@ export class EmailReceiptsService {
         ),
       );
     }
+    if (dto.categoryName !== undefined) {
+      await this.ensureCategory(userId, dto.categoryName);
+    }
     await this.work.editProposal(userId, detail.aiReviewRequestId, {
       ...(dto.categoryName === undefined
         ? {}
@@ -836,6 +842,34 @@ export class EmailReceiptsService {
         : { referenceNumber: dto.referenceNumber }),
     });
     return this.get(userId, id);
+  }
+
+  /**
+   * A category typed into a proposal that the person does not have yet is
+   * created at the top level, as an expense category, so the proposal can name
+   * it. A path ("Food:Groceries") whose parent is missing is refused, so nothing
+   * is created under a guessed parent.
+   */
+  private async ensureCategory(userId: string, name: string): Promise<void> {
+    const path = name.trim();
+    if (path === "") return;
+    const known = await withScopedDb(this.dataSource, async (m) => [
+      ...(await loadQualifiedCategoryNames(m, userId)).values(),
+    ]);
+    if (
+      known.some((existing) => existing.toLowerCase() === path.toLowerCase())
+    ) {
+      return;
+    }
+    if (path.includes(":")) {
+      throw new BadRequestException(
+        tr(
+          "errors.emailReceipts.parentCategoryMissing",
+          "Create the parent category first, then choose this category.",
+        ),
+      );
+    }
+    await this.categories.create(userId, { name: path, type: "expense" });
   }
 
   async link(

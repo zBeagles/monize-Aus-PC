@@ -2043,6 +2043,37 @@ describe("email receipts pipeline (integration)", () => {
       expect(tx.category_id).toBe(groceries.id);
     });
 
+    it("creates a typed category that does not exist yet when it is saved, and refuses a path whose parent is missing", async () => {
+      await upload("paypal", PAYPAL);
+      const [row] = await db.query(
+        `SELECT id FROM email_receipts ORDER BY received_at LIMIT 1`,
+      );
+      await asAlice(() =>
+        receipts.editProposal(aliceId, row.id, {
+          categoryName: "Brand New Receipt Category",
+        }),
+      );
+      const created = await db.query(
+        `SELECT category_type FROM categories WHERE user_id = $1 AND name = 'Brand New Receipt Category'`,
+        [aliceId],
+      );
+      expect(created).toHaveLength(1);
+      expect(created[0].category_type).toBe("expense");
+
+      await expect(
+        asAlice(() =>
+          receipts.editProposal(aliceId, row.id, {
+            categoryName: "Missing Parent Here:Child",
+          }),
+        ),
+      ).rejects.toThrow();
+      const child = await db.query(
+        `SELECT id FROM categories WHERE user_id = $1 AND name = 'Child'`,
+        [aliceId],
+      );
+      expect(child).toHaveLength(0);
+    });
+
     it("never matches a transaction in an account of another currency", async () => {
       const eur = PAYPAL.replace(/"USD"/g, '"EUR"');
       await db.query(
