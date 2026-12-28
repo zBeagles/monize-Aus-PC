@@ -1,3 +1,4 @@
+import { EMPTY_REGISTER_FACETS, RegisterFilterFacets } from "./register-facets";
 import { IncomeExpenseSide } from "../common/income-expense-posting";
 import {
   ParseIntPipe,
@@ -826,6 +827,78 @@ export class TransactionsController {
       listing.externalId,
       listing.reportSide,
     );
+  }
+
+  @Get("filter-facets")
+  @ApiOperation({
+    summary:
+      "The values each register filter can still offer under the other filters",
+  })
+  @RegisterFilterApiQueries()
+  @ApiResponse({ status: 200, description: "Applicable filter values" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @AllowDelegate()
+  async getFilterFacets(
+    @Request() req,
+    @Query("accountId") accountId?: string,
+    @Query("accountIds") accountIds?: string,
+    @Query("startDate") startDate?: string,
+    @Query("endDate") endDate?: string,
+    @Query("categoryId") categoryId?: string,
+    @Query("categoryIds") categoryIds?: string,
+    @Query("payeeId") payeeId?: string,
+    @Query("payeeIds") payeeIds?: string,
+    @Query("includeInvestmentBrokerage", new ParseBoolPipe({ optional: true }))
+    includeInvestmentBrokerage?: boolean,
+    @Query("search") search?: string,
+    @Query("amountFrom") amountFrom?: string,
+    @Query("amountTo") amountTo?: string,
+    @Query("tagIds") tagIdsParam?: string,
+    @Query("statuses") statusesParam?: string,
+    @Query("tagKey") tagKey?: string,
+    @Query("tagKeyOp") tagKeyOp?: string,
+    @Query("tagKeyValue") tagKeyValue?: string,
+    @Query("originalCurrencyCodes") originalCurrencyCodes?: string,
+    @Query("hasAttachments", new ParseBoolPipe({ optional: true }))
+    hasAttachments?: boolean,
+    @Query("externalId") externalId?: string,
+    @Query(
+      "reportSide",
+      new ParseEnumPipe(IncomeExpenseSide, { optional: true }),
+    )
+    reportSide?: IncomeExpenseSide,
+  ): Promise<RegisterFilterFacets> {
+    const raw: RawRegisterFilters = {
+      accountId,
+      accountIds,
+      startDate,
+      endDate,
+      categoryId,
+      categoryIds,
+      payeeId,
+      payeeIds,
+      includeInvestmentBrokerage,
+      search,
+      amountFrom,
+      amountTo,
+      tagIds: tagIdsParam,
+      statuses: statusesParam,
+      tagKey,
+      tagKeyOp,
+      tagKeyValue,
+      originalCurrencyCodes,
+      hasAttachments,
+      externalId,
+      reportSide,
+    };
+    const listing = await this.resolveRegisterListing(req, raw);
+    if (listing === null) return EMPTY_REGISTER_FACETS;
+    const accountListing = await this.resolveRegisterListing(req, {
+      ...raw,
+      accountId: undefined,
+      accountIds: undefined,
+    });
+    return this.transactionsService.findRegisterFacets(listing, accountListing);
   }
 
   @Get("next-unreconciled")

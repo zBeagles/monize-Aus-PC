@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCategoryTree, buildCategoryPickerOptions, getCategorySelectOptions, getCategorySelectOptionsFor, buildCategoryColorMap, buildCategoryLabelMap, buildDescendantIdSet, rollupToDirectChildren, buildCategoryFilterOptions, canonicalizeCategoryFilter, resolveSelectedCategories, SpecialCategoryFilterLabels, signAmountByCategory } from './categoryUtils';
+import { buildCategoryTree, buildCategoryPickerOptions, getCategorySelectOptions, getCategorySelectOptionsFor, buildCategoryColorMap, buildCategoryLabelMap, buildDescendantIdSet, rollupToDirectChildren, buildCategoryFilterOptions, canonicalizeCategoryFilter, resolveSelectedCategories, CategoryFilterLabels, signAmountByCategory } from './categoryUtils';
 import { Category } from '@/types/category';
 
 function makeCategory(overrides: Partial<Category> & { id: string; name: string }): Category {
@@ -255,7 +255,8 @@ describe('rollupToDirectChildren', () => {
   });
 });
 
-const labels: SpecialCategoryFilterLabels = {
+const labels: CategoryFilterLabels = {
+  only: (name: string) => `${name} only`,
   uncategorized: 'Uncategorized',
   transfer: 'Transfers',
   income: 'All income categories',
@@ -274,7 +275,7 @@ describe('buildCategoryFilterOptions', () => {
       { value: 'expense', label: 'All expense categories', separatorAfter: true },
     ]);
     expect(result.slice(4).map((o) => o.value)).toEqual(['cat-3', 'inc-1']);
-    expect(result[4].children?.map((o) => o.value)).toEqual(['cat-4']);
+    expect(result[4].children?.map((o) => o.value)).toEqual(['only:cat-3', 'cat-4']);
   });
 
   it('closes the pseudo-id group after the last one, and nowhere else', () => {

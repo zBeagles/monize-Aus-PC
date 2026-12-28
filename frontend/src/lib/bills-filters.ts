@@ -1,5 +1,6 @@
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
+import { bareCategoryFilterId } from '@/lib/categoryUtils';
 import { Payee } from '@/types/payee';
 import { Account } from '@/types/account';
 
@@ -62,7 +63,7 @@ function scheduledTransactionMatchesCategories(
     else if (id === 'transfer') wantTransfer = true;
     else if (id === 'income') wantTypes.push(true);
     else if (id === 'expense') wantTypes.push(false);
-    else realIds.push(id);
+    else realIds.push(bareCategoryFilterId(id));
   }
 
   if (realIds.length > 0) {
@@ -143,6 +144,33 @@ export function deriveAccountsFromScheduledTransactions(
   return accounts
     .filter((a) => usedIds.has(a.id))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * What each Bills & Deposits picker can still offer: each list comes from the
+ * schedules matching every filter but its own. `scheduled` is already narrowed
+ * by the Bills / Deposits choice.
+ */
+export function billsFilterFacets(
+  scheduled: ScheduledTransaction[],
+  filters: BillsFilterState,
+) {
+  const without = (key: keyof BillsFilterState) =>
+    filterScheduledTransactions(scheduled, { ...filters, [key]: [] });
+  const forCategories = without('selectedCategoryIds');
+  return {
+    accountIds: without('selectedAccountIds').map((t) => t.accountId),
+    payeeIds: without('selectedPayeeIds').flatMap((t) => (t.payeeId ? [t.payeeId] : [])),
+    categoryIds: forCategories.flatMap((t) =>
+      [t.categoryId, ...(t.splits ?? []).map((split) => split.categoryId)].filter(
+        (id): id is string => !!id,
+      ),
+    ),
+    uncategorized: forCategories.some(
+      (t) => t.categoryId == null && !t.isTransfer && !t.isSplit,
+    ),
+    transfer: forCategories.some((t) => t.isTransfer),
+  };
 }
 
 export function countActiveBillsFilters(filters: BillsFilterState): number {

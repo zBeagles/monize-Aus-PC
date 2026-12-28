@@ -1,3 +1,4 @@
+import { distinctValues, RegisterFilterFacets } from "./register-facets";
 import { readSuperOptionId } from "../superannuation/super-option-undo.queries";
 import {
   IncomeExpenseSide,
@@ -2544,6 +2545,66 @@ export class TransactionsService {
     return withScopedDb(this.dataSource, async (m) => {
       const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
       return queryBuilder.getMany();
+    });
+  }
+
+  /**
+   * What each register picker can still offer under the other filters.
+   * `accountListing` is the listing resolved with no account selection, so the
+   * account list is scoped by the server rather than by the choice it replaces.
+   */
+  async findRegisterFacets(
+    listing: RegisterExportListing & { userId: string },
+    accountListing: (RegisterExportListing & { userId: string }) | null,
+  ): Promise<RegisterFilterFacets> {
+    return withScopedDb(this.dataSource, async (m) => {
+      const without = (
+        source: RegisterExportListing & { userId: string },
+        dropped: Partial<RegisterExportListing>,
+      ) =>
+        this.unpagedRegisterQuery(m, source.userId, { ...source, ...dropped });
+      const values = async (
+        dropped: Partial<RegisterExportListing>,
+        ...columns: string[]
+      ) => {
+        const found: string[] = [];
+        for (const column of columns) {
+          found.push(
+            ...(await distinctValues(await without(listing, dropped), column)),
+          );
+        }
+        return [...new Set(found)];
+      };
+      const matchesAny = async (pseudoCategory: string) =>
+        (await (
+          await without(listing, { categoryIds: [pseudoCategory] })
+        ).getCount()) > 0;
+      const tagColumns = ["tags.id", "splitTags.id"];
+      const noCategory = { categoryIds: undefined };
+
+      return {
+        accountIds: accountListing
+          ? await distinctValues(
+              await without(accountListing, {}),
+              "transaction.accountId",
+            )
+          : [],
+        payeeIds: await values({ payeeIds: undefined }, "transaction.payeeId"),
+        categoryIds: await values(
+          noCategory,
+          "transaction.categoryId",
+          "splits.categoryId",
+        ),
+        uncategorized: await matchesAny("uncategorized"),
+        transfer: await matchesAny("transfer"),
+        tagIds: await values({ tagIds: undefined }, ...tagColumns),
+        tagKeyTagIds: await values({ tagKeyFilter: undefined }, ...tagColumns),
+        statuses: await values({ statuses: undefined }, "transaction.status"),
+        originalCurrencyCodes: await values(
+          { originalCurrencyCodes: undefined },
+          "transaction.original_currency_code",
+        ),
+      };
     });
   }
 

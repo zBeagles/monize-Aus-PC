@@ -41,6 +41,7 @@ import { Account } from '@/types/account';
 import { useBillsFilters } from '@/hooks/useBillsFilters';
 import {
   filterScheduledTransactions,
+  billsFilterFacets,
   derivePayeesFromScheduledTransactions,
   deriveAccountsFromScheduledTransactions,
 } from '@/lib/bills-filters';
@@ -562,6 +563,18 @@ function BillsContent() {
     [scheduledTransactions, accounts]
   );
 
+  // Once a filter is applied, each picker offers only what the others leave.
+  const pickerFacets = useMemo(() => {
+    if (filters.activeFilterCount === 0) return undefined;
+    const byType =
+      filters.filterType === 'all'
+        ? scheduledTransactions
+        : scheduledTransactions.filter(
+            (st) => billKind(st) === (filters.filterType === 'bills' ? 'bill' : 'deposit'),
+          );
+    return billsFilterFacets(byType, filters.filterState);
+  }, [scheduledTransactions, filters.activeFilterCount, filters.filterType, filters.filterState]);
+
   // Filter by type and the Name/Payee/Account/Category filters, then sort by
   // effective date (considering overrides)
   const filteredTransactions = useMemo(() => {
@@ -874,6 +887,7 @@ function BillsContent() {
                 categories={categories}
                 payees={payees}
                 activeFilterCount={filters.activeFilterCount}
+                facets={pickerFacets}
                 onClearFilters={filters.clearFilters}
               />
             </div>

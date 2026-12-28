@@ -1,3 +1,4 @@
+import type { RegisterFilterFacets } from '@/lib/filter-facets';
 import apiClient from './api';
 import type { TransactionSortField } from './transaction-sort';
 import {
@@ -167,6 +168,16 @@ export const transactionsApi = {
     const response = await apiClient.get<PaginatedTransactions>('/transactions', {
       params: apiParams,
       timeout: 60000,
+    });
+    return response.data;
+  },
+
+  /** What each register filter can still offer under the other filters. */
+  getFilterFacets: async (
+    params: TransactionsRegisterFilterParams,
+  ): Promise<RegisterFilterFacets> => {
+    const response = await apiClient.get<RegisterFilterFacets>('/transactions/filter-facets', {
+      params: buildRegisterFilterParams(params),
     });
     return response.data;
   },

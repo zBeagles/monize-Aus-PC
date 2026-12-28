@@ -7,6 +7,7 @@ import {
   buildCategoryColorMap,
   buildCategoryIconMap,
   buildCategoryLabelMap,
+  bareCategoryFilterId,
   buildCategoryFilterOptions,
   canonicalizeCategoryFilter,
   isSpecialCategoryFilterId,
@@ -437,7 +438,7 @@ export function useTransactionFilters({ accounts, categories, payees, tags, week
   useEffect(() => {
     if (!filtersInitialized || filterCategoryIds.length === 0 || categories.length === 0) return;
     const categoryIds = new Set(categories.map(c => c.id));
-    const validSelectedIds = filterCategoryIds.filter(id => isSpecialCategoryFilterId(id) || categoryIds.has(id));
+    const validSelectedIds = filterCategoryIds.filter(id => isSpecialCategoryFilterId(id) || categoryIds.has(bareCategoryFilterId(id)));
     if (validSelectedIds.length !== filterCategoryIds.length) {
       setFilterCategoryIds(validSelectedIds); // eslint-disable-line react-hooks/set-state-in-effect -- sync invalid selections after data change
     }

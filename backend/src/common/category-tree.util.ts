@@ -18,6 +18,12 @@ function isCategoryTypeFilterId(id: string): id is CategoryTypeFilterId {
 }
 
 /**
+ * `only:<id>` names a category without its sub-categories: the register's
+ * "<name> only" option. Expanded here, so every category predicate reads it.
+ */
+export const CATEGORY_ONLY_PREFIX = "only:";
+
+/**
  * Resolves a list of category IDs to include all their descendant categories.
  * Used by transaction filtering to include sub-categories when filtering by
  * parent. A type pseudo-id ("income" / "expense") resolves to every category
@@ -50,6 +56,8 @@ export async function getAllCategoryIdsWithChildren(
       for (const cat of categories) {
         if (categoryTypeOf(cat) === id) addWithChildren(cat.id);
       }
+    } else if (id.startsWith(CATEGORY_ONLY_PREFIX)) {
+      result.add(id.slice(CATEGORY_ONLY_PREFIX.length));
     } else {
       addWithChildren(id);
     }

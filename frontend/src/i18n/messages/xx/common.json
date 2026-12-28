@@ -145,7 +145,8 @@
     "uncategorized": "[XX-Uncategorized-XX]",
     "transfers": "[XX-Transfers-XX]",
     "allIncome": "[XX-All income categories-XX]",
-    "allExpenses": "[XX-All expense categories-XX]"
+    "allExpenses": "[XX-All expense categories-XX]",
+    "only": "[XX-{name} only (no sub-categories)-XX]"
   },
   "combobox": {
     "createOption": "[XX-Create \"{value}\"-XX]",

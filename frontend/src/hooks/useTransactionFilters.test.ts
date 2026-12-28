@@ -668,7 +668,7 @@ describe('useTransactionFilters - derived data and options', () => {
     expect(result.current.categoryFilterOptions[0].value).toBe('uncategorized');
     expect(result.current.categoryFilterOptions[1].value).toBe('transfer');
     const parent = result.current.categoryFilterOptions.find(o => o.value === 'p') as any;
-    expect(parent?.children?.[0]?.value).toBe('c');
+    expect(parent?.children?.map((o: { value: string }) => o.value)).toEqual(['only:p', 'c']);
   });
 
   it('returns selected categories with special "uncategorized" and "transfer" entries', () => {
