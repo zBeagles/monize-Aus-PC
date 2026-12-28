@@ -70,6 +70,20 @@ export function fundAccountIds(funds: SuperannuationFund[]): { fundIds: Set<stri
   };
 }
 
+/**
+ * Which accounts a box offers, given the fund and paired-cash ids. The super
+ * box offers funds and their cash; the outside-super box offers the rest.
+ */
+export function boxFilter(
+  box: 'nonSuper' | 'super',
+  fundIds: ReadonlySet<string>,
+  cashIds: ReadonlySet<string>,
+): (account: Account) => boolean {
+  return box === 'super'
+    ? (a) => fundIds.has(a.id) || cashIds.has(a.id)
+    : (a) => !fundIds.has(a.id) && !cashIds.has(a.id);
+}
+
 /** Each person's balances, salary and super rates; one or two people. */
 export function FirePeopleSection({
   inputs,
@@ -87,10 +101,10 @@ export function FirePeopleSection({
   const optionsFor = (picked: string[], box: 'nonSuper' | 'super') => {
     if (!accounts) return [];
     // Outside super offers everything except a fund's own accounts; the super
-    // box offers only the funds. What a box already holds always stays in its
-    // list (even in the wrong box), so a saved pick can be unticked here.
-    const inBox =
-      box === 'super' ? (a: Account) => fundIds.has(a.id) : (a: Account) => !fundIds.has(a.id) && !cashIds.has(a.id);
+    // box offers the funds and their paired cash accounts. What a box already
+    // holds always stays in its list (even in the wrong box), so a saved pick
+    // can be unticked here.
+    const inBox = boxFilter(box, fundIds, cashIds);
     return accountOptions(accounts, picked, t('accountMissing'), undefined, inBox).filter(
       (o) => picked.includes(o.value) || !taken.has(o.value),
     );
