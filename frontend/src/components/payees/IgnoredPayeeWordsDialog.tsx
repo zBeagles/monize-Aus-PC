@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
+import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { payeesApi } from '@/lib/payees';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
@@ -94,7 +95,7 @@ export function IgnoredPayeeWordsDialog({ isOpen, onClose }: IgnoredPayeeWordsDi
         <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">{t('empty')}</p>
       )}
       {terms !== null && terms.length > 0 && (
-        <ul className="mt-4 divide-y divide-gray-200 dark:divide-gray-700">
+        <ul className={`mt-4 ${TABLE_BODY_CLASS}`}>
           {terms.map((term) => (
             <li key={term} className="flex items-center justify-between gap-2 py-2">
               <span className="min-w-0 break-words text-gray-900 dark:text-gray-100">{term}</span>
