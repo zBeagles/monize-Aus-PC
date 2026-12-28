@@ -320,5 +320,22 @@
       "applied": "[XX-{count, plural, one {Categorized # transaction} other {Categorized # transactions}}-XX]",
       "failed": "[XX-Failed to categorize transactions-XX]"
     }
+  },
+  "makeAlias": {
+    "button": "[XX-Make alias-XX]",
+    "title": "[XX-Make this payee name an alias of another payee-XX]",
+    "payeeLabel": "[XX-Alias of-XX]",
+    "placeholder": "[XX-Search payees or type a new name-XX]",
+    "message": "[XX-Imports named \"{name}\" will use the payee you choose. Pick an existing payee or type a new one.-XX]",
+    "mergeMessage": "[XX-\"{name}\" is a payee of its own. All its transactions will move to the payee you choose, \"{name}\" will become its alias, and the old payee will be deleted.-XX]",
+    "mergeConfirm": "[XX-Merge and make alias-XX]",
+    "done": "[XX-\"{name}\" is now an alias of {payee}. Save the transaction to keep the payee.-XX]",
+    "mergedOnly": "[XX-Merged \"{name}\" into {payee}, but the alias clashes with another one and was not added.-XX]",
+    "chooseOther": "[XX-Choose or type a different payee.-XX]",
+    "taken": "[XX-\"{name}\" is already an alias of a payee.-XX]",
+    "inactive": "[XX-{name} is inactive. Reactivate it on the Payees page first.-XX]",
+    "failed": "[XX-Could not make the alias.-XX]",
+    "merged": "[XX-\"{name}\" was merged into {payee} and is now its alias.-XX]",
+    "saving": "[XX-Saving...-XX]"
   }
 }

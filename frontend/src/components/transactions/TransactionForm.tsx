@@ -55,6 +55,7 @@ import { payeesApi } from '@/lib/payees';
 import { useLastUsedPayeeCategory } from './useLastUsedPayeeCategory';
 import { isLinkablePurchase } from '@/lib/warranties';
 import { createPayeeFromName } from '@/lib/payee-create';
+import { MakeAliasButton } from '@/components/payees/MakeAliasButton';
 import { categoriesApi } from '@/lib/categories';
 import { createCategoryFromInput } from '@/lib/category-create';
 import { accountsApi } from '@/lib/accounts';
@@ -1419,6 +1420,40 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     categoryWasAutoSetRef.current = false;
     resignActiveAmount(category);
   });
+
+  // The payee field's name was made an alias of `payee`, or merged into it.
+  const handleAliasApplied = (payee: Payee, removedPayeeId?: string) => {
+    const alias = (watchedPayeeName ?? '').trim();
+    setPayees(prev => [
+      ...prev.filter(p => p.id !== removedPayeeId && p.id !== payee.id),
+      payee,
+    ]);
+    setPayeeAliasMap(prev => ({ ...prev, [payee.id]: [...(prev[payee.id] ?? []), alias] }));
+    handlePayeeChange(payee.id, payee.name);
+    // A merge writes the old name into the saved row's note; a save from the
+    // note loaded here would drop it.
+    if (removedPayeeId && transaction) {
+      const loaded = transaction.description ?? '';
+      transactionsApi
+        .getById(transaction.id)
+        .then((saved) => {
+          if ((getValues('description') ?? '') === loaded) {
+            setValue('description', saved.description ?? '', { shouldDirty: true });
+          }
+        })
+        .catch((error) => logger.error('Failed to reload the merged note:', error));
+    }
+  };
+
+  // A joint account's payees belong to its owner, whose list is not edited here.
+  const payeeAliasSlot = selectedIsJoint ? undefined : (
+    <MakeAliasButton
+      name={watchedPayeeName ?? ''}
+      payees={effectivePayees}
+      onApplied={handleAliasApplied}
+      className="mt-6"
+    />
+  );
   // A payee the form opened with (a register filtered by payee) asks once the
   // categories it would be looked up in have loaded.
   const presetPayeeId =
@@ -2330,6 +2365,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           transaction={transaction}
           initialPayeeName={draftPayeeName || undefined}
           createdAtSlot={createdAtSlot}
+          payeeAliasSlot={payeeAliasSlot}
           currencyPickerSlot={currencyPickerSlot}
           convertedAmountSlot={convertedAmountSlot}
           fxCaptionSlot={fxCaptionSlot}
@@ -2359,6 +2395,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           onQuickFill={!transaction && !duplicateFrom ? handleQuickFill : undefined}
           transaction={transaction}
           createdAtSlot={createdAtSlot}
+          payeeAliasSlot={payeeAliasSlot}
           currencyPickerSlot={currencyPickerSlot}
           convertedAmountSlot={convertedAmountSlot}
           fxCaptionSlot={fxCaptionSlot}
