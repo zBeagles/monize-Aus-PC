@@ -43,7 +43,7 @@ interface AmazonItem {
   lineUnits: number;
 }
 
-interface AmazonOrder {
+export interface AmazonOrder {
   orderId: string;
   date: string | null;
   currency: string | null;
@@ -140,7 +140,7 @@ function groupOrders(
   return [...orders.values()];
 }
 
-function summary(order: AmazonOrder, currency: string): string[] {
+export function summary(order: AmazonOrder, currency: string): string[] {
   return [
     `Amazon order ${order.orderId}`,
     `Date: ${order.date ?? ""}`,

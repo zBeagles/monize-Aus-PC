@@ -8,6 +8,7 @@ import type { ExportReceiptSource } from "../parsing/receipt-parser.types";
 import { EmailReceiptPollService } from "../poll/email-receipt-poll.service";
 import { insertReceiptRows } from "../poll/receipt-rows";
 import { readAmazonExport } from "./amazon-export";
+import { readAmazonOrderHistoryExport } from "./amazon-order-history-export";
 import {
   exportReceiptRow,
   type ExportReadError,
@@ -62,10 +63,7 @@ export class EmailReceiptExportImportService {
     const read: ExportReadResult | { error: ExportReadError } =
       source === "paypal"
         ? readPaypalExport(text)
-        : readAmazonExport(
-            text,
-            await resolveUserDefaultCurrency(this.dataSource, userId),
-          );
+        : await readAmazonUpload(text, this.dataSource, userId);
     if ("error" in read) {
       return {
         source,
@@ -98,4 +96,20 @@ export class EmailReceiptExportImportService {
       busy,
     };
   }
+}
+
+/**
+ * An Amazon upload is either the Chrome plugin's export or Amazon's own order
+ * history export; the headers say which. Both become receipts of the same
+ * source and go through the same review.
+ */
+async function readAmazonUpload(
+  text: string,
+  dataSource: DataSource,
+  userId: string,
+): Promise<ExportReadResult | { error: ExportReadError }> {
+  const defaultCurrency = await resolveUserDefaultCurrency(dataSource, userId);
+  const chrome = readAmazonExport(text, defaultCurrency);
+  if (!("error" in chrome) || chrome.error !== "not_recognised") return chrome;
+  return readAmazonOrderHistoryExport(text, defaultCurrency);
 }

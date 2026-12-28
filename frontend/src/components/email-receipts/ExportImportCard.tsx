@@ -220,9 +220,17 @@ export function ExportImportCard() {
                 )}
               />
             </section>
-            <p className="text-gray-600 dark:text-gray-400">
-              {t("guide.tip")}
-            </p>
+            <section>
+              <h4 className="font-medium text-gray-900 dark:text-gray-100">
+                {t("guide.amazonOrders.title")}
+              </h4>
+              <GuideSteps
+                items={(["step1", "step2", "step3"] as const).map((k) =>
+                  t(`guide.amazonOrders.${k}`),
+                )}
+              />
+            </section>
+            <p className="text-gray-600 dark:text-gray-400">{t("guide.tip")}</p>
           </div>
         </details>
       </div>
