@@ -55,6 +55,26 @@ interface InvestmentTaxStatementFormProps {
 }
 
 /**
+ * The one security a statement names: a row that is the fund's name (never a
+ * part of a longer one), or failing that the one code printed.
+ */
+function matchSecurity(securities: Security[], reading: StatementPdfReading): Security | null {
+  const plain = (value: string) =>
+    value
+      .replace(/\([^)]*\)/g, ' ')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .replace(/ etf\b/g, '')
+      .trim();
+  const rows = new Set(reading.text.split('\n').map(plain));
+  const named = securities.filter((s) => rows.has(plain(s.name)));
+  const held = named.length
+    ? named
+    : securities.filter((s) => reading.codes.includes(s.symbol.split('.')[0].toUpperCase()));
+  return held.length === 1 ? held[0] : null;
+}
+
+/**
  * One holding's end-of-financial-year tax statement
  * (docs/specs/investment-tax-statements.md): the account (HIN) and security
  * are chosen once; the figures are typed from the statement. An empty figure
@@ -115,23 +135,28 @@ export function InvestmentTaxStatementForm({
   const markDirty = () => onDirtyChange?.(true);
 
   const [pdfReading, setPdfReading] = useState<StatementPdfReading | null>(null);
+  // The security a PDF chose, which the next PDF may change again.
+  const [pickedByPdf, setPickedByPdf] = useState('');
+  const [hasFilled, setHasFilled] = useState(false);
   const applyReading = (reading: StatementPdfReading) => {
     setPdfReading(reading);
-    if (Object.keys(reading.amounts).length === 0) return;
+    const found = Object.keys(reading.amounts).length > 0;
+    // Nothing to fill and nothing an earlier PDF filled: keep what was typed.
+    if (!found && !hasFilled && reading.unclear.length === 0) return;
+    const blanks = Object.fromEntries(reading.unclear.map((field) => [field, undefined]));
     // From the start each time, so a second PDF leaves nothing of the first.
-    setDraft({ ...initial, ...reading.amounts });
+    setDraft({ ...initial, ...reading.amounts, ...blanks });
+    setHasFilled(found);
     // An AMIT statement is a trust's.
-    setChosenType(false);
-    // The fund's name first: a statement need not print the code.
-    const plain = (value: string) => ` ${value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
-    const text = plain(reading.text);
-    const named = securities.filter((s) => text.includes(plain(s.name)));
-    const held = named.length
-      ? named
-      : securities.filter((s) => reading.codes.includes(s.symbol.split('.')[0].toUpperCase()));
-    if (!statement && !securityId && held.length === 1) setSecurityId(held[0].id);
+    if (found) setChosenType(false);
+    if (!statement && (!securityId || securityId === pickedByPdf)) {
+      const match = matchSecurity(securities, reading)?.id ?? '';
+      setSecurityId(match);
+      setPickedByPdf(match);
+    }
     markDirty();
   };
+  const pdfSecurity = pdfReading ? matchSecurity(securities, pdfReading) : null;
   const fieldLabel = (field: StatementAmountField) => t(`fields.${fieldName(field, companyDividend)}`);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -164,6 +189,12 @@ export function InvestmentTaxStatementForm({
           {pdfReading.unclear.length > 0 && (
             <p className="text-amber-700 dark:text-amber-400">
               {t('pdf.unclear', { fields: pdfReading.unclear.map(fieldLabel).join(', ') })}
+            </p>
+          )}
+          {statement && Object.keys(pdfReading.amounts).length > 0 && <p>{t('pdf.kept')}</p>}
+          {pdfSecurity && securityId && pdfSecurity.id !== securityId && (
+            <p className="text-amber-700 dark:text-amber-400">
+              {t('pdf.otherSecurity', { symbol: pdfSecurity.symbol })}
             </p>
           )}
           {pdfReading.financialYear !== null && pdfReading.financialYear !== financialYear && (

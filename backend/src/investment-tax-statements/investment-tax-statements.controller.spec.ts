@@ -31,4 +31,13 @@ describe("InvestmentTaxStatementsController", () => {
     });
     expect(service.remove).toHaveBeenCalledWith("user-1", "s-1");
   });
+
+  it("refuses a missing or unreadable PDF", async () => {
+    await expect(controller.readPdf(undefined)).rejects.toThrow(/No text/);
+    await expect(
+      controller.readPdf({
+        buffer: Buffer.from("nope"),
+      } as Express.Multer.File),
+    ).rejects.toThrow(/No text/);
+  });
 });

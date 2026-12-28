@@ -64,8 +64,11 @@ export function pagesToRows(
         .reduce((line, item, i, sorted) => {
           if (i === 0) return item.text;
           const before = sorted[i - 1];
+          // Only on one baseline: a raised footnote mark is not part of it.
           const touching =
-            before.width > 0 && item.x - (before.x + before.width) < JOIN_GAP;
+            Math.abs(item.y - before.y) < 0.5 &&
+            before.width > 0 &&
+            item.x - (before.x + before.width) < JOIN_GAP;
           return line + (touching ? "" : " ") + item.text;
         }, ""),
     );

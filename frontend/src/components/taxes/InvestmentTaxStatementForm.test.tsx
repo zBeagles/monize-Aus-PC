@@ -31,7 +31,7 @@ vi.mock('@/lib/investment-tax-statements', () => ({
       unclear: ['netCapitalGain'],
       financialYear: 2025,
       codes: [],
-      text: 'VANGUARD AUSTRALIAN SHARES annual statement',
+      text: 'VANGUARD AUSTRALIAN SHARES ETF (VAS)\nannual statement',
     }),
   },
 }));

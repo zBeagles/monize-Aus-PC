@@ -124,4 +124,23 @@ describe("readStatementRows", () => {
     });
     expect(reading.financialYear).toBe(2025);
   });
+
+  it("never reads a year, a note number or a glued or marked amount wrongly", () => {
+    const reading = readStatementRows([
+      "AMIT cost base increase for the year ended 30 June 2026",
+      "Show your franking credits at 13Q see note 3",
+      "Franked distributions 13C $12.00* 0.00",
+      "Net capital gain 18A $12.001",
+      "Assessable foreign source income 20E $(9.00)",
+      "Foreign income tax offset 20O 9.00-",
+      "Share of net income 13U $5.00*",
+    ]);
+    expect(reading.amounts).toEqual({ nonPrimaryProductionIncome: 5 });
+    expect(reading.unclear).toEqual([
+      "frankedDistributions",
+      "netCapitalGain",
+      "assessableForeignIncome",
+      "foreignIncomeTaxOffset",
+    ]);
+  });
 });

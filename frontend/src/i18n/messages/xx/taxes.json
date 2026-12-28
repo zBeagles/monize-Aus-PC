@@ -374,7 +374,9 @@
       "nothingFound": "[XX-No tax figures were found in that PDF. Type them from the statement.-XX]",
       "unclear": "[XX-Not filled because the statement was unclear: {fields}. Type these from the statement.-XX]",
       "otherYear": "[XX-The PDF is for FY{found}, but this statement is for FY{year}.-XX]",
-      "failed": "[XX-Failed to read the PDF-XX]"
+      "failed": "[XX-Failed to read the PDF-XX]",
+      "kept": "[XX-Figures the PDF did not give keep their saved values.-XX]",
+      "otherSecurity": "[XX-The PDF looks like it is for {symbol}, not the security chosen here.-XX]"
     },
     "sections": {
       "australianIncome": "[XX-Australian income and credits-XX]",

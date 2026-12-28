@@ -34,41 +34,39 @@ const RETURN_CODES: Partial<Record<StatementAmountField, string>> = {
   foreignIncomeTaxOffset: "20O",
 };
 
-/** "$1,234.56", "40.00", "$155"; brackets or a minus sign mean negative. */
-const MONEY = /^([(-]?)\$?(-?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,4})?)\)?$/;
+/**
+ * "$1,234.56" or "40.00"; brackets or a minus sign mean negative, and trailing
+ * footnote marks are ignored. A figure needs "$" or cents, so a year, a note
+ * number or a page number is never read as money.
+ */
+const MONEY =
+  /^([(-]?)\$?([(-]?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(\)?-?)$/;
 
-interface Money {
-  value: number;
-  /** Printed with a "$" or cents, so it cannot be a note or page number. */
-  marked: boolean;
-}
+/** Looks like an amount, whether or not it can be read as one. */
+const AMOUNT_LIKE = /\$\(?-?\d|\d\.\d\d/;
 
-function money(token: string): Money | null {
-  const match = MONEY.exec(token);
-  if (!match) return null;
-  const negative = match[1] !== "" || match[2] !== "";
+function money(token: string): number | null {
+  const bare = token.replace(/[*^#\u2020\u2021]+$/, "");
+  const match = MONEY.exec(bare);
+  if (!match || !(bare.includes("$") || match[3].includes("."))) return null;
+  const negative = `${match[1]}${match[2]}${match[4]}`.match(/[(-]/);
   const value = Number(match[3].replace(/,/g, ""));
-  return {
-    value: negative ? -value : value,
-    marked: token.includes("$") || match[3].includes("."),
-  };
+  return negative ? -value : value;
 }
 
 /**
- * A row's amount: the one "$"/cents figure on it, or a bare whole number that
- * ends the row. "ambiguous" when the row holds several.
+ * A row's amount. "ambiguous" when the row holds different ones, or something
+ * amount-like that cannot be read (taking the next column would be a guess).
  */
 function rowAmount(tokens: string[]): number | null | "ambiguous" {
-  const marked = tokens.flatMap((token) => {
-    const found = money(token);
-    return found?.marked ? [found.value] : [];
-  });
-  if (marked.length > 1) {
-    return new Set(marked).size === 1 ? marked[0] : "ambiguous";
+  const values = new Set<number>();
+  for (const token of tokens) {
+    const value = money(token);
+    if (value !== null) values.add(value);
+    else if (AMOUNT_LIKE.test(token)) return "ambiguous";
   }
-  if (marked.length === 1) return marked[0];
-  const last = money(tokens[tokens.length - 1] ?? "");
-  return last ? last.value : null;
+  if (values.size > 1) return "ambiguous";
+  return values.size === 1 ? [...values][0] : null;
 }
 
 /** The AMIT figures a row names; "excess (decrease)" lowers the cost base. */
