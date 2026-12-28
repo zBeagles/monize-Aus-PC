@@ -1140,8 +1140,14 @@ jobs:
       # installer is rebuilt below. A `--dir` build would be quicker but
       # does not write resources/app-update.yml, and without it the
       # installed app never looks for updates.
+      # TEMP moved to the runner's work drive: stage.mjs installs the backend's
+      # production packages in os.tmpdir(), and on the default C: drive that
+      # npm ci took about five minutes.
       - name: Build the installer
         working-directory: desktop
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: npm run dist
 
       - name: Upload Monize.exe for signing
