@@ -338,6 +338,10 @@ Aliases support the `*` wildcard character, which matches zero or more character
 > [!TIP]
 > Set up aliases for your most common payees before importing transactions. For example, create a "Starbucks" payee with alias `STARBUCKS*` to catch all Starbucks locations in your bank file.
 
+#### Merging Payees an Alias Matches
+
+When you save a new alias and other payees you already have match it, Monize lists them and offers to merge them into the alias's payee. Nothing is merged unless you choose **Merge**. Their old names are added to the descriptions of the moved transactions and bills.
+
 #### Managing Aliases
 
 - Aliases are displayed alphabetically below the alias input field
@@ -358,6 +362,8 @@ If you have duplicate payees (e.g., "Amazon" and "Amazon.com"), you can merge th
    - Leave **Add "..." as an alias on the target payee** ticked (the default) so future imports with the old name match the payee you keep
    - The dialog lists what will happen under **This will:**
 4. Click **Merge Payee**
+
+The old payee name is added to the description of each moved transaction and bill, after any text already there.
 
 ![The Merge Payee dialog moving one payee's transactions into another, with the old name added as an alias](images/payees-merge-dialog.png)
 

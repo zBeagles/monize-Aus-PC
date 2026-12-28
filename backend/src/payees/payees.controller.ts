@@ -250,6 +250,19 @@ export class PayeesController {
     return this.payeesService.removeAlias(req.user.id, aliasId);
   }
 
+  @Get("aliases/:aliasId/matches")
+  @ApiOperation({
+    summary: "Other payees whose name the alias matches",
+  })
+  @ApiResponse({ status: 200, description: "Matching payees" })
+  @ApiResponse({ status: 404, description: "Alias not found" })
+  getAliasMatches(
+    @Request() req,
+    @Param("aliasId", ParseUUIDPipe) aliasId: string,
+  ) {
+    return this.payeesService.findAliasMatches(req.user.id, aliasId);
+  }
+
   @Post("merge")
   @ApiOperation({
     summary:

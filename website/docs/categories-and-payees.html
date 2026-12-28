@@ -208,6 +208,8 @@ Housing (parent)
 <p class="callout-title">Tip</p>
 <p>Set up aliases for your most common payees before importing transactions. For example, create a &quot;Starbucks&quot; payee with alias <code>STARBUCKS*</code> to catch all Starbucks locations in your bank file.</p>
 </aside>
+<h4 id="merging-payees-an-alias-matches">Merging Payees an Alias Matches<a class="hlink" href="#merging-payees-an-alias-matches" aria-label="Link to this section">#</a></h4>
+<p>When you save a new alias and other payees you already have match it, Monize lists them and offers to merge them into the alias&#x27;s payee. Nothing is merged unless you choose <strong>Merge</strong>. Their old names are added to the descriptions of the moved transactions and bills.</p>
 <h4 id="managing-aliases">Managing Aliases<a class="hlink" href="#managing-aliases" aria-label="Link to this section">#</a></h4>
 <ul>
 <li>Aliases are displayed alphabetically below the alias input field</li>
@@ -230,6 +232,7 @@ Housing (parent)
 </li>
 <li>Click <strong>Merge Payee</strong></li>
 </ol>
+<p>The old payee name is added to the description of each moved transaction and bill, after any text already there.</p>
 <figure><img src="/docs/images/payees-merge-dialog.png" alt="The Merge Payee dialog moving one payee&#x27;s transactions into another, with the old name added as an alias" width="512" height="526" loading="lazy" decoding="async" class="shot-dark"/><img src="/docs/images/payees-merge-dialog.light.png" alt="The Merge Payee dialog moving one payee&#x27;s transactions into another, with the old name added as an alias" width="512" height="526" loading="lazy" decoding="async" class="shot-light"/><figcaption>The Merge Payee dialog moving one payee&#x27;s transactions into another, with the old name added as an alias</figcaption></figure>
 <h4 id="what-happens-during-a-merge">What Happens During a Merge<a class="hlink" href="#what-happens-during-a-merge" aria-label="Link to this section">#</a></h4>
 <div class="table-wrap"><table><thead><tr><th>Action</th><th>Detail</th></tr></thead><tbody><tr><td><strong>Transactions reassigned</strong></td><td>All transactions from the source payee are moved to the target payee</td></tr><tr><td><strong>Scheduled transactions reassigned</strong></td><td>All scheduled transactions from the source are moved to the target</td></tr><tr><td><strong>Aliases moved</strong></td><td>The source payee&#x27;s aliases now belong to the target payee</td></tr><tr><td><strong>Everything else linked moved</strong></td><td>Warranties, email receipt parsers, a loan&#x27;s overpayment payee and shared-expense people linked to the source now point at the target</td></tr><tr><td><strong>Alias created</strong> (optional)</td><td>The source payee&#x27;s name is added as an alias on the target payee</td></tr><tr><td><strong>Source deleted</strong></td><td>The source payee itself is permanently deleted; nothing that pointed at it is left without a payee</td></tr></tbody></table></div>

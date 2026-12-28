@@ -145,9 +145,11 @@ interface PayeeFormProps {
   onCancel: () => void;
   onDirtyChange?: (isDirty: boolean) => void;
   submitRef?: MutableRefObject<(() => void) | null>;
+  /** Called after a new alias led to other payees being merged into this one. */
+  onPayeesMerged?: () => void;
 }
 
-export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange, submitRef }: PayeeFormProps) {
+export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange, submitRef, onPayeesMerged }: PayeeFormProps) {
   const t = useTranslations('payees');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(payee?.defaultCategoryId || '');
   const [transferAccountId, setTransferAccountId] = useState<string>(
@@ -689,7 +691,7 @@ export function PayeeForm({ payee, categories, onSubmit, onCancel, onDirtyChange
       </div>
 
       {payee ? (
-        <PayeeAliasManager payeeId={payee.id} />
+        <PayeeAliasManager payeeId={payee.id} onMerged={onPayeesMerged} />
       ) : (
         <PayeeAliasManager onPendingAliasesChange={(aliases) => { pendingAliasesRef.current = aliases; }} />
       )}

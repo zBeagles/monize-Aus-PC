@@ -124,6 +124,7 @@
     "willMoveTransactions": "Move all transactions from \"{source}\" to \"{target}\"",
     "willRepointRules": "{count, plural, one {Change # rule that uses \"{source}\" to use \"{target}\" instead} other {Change # rules that use \"{source}\" to use \"{target}\" instead}}",
     "willRepointReports": "{count, plural, one {Change # custom report that filters by \"{source}\" to filter by \"{target}\" instead} other {Change # custom reports that filter by \"{source}\" to filter by \"{target}\" instead}}",
+    "willKeepName": "Add \"{source}\" to the description of the moved transactions and bills",
     "willAddAlias": "Add \"{source}\" as an alias so future imports auto-match",
     "willDelete": "Delete the \"{source}\" payee",
     "merging": "Merging...",
@@ -286,6 +287,14 @@
     "addButton": "Add",
     "adding": "Adding...",
     "placeholder": "e.g., STARBUCKS #*",
+    "matches": {
+      "title": "Merge matching payees?",
+      "message": "{count, plural, one {# existing payee matches the new alias. Merging moves its transactions here, keeps its old name in their descriptions and deletes it.} other {# existing payees match the new alias. Merging moves their transactions here, keeps their old names in the descriptions and deletes them.}}",
+      "confirm": "Merge",
+      "cancel": "Keep separate",
+      "merged": "{count, plural, one {Merged # payee} other {Merged # payees}}",
+      "loadFailed": "The alias was saved, but matching payees could not be checked"
+    },
     "toasts": {
       "alreadyAdded": "Alias \"{alias}\" already added",
       "added": "Alias \"{alias}\" added",

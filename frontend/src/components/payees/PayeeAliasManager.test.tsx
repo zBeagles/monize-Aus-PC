@@ -7,6 +7,8 @@ vi.mock('@/lib/payees', () => ({
     getAliases: vi.fn(),
     createAlias: vi.fn(),
     deleteAlias: vi.fn(),
+    getAliasMatches: vi.fn().mockResolvedValue([]),
+    mergePayees: vi.fn(),
   },
 }));
 
@@ -66,6 +68,30 @@ describe('PayeeAliasManager', () => {
     });
 
     expect(screen.getByText('No aliases configured')).toBeInTheDocument();
+  });
+
+  it('offers to merge the payees a new alias matches, and merges on confirm', async () => {
+    await renderComponent();
+    mockCreateAlias.mockResolvedValue({ id: 'a3', payeeId: 'p1', alias: 'COFFEE*', createdAt: '2025-01-03' });
+    vi.mocked(payeesApi.getAliasMatches).mockResolvedValueOnce([{ id: 'p2', name: 'COFFEE CLUB' }]);
+
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText('e.g., STARBUCKS #*'), { target: { value: 'COFFEE*' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    });
+    expect(screen.getByText('COFFEE CLUB')).toBeInTheDocument();
+    expect(payeesApi.mergePayees).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    });
+    expect(payeesApi.mergePayees).toHaveBeenCalledWith({
+      targetPayeeId: 'p1',
+      sourcePayeeId: 'p2',
+      addAsAlias: false,
+    });
   });
 
   it('adds a new alias', async () => {
