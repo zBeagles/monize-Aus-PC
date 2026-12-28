@@ -319,14 +319,14 @@ describe('AutoMergePayeesDialog', () => {
         sourcePayeeIds: ['p2', 'p3'],
         alias: '*LIDL*',
         backfillTransactions: false,
-        keepOldNameInDescription: false,
+        keepOldNameInDescription: true,
       },
     ]);
     expect(onSuccess).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('asks to keep the old payee names when the option is on', async () => {
+  it('leaves descriptions alone when the option is turned off', async () => {
     mockPreview.mockResolvedValue([lidlGroup]);
     mockApply.mockResolvedValue({
       groupsMerged: 1,
@@ -359,7 +359,7 @@ describe('AutoMergePayeesDialog', () => {
         sourcePayeeIds: ['p2', 'p3'],
         alias: '*LIDL*',
         backfillTransactions: false,
-        keepOldNameInDescription: true,
+        keepOldNameInDescription: false,
       },
     ]);
     expect(onSuccess).toHaveBeenCalled();
@@ -422,7 +422,7 @@ describe('AutoMergePayeesDialog', () => {
         sourcePayeeIds: ['p3'],
         alias: '*LIDL*',
         backfillTransactions: false,
-        keepOldNameInDescription: false,
+        keepOldNameInDescription: true,
       },
     ]);
   });
@@ -497,7 +497,7 @@ describe('AutoMergePayeesDialog', () => {
         sourcePayeeIds: ['b2'],
         alias: '*ROYAL CITY NURSERY*',
         backfillTransactions: false,
-        keepOldNameInDescription: false,
+        keepOldNameInDescription: true,
       },
     ]);
   });
@@ -660,7 +660,7 @@ describe('AutoMergePayeesDialog', () => {
         canonicalPayeeId: 'p1',
         defaultCategoryId: 'cat-groceries',
         backfillTransactions: true,
-        keepOldNameInDescription: false,
+        keepOldNameInDescription: true,
       }),
     ]);
     expect(toast.success).toHaveBeenCalledWith('Categorized 8 transactions');

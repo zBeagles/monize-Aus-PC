@@ -408,7 +408,7 @@ While [Merging Payees](#merging-payees) handles duplicates one at a time, **Auto
 
 ![The Auto-Merge Payees dialog: the backup recommendation, the settings of the scan and the result of Preview Groups](images/payees-auto-merge.png)
 
-To keep a record of the names that disappear, turn on **Keep the old payee name in the description** above the groups. Every transaction and bill whose payee name changes then gets the previous name added to its description; an existing description is kept, with the name added after a semicolon. A description too long to take the name is left as it is.
+To keep a record of the names that disappear, **Keep the old payee name in the description**, above the groups, is on by default; turn it off if you do not want it. Every transaction and bill whose payee name changes then gets the previous name added to its description; an existing description is kept, with the name added after a semicolon. A description too long to take the name is left as it is.
 
 > [!TIP]
 > Auto-Merge makes sweeping changes across many payees at once. The dialog recommends creating a backup first, so you can roll back if a group merges more than you intended.
