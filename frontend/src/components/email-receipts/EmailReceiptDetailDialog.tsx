@@ -69,6 +69,7 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
   const tState = useTranslations('emailReceipts.state');
   const tParsed = useTranslations('emailReceipts.parsed');
   const tc = useTranslations('common');
+  const tRec = useTranslations('emailReceipts.receipts');
   const router = useRouter();
   const { formatDate, formatDateTime } = useDateFormat();
   const { formatCurrency, formatShareQuantity } = useNumberFormat();
@@ -77,6 +78,7 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
   // Bumped by the retry button; each value is one request.
   const [attempt, setAttempt] = useState(0);
   const [linkingId, setLinkingId] = useState<string | null>(null);
+  const [approving, setApproving] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -503,6 +505,30 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
     );
   }
 
+  // Approval is offered for an open proposal of an ordinary email: a trade is
+  // approved on its card in the review inbox, where its account and total show.
+  const readyDetail = state.status === 'ready' ? state.detail : null;
+  const canApprove =
+    readyDetail !== null &&
+    readyDetail.aiReviewRequestId !== null &&
+    readyDetail.proposedChange != null &&
+    !readyDetail.isTrade;
+
+  const handleApprove = async () => {
+    if (!readyDetail?.aiReviewRequestId) return;
+    setApproving(true);
+    try {
+      await emailReceiptsApi.receipts.approveProposal(readyDetail.aiReviewRequestId);
+      toast.success(tRec('toasts.approved'));
+      onChanged();
+      onClose();
+    } catch (error) {
+      toast.error(getErrorMessage(error, tRec('toasts.approveFailed')));
+    } finally {
+      setApproving(false);
+    }
+  };
+
   return (
     <Modal
       isOpen
@@ -512,9 +538,16 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
       pushHistory
       title={t('title')}
       footer={
-        <Button variant="outline" onClick={onClose}>
-          {tc('close')}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {canApprove && (
+            <Button onClick={() => void handleApprove()} disabled={approving}>
+              {tRec('actions.approve')}
+            </Button>
+          )}
+          <Button variant="outline" onClick={onClose}>
+            {tc('close')}
+          </Button>
+        </div>
       }
     >
       {body}
