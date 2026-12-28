@@ -340,7 +340,7 @@ Aliases support the `*` wildcard character, which matches zero or more character
 
 #### Merging Payees an Alias Matches
 
-When you save a new alias and other payees you already have match it, Monize lists them and offers to merge them into the alias's payee. Nothing is merged unless you choose **Merge**. Their old names are added to the descriptions of the moved transactions and bills.
+When you save a new alias and other active payees you already have match it, Monize lists them and offers to merge them into the alias's payee. Nothing is merged unless you choose **Merge**. Their old names are added to the descriptions of the moved transactions and bills.
 
 #### Managing Aliases
 

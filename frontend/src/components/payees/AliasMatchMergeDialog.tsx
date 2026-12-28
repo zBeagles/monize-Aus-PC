@@ -53,10 +53,13 @@ export function AliasMatchMergeDialog({ payeeId, matches, onClose, onMerged }: A
       variant="warning"
       title={t('aliases.matches.title')}
       message={t('aliases.matches.message', { count: matches.length })}
-      confirmLabel={t('aliases.matches.confirm')}
+      confirmLabel={isMerging ? t('merge.merging') : t('aliases.matches.confirm')}
       cancelLabel={t('aliases.matches.cancel')}
       onConfirm={handleMerge}
-      onCancel={onClose}
+      // A run already started is not cancelled by closing, so closing waits.
+      onCancel={() => {
+        if (!isMerging) onClose();
+      }}
     >
       <ul className="max-h-48 overflow-y-auto list-disc pl-5 text-sm text-gray-700 dark:text-gray-300">
         {matches.map((match) => (

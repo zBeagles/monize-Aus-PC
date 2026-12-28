@@ -2096,7 +2096,8 @@ export class PayeesService {
         );
       }
       const payees = await m.getRepository(Payee).find({
-        where: { userId },
+        // Only an active payee can be merged away, as on the Payees page.
+        where: { userId, isActive: true },
         select: ["id", "name"],
         order: { name: "ASC" },
       });
