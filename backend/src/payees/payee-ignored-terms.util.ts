@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { escapeRegExp } from "../common/escape-regexp.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
 
 /** Bounds on a user's list, shared by the DTO. */
@@ -6,10 +7,6 @@ export const IGNORED_TERMS_MAX_COUNT = 100;
 export const IGNORED_TERM_MAX_LENGTH = 100;
 
 const EDGE_PUNCTUATION = /^[\s\-–—,;:|/\\*#.]+|[\s\-–—,;:|/\\*#]+$/gu;
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 /**
  * Trimmed terms without blanks or case-insensitive repeats, in the order given.
