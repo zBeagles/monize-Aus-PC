@@ -4,7 +4,7 @@ import { render, screen, fireEvent, act, within, waitFor } from '@/test/render';
 import { EmailReceiptDetailDialog } from './EmailReceiptDetailDialog';
 import { makeDetail, PARSED_DIVIDEND, PARSED_RECEIPT, PARSED_TRADE } from './email-receipts-fixtures';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), link: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), link: vi.fn(), approveProposal: vi.fn() }));
 const txApi = vi.hoisted(() => ({ getAll: vi.fn() }));
 vi.mock('@/lib/email-receipts-api', () => ({ emailReceiptsApi: { receipts: api } }));
 const cache = vi.hoisted(() => ({ clearAllCache: vi.fn() }));
@@ -1051,5 +1051,32 @@ describe('EmailReceiptDetailDialog linked receipts', () => {
     );
     expect(screen.getByText(/Part 1: Order A/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open the email Order A' })).not.toBeInTheDocument();
+  });
+});
+
+describe('EmailReceiptDetailDialog approve', () => {
+  const change = { payeeName: 'Example Shop', categoryName: null, description: null, referenceNumber: null, splits: null, tagNames: [] };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    accountsApi.getAll.mockResolvedValue([]);
+    txApi.getAll.mockResolvedValue({ data: [], pagination: { page: 1, limit: 50, total: 0, totalPages: 1, hasMore: false } });
+    api.approveProposal.mockResolvedValue(undefined);
+  });
+
+  it('approves an open proposal from the dialog, beside Close', async () => {
+    api.get.mockResolvedValue(makeDetail({ aiReviewRequestId: 'req-1', proposedChange: change }));
+    await renderDialog();
+    const approve = await screen.findByRole('button', { name: 'Approve' });
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    fireEvent.click(approve);
+    await waitFor(() => expect(api.approveProposal).toHaveBeenCalledWith('req-1'));
+  });
+
+  it('offers no Approve for a trade email, which is approved in the review inbox', async () => {
+    api.get.mockResolvedValue(makeDetail({ aiReviewRequestId: 'req-1', proposedChange: change, isTrade: true }));
+    await renderDialog();
+    await screen.findByRole('button', { name: 'Close' });
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
   });
 });
