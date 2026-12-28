@@ -619,8 +619,6 @@ describe("PayeeAutoMergeService", () => {
           p[3],
         ]),
       ).toEqual([
-        [false, "p1", "Lidl", "Lidl"],
-        [true, "p1", "Lidl", "Lidl"],
         [false, "p2", "LIDL sp. z o.o.", "Lidl"],
         [true, "p2", "LIDL sp. z o.o.", "Lidl"],
       ]);

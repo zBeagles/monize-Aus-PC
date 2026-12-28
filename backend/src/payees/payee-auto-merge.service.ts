@@ -798,7 +798,9 @@ export class PayeeAutoMergeService {
 
       // Before the rename and the reassignment overwrite `payee_name`.
       if (group.keepOldNameInDescription) {
-        for (const payee of [canonical, ...sources]) {
+        // The canonical's rows change name only when it is renamed.
+        const renamed = newName === canonical.name ? [] : [canonical];
+        for (const payee of [...renamed, ...sources]) {
           await keepOldPayeeNameInDescription(m, userId, payee, newName);
         }
       }

@@ -9,7 +9,8 @@ const TABLES = ["transactions", "scheduled_transactions"] as const;
  * one payee that are about to be given another name. Must run BEFORE the merge
  * or rename overwrites `payee_name`. A row whose name does not change, or whose
  * description already mentions it, is left alone. An existing description is
- * kept and the name appended to it.
+ * kept and the name appended to it; where the result would not fit the note
+ * limit the row is left unchanged, so no existing text is ever cut.
  */
 export async function keepOldPayeeNameInDescription(
   m: EntityManager,
@@ -21,13 +22,13 @@ export async function keepOldPayeeNameInDescription(
   for (const table of TABLES) {
     await m.query(
       `UPDATE ${table}
-          SET description = left(
-                CASE WHEN COALESCE(btrim(description), '') = '' THEN ${oldName}
-                     ELSE description || '; ' || ${oldName} END,
-                $5)
+          SET description = CASE WHEN COALESCE(btrim(description), '') = '' THEN ${oldName}
+                     ELSE description || '; ' || ${oldName} END
         WHERE user_id = $1 AND payee_id = $2
           AND lower(${oldName}) <> lower($4)
-          AND strpos(lower(COALESCE(description, '')), lower(${oldName})) = 0`,
+          AND strpos(lower(COALESCE(description, '')), lower(${oldName})) = 0
+          AND (COALESCE(btrim(description), '') = ''
+               OR char_length(description || '; ' || ${oldName}) <= $5)`,
       [userId, payee.id, payee.name, newName, TRANSACTION_NOTE_MAX_LENGTH],
     );
   }
