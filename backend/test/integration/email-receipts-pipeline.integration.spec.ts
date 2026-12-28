@@ -2072,6 +2072,28 @@ describe("email receipts pipeline (integration)", () => {
         (row.parsed.items as Array<{ amount: number }>).map((i) => i.amount),
       ).toEqual([93_800, 56_200]);
     });
+    it("reads Amazon's own order history file by its headers, once per shipment, and stores nothing twice", async () => {
+      const history = [
+        "Order ID,Order Date,Product Name,Original Quantity,Total Amount,Shipment Item Subtotal,Shipment Item Subtotal Tax,Shipping Charge,Total Discounts,Carrier Name & Tracking Number,Ship Date,Currency,Order Status,Shipping Address",
+        '333-3,2026-09-12T10:00:00Z,Widget,1,10.00,16.00,0,0,0,CARRIER(X1),2026-09-13T01:00:00Z,AUD,Closed,"1 Example Street"',
+        '333-3,2026-09-12T10:00:00Z,Gadget,1,6.00,16.00,0,0,0,CARRIER(X1),2026-09-13T01:00:00Z,AUD,Closed,"1 Example Street"',
+      ].join("\n");
+      const first = await upload("amazon", history);
+      expect(first).toMatchObject({ receipts: 1, stored: 1, error: null });
+      const [row] = await db.query(
+        `SELECT parsed FROM email_receipts WHERE parsed->>'orderId' = '333-3'`,
+      );
+      expect(row.parsed).toMatchObject({
+        source: "amazon",
+        total: 160000,
+        currency: "AUD",
+      });
+      expect(
+        (row.parsed.items as Array<{ amount: number }>).map((i) => i.amount),
+      ).toEqual([100000, 60000]);
+      const again = await upload("amazon", history);
+      expect(again).toMatchObject({ stored: 0, duplicates: 1 });
+    });
   });
 
   describe("uploads with no mail server", () => {

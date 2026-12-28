@@ -216,9 +216,15 @@
           "step4": "[XX-Download the file when it is ready and upload it here.-XX]"
         },
         "amazon": {
-          "title": "[XX-Amazon-XX]",
+          "title": "[XX-Amazon Chrome Plugin-XX]",
           "step1": "[XX-Export your Amazon order history to CSV with an order history exporter for your browser.-XX]",
           "step2": "[XX-The file needs one row per item, with the columns Order ID, Order Date, Item Title, Item Quantity, Item Price and Charged Amount.-XX]",
+          "step3": "[XX-Upload the CSV file here.-XX]"
+        },
+        "amazonOrders": {
+          "title": "[XX-Amazon-XX]",
+          "step1": "[XX-Upload the order history CSV that Amazon provides for your orders.-XX]",
+          "step2": "[XX-It is recognised by its columns, Order ID, Product Name, Total Amount and Shipment Item Subtotal. Each row is one item, and each order's charge is read once per shipment.-XX]",
           "step3": "[XX-Upload the CSV file here.-XX]"
         },
         "tip": "[XX-Uploading the same file again is safe: a purchase already imported is not stored twice.-XX]"
