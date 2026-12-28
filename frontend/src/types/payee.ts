@@ -300,6 +300,7 @@ export interface ApplyAutoMergeGroup {
   alias?: string;
   defaultCategoryId?: string;
   backfillTransactions?: boolean;
+  keepOldNameInDescription?: boolean;
 }
 
 export interface ApplyAutoMergeFailure {

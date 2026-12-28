@@ -203,6 +203,8 @@
     "keepBadge": "Keep",
     "keepColumn": "Keep",
     "mergeColumn": "Merge",
+    "keepOldNameLabel": "Keep the old payee name in the description",
+    "keepOldNameHelp": "Transactions and bills whose payee name changes get the previous name added to their description. Applies to every group you merge.",
     "membersHelp": "Select the payee to keep. The others are merged into it.",
     "memberTransactions": "{count, plural, one {# transaction} other {# transactions}}",
     "selectedCount": "{count, plural, one {# group selected} other {# groups selected}}",

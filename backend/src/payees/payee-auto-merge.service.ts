@@ -17,6 +17,7 @@ import { matchesAliasPattern } from "./alias-match.util";
 import { aliasesConflict } from "./alias-overlap.util";
 import { insertPayeeAliasIgnoringDuplicate } from "./insert-payee-alias.util";
 import { reassignPayeeReferences } from "./payee-references";
+import { keepOldPayeeNameInDescription } from "./payee-old-name.util";
 import { COMMON_WORD_SEED } from "./payee-common-words";
 import {
   normalizePayeeName,
@@ -84,6 +85,9 @@ export interface ApplyAutoMergeGroup {
   // When true (and a default category is set), also apply that category to the
   // canonical's existing uncategorized transactions after the merge.
   backfillTransactions?: boolean;
+  // When true, each row whose payee name changes keeps the old name in its
+  // description.
+  keepOldNameInDescription?: boolean;
 }
 
 export interface ApplyAutoMergeFailure {
@@ -779,12 +783,25 @@ export class PayeeAutoMergeService {
       if (group.defaultCategoryId) await lockCategoryOwnerShared(m, userId);
       // The merge rewrites every source's transactions, reconciled ones
       // included: refused under the strict lock, before the group's first write.
+      // Keeping the old name also edits the canonical's rows when it is renamed.
+      const newName = group.canonicalName?.trim() || canonical.name;
+      const rewritten = sources.map((source) => source.id);
+      if (group.keepOldNameInDescription && newName !== canonical.name) {
+        rewritten.push(canonical.id);
+      }
       await assertReconciledRowsMatchingMutable(
         m,
         userId,
         "payee_id = ANY($2::uuid[])",
-        [sources.map((source) => source.id)],
+        [rewritten],
       );
+
+      // Before the rename and the reassignment overwrite `payee_name`.
+      if (group.keepOldNameInDescription) {
+        for (const payee of [canonical, ...sources]) {
+          await keepOldPayeeNameInDescription(m, userId, payee, newName);
+        }
+      }
 
       // Optional rename of the canonical payee.
       const canonicalName = await this.maybeRenameCanonical(

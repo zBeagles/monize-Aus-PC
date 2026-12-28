@@ -599,6 +599,52 @@ describe("PayeeAutoMergeService", () => {
       expect(mockQueryRunner.manager.save).toHaveBeenCalled();
     });
 
+    it("copies the old names into descriptions before anything is renamed", async () => {
+      await service.applyAutoMerge(userId, [
+        {
+          canonicalPayeeId: "p1",
+          sourcePayeeIds: ["p2"],
+          keepOldNameInDescription: true,
+        },
+      ]);
+
+      const copies = mockQueryRunner.query.mock.calls.filter(
+        ([sql]: [string]) => sql.includes("SET description"),
+      );
+      expect(
+        copies.map(([sql, p]: [string, unknown[]]) => [
+          sql.includes("scheduled_transactions"),
+          p[1],
+          p[2],
+          p[3],
+        ]),
+      ).toEqual([
+        [false, "p1", "Lidl", "Lidl"],
+        [true, "p1", "Lidl", "Lidl"],
+        [false, "p2", "LIDL sp. z o.o.", "Lidl"],
+        [true, "p2", "LIDL sp. z o.o.", "Lidl"],
+      ]);
+      const firstCopy =
+        mockQueryRunner.query.mock.invocationCallOrder[
+          mockQueryRunner.query.mock.calls.indexOf(copies[0])
+        ];
+      expect(firstCopy).toBeLessThan(
+        mockQueryRunner.manager.update.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("leaves descriptions alone unless asked to keep the old name", async () => {
+      await service.applyAutoMerge(userId, [
+        { canonicalPayeeId: "p1", sourcePayeeIds: ["p2"] },
+      ]);
+
+      expect(
+        mockQueryRunner.query.mock.calls.some(([sql]: [string]) =>
+          sql.includes("SET description"),
+        ),
+      ).toBe(false);
+    });
+
     it("refuses a group whose source holds a reconciled transaction under the strict lock, writing nothing", async () => {
       const m = mockQueryRunner.manager;
       mockPreferencesRepository.findOne.mockResolvedValue({

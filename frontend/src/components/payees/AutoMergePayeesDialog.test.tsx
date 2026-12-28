@@ -319,6 +319,47 @@ describe('AutoMergePayeesDialog', () => {
         sourcePayeeIds: ['p2', 'p3'],
         alias: '*LIDL*',
         backfillTransactions: false,
+        keepOldNameInDescription: false,
+      },
+    ]);
+    expect(onSuccess).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('asks to keep the old payee names when the option is on', async () => {
+    mockPreview.mockResolvedValue([lidlGroup]);
+    mockApply.mockResolvedValue({
+      groupsMerged: 1,
+      payeesMerged: 2,
+      transactionsMigrated: 7,
+      aliasesCreated: 1,
+      skippedAliases: 0,
+      transactionsBackfilled: 0,
+      skippedAliasDetails: [],
+      failures: [],
+    });
+    render(<AutoMergePayeesDialog isOpen onClose={onClose} onSuccess={onSuccess} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Preview Groups'));
+    });
+    await waitFor(() => expect(screen.getByDisplayValue('Lidl')).toBeInTheDocument());
+
+    await selectAllGroups();
+    fireEvent.click(screen.getByLabelText('Keep the old payee name in the description'));
+    await act(async () => {
+      fireEvent.click(screen.getByText(/Merge 1 Group/));
+    });
+
+    await waitFor(() => expect(mockApply).toHaveBeenCalled());
+    expect(mockApply).toHaveBeenCalledWith([
+      {
+        canonicalPayeeId: 'p1',
+        canonicalName: 'Lidl',
+        sourcePayeeIds: ['p2', 'p3'],
+        alias: '*LIDL*',
+        backfillTransactions: false,
+        keepOldNameInDescription: true,
       },
     ]);
     expect(onSuccess).toHaveBeenCalled();
@@ -381,6 +422,7 @@ describe('AutoMergePayeesDialog', () => {
         sourcePayeeIds: ['p3'],
         alias: '*LIDL*',
         backfillTransactions: false,
+        keepOldNameInDescription: false,
       },
     ]);
   });
@@ -455,6 +497,7 @@ describe('AutoMergePayeesDialog', () => {
         sourcePayeeIds: ['b2'],
         alias: '*ROYAL CITY NURSERY*',
         backfillTransactions: false,
+        keepOldNameInDescription: false,
       },
     ]);
   });
@@ -617,6 +660,7 @@ describe('AutoMergePayeesDialog', () => {
         canonicalPayeeId: 'p1',
         defaultCategoryId: 'cat-groceries',
         backfillTransactions: true,
+        keepOldNameInDescription: false,
       }),
     ]);
     expect(toast.success).toHaveBeenCalledWith('Categorized 8 transactions');
