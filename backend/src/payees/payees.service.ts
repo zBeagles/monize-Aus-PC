@@ -31,6 +31,7 @@ import {
 import { CreatePayeeDto } from "./dto/create-payee.dto";
 import { UpdatePayeeDto } from "./dto/update-payee.dto";
 import { CreatePayeeAliasDto } from "./dto/create-payee-alias.dto";
+import { MakePayeeAliasDto } from "./dto/make-payee-alias.dto";
 import { MergePayeeDto } from "./dto/merge-payee.dto";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { toCountMap } from "../common/count-map.util";
@@ -2021,6 +2022,95 @@ export class PayeesService {
       });
 
       return repo.save(alias);
+    });
+  }
+
+  /**
+   * Make a transaction's payee name an alias of another payee, found by id or
+   * created from a name. A name that is a payee of its own is merged into it.
+   * One transaction: every refusal comes before the first write, and a refusal
+   * from the merge rolls back the payee created for it.
+   */
+  async makeAlias(
+    userId: string,
+    dto: MakePayeeAliasDto,
+  ): Promise<{ payee: Payee; mergedPayeeId: string | null }> {
+    const alias = dto.alias.trim();
+    const newName = dto.newPayeeName?.trim();
+    if (!alias) {
+      throw new BadRequestException(
+        tr("errors.payees.aliasEmpty", "Alias cannot be empty"),
+      );
+    }
+
+    return withScopedDb(this.dataSource, async (m) => {
+      const payees = m.getRepository(Payee);
+      const byName = (name: string) =>
+        payees
+          .createQueryBuilder("payee")
+          .where("payee.user_id = :userId", { userId })
+          .andWhere("LOWER(payee.name) = LOWER(:name)", { name })
+          .orderBy("payee.is_active", "DESC")
+          .getOne();
+
+      const own = await byName(alias);
+      const found = dto.targetPayeeId
+        ? await this.findOne(userId, dto.targetPayeeId)
+        : newName
+          ? await byName(newName)
+          : null;
+      const targetName = found?.name ?? (dto.targetPayeeId ? "" : newName);
+      if (!targetName || targetName.toLowerCase() === alias.toLowerCase()) {
+        throw new BadRequestException(
+          tr(
+            "errors.payees.aliasTargetSame",
+            "Choose a payee with a different name",
+          ),
+        );
+      }
+      const inactive = [own, found].find((p) => p && !p.isActive);
+      if (inactive) {
+        throw new BadRequestException(
+          tr(
+            "errors.payees.aliasPayeeInactive",
+            `${inactive.name} is inactive. Reactivate it first.`,
+            { name: inactive.name },
+          ),
+        );
+      }
+
+      const aliases = m.getRepository(PayeeAlias);
+      const conflicts = (await aliases.find({ where: { userId } })).filter(
+        (existing) => aliasesConflict(alias, existing.alias),
+      );
+      const elsewhere = conflicts.find(
+        (c) => c.payeeId !== own?.id && c.payeeId !== found?.id,
+      );
+      if (elsewhere) {
+        throw new ConflictException(
+          tr(
+            "errors.payees.aliasTaken",
+            `"${alias}" conflicts with the alias "${elsewhere.alias}" of another payee`,
+            { alias, existingAlias: elsewhere.alias },
+          ),
+        );
+      }
+
+      const target =
+        found ??
+        (await payees.save(payees.create({ userId, name: targetName })));
+      if (own) {
+        await this.mergePayees(userId, {
+          targetPayeeId: target.id,
+          sourcePayeeId: own.id,
+          addAsAlias: conflicts.length === 0,
+        });
+      } else if (conflicts.length === 0) {
+        await aliases.save(
+          aliases.create({ payeeId: target.id, userId, alias }),
+        );
+      }
+      return { payee: target, mergedPayeeId: own?.id ?? null };
     });
   }
 
