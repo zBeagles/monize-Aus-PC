@@ -43,11 +43,21 @@ export const MOVED_DEFAULTS: readonly MovedDefault[] = [
     fromKey: "insurance.sub.health",
     fromParentKey: "insurance",
     fromParentName: "Insurance",
-    toKey: "healthcare.sub.health",
+    toKey: "healthcare.sub.insurance",
     toParentKey: "healthcare",
     toParentName: "Healthcare",
     fromName: "Health",
-    toName: "Health",
+    toName: "Insurance",
+  },
+  {
+    fromKey: "healthcare.sub.health",
+    fromParentKey: "healthcare",
+    fromParentName: "Healthcare",
+    toKey: "healthcare.sub.insurance",
+    toParentKey: "healthcare",
+    toParentName: "Healthcare",
+    fromName: "Health",
+    toName: "Insurance",
   },
   {
     fromKey: "bills.sub.streamingServices",
@@ -98,8 +108,12 @@ export function planDefaultMoves(
 ): DefaultMovePlan {
   const plan: DefaultMovePlan = { moves: [], releases: [] };
 
+  // Two old places can lead to one entry; only one row may claim it.
+  const claimed = new Set<string>();
   for (const move of MOVED_DEFAULTS) {
-    const taken = existing.some((c) => c.defaultKey === move.toKey);
+    const taken =
+      claimed.has(move.toKey) ||
+      existing.some((c) => c.defaultKey === move.toKey);
     const oldParent = parentOf(
       existing,
       move.fromParentKey,
@@ -121,6 +135,7 @@ export function planDefaultMoves(
       continue;
     }
     if (row.parentId !== (oldParent?.id ?? null)) {
+      claimed.add(move.toKey);
       plan.moves.push({ row, move, reparent: false });
       continue;
     }
@@ -141,6 +156,7 @@ export function planDefaultMoves(
       if (row.defaultKey) plan.releases.push(row.id);
       continue;
     }
+    claimed.add(move.toKey);
     plan.moves.push({ row, move, reparent: true });
   }
   return plan;

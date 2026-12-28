@@ -29,10 +29,13 @@ describe("default categories with Automatic sign off", () => {
       "utf8",
     );
     const listed = [...sql.matchAll(/'([A-Za-z.]+)'/g)].map((m) => m[1]);
+    // A rename under the same parent already inherits from it, so the applied
+    // migration has nothing to set for it.
     const oldPlaces = MOVED_DEFAULTS.filter(
       (m) =>
-        DEFAULT_AUTO_SIGN_OFF_KEYS.has(m.toKey.split(".")[0]) ||
-        DEFAULT_AUTO_SIGN_OFF_KEYS.has(m.toKey),
+        m.fromParentKey !== m.toParentKey &&
+        (DEFAULT_AUTO_SIGN_OFF_KEYS.has(m.toKey.split(".")[0]) ||
+          DEFAULT_AUTO_SIGN_OFF_KEYS.has(m.toKey)),
     ).map((m) => m.fromKey);
     expect(listed.sort()).toEqual(
       [...DEFAULT_AUTO_SIGN_OFF_KEYS, ...oldPlaces].sort(),

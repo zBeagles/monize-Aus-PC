@@ -39,7 +39,7 @@ describe("planDefaultMoves", () => {
     ]);
     expect(plan.moves.map((m) => [m.row.id, m.move.toKey])).toEqual([
       ["a", "automobile.sub.insurance"],
-      ["h", "healthcare.sub.health"],
+      ["h", "healthcare.sub.insurance"],
     ]);
     expect(plan.releases).toEqual([]);
   });
@@ -105,5 +105,15 @@ describe("planDefaultMoves", () => {
     ]);
     expect(plan.releases).toEqual([]);
     expect(plan.moves.map((m) => m.reparent)).toEqual([false, false]);
+  });
+
+  it("renames a Health row already moved under Healthcare", () => {
+    const plan = planDefaultMoves([
+      ...parents,
+      row("h", "Health", "hc", "healthcare.sub.health"),
+    ]);
+    expect(plan.moves).toMatchObject([
+      { move: { toKey: "healthcare.sub.insurance" }, reparent: true },
+    ]);
   });
 });

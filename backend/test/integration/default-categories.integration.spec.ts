@@ -97,7 +97,11 @@ describe("default categories (integration)", () => {
     });
     expect(parentOf(auto)).toBe("Automobile");
     expect(parentOf(health)).toBe("Healthcare");
-    expect(first.filter((c) => c.name === "Health")).toHaveLength(1);
+    expect(byId.get(health)).toMatchObject({
+      name: "Insurance",
+      defaultKey: "healthcare.sub.insurance",
+    });
+    expect(first.filter((c) => c.name === "Health")).toHaveLength(0);
     expect(await all(user.id)).toHaveLength(first.length);
   });
 
