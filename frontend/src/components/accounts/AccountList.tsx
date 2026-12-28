@@ -509,9 +509,8 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     [logicalAccounts],
   );
 
-  // Filter and sort logical accounts. Filters read the entity's primary row --
-  // the two halves of a pair share their type, status and sharing state.
-  const filteredAndSortedAccounts = useMemo(() => {
+  // Every filter but the type one, which the type picker's options also need.
+  const accountsBeforeTypeFilter = useMemo(() => {
     let result = logicalAccounts;
 
     // Apply filters
@@ -528,10 +527,6 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
     if (filterJoint) {
       result = result.filter((l) => !!l.primary.isJoint);
     }
-    if (filterTypes.length > 0) {
-      const typeSet = new Set(filterTypes);
-      result = result.filter((l) => typeSet.has(accountGroup(l.primary)));
-    }
     const search = filterSearch.trim().toLowerCase();
     if (search) {
       // Match the name the row shows and the stored name of either ledger, so
@@ -543,6 +538,18 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
           !!l.cash?.name.toLowerCase().includes(search),
       );
     }
+
+    return result;
+  }, [logicalAccounts, filterStatus, filterNetWorth, filterJoint, filterSearch]);
+
+  // Filter and sort logical accounts. Filters read the entity's primary row --
+  // the two halves of a pair share their type, status and sharing state.
+  const filteredAndSortedAccounts = useMemo(() => {
+    const typeSet = new Set(filterTypes);
+    const result =
+      filterTypes.length > 0
+        ? accountsBeforeTypeFilter.filter((l) => typeSet.has(accountGroup(l.primary)))
+        : accountsBeforeTypeFilter;
 
     // Apply sorting
     return [...result].sort((a, b) => {
@@ -582,18 +589,22 @@ export function AccountList({ accounts, institutions, brokerageMarketValues, unp
       }
       return sortDirection === 'asc' ? comparison : -comparison;
     });
-  }, [logicalAccounts, filterStatus, filterNetWorth, filterJoint, filterTypes, filterSearch, sortField, sortDirection, ownerNameOf]);
+  }, [accountsBeforeTypeFilter, filterTypes, sortField, sortDirection, ownerNameOf]);
 
   // Account-type options for the type filter, limited to the types actually
   // present and ordered to match the grouped list below (unknown types last).
   const typeOptions = useMemo<MultiSelectOption[]>(() => {
-    const present = new Set(accounts.map(accountGroup));
+    // Only the types the other filters leave, plus any already chosen.
+    const present = new Set([
+      ...accountsBeforeTypeFilter.map((l) => accountGroup(l.primary)),
+      ...(filterTypes as AccountGroupType[]),
+    ]);
     const ordered = ACCOUNT_TYPE_ORDER.filter((type) => present.has(type));
     for (const type of present) {
       if (!ordered.includes(type)) ordered.push(type);
     }
     return ordered.map((type) => ({ value: type, label: groupLabel(type) }));
-  }, [accounts, groupLabel]);
+  }, [accountsBeforeTypeFilter, filterTypes, groupLabel]);
 
   // Build a map of account IDs to names for showing linked account pairs
   const accountNameMap = useMemo(() => {

@@ -303,9 +303,21 @@ export function rollupToDirectChildren(
 export const SPECIAL_CATEGORY_FILTER_IDS = ['uncategorized', 'transfer', 'income', 'expense'] as const;
 export type SpecialCategoryFilterId = (typeof SPECIAL_CATEGORY_FILTER_IDS)[number];
 export type SpecialCategoryFilterLabels = Record<SpecialCategoryFilterId, string>;
+export type CategoryFilterLabels = SpecialCategoryFilterLabels & {
+  /** Names a parent category without its sub-categories. */
+  only: (name: string) => string;
+};
 
 export function isSpecialCategoryFilterId(id: string): id is SpecialCategoryFilterId {
   return (SPECIAL_CATEGORY_FILTER_IDS as readonly string[]).includes(id);
+}
+
+/** `only:<id>`: a parent category without its sub-categories. */
+export const CATEGORY_ONLY_PREFIX = 'only:';
+
+/** The category id behind a filter value, with any `only:` marker removed. */
+export function bareCategoryFilterId(id: string): string {
+  return id.startsWith(CATEGORY_ONLY_PREFIX) ? id.slice(CATEGORY_ONLY_PREFIX.length) : id;
 }
 
 /**
@@ -317,7 +329,7 @@ export function isSpecialCategoryFilterId(id: string): id is SpecialCategoryFilt
  */
 export function buildCategoryFilterOptions(
   categories: Category[],
-  labels: SpecialCategoryFilterLabels,
+  labels: CategoryFilterLabels,
 ): MultiSelectOption[] {
   const buildOptions = (parentId: string | null = null): MultiSelectOption[] =>
     categories
@@ -330,7 +342,18 @@ export function buildCategoryFilterOptions(
             value: cat.id,
             label: cat.name,
             parentId: cat.parentId,
-            children: children.length > 0 ? children : undefined,
+            children:
+              children.length > 0
+                ? [
+                    {
+                      value: `${CATEGORY_ONLY_PREFIX}${cat.id}`,
+                      label: labels.only(cat.name),
+                      parentId: cat.id,
+                      standalone: true,
+                    },
+                    ...children,
+                  ]
+                : undefined,
           },
         ];
       });
@@ -384,12 +407,14 @@ export function canonicalizeCategoryFilter(ids: string[], categories: Category[]
 export function resolveSelectedCategories(
   categoryIds: string[],
   categories: Category[],
-  labels: SpecialCategoryFilterLabels,
+  labels: CategoryFilterLabels,
 ): Category[] {
   return categoryIds
     .map((id) => {
       if (isSpecialCategoryFilterId(id)) return { id, name: labels[id], color: null } as Category;
-      return categories.find((c) => c.id === id);
+      const category = categories.find((c) => c.id === bareCategoryFilterId(id));
+      if (!category || id === category.id) return category;
+      return { ...category, id, name: labels.only(category.name) };
     })
     .filter((c): c is Category => c !== undefined);
 }

@@ -243,7 +243,8 @@ export class BulkUpdateDto extends BulkSelectionDto {
   @IsArray()
   @ArrayMaxSize(100)
   @IsString({ each: true })
-  @MaxLength(40, { each: true })
+  // "only:" plus a UUID is 41 characters.
+  @MaxLength(45, { each: true })
   categoryFilterIds?: string[];
 }
 

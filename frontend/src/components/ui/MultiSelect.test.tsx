@@ -28,6 +28,21 @@ const hierarchicalOptions: MultiSelectOption[] = [
 ];
 
 describe('MultiSelect', () => {
+  it('does not tick a parent whose other children are hidden', async () => {
+    const onChange = vi.fn();
+    const partial: MultiSelectOption[] = [
+      { ...hierarchicalOptions[0], partial: true, children: [hierarchicalOptions[0].children![0]] },
+    ];
+    render(<MultiSelect options={partial} value={[]} onChange={onChange} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button'));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Fruit'));
+    });
+    expect(onChange).toHaveBeenCalledWith(['fruit']);
+  });
+
   const onChange = vi.fn();
 
   beforeEach(() => {

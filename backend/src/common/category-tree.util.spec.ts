@@ -59,4 +59,12 @@ describe("getAllCategoryIdsWithChildren", () => {
       select: ["id", "parentId", "categoryType"],
     });
   });
+
+  it('takes "only:<id>" without its sub-categories', async () => {
+    const child = rows.find((r) => r.parentId !== null)!;
+    const ids = await getAllCategoryIdsWithChildren(repo(), "u1", [
+      `only:${child.parentId}`,
+    ]);
+    expect(ids).toEqual([child.parentId]);
+  });
 });

@@ -41,6 +41,7 @@ import { Account } from '@/types/account';
 import { useBillsFilters } from '@/hooks/useBillsFilters';
 import {
   filterScheduledTransactions,
+  billsFilterFacets,
   derivePayeesFromScheduledTransactions,
   deriveAccountsFromScheduledTransactions,
 } from '@/lib/bills-filters';
@@ -562,6 +563,18 @@ function BillsContent() {
     [scheduledTransactions, accounts]
   );
 
+  // Once a filter is applied, each picker offers only what the others leave.
+  const pickerFacets = useMemo(() => {
+    if (filters.activeFilterCount === 0) return undefined;
+    const byType =
+      filters.filterType === 'all'
+        ? scheduledTransactions
+        : scheduledTransactions.filter(
+            (st) => billKind(st) === (filters.filterType === 'bills' ? 'bill' : 'deposit'),
+          );
+    return billsFilterFacets(byType, filters.filterState, categories);
+  }, [scheduledTransactions, categories, filters.activeFilterCount, filters.filterType, filters.filterState]);
+
   // Filter by type and the Name/Payee/Account/Category filters, then sort by
   // effective date (considering overrides)
   const filteredTransactions = useMemo(() => {
@@ -571,7 +584,7 @@ function BillsContent() {
       return true;
     });
 
-    const shown = filterScheduledTransactions(byType, filters.filterState);
+    const shown = filterScheduledTransactions(byType, filters.filterState, categories);
     // A link names one row, so the remembered filters must not hide it. Kept
     // while the URL names it, without touching what the reader has saved.
     const linked = shown.some((t) => t.id === linkedBillId)
@@ -583,7 +596,7 @@ function BillsContent() {
       const dateB = b.nextOverride?.overrideDate || b.nextDueDate || '';
       return dateA.localeCompare(dateB);
     });
-  }, [scheduledTransactions, filterType, filters.filterState, linkedBillId]);
+  }, [scheduledTransactions, categories, filterType, filters.filterState, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
   // `billKind` the filter above uses, so a count never disagrees with its list.
@@ -874,6 +887,7 @@ function BillsContent() {
                 categories={categories}
                 payees={payees}
                 activeFilterCount={filters.activeFilterCount}
+                facets={pickerFacets}
                 onClearFilters={filters.clearFilters}
               />
             </div>

@@ -99,6 +99,12 @@ describe("parseCategoryIds()", () => {
     expect(parseCategoryIds("uncategorized")).toEqual(["uncategorized"]);
   });
 
+  it('accepts "only:<uuid>" and refuses "only:" anything else', () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    expect(parseCategoryIds(`only:${id}`)).toEqual([`only:${id}`]);
+    expect(() => parseCategoryIds("only:food")).toThrow();
+  });
+
   it("accepts the special 'transfer' value", () => {
     expect(parseCategoryIds("transfer")).toEqual(["transfer"]);
   });

@@ -138,6 +138,8 @@ import { CategoryBudgetStatus } from '@/types/budget';
 import { preferredCurrency } from '@/lib/default-currency';
 import { ViewModeToggle } from '@/components/ui/ViewModeToggle';
 import { useViewMode, type ViewMode } from '@/store/viewModeStore';
+import { useRegisterFilterFacets } from '@/hooks/useRegisterFilterFacets';
+import { narrowCategoryOptions, narrowOptions } from '@/lib/filter-facets';
 import { useRegisterCalendarMonth } from '@/hooks/useRegisterCalendarMonth';
 import { firstRegisterRowInMonth } from '@/lib/register-month-landing';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -466,6 +468,39 @@ function TransactionsContent() {
   // instead of showing a stale count after a mutation, undo/redo, or AI write
   // until a full page refresh.
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Once a filter is applied, each picker offers only what the others leave.
+  const facetParams = useMemo(
+    () => ({
+      ...calendarFilters,
+      // The calendar's dates are the month on screen, not a filter.
+      startDate: view === 'calendar' ? undefined : filters.filterStartDate || undefined,
+      endDate: view === 'calendar' ? undefined : filters.filterEndDate || undefined,
+    }),
+    [calendarFilters, view, filters.filterStartDate, filters.filterEndDate],
+  );
+  const facets = useRegisterFilterFacets(
+    facetParams,
+    filters.filtersInitialized &&
+      (filters.activeFilterCount > 0 || filters.filterAccountStatus !== ''),
+    reloadKey,
+  );
+  const pickerOptions = useMemo(() => {
+    if (!facets) {
+      return {
+        accounts: filters.accountFilterOptions,
+        payees: filters.payeeFilterOptions,
+        categories: filters.categoryFilterOptions,
+        tags: filters.tagFilterOptions,
+      };
+    }
+    return {
+      accounts: narrowOptions(filters.accountFilterOptions, facets.accountIds, filters.filterAccountIds),
+      payees: narrowOptions(filters.payeeFilterOptions, facets.payeeIds, filters.filterPayeeIds),
+      categories: narrowCategoryOptions(filters.categoryFilterOptions, categories, facets, filters.filterCategoryIds),
+      tags: narrowOptions(filters.tagFilterOptions, facets.tagIds, filters.filterTagIds),
+    };
+  }, [facets, categories, filters.accountFilterOptions, filters.payeeFilterOptions, filters.categoryFilterOptions, filters.tagFilterOptions, filters.filterAccountIds, filters.filterPayeeIds, filters.filterCategoryIds, filters.filterTagIds]);
 
   // Budget context for category indicators
   const [budgetStatusMap, setBudgetStatusMap] = useState<Record<string, CategoryBudgetStatus>>({});
@@ -2266,10 +2301,10 @@ function TransactionsContent() {
           selectedCategories={filters.selectedCategories}
           selectedPayees={filters.selectedPayees}
           selectedTags={filters.selectedTags}
-          accountFilterOptions={filters.accountFilterOptions}
-          categoryFilterOptions={filters.categoryFilterOptions}
-          payeeFilterOptions={filters.payeeFilterOptions}
-          tagFilterOptions={filters.tagFilterOptions}
+          accountFilterOptions={pickerOptions.accounts}
+          categoryFilterOptions={pickerOptions.categories}
+          payeeFilterOptions={pickerOptions.payees}
+          tagFilterOptions={pickerOptions.tags}
           formatDate={formatDate}
           bulkSelectMode={bulkSelectMode}
           onToggleBulkSelectMode={() => {
@@ -2277,6 +2312,13 @@ function TransactionsContent() {
             setBulkSelectMode(!bulkSelectMode);
           }}
           onClearFilters={filters.clearFilters}
+          applicableStatuses={facets?.statuses}
+          applicableCurrencyCodes={facets?.originalCurrencyCodes}
+          tagKeyLabels={
+            facets
+              ? narrowOptions(filters.tagFilterOptions, facets.tagKeyTagIds, filters.filterTagIds).map((o) => o.label)
+              : undefined
+          }
           hideDateRange={view === 'calendar'}
         />
 

@@ -17,6 +17,7 @@ import { Tag } from '@/types/tag';
 import { SearchInterpretation, TransactionStatus } from '@/types/transaction';
 import { TimePeriod, TIME_PERIOD_OPTIONS, resolveTimePeriod } from '@/lib/time-periods';
 import { collectTagKeys } from '@/lib/tag-key-value';
+import { narrowOptions } from '@/lib/filter-facets';
 import { orderAccountsForPicker } from '@/lib/account-utils';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useFinancialYearStartMonth } from '@/hooks/useFinancialYearStartMonth';
@@ -83,6 +84,11 @@ interface TransactionFilterPanelProps {
   categoryFilterOptions: MultiSelectOption[];
   payeeFilterOptions: MultiSelectOption[];
   tagFilterOptions: MultiSelectOption[];
+  /** Statuses and currencies the other filters leave; absent means all. */
+  applicableStatuses?: string[];
+  applicableCurrencyCodes?: string[];
+  /** Tag names the KEY:VALUE filter can draw its keys from. */
+  tagKeyLabels?: string[];
   formatDate: (date: string) => string;
   onClearFilters: () => void;
   bulkSelectMode?: boolean;
@@ -152,6 +158,9 @@ export function TransactionFilterPanel({
   categoryFilterOptions,
   payeeFilterOptions,
   tagFilterOptions,
+  applicableStatuses,
+  applicableCurrencyCodes,
+  tagKeyLabels,
   formatDate,
   onClearFilters,
   bulkSelectMode,
@@ -171,7 +180,8 @@ export function TransactionFilterPanel({
 
   // KEY:VALUE tag keys the user actually has (e.g. "country", "sector"). The
   // whole key filter is only offered when at least one key:value tag exists.
-  const availableTagKeys = collectTagKeys(tagFilterOptions.map((o) => o.label));
+  const availableTagKeys = collectTagKeys(tagKeyLabels ?? tagFilterOptions.map((o) => o.label));
+  if (filterTagKey && !availableTagKeys.includes(filterTagKey)) availableTagKeys.push(filterTagKey);
   const tagKeyOpOptions: { value: TagKeyOp; label: string }[] = [
     { value: 'hasValue', label: t('filter.tagKeyOps.hasValue') },
     { value: 'noValue', label: t('filter.tagKeyOps.noValue') },
@@ -187,6 +197,10 @@ export function TransactionFilterPanel({
     { value: TransactionStatus.RECONCILED, label: STATUS_LABELS[TransactionStatus.RECONCILED] },
     { value: TransactionStatus.VOID, label: STATUS_LABELS[TransactionStatus.VOID] },
   ];
+
+  const statusOptions = applicableStatuses
+    ? narrowOptions(STATUS_FILTER_OPTIONS, applicableStatuses, filterStatuses)
+    : STATUS_FILTER_OPTIONS;
 
   // Currency filter options: the user's active currencies, merged with any codes
   // already selected (so a filter restored from the URL still shows its chips).
@@ -208,7 +222,10 @@ export function TransactionFilterPanel({
     };
   }, []);
   const CURRENCY_FILTER_OPTIONS: MultiSelectOption[] = Array.from(
-    new Set([...activeCurrencyCodes, ...filterOriginalCurrencyCodes]),
+    new Set([
+      ...(applicableCurrencyCodes ?? activeCurrencyCodes),
+      ...filterOriginalCurrencyCodes,
+    ]),
   )
     .sort()
     .map((code) => ({ value: code, label: code }));
@@ -529,7 +546,7 @@ export function TransactionFilterPanel({
 
                 <MultiSelect
                   label={t('filter.fields.status')}
-                  options={STATUS_FILTER_OPTIONS}
+                  options={statusOptions}
                   value={filterStatuses}
                   onChange={(values) => handleArrayFilterChange(setFilterStatuses, values as TransactionStatus[])}
                   placeholder={t('filter.placeholders.statuses')}

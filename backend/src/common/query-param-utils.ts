@@ -1,5 +1,8 @@
 import { BadRequestException } from "@nestjs/common";
-import { CATEGORY_TYPE_FILTER_IDS } from "./category-tree.util";
+import {
+  CATEGORY_ONLY_PREFIX,
+  CATEGORY_TYPE_FILTER_IDS,
+} from "./category-tree.util";
 import { tr } from "../i18n/translate";
 
 export const UUID_REGEX =
@@ -101,7 +104,10 @@ export function parseCategoryIds(value?: string): string[] | undefined {
     .map((id) => id.trim())
     .filter((id) => id);
   for (const id of ids) {
-    if (!specialCategoryIds.has(id) && !UUID_REGEX.test(id)) {
+    const bare = id.startsWith(CATEGORY_ONLY_PREFIX)
+      ? id.slice(CATEGORY_ONLY_PREFIX.length)
+      : id;
+    if (!specialCategoryIds.has(id) && !UUID_REGEX.test(bare)) {
       throw new BadRequestException(
         tr("errors.common.invalidCategoryId", `Invalid category ID: ${id}`, {
           id,

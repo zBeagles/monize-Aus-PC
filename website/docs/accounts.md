@@ -267,7 +267,7 @@ Below the summary, a bar chart shows the current balance of each open account, i
 
 ### Filtering
 
-The filters above the list narrow down which accounts are shown. On a phone, each filter takes the full width of the screen, and the panel can be folded away: tap **Hide** in its header to fold it to one line, and **Show filters** to open it again; the choice is remembered in this browser. While it is folded, the header counts the filters that apply, offers **Clear**, and shows each one as a chip you can remove with its **X**. On a wider screen the filters are always shown.
+The filters above the list narrow down which accounts are shown. The **Account Type** filter offers only the types your other filters leave. On a phone, each filter takes the full width of the screen, and the panel can be folded away: tap **Hide** in its header to fold it to one line, and **Show filters** to open it again; the choice is remembered in this browser. While it is folded, the header counts the filters that apply, offers **Clear**, and shows each one as a chip you can remove with its **X**. On a wider screen the filters are always shown.
 
 - **Status** -- Switch between **All**, **Active**, and **Closed** accounts. The list opens on **Active** every time you start the app or open it in a new tab, so closed accounts stay out of the way until you ask for them. A status you pick holds while you move around the app, and **Clear** returns to **Active**.
 - **Account Type** -- Show only selected account types (e.g. only transaction and savings). It lists just the types you actually have; leaving it empty shows all types.

@@ -12,7 +12,8 @@ import {
 } from '@/components/ui/segmented-control';
 import { Account } from '@/types/account';
 import { Category } from '@/types/category';
-import { BillsPayeeOption, BillsTypeFilter } from '@/lib/bills-filters';
+import { billsFilterFacets, BillsPayeeOption, BillsTypeFilter } from '@/lib/bills-filters';
+import { narrowCategoryOptions, narrowOptions } from '@/lib/filter-facets';
 import { buildCategoryFilterOptions, resolveSelectedCategories } from '@/lib/categoryUtils';
 import { useCategoryFilterLabels } from '@/hooks/useCategoryFilterLabels';
 import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
@@ -39,6 +40,8 @@ interface BillsFilterPanelProps {
   categories: Category[];
   payees: BillsPayeeOption[];
   activeFilterCount: number;
+  /** What the other filters leave each picker; absent offers everything. */
+  facets?: ReturnType<typeof billsFilterFacets>;
   onClearFilters: () => void;
 }
 
@@ -63,6 +66,7 @@ export function BillsFilterPanel(props: BillsFilterPanelProps) {
     categories,
     payees,
     activeFilterCount,
+    facets,
     onClearFilters,
   } = props;
 
@@ -216,21 +220,25 @@ export function BillsFilterPanel(props: BillsFilterPanelProps) {
             </div>
             <MultiSelect
               label={t('filters.payeesLabel')}
-              options={payeeOptions}
+              options={facets ? narrowOptions(payeeOptions, facets.payeeIds, selectedPayeeIds) : payeeOptions}
               value={selectedPayeeIds}
               onChange={setSelectedPayeeIds}
               placeholder={t('filters.payeesPlaceholder')}
             />
             <MultiSelect
               label={t('filters.accountsLabel')}
-              options={accountOptions}
+              options={facets ? narrowOptions(accountOptions, facets.accountIds, selectedAccountIds) : accountOptions}
               value={selectedAccountIds}
               onChange={setSelectedAccountIds}
               placeholder={t('filters.accountsPlaceholder')}
             />
             <MultiSelect
               label={t('filters.categoriesLabel')}
-              options={categoryOptions}
+              options={
+                facets
+                  ? narrowCategoryOptions(categoryOptions, categories, facets, selectedCategoryIds)
+                  : categoryOptions
+              }
               value={selectedCategoryIds}
               onChange={setSelectedCategoryIds}
               placeholder={t('filters.categoriesPlaceholder')}

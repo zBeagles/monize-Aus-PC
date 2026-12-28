@@ -20,6 +20,16 @@ export interface MultiSelectOption {
    * nothing when this option is the last one left.
    */
   separatorAfter?: boolean;
+  /**
+   * A choice of its own under a parent: ticking the parent or "Select all"
+   * leaves it alone, and it does not count toward the parent's state.
+   */
+  standalone?: boolean;
+  /**
+   * Some of this parent's children are not listed, so ticking the listed ones
+   * must not tick the parent: it would take in the hidden ones too.
+   */
+  partial?: boolean;
   /** A mark drawn between the checkbox and the label: an account's institution logo. */
   icon?: ReactNode;
 }
@@ -132,7 +142,7 @@ export function MultiSelect({
     const descendants: string[] = [];
     const findInOption = (opt: MultiSelectOption) => {
       if (opt.children) {
-        opt.children.forEach(child => {
+        opt.children.filter(child => !child.standalone).forEach(child => {
           descendants.push(child.value);
           findInOption(child);
         });
@@ -191,10 +201,13 @@ export function MultiSelect({
 
       // Update parent state based on children
       const flatOption = flatOptions.find(o => o.value === optionValue);
-      if (flatOption?.parentValue) {
+      if (currentlySelected && flatOption?.parentValue && !flatOption.standalone) {
+        newValue = newValue.filter(v => v !== flatOption.parentValue);
+      }
+      if (flatOption?.parentValue && !flatOption.standalone) {
         const parentOpt = optionMap.get(flatOption.parentValue);
-        if (parentOpt?.children) {
-          const allSiblingsSelected = parentOpt.children.every(sibling =>
+        if (parentOpt?.children && !parentOpt.partial) {
+          const allSiblingsSelected = parentOpt.children.filter(child => !child.standalone).every(sibling =>
             sibling.value === optionValue ? !currentlySelected : newValue.includes(sibling.value)
           );
 
@@ -218,7 +231,7 @@ export function MultiSelect({
 
   // Select all / clear all - only affects visible (filtered) options
   const handleSelectAll = () => {
-    const visibleValues = filteredOptions.map(o => o.value);
+    const visibleValues = filteredOptions.filter(o => !o.standalone).map(o => o.value);
     // Add all visible options to current selection
     const newValue = [...new Set([...value, ...visibleValues])];
     onChange(newValue);

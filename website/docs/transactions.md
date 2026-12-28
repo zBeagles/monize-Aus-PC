@@ -292,6 +292,10 @@ The filter panel provides powerful options for finding specific transactions. **
 | **Attachments** | **Yes** or **No** to find transactions with or without attachments |
 | **Search** | Free text, or the [search syntax](#search-syntax) |
 
+Once a filter is applied, the **Accounts**, **Payees**, **Categories**, **Tags**, **Tag key**, **Status** and **Currency** lists offer only the choices that still match something under your other filters. A list is not narrowed by its own selection, so you can add a second choice to it, and what you have already chosen stays listed so you can untick it.
+
+Ticking a parent category includes its sub-categories. To see only what is filed on the parent itself, tick the **only (no sub-categories)** choice listed just under it.
+
 Choosing **Transfers** in the category filter lists every transfer, including a split's transfer line: the split shows only that line and its amount, as a split filtered by category shows only its matching lines. A bulk edit of all matching transactions leaves such a split unchanged.
 
 > [!NOTE]

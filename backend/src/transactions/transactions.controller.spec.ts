@@ -1182,6 +1182,46 @@ describe("TransactionsController", () => {
     });
   });
 
+  describe("getFilterFacets()", () => {
+    beforeEach(() => {
+      mockService.findRegisterFacets = jest.fn().mockResolvedValue({});
+    });
+
+    it("lists accounts without the account selection it feeds", async () => {
+      await controller.getFilterFacets(mockReq, undefined, uuid1);
+
+      expect(mockService.findRegisterFacets).toHaveBeenCalledWith(
+        expect.objectContaining({ accountIds: [uuid1] }),
+        expect.objectContaining({ accountIds: undefined }),
+      );
+    });
+
+    it("keeps a delegate to the readable accounts in both scopes", async () => {
+      mockDelegationService.readableAccountIds.mockResolvedValue([uuid2]);
+      const actingReq = {
+        user: { id: "owner-1", isActing: true, delegationId: "del-1" },
+      };
+
+      await controller.getFilterFacets(actingReq, undefined, uuid2);
+
+      expect(mockService.findRegisterFacets).toHaveBeenCalledWith(
+        expect.objectContaining({ accountIds: [uuid2] }),
+        expect.objectContaining({ accountIds: [uuid2] }),
+      );
+    });
+
+    it("answers a delegate with no readable accounts with nothing", async () => {
+      const actingReq = {
+        user: { id: "owner-1", isActing: true, delegationId: "del-1" },
+      };
+
+      const result = await controller.getFilterFacets(actingReq);
+
+      expect(result.payeeIds).toEqual([]);
+      expect(mockService.findRegisterFacets).not.toHaveBeenCalled();
+    });
+  });
+
   describe("findOne()", () => {
     it("answers with the row as the register shows it, counts included", async () => {
       const expected = {

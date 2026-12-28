@@ -145,7 +145,8 @@
     "uncategorized": "Uncategorized",
     "transfers": "Transfers",
     "allIncome": "All income categories",
-    "allExpenses": "All expense categories"
+    "allExpenses": "All expense categories",
+    "only": "{name} only (no sub-categories)"
   },
   "combobox": {
     "createOption": "Create \"{value}\"",
