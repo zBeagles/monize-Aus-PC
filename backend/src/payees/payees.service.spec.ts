@@ -2918,6 +2918,34 @@ describe("PayeesService", () => {
     });
   });
 
+  describe("findAliasMatches", () => {
+    it("returns the other payees the alias matches", async () => {
+      aliasRepository.findOne.mockResolvedValue({
+        id: "a1",
+        payeeId: "payee-1",
+        userId,
+        alias: "LIDL*",
+      });
+      payeesRepository.find.mockResolvedValue([
+        { id: "payee-1", name: "Lidl" },
+        { id: "payee-2", name: "LIDL WARSZAWA" },
+        { id: "payee-3", name: "Aldi" },
+      ]);
+
+      await expect(service.findAliasMatches(userId, "a1")).resolves.toEqual([
+        { id: "payee-2", name: "LIDL WARSZAWA" },
+      ]);
+    });
+
+    it("refuses an alias that is not the user's", async () => {
+      aliasRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.findAliasMatches(userId, "a1")).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
   describe("findPayeeByAlias", () => {
     it("should find a payee by matching alias pattern", async () => {
       const matchedPayee = { ...mockPayee };

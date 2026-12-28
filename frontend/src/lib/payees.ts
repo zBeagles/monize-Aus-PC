@@ -17,6 +17,7 @@ import {
   PayeeAlias,
   CreatePayeeAliasData,
   MergePayeeData,
+  AliasMatch,
   MergePayeeResult,
   AutoMergePreviewParams,
   AutoMergeGroup,
@@ -282,6 +283,12 @@ export const payeesApi = {
   createAlias: async (data: CreatePayeeAliasData): Promise<PayeeAlias> => {
     const response = await apiClient.post<PayeeAlias>('/payees/aliases', data);
     invalidateCache('payees:');
+    return response.data;
+  },
+
+  // Other payees whose name an alias matches
+  getAliasMatches: async (aliasId: string): Promise<AliasMatch[]> => {
+    const response = await apiClient.get<AliasMatch[]>(`/payees/aliases/${aliasId}/matches`);
     return response.data;
   },
 

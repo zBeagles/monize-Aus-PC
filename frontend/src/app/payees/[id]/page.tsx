@@ -787,7 +787,7 @@ function PayeeDetailContent() {
                   <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
                     {t('aliasesTab.description')}
                   </p>
-                  <PayeeAliasManager payeeId={payee.id} />
+                  <PayeeAliasManager payeeId={payee.id} onMerged={reloadAll} />
                 </div>
               </TabPanel>
             </div>
@@ -808,6 +808,7 @@ function PayeeDetailContent() {
               onCancel={close}
               onDirtyChange={setFormDirty}
               submitRef={formSubmitRef}
+              onPayeesMerged={reloadAll}
             />
           )}
         </Modal>

@@ -251,6 +251,11 @@ export interface CreatePayeeAliasData {
   alias: string;
 }
 
+export interface AliasMatch {
+  id: string;
+  name: string;
+}
+
 export interface MergePayeeData {
   targetPayeeId: string;
   sourcePayeeId: string;
@@ -300,6 +305,7 @@ export interface ApplyAutoMergeGroup {
   alias?: string;
   defaultCategoryId?: string;
   backfillTransactions?: boolean;
+  keepOldNameInDescription?: boolean;
 }
 
 export interface ApplyAutoMergeFailure {

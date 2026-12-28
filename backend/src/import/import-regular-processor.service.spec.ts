@@ -408,6 +408,31 @@ describe("ImportRegularProcessorService", () => {
       expect(managerOf(ctx).save).toHaveBeenCalled();
     });
 
+    it("appends the original name to the memo when an alias replaces it", async () => {
+      const ctx = makeContext();
+      managerOf(ctx).find.mockResolvedValue([
+        {
+          alias: "LIDL*",
+          payee: { id: "p1", name: "Lidl", defaultCategoryId: null },
+        },
+      ]);
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -5,
+        payee: "LIDL WARSZAWA",
+        memo: "food",
+      });
+
+      expect(managerOf(ctx).create).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          payeeName: "Lidl",
+          description: "food; LIDL WARSZAWA",
+        }),
+      );
+    });
+
     it("should set RECONCILED status when reconciled flag is true", async () => {
       const ctx = makeContext();
       const qifTx = {

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { PayeeAlias } from '@/types/payee';
+import { AliasMatch, PayeeAlias } from '@/types/payee';
+import { AliasMatchMergeDialog } from './AliasMatchMergeDialog';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -13,13 +14,16 @@ import { getErrorMessage } from '@/lib/errors';
 interface PayeeAliasManagerProps {
   payeeId?: string;
   onPendingAliasesChange?: (aliases: string[]) => void;
+  /** Called after matching payees were merged into this one. */
+  onMerged?: () => void;
 }
 
-export function PayeeAliasManager({ payeeId, onPendingAliasesChange }: PayeeAliasManagerProps) {
+export function PayeeAliasManager({ payeeId, onPendingAliasesChange, onMerged }: PayeeAliasManagerProps) {
   const t = useTranslations('payees');
   const [aliases, setAliases] = useState<PayeeAlias[]>([]);
   const [pendingAliases, setPendingAliases] = useState<string[]>([]);
   const [newAlias, setNewAlias] = useState('');
+  const [matches, setMatches] = useState<AliasMatch[]>([]);
   const isLocalMode = !payeeId;
 
   const [isLoading, setIsLoading] = useState(!isLocalMode);
@@ -80,6 +84,12 @@ export function PayeeAliasManager({ payeeId, onPendingAliasesChange }: PayeeAlia
       setAliases((prev) => [...prev, created].sort((a, b) => a.alias.localeCompare(b.alias)));
       setNewAlias('');
       toast.success(t('aliases.toasts.added', { alias: trimmed }));
+      // The alias is saved either way; only the offer to merge can fail here.
+      try {
+        setMatches(await payeesApi.getAliasMatches(created.id));
+      } catch (error) {
+        toast.error(getErrorMessage(error, t('aliases.matches.loadFailed')));
+      }
     } catch (error) {
       toast.error(getErrorMessage(error, t('aliases.toasts.addFailed')));
     } finally {
@@ -185,6 +195,18 @@ export function PayeeAliasManager({ payeeId, onPendingAliasesChange }: PayeeAlia
           {isAdding ? t('aliases.adding') : t('aliases.addButton')}
         </Button>
       </div>
+
+      {payeeId && (
+        <AliasMatchMergeDialog
+          payeeId={payeeId}
+          matches={matches}
+          onClose={() => setMatches([])}
+          onMerged={() => {
+            loadAliases();
+            onMerged?.();
+          }}
+        />
+      )}
     </div>
   );
 }

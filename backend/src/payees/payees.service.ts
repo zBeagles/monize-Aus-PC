@@ -35,6 +35,7 @@ import { MergePayeeDto } from "./dto/merge-payee.dto";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { toCountMap } from "../common/count-map.util";
 import { matchesAliasPattern } from "./alias-match.util";
+import { keepOldPayeeNameInDescription } from "./payee-old-name.util";
 import { aliasesConflict } from "./alias-overlap.util";
 import { insertPayeeAliasIgnoringDuplicate } from "./insert-payee-alias.util";
 import {
@@ -2073,6 +2074,42 @@ export class PayeesService {
     return null;
   }
 
+  /**
+   * The other payees whose name the alias matches, which the client offers to
+   * merge into the alias's payee. Read-only.
+   */
+  async findAliasMatches(
+    userId: string,
+    aliasId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    return withScopedDb(this.dataSource, async (m) => {
+      const alias = await m.getRepository(PayeeAlias).findOne({
+        where: { id: aliasId, userId },
+      });
+      if (!alias) {
+        throw new NotFoundException(
+          tr(
+            "errors.payees.aliasNotFound",
+            `Alias with ID ${aliasId} not found`,
+            { id: aliasId },
+          ),
+        );
+      }
+      const payees = await m.getRepository(Payee).find({
+        // Only an active payee can be merged away, as on the Payees page.
+        where: { userId, isActive: true },
+        select: ["id", "name"],
+        order: { name: "ASC" },
+      });
+      return payees
+        .filter(
+          (p) =>
+            p.id !== alias.payeeId && matchesAliasPattern(p.name, alias.alias),
+        )
+        .map(({ id, name }) => ({ id, name }));
+    });
+  }
+
   /** What a merge of this payee repoints besides transactions, for the dialog. */
   async getMergeImpact(
     userId: string,
@@ -2119,6 +2156,13 @@ export class PayeesService {
       await assertReconciledRowsMatchingMutable(m, userId, "payee_id = $2", [
         sourcePayeeId,
       ]);
+      // The old name is kept in each row's description, before it is replaced.
+      await keepOldPayeeNameInDescription(
+        m,
+        userId,
+        sourcePayee,
+        targetPayee.name,
+      );
       // 1. Point everything that references the source (transactions,
       // scheduled transactions, aliases, warranties, ...) at the target, so the
       // delete below has nothing left to clear.

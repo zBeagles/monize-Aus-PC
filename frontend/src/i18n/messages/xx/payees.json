@@ -124,6 +124,7 @@
     "willMoveTransactions": "[XX-Move all transactions from \"{source}\" to \"{target}\"-XX]",
     "willRepointRules": "[XX-{count, plural, one {Change # rule that uses \"{source}\" to use \"{target}\" instead} other {Change # rules that use \"{source}\" to use \"{target}\" instead}}-XX]",
     "willRepointReports": "[XX-{count, plural, one {Change # custom report that filters by \"{source}\" to filter by \"{target}\" instead} other {Change # custom reports that filter by \"{source}\" to filter by \"{target}\" instead}}-XX]",
+    "willKeepName": "[XX-Add \"{source}\" to the description of the moved transactions and bills-XX]",
     "willAddAlias": "[XX-Add \"{source}\" as an alias so future imports auto-match-XX]",
     "willDelete": "[XX-Delete the \"{source}\" payee-XX]",
     "merging": "[XX-Merging...-XX]",
@@ -203,6 +204,8 @@
     "keepBadge": "[XX-Keep-XX]",
     "keepColumn": "[XX-Keep-XX]",
     "mergeColumn": "[XX-Merge-XX]",
+    "keepOldNameLabel": "[XX-Keep the old payee name in the description-XX]",
+    "keepOldNameHelp": "[XX-Transactions and bills whose payee name changes get the previous name added to their description. Applies to every group you merge.-XX]",
     "membersHelp": "[XX-Select the payee to keep. The others are merged into it.-XX]",
     "memberTransactions": "[XX-{count, plural, one {# transaction} other {# transactions}}-XX]",
     "selectedCount": "[XX-{count, plural, one {# group selected} other {# groups selected}}-XX]",
@@ -284,6 +287,14 @@
     "addButton": "[XX-Add-XX]",
     "adding": "[XX-Adding...-XX]",
     "placeholder": "[XX-e.g., STARBUCKS #*-XX]",
+    "matches": {
+      "title": "[XX-Merge matching payees?-XX]",
+      "message": "[XX-{count, plural, one {# existing payee matches the new alias. Merging moves its transactions here, keeps its old name in their descriptions and deletes it.} other {# existing payees match the new alias. Merging moves their transactions here, keeps their old names in the descriptions and deletes them.}}-XX]",
+      "confirm": "[XX-Merge-XX]",
+      "cancel": "[XX-Keep separate-XX]",
+      "merged": "[XX-{count, plural, one {Merged # payee} other {Merged # payees}}-XX]",
+      "loadFailed": "[XX-The alias was saved, but matching payees could not be checked-XX]"
+    },
     "toasts": {
       "alreadyAdded": "[XX-Alias \"{alias}\" already added-XX]",
       "added": "[XX-Alias \"{alias}\" added-XX]",

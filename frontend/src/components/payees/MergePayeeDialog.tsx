@@ -151,6 +151,7 @@ export function MergePayeeDialog({
               <li>
                 {t('merge.willMoveTransactions', { source: sourcePayee.name, target: targetPayee.name })}
               </li>
+              <li>{t('merge.willKeepName', { source: sourcePayee.name })}</li>
               {impact && impact.rules > 0 && (
                 <li>
                   {t('merge.willRepointRules', {

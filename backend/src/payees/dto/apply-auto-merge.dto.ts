@@ -73,6 +73,16 @@ export class AutoMergeGroupDto {
   @IsOptional()
   @IsBoolean()
   backfillTransactions?: boolean;
+
+  @ApiProperty({
+    required: false,
+    example: true,
+    description:
+      "When true, transactions and scheduled transactions whose payee name changes keep the old name in their description",
+  })
+  @IsOptional()
+  @IsBoolean()
+  keepOldNameInDescription?: boolean;
 }
 
 export class ApplyAutoMergeDto {

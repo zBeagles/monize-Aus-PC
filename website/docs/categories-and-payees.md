@@ -318,7 +318,7 @@ When a transaction is imported (via CSV, OFX/QFX, or QIF), Monize resolves the p
 2. **Alias match** -- If a payee alias pattern matches the imported name, use the canonical payee
 3. **Create new** -- If no match is found, create a new payee
 
-When an alias matches, the transaction is assigned to the alias's parent payee, and that payee's default category is applied.
+When an alias matches, the transaction is assigned to the alias's parent payee, and that payee's default category is applied. When a file import or bank sync replaces a name this way, the original name is added to the transaction's description, after any text already there (a description too long to take it is left as it is).
 
 #### Creating Aliases
 
@@ -342,6 +342,10 @@ Aliases support the `*` wildcard character, which matches zero or more character
 > [!TIP]
 > Set up aliases for your most common payees before importing transactions. For example, create a "Starbucks" payee with alias `STARBUCKS*` to catch all Starbucks locations in your bank file.
 
+#### Merging Payees an Alias Matches
+
+When you save a new alias and other active payees you already have match it, Monize lists them and offers to merge them into the alias's payee. Nothing is merged unless you choose **Merge**. Their old names are added to the descriptions of the moved transactions and bills.
+
 #### Managing Aliases
 
 - Aliases are displayed alphabetically below the alias input field
@@ -362,6 +366,8 @@ If you have duplicate payees (e.g., "Amazon" and "Amazon.com"), you can merge th
    - Leave **Add "..." as an alias on the target payee** ticked (the default) so future imports with the old name match the payee you keep
    - The dialog lists what will happen under **This will:**
 4. Click **Merge Payee**
+
+The old payee name is added to the description of each moved transaction and bill, after any text already there.
 
 ![The Merge Payee dialog moving one payee's transactions into another, with the old name added as an alias](images/payees-merge-dialog.png)
 
@@ -401,6 +407,8 @@ While [Merging Payees](#merging-payees) handles duplicates one at a time, **Auto
 3. Click **Preview Groups** to see the suggested groups
 
 ![The Auto-Merge Payees dialog: the backup recommendation, the settings of the scan and the result of Preview Groups](images/payees-auto-merge.png)
+
+To keep a record of the names that disappear, turn on **Keep the old payee name in the description** above the groups. Every transaction and bill whose payee name changes then gets the previous name added to its description; an existing description is kept, with the name added after a semicolon. A description too long to take the name is left as it is.
 
 > [!TIP]
 > Auto-Merge makes sweeping changes across many payees at once. The dialog recommends creating a backup first, so you can roll back if a group merges more than you intended.

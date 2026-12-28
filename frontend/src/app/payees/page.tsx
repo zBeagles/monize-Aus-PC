@@ -12,6 +12,7 @@ import { PayeeForm } from '@/components/payees/PayeeForm';
 import { PayeeList, type SortField, type SortDirection } from '@/components/payees/PayeeList';
 import { CategoryAutoAssignDialog } from '@/components/payees/CategoryAutoAssignDialog';
 import { DeactivateUnusedPayeesDialog } from '@/components/payees/DeactivateUnusedPayeesDialog';
+import { AliasMatchMergeDialog } from '@/components/payees/AliasMatchMergeDialog';
 import { AutoMergePayeesDialog } from '@/components/payees/AutoMergePayeesDialog';
 import { Modal } from '@/components/ui/Modal';
 import { PayeeLookupSection } from '@/components/settings/payee-lookup/PayeeLookupSection';
@@ -21,7 +22,7 @@ import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
 import { buildCategoryColorMap, buildCategoryIconMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
 import { MergePayeeDialog } from '@/components/payees/MergePayeeDialog';
-import { Payee, PayeeStatusFilter, PayeeCategoryFilter } from '@/types/payee';
+import { Payee, PayeeStatusFilter, PayeeCategoryFilter, AliasMatch } from '@/types/payee';
 import { Category } from '@/types/category';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -60,6 +61,7 @@ function PayeesContent() {
   const [showAutoAssign, setShowAutoAssign] = useState(false);
   const [showDeactivate, setShowDeactivate] = useState(false);
   const [showAutoMerge, setShowAutoMerge] = useState(false);
+  const [aliasMerge, setAliasMerge] = useState<{ payeeId: string; matches: AliasMatch[] } | null>(null);
   const [showApplyDefaults, setShowApplyDefaults] = useState(false);
   const [showLookupSettings, setShowLookupSettings] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -137,9 +139,11 @@ function PayeesContent() {
 
         // Create any aliases that were added during payee creation
         let aliasCount = 0;
+        const createdAliasIds: string[] = [];
         if (pendingAliases && pendingAliases.length > 0) {
           for (const alias of pendingAliases) {
-            await payeesApi.createAlias({ payeeId: created.id, alias });
+            const saved = await payeesApi.createAlias({ payeeId: created.id, alias });
+            createdAliasIds.push(saved.id);
             aliasCount++;
           }
         }
@@ -147,10 +151,23 @@ function PayeesContent() {
         toast.success(t('page.toasts.created'));
         close();
         setPayees(prev => [{ ...created, aliasCount }, ...prev]);
+        offerAliasMerge(created.id, createdAliasIds);
       }
     } catch (error) {
       toast.error(getErrorMessage(error, editingItem ? t('page.toasts.updateFailed') : t('page.toasts.createFailed')));
       throw error;
+    }
+  };
+
+  // Existing payees the new payee's aliases match. A failed lookup leaves the
+  // payee and its aliases saved, so it is reported on its own.
+  const offerAliasMerge = async (payeeId: string, aliasIds: string[]) => {
+    try {
+      const found = await Promise.all(aliasIds.map((id) => payeesApi.getAliasMatches(id)));
+      const matches = [...new Map(found.flat().map((m) => [m.id, m])).values()];
+      if (matches.length > 0) setAliasMerge({ payeeId, matches });
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('aliases.matches.loadFailed')));
     }
   };
 
@@ -478,6 +495,7 @@ function PayeesContent() {
             onCancel={close}
             onDirtyChange={setFormDirty}
             submitRef={formSubmitRef}
+            onPayeesMerged={loadData}
           />
         </Modal>
         <UnsavedChangesDialog {...unsavedChangesDialog} />
@@ -553,6 +571,15 @@ function PayeesContent() {
       />
 
       {/* Auto-Merge Payees Dialog */}
+      {aliasMerge && (
+        <AliasMatchMergeDialog
+          payeeId={aliasMerge.payeeId}
+          matches={aliasMerge.matches}
+          onClose={() => setAliasMerge(null)}
+          onMerged={loadData}
+        />
+      )}
+
       <AutoMergePayeesDialog
         isOpen={showAutoMerge}
         onClose={() => setShowAutoMerge(false)}

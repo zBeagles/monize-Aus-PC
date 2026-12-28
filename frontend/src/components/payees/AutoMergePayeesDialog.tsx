@@ -94,6 +94,8 @@ export function AutoMergePayeesDialog({
   const [ignoreCommonWords, setIgnoreCommonWords] = useState(false);
   const [commonWordMinVariants, setCommonWordMinVariants] = useState(5);
 
+  const [keepOldName, setKeepOldName] = useState(false);
+
   const [groups, setGroups] = useState<EditableGroup[]>([]);
   const [hasPreviewLoaded, setHasPreviewLoaded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -213,6 +215,7 @@ export function AutoMergePayeesDialog({
         defaultCategoryId: g.defaultCategoryId || undefined,
         // Backfill only makes sense alongside a chosen default category.
         backfillTransactions: g.backfillTransactions && !!g.defaultCategoryId,
+        keepOldNameInDescription: keepOldName,
       }));
 
       const result = await payeesApi.applyAutoMerge(payload);
@@ -536,6 +539,24 @@ export function AutoMergePayeesDialog({
                 </div>
               )}
             </div>
+
+            {groups.length > 0 && (
+              <div className="mb-4">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <ToggleSwitch
+                    checked={keepOldName}
+                    onChange={setKeepOldName}
+                    label={t('autoMerge.keepOldNameLabel')}
+                  />
+                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                    {t('autoMerge.keepOldNameLabel')}
+                  </span>
+                </label>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  {t('autoMerge.keepOldNameHelp')}
+                </p>
+              </div>
+            )}
 
             {groups.length === 0 ? (
               <div className="text-center py-8 text-gray-500 dark:text-gray-400">
