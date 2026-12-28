@@ -20,7 +20,9 @@ export function useRegisterFilterFacets(
   enabled: boolean,
   refreshKey: number,
 ): RegisterFilterFacets | null {
-  const [facets, setFacets] = useState<RegisterFilterFacets | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; facets: RegisterFilterFacets } | null>(
+    null,
+  );
   const paramsRef = useRef(params);
   const latestRef = useRef(0);
   const key = JSON.stringify(params);
@@ -36,15 +38,16 @@ export function useRegisterFilterFacets(
       transactionsApi
         .getFilterFacets(paramsRef.current)
         .then((next) => {
-          if (latestRef.current === seq) setFacets(next);
+          if (latestRef.current === seq) setAnswer({ key, facets: next });
         })
         .catch((error) => {
           logger.error('Failed to load filter facets:', error);
-          if (latestRef.current === seq) setFacets(null);
+          if (latestRef.current === seq) setAnswer(null);
         });
     }, 300);
     return () => clearTimeout(timer);
   }, [key, enabled, refreshKey]);
 
-  return enabled ? facets : null;
+  // An answer to other filters is not an answer to these.
+  return enabled && answer?.key === key ? answer.facets : null;
 }

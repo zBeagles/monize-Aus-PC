@@ -57,28 +57,31 @@ export function narrowCategoryOptions(
     (value === "transfer" && facets.transfer) ||
     ((value === "income" || value === "expense") && usedTypes.has(value));
 
+  const isOnly = (option: MultiSelectOption) => option.value.startsWith(CATEGORY_ONLY_PREFIX);
+  const isReal = (option: MultiSelectOption) => !isOnly(option);
+
   const narrow = (list: MultiSelectOption[]): MultiSelectOption[] =>
     list.flatMap((option) => {
-      const children = option.children ? narrow(option.children) : [];
-      const isOnly = option.value.startsWith(CATEGORY_ONLY_PREFIX);
+      const all = option.children ?? [];
+      const children = narrow(all);
       const keep =
         picked.has(option.value) ||
         isPseudoApplicable(option.value) ||
         used.has(bareCategoryFilterId(option.value)) ||
-        children.some((child) => !child.value.startsWith(CATEGORY_ONLY_PREFIX));
-      // "<parent> only" means nothing once no sub-category is left beside it.
-      if (
-        !keep ||
-        (isOnly &&
-          !picked.has(option.value) &&
-          !used.has(bareCategoryFilterId(option.value)))
-      ) {
-        return [];
-      }
-      const hasChildren = children.some(
-        (child) => !child.value.startsWith(CATEGORY_ONLY_PREFIX),
-      );
-      return [{ ...option, children: hasChildren ? children : undefined }];
+        children.length > 0;
+      if (!keep) return [];
+      // "<parent> only" stands beside a sub-category, or while it is ticked.
+      const shown = children.some((child) => isReal(child) || picked.has(child.value))
+        ? children
+        : [];
+      const partial = shown.filter(isReal).length < all.filter(isReal).length;
+      return [
+        {
+          ...option,
+          children: shown.length > 0 ? shown : undefined,
+          ...(partial && shown.length > 0 ? { partial } : {}),
+        },
+      ];
     });
 
   // The builder lists the pseudo-ids and the top level flat; children nest.

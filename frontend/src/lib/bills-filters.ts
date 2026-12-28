@@ -1,6 +1,7 @@
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { type CategoryTypeSource, isIncomeCategory } from '@/lib/category-type';
-import { bareCategoryFilterId } from '@/lib/categoryUtils';
+import { bareCategoryFilterId, CATEGORY_ONLY_PREFIX } from '@/lib/categoryUtils';
+import type { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
 import { Account } from '@/types/account';
 
@@ -41,6 +42,16 @@ export function derivePayeesFromScheduledTransactions(
   return Array.from(byId.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** A category and everything under it, as the server expands a parent id. */
+function withSubCategories(id: string, categories: readonly Category[]): string[] {
+  return [
+    id,
+    ...categories
+      .filter((c) => c.parentId === id)
+      .flatMap((c) => withSubCategories(c.id, categories)),
+  ];
+}
+
 /**
  * Whether a scheduled transaction matches the selected category filters.
  * Mirrors the Transactions category filter semantics (TransactionSearchUtil):
@@ -53,6 +64,7 @@ export function derivePayeesFromScheduledTransactions(
 function scheduledTransactionMatchesCategories(
   t: ScheduledTransaction,
   selectedCategoryIds: string[],
+  categories: readonly Category[],
 ): boolean {
   const realIds: string[] = [];
   let wantUncategorized = false;
@@ -63,7 +75,8 @@ function scheduledTransactionMatchesCategories(
     else if (id === 'transfer') wantTransfer = true;
     else if (id === 'income') wantTypes.push(true);
     else if (id === 'expense') wantTypes.push(false);
-    else realIds.push(bareCategoryFilterId(id));
+    else if (id.startsWith(CATEGORY_ONLY_PREFIX)) realIds.push(bareCategoryFilterId(id));
+    else realIds.push(...withSubCategories(id, categories));
   }
 
   if (realIds.length > 0) {
@@ -99,6 +112,7 @@ function scheduledTransactionMatchesCategories(
 export function filterScheduledTransactions(
   transactions: ScheduledTransaction[],
   filters: BillsFilterState,
+  categories: readonly Category[] = [],
 ): ScheduledTransaction[] {
   const name = filters.nameSearch.trim().toLowerCase();
 
@@ -122,7 +136,7 @@ export function filterScheduledTransactions(
 
     if (
       filters.selectedCategoryIds.length > 0 &&
-      !scheduledTransactionMatchesCategories(t, filters.selectedCategoryIds)
+      !scheduledTransactionMatchesCategories(t, filters.selectedCategoryIds, categories)
     ) {
       return false;
     }
@@ -154,9 +168,10 @@ export function deriveAccountsFromScheduledTransactions(
 export function billsFilterFacets(
   scheduled: ScheduledTransaction[],
   filters: BillsFilterState,
+  categories: readonly Category[] = [],
 ) {
   const without = (key: keyof BillsFilterState) =>
-    filterScheduledTransactions(scheduled, { ...filters, [key]: [] });
+    filterScheduledTransactions(scheduled, { ...filters, [key]: [] }, categories);
   const forCategories = without('selectedCategoryIds');
   return {
     accountIds: without('selectedAccountIds').map((t) => t.accountId),

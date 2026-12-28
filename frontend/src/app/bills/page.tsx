@@ -572,8 +572,8 @@ function BillsContent() {
         : scheduledTransactions.filter(
             (st) => billKind(st) === (filters.filterType === 'bills' ? 'bill' : 'deposit'),
           );
-    return billsFilterFacets(byType, filters.filterState);
-  }, [scheduledTransactions, filters.activeFilterCount, filters.filterType, filters.filterState]);
+    return billsFilterFacets(byType, filters.filterState, categories);
+  }, [scheduledTransactions, categories, filters.activeFilterCount, filters.filterType, filters.filterState]);
 
   // Filter by type and the Name/Payee/Account/Category filters, then sort by
   // effective date (considering overrides)
@@ -584,7 +584,7 @@ function BillsContent() {
       return true;
     });
 
-    const shown = filterScheduledTransactions(byType, filters.filterState);
+    const shown = filterScheduledTransactions(byType, filters.filterState, categories);
     // A link names one row, so the remembered filters must not hide it. Kept
     // while the URL names it, without touching what the reader has saved.
     const linked = shown.some((t) => t.id === linkedBillId)

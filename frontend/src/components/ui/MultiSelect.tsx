@@ -25,6 +25,11 @@ export interface MultiSelectOption {
    * leaves it alone, and it does not count toward the parent's state.
    */
   standalone?: boolean;
+  /**
+   * Some of this parent's children are not listed, so ticking the listed ones
+   * must not tick the parent: it would take in the hidden ones too.
+   */
+  partial?: boolean;
   /** A mark drawn between the checkbox and the label: an account's institution logo. */
   icon?: ReactNode;
 }
@@ -196,9 +201,12 @@ export function MultiSelect({
 
       // Update parent state based on children
       const flatOption = flatOptions.find(o => o.value === optionValue);
+      if (currentlySelected && flatOption?.parentValue && !flatOption.standalone) {
+        newValue = newValue.filter(v => v !== flatOption.parentValue);
+      }
       if (flatOption?.parentValue && !flatOption.standalone) {
         const parentOpt = optionMap.get(flatOption.parentValue);
-        if (parentOpt?.children) {
+        if (parentOpt?.children && !parentOpt.partial) {
           const allSiblingsSelected = parentOpt.children.filter(child => !child.standalone).every(sibling =>
             sibling.value === optionValue ? !currentlySelected : newValue.includes(sibling.value)
           );
