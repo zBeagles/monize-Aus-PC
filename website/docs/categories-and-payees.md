@@ -78,6 +78,8 @@ The categories Monize comes with are marked **Default**. Once you have any categ
 
 Automobile insurance is the default **Insurance** subcategory of **Automobile**, and **Disability** and **Health** are under **Healthcare**. Categories you already have in the old places under **Insurance** are moved there, with their transactions, the next time Monize starts or after a restore. One whose new place already has a category of that name stays where it is as your own.
 
+**TV Streaming Service** is a default subcategory of **Leisure**. It replaces **Streaming Services** under **Bills**, which is moved and renamed in the same way.
+
 A default category has **Hide** in place of **Delete**. Hiding works like deleting: the same checks, and the same choice of where its transactions go. The category is then offered nowhere, and stays on the Categories page greyed out and marked **Hidden**. Click **Unhide** to use it again. Importing a file that files transactions under its name also unhides it.
 
 #### Deleting a Category

@@ -172,7 +172,7 @@ export async function seedRules(
         all: [{ field: 'payeeId', op: 'in', value: [payee('Netflix'), payee('Spotify'), payee('Disney+')] }],
       },
       actions: [
-        { type: 'set_category', categoryId: category('Streaming Services'), onlyIfEmpty: true },
+        { type: 'set_category', categoryId: category('TV Streaming Service'), onlyIfEmpty: true },
         { type: 'add_tags', tagIds: [tag('Subscription')] },
       ],
     },

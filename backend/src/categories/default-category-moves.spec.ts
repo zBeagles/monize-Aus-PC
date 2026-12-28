@@ -60,6 +60,23 @@ describe("planDefaultMoves", () => {
     expect(plan).toEqual({ moves: [], releases: [] });
   });
 
+  it("moves Streaming Services from Bills to Leisure", () => {
+    for (const key of ["bills.sub.streamingServices", null]) {
+      const plan = planDefaultMoves([
+        row("bills", "Bills", null),
+        row("leisure", "Leisure", null),
+        row("s", "Streaming Services", "bills", key),
+      ]);
+      expect(plan.moves).toMatchObject([
+        {
+          row: { id: "s" },
+          move: { toKey: "leisure.sub.tvStreamingService" },
+          reparent: true,
+        },
+      ]);
+    }
+  });
+
   it("releases a row whose new place is already occupied", () => {
     const plan = planDefaultMoves([
       ...parents,

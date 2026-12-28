@@ -42,7 +42,6 @@
         "naturalGas": "Natural Gas",
         "rates": "Rates",
         "rent": "Rent",
-        "streamingServices": "Streaming Services",
         "telephone": "Telephone",
         "television": "Television",
         "tvLicence": "TV Licence",
@@ -208,7 +207,8 @@
         "music": "Music",
         "sportingEvents": "Sporting Events",
         "sportingGoods": "Sporting Goods",
-        "sports": "Sports"
+        "sports": "Sports",
+        "tvStreamingService": "TV Streaming Service"
       }
     },
     "loan": {

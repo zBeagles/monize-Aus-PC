@@ -42,7 +42,6 @@
         "naturalGas": "[XX-Natural Gas-XX]",
         "rates": "[XX-Rates-XX]",
         "rent": "[XX-Rent-XX]",
-        "streamingServices": "[XX-Streaming Services-XX]",
         "telephone": "[XX-Telephone-XX]",
         "television": "[XX-Television-XX]",
         "tvLicence": "[XX-TV Licence-XX]",
@@ -208,7 +207,8 @@
         "music": "[XX-Music-XX]",
         "sportingEvents": "[XX-Sporting Events-XX]",
         "sportingGoods": "[XX-Sporting Goods-XX]",
-        "sports": "[XX-Sports-XX]"
+        "sports": "[XX-Sports-XX]",
+        "tvStreamingService": "[XX-TV Streaming Service-XX]"
       }
     },
     "loan": {

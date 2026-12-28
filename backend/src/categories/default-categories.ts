@@ -170,7 +170,6 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Natural Gas",
       "Rates",
       "Rent",
-      "Streaming Services",
       "Telephone",
       "Television",
       "Waste Collection",
@@ -307,6 +306,7 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
       "Sporting Events",
       "Sporting Goods",
       "Sports",
+      "TV Streaming Service",
     ],
   },
   {
