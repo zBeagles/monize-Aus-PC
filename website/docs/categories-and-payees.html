@@ -193,7 +193,7 @@ Housing (parent)
 <li><strong>Alias match</strong> -- If a payee alias pattern matches the imported name, use the canonical payee</li>
 <li><strong>Create new</strong> -- If no match is found, create a new payee</li>
 </ol>
-<p>When an alias matches, the transaction is assigned to the alias&#x27;s parent payee, and that payee&#x27;s default category is applied.</p>
+<p>When an alias matches, the transaction is assigned to the alias&#x27;s parent payee, and that payee&#x27;s default category is applied. When a file import or bank sync replaces a name this way, the original name is added to the transaction&#x27;s description, after any text already there (a description too long to take it is left as it is).</p>
 <h4 id="creating-aliases">Creating Aliases<a class="hlink" href="#creating-aliases" aria-label="Link to this section">#</a></h4>
 <p>Aliases are managed in the <strong>Aliases</strong> section of the payee form, or on the <strong>Aliases</strong> tab of the payee&#x27;s detail page:</p>
 <ol>

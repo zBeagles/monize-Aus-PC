@@ -314,7 +314,7 @@ When a transaction is imported (via CSV, OFX/QFX, or QIF), Monize resolves the p
 2. **Alias match** -- If a payee alias pattern matches the imported name, use the canonical payee
 3. **Create new** -- If no match is found, create a new payee
 
-When an alias matches, the transaction is assigned to the alias's parent payee, and that payee's default category is applied.
+When an alias matches, the transaction is assigned to the alias's parent payee, and that payee's default category is applied. When a file import or bank sync replaces a name this way, the original name is added to the transaction's description, after any text already there (a description too long to take it is left as it is).
 
 #### Creating Aliases
 

@@ -33,3 +33,27 @@ export async function keepOldPayeeNameInDescription(
     );
   }
 }
+
+/**
+ * The description of a new row whose payee an alias replaced: the text the file
+ * or bank gave is kept in it, by the same rules as a merge above.
+ */
+export function withOriginalPayee(
+  description: string | null | undefined,
+  originalName: string,
+  payeeName: string,
+): string | null {
+  const current = description ?? null;
+  const original = originalName.trim();
+  const has = (current ?? "").toLowerCase();
+  if (
+    !original ||
+    original.toLowerCase() === payeeName.toLowerCase() ||
+    has.includes(original.toLowerCase())
+  ) {
+    return current;
+  }
+  if (!current?.trim()) return original.slice(0, TRANSACTION_NOTE_MAX_LENGTH);
+  const combined = `${current}; ${original}`;
+  return combined.length <= TRANSACTION_NOTE_MAX_LENGTH ? combined : current;
+}

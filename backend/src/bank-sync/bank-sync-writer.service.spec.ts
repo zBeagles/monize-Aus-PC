@@ -1114,6 +1114,7 @@ describe("BankSyncWriterService", () => {
           payeeId: "payee-2",
           payeeName: "Biedronka S.A.",
           categoryId: null,
+          description: expect.stringContaining("BIEDRONKA 4711"),
         }),
       );
     });

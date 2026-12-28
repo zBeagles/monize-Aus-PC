@@ -1,3 +1,4 @@
+import { withOriginalPayee } from "../payees/payee-old-name.util";
 import { statusFromQifFlags } from "./qif-status.util";
 import { markSuperseded } from "../common/db/delete-audit";
 import {
@@ -176,7 +177,13 @@ export class ImportRegularProcessorService {
       amount: qifTx.amount,
       payeeName: resolvedPayee.payeeName,
       payeeId: resolvedPayee.payeeId,
-      description: this.buildImportDescription(qifTx),
+      description: resolvedPayee.viaAlias
+        ? withOriginalPayee(
+            this.buildImportDescription(qifTx),
+            qifTx.payee,
+            resolvedPayee.payeeName ?? "",
+          )
+        : this.buildImportDescription(qifTx),
       referenceNumber: qifTx.number,
       categoryId: effectiveCategoryId,
       status,
@@ -454,6 +461,7 @@ export class ImportRegularProcessorService {
     payeeId: string | null;
     payeeName: string | null;
     defaultCategoryId: string | null;
+    viaAlias?: boolean;
   }> {
     if (!qifTx.payee)
       return { payeeId: null, payeeName: null, defaultCategoryId: null };
@@ -485,6 +493,7 @@ export class ImportRegularProcessorService {
           payeeId: alias.payee.id,
           payeeName: alias.payee.name,
           defaultCategoryId: alias.payee.defaultCategoryId,
+          viaAlias: true,
         };
       }
     }
