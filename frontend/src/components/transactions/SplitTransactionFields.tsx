@@ -41,6 +41,8 @@ interface SplitTransactionFieldsProps {
   onQuickFill?: (transaction: Transaction) => void;
   transaction?: Transaction;
   createdAtSlot?: ReactNode;
+  /** The "Make alias" button, shown beside the payee field. */
+  payeeAliasSlot?: ReactNode;
   /** Foreign-currency entry: button placed left of the Total Amount input. */
   currencyPickerSlot?: ReactNode;
   /** Foreign-currency entry: the converted account-currency amount input, placed
@@ -76,6 +78,7 @@ export function SplitTransactionFields({
   onQuickFill,
   transaction,
   createdAtSlot,
+  payeeAliasSlot,
   currencyPickerSlot,
   convertedAmountSlot,
   fxCaptionSlot,
@@ -140,6 +143,7 @@ export function SplitTransactionFields({
               error={errors.payeeName?.message as string | undefined}
             />
           </div>
+          {payeeAliasSlot}
           {onQuickFill && (
             <button
               ref={historyButtonRef}
