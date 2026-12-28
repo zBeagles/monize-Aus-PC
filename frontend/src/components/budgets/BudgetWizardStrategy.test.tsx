@@ -63,10 +63,10 @@ describe('BudgetWizardStrategy', () => {
     {
       id: 'acc-1',
       userId: 'user-1',
-      accountType: 'CHECKING',
+      accountType: 'CHEQUING',
       accountSubType: 'NONE',
       linkedAccountId: null,
-      name: 'Main Checking',
+      name: 'Main Chequing',
       description: null,
       currencyCode: 'USD',
       accountNumber: null,
@@ -216,7 +216,7 @@ describe('BudgetWizardStrategy', () => {
     );
 
     expect(screen.getByText('Excluded Accounts')).toBeInTheDocument();
-    expect(screen.getByText('Main Checking')).toBeInTheDocument();
+    expect(screen.getByText('Main Chequing')).toBeInTheDocument();
     expect(screen.getByText('Savings')).toBeInTheDocument();
   });
 
@@ -326,7 +326,7 @@ describe('BudgetWizardStrategy', () => {
       />,
     );
 
-    const checkingLabel = screen.getByText('Main Checking').closest('label')!;
+    const checkingLabel = screen.getByText('Main Chequing').closest('label')!;
     const checkbox = checkingLabel.querySelector('input')!;
     fireEvent.click(checkbox);
 
@@ -808,7 +808,7 @@ describe('BudgetWizardStrategy', () => {
       />,
     );
 
-    const checkingLabel = screen.getByText('Main Checking').closest('label')!;
+    const checkingLabel = screen.getByText('Main Chequing').closest('label')!;
     const checkbox = checkingLabel.querySelector('input')!;
     fireEvent.click(checkbox);
 
@@ -977,7 +977,7 @@ describe('BudgetWizardStrategy', () => {
         onBack={mockOnBack}
       />,
     );
-    expect(screen.getByText(/CHECKING - Test Bank/)).toBeInTheDocument();
+    expect(screen.getByText(/Transaction - Test Bank/)).toBeInTheDocument();
   });
 
   it('shows account type without institution separator when institution is null', () => {
@@ -998,9 +998,9 @@ describe('BudgetWizardStrategy', () => {
         onBack={mockOnBack}
       />,
     );
-    expect(screen.getByText('CHECKING')).toBeInTheDocument();
+    expect(screen.getByText('Transaction')).toBeInTheDocument();
     // The subtitle should not contain " - " when institution is null
-    const subtitle = screen.getByText('CHECKING');
+    const subtitle = screen.getByText('Transaction');
     expect(subtitle.textContent).not.toContain(' - ');
   });
 });

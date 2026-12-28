@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { formatAccountType } from '@/lib/account-utils';
+import type { AccountType } from '@/types/account';
 import { Button } from '@/components/ui/Button';
 import { Sparkline } from './Sparkline';
 import { getCurrencySymbol, formatAmount, getDecimalPlacesForCurrency, gainLossColor, roundToDecimals } from '@/lib/format';
@@ -126,6 +128,7 @@ export function BudgetWizardCategories({
   onBack,
 }: BudgetWizardCategoriesProps) {
   const t = useTranslations('budgets');
+  const tc = useTranslations('common');
   const { formatCurrency, formatPercentTrimmed } = useNumberFormat();
   const {
     analysisResult,
@@ -434,7 +437,7 @@ export function BudgetWizardCategories({
                 {transfer.accountName}
               </span>
               <span className="text-xs bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300 px-1.5 py-0.5 rounded hidden sm:inline flex-shrink-0">
-                {transfer.accountType.replace(/_/g, ' ')}
+                {formatAccountType(transfer.accountType as AccountType, tc)}
               </span>
               {transfer.isFixed && (
                 <span className="hidden sm:inline text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 px-1.5 py-0.5 rounded flex-shrink-0">

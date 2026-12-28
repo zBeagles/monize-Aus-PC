@@ -695,7 +695,7 @@ describe('BudgetWizardCategories', () => {
           onBack={mockOnBack}
         />,
       );
-      expect(screen.getByText('Savings')).toBeInTheDocument();
+      expect(screen.getAllByText('Savings').length).toBeGreaterThan(0);
     });
 
     it('toggles a transfer on/off', () => {
