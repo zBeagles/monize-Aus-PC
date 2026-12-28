@@ -1,4 +1,3 @@
-import { withOriginalPayee } from "../payees/payee-old-name.util";
 import {
   BadRequestException,
   ConflictException,
@@ -53,10 +52,15 @@ import {
   payeeGivingDefaultCategory,
 } from "./bank-sync-rule-payee-category";
 import {
+  bankRowDescription,
   findExistingPayee,
   NO_PAYEE,
   type ResolvedPayee,
 } from "./bank-sync-payee-lookup";
+import {
+  loadIgnoredTerms,
+  stripIgnoredTerms,
+} from "../payees/payee-ignored-terms.util";
 import {
   findHeldRows,
   newPlannedRows,
@@ -453,6 +457,7 @@ export class BankSyncWriterService {
       const createdOperations: CreatedOperation[] = [];
       const payeeTextById = new Map<string, string | null>();
       const payeeCache = new Map<string, ResolvedPayee>();
+      const ignoredTerms = await loadIgnoredTerms(m, userId);
       const dateCounters = new Map<string, number>();
       const baseTime = Date.now();
       let skipped = 0;
@@ -538,6 +543,7 @@ export class BankSyncWriterService {
           userId,
           row.payeeText,
           payeeCache,
+          ignoredTerms,
         );
         // One millisecond apart per date, as the file import does, so rows of
         // one day keep the order the bank listed them in.
@@ -555,14 +561,12 @@ export class BankSyncWriterService {
             payeeName: payee.payeeName ?? row.payeeText,
             // category-fit-ok: the payee lookup leaves out a Transfer default
             categoryId: payee.defaultCategoryId,
-            description:
-              payee.via === "alias" && row.payeeText !== null
-                ? withOriginalPayee(
-                    row.description,
-                    row.payeeText,
-                    payee.payeeName ?? "",
-                  )
-                : row.description,
+            description: bankRowDescription(
+              row.description,
+              row.payeeText,
+              payee,
+              ignoredTerms,
+            ),
             referenceNumber: row.referenceNumber,
             status: TransactionStatus.CLEARED,
             isSplit: false,
@@ -788,13 +792,20 @@ export class BankSyncWriterService {
     userId: string,
     text: string | null,
     cache: Map<string, ResolvedPayee>,
+    ignoredTerms: readonly string[],
   ): Promise<ResolvedPayee> {
     if (text === null) return NO_PAYEE;
     const cached = cache.get(text);
     if (cached) return cached;
 
-    let resolved = await findExistingPayee(this.payeesService, userId, text);
+    let resolved = await findExistingPayee(
+      this.payeesService,
+      userId,
+      text,
+      ignoredTerms,
+    );
     if (resolved === null) {
+      const name = stripIgnoredTerms(text, ignoredTerms);
       const rows = returnedRows<{
         id: string;
         name: string;
@@ -805,7 +816,7 @@ export class BankSyncWriterService {
            VALUES ($1, $2)
            ON CONFLICT (user_id, name) DO UPDATE SET name = payees.name
            RETURNING id, name, default_category_id`,
-          [userId, text],
+          [userId, name],
         ),
       );
       resolved = {
@@ -814,6 +825,7 @@ export class BankSyncWriterService {
         defaultCategoryId: rows[0].default_category_id,
         defaultCategoryName: null,
         via: null,
+        ...(name !== text ? { strippedText: name } : {}),
       };
     }
     cache.set(text, resolved);

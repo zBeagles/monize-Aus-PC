@@ -279,6 +279,11 @@ export class UserPreference {
   @Column({ name: "investment_description_as_cash_payee", default: false })
   investmentDescriptionAsCashPayee: boolean;
 
+  // Words removed from imported payee text before matching or creating a payee
+  // (file import and bank sync). Edited from the Payees page.
+  @Column({ name: "payee_ignored_terms", type: "jsonb", default: [] })
+  payeeIgnoredTerms: string[];
+
   @Column({ length: 10, default: "en" })
   language: string;
 

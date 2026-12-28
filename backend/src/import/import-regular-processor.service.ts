@@ -15,6 +15,11 @@ import { TransactionSplit } from "../transactions/entities/transaction-split.ent
 import { SplitKind } from "../transactions/entities/split-kind.enum";
 import { Payee } from "../payees/entities/payee.entity";
 import { PayeeAlias } from "../payees/entities/payee-alias.entity";
+import { matchesAliasPattern } from "../payees/alias-match.util";
+import {
+  payeeTextCandidates,
+  stripIgnoredTerms,
+} from "../payees/payee-ignored-terms.util";
 import { TransactionTag } from "../tags/entities/transaction-tag.entity";
 import { TransactionSplitTag } from "../tags/entities/transaction-split-tag.entity";
 import {
@@ -177,7 +182,7 @@ export class ImportRegularProcessorService {
       amount: qifTx.amount,
       payeeName: resolvedPayee.payeeName,
       payeeId: resolvedPayee.payeeId,
-      description: resolvedPayee.viaAlias
+      description: resolvedPayee.keepOriginal
         ? withOriginalPayee(
             this.buildImportDescription(qifTx),
             qifTx.payee,
@@ -371,8 +376,8 @@ export class ImportRegularProcessorService {
       amount: newAmount,
       amountIsProvisional: false,
       ...(settlement ? { exchangeRate: settlement.confirmedLegRate } : {}),
-      description: qifTx.memo || null,
-      payeeName: qifTx.payee || pendingTransfer.payeeName,
+      description: this.legDescription(ctx, qifTx, qifTx.memo || null),
+      payeeName: this.cleanPayee(ctx, qifTx) || pendingTransfer.payeeName,
       referenceNumber: qifTx.number || pendingTransfer.referenceNumber,
       // The row now stands for this line of the file, so it takes the line's
       // bank id, and a later download of the same line is skipped; a key the
@@ -454,6 +459,25 @@ export class ImportRegularProcessorService {
     };
   }
 
+  /** The row's payee text without the user's ignored words. */
+  private cleanPayee(ctx: ImportContext, qifTx: any): string {
+    return qifTx.payee
+      ? stripIgnoredTerms(qifTx.payee, ctx.payeeIgnoredTerms ?? [])
+      : "";
+  }
+
+  /** A transfer leg's description, keeping payee text that lost words. */
+  private legDescription(
+    ctx: ImportContext,
+    qifTx: any,
+    description: string | null,
+  ): string | null {
+    const cleaned = this.cleanPayee(ctx, qifTx);
+    return cleaned && cleaned !== qifTx.payee
+      ? withOriginalPayee(description, qifTx.payee, cleaned)
+      : description;
+  }
+
   private async resolvePayee(
     ctx: ImportContext,
     qifTx: any,
@@ -461,47 +485,59 @@ export class ImportRegularProcessorService {
     payeeId: string | null;
     payeeName: string | null;
     defaultCategoryId: string | null;
-    viaAlias?: boolean;
+    keepOriginal?: boolean;
   }> {
     if (!qifTx.payee)
       return { payeeId: null, payeeName: null, defaultCategoryId: null };
 
-    // 1. Check for exact name match
-    const existingPayee = await ctx.manager.findOne(Payee, {
-      where: { userId: ctx.userId, name: qifTx.payee },
-    });
-    if (existingPayee) {
-      return {
-        payeeId: existingPayee.id,
-        payeeName: existingPayee.name,
-        defaultCategoryId: existingPayee.defaultCategoryId,
-      };
-    }
+    const candidates = payeeTextCandidates(
+      qifTx.payee,
+      ctx.payeeIgnoredTerms ?? [],
+    );
+    const name = candidates[candidates.length - 1];
+    let aliases: PayeeAlias[] | null = null;
 
-    // 2. Check for alias match (case-insensitive, supports wildcards)
-    const aliases = await ctx.manager.find(PayeeAlias, {
-      where: { userId: ctx.userId },
-      relations: ["payee"],
-    });
+    for (const text of candidates) {
+      const stripped = text !== qifTx.payee;
 
-    for (const alias of aliases) {
-      if (this.matchesAliasPattern(qifTx.payee, alias.alias) && alias.payee) {
-        this.logger.debug(
-          `Alias match: "${qifTx.payee}" matched alias "${alias.alias}" -> payee "${alias.payee.name}"`,
-        );
+      // 1. Check for exact name match
+      const existingPayee = await ctx.manager.findOne(Payee, {
+        where: { userId: ctx.userId, name: text },
+      });
+      if (existingPayee) {
         return {
-          payeeId: alias.payee.id,
-          payeeName: alias.payee.name,
-          defaultCategoryId: alias.payee.defaultCategoryId,
-          viaAlias: true,
+          payeeId: existingPayee.id,
+          payeeName: existingPayee.name,
+          defaultCategoryId: existingPayee.defaultCategoryId,
+          keepOriginal: stripped,
         };
+      }
+
+      // 2. Check for alias match (case-insensitive, supports wildcards)
+      aliases ??= await ctx.manager.find(PayeeAlias, {
+        where: { userId: ctx.userId },
+        relations: ["payee"],
+      });
+
+      for (const alias of aliases) {
+        if (matchesAliasPattern(text, alias.alias) && alias.payee) {
+          this.logger.debug(
+            `Alias match: "${text}" matched alias "${alias.alias}" -> payee "${alias.payee.name}"`,
+          );
+          return {
+            payeeId: alias.payee.id,
+            payeeName: alias.payee.name,
+            defaultCategoryId: alias.payee.defaultCategoryId,
+            keepOriginal: true,
+          };
+        }
       }
     }
 
     // 3. No match found - create new payee
     const newPayee = ctx.manager.create(Payee, {
       userId: ctx.userId,
-      name: qifTx.payee,
+      name,
     });
     const savedPayee = await ctx.manager.save(newPayee);
     ctx.importResult.payeesCreated++;
@@ -509,32 +545,8 @@ export class ImportRegularProcessorService {
       payeeId: savedPayee.id,
       payeeName: savedPayee.name,
       defaultCategoryId: null,
+      keepOriginal: name !== qifTx.payee,
     };
-  }
-
-  /**
-   * Check if a name matches a wildcard alias pattern (case-insensitive).
-   * Uses iterative glob matching instead of regex to avoid ReDoS risks.
-   */
-  private matchesAliasPattern(name: string, aliasPattern: string): boolean {
-    if (aliasPattern.length > 500 || name.length > 500) return false;
-    const pattern = aliasPattern.replace(/\*{2,}/g, "*").toLowerCase();
-    const text = name.toLowerCase();
-    const parts = pattern.split("*");
-    if (parts.length === 1) return text === pattern;
-    if (!text.startsWith(parts[0])) return false;
-    if (!text.endsWith(parts[parts.length - 1])) return false;
-    let pos = parts[0].length;
-    for (let i = 1; i < parts.length - 1; i++) {
-      const idx = text.indexOf(parts[i], pos);
-      if (idx === -1) return false;
-      pos = idx + parts[i].length;
-    }
-    if (parts.length > 2) {
-      const suffixStart = text.length - parts[parts.length - 1].length;
-      if (pos > suffixStart) return false;
-    }
-    return true;
   }
 
   /**
@@ -804,9 +816,13 @@ export class ImportRegularProcessorService {
       // linked leg at read time. The loan-payment stamp stays: "Loan Payment"
       // is information the linkage alone cannot reproduce.
       payeeName: isLoanPayment
-        ? qifTx.payee || `Loan Payment from ${ctx.account.name}`
-        : qifTx.payee || null,
-      description: split.memo || qifTx.memo || null,
+        ? this.cleanPayee(ctx, qifTx) || `Loan Payment from ${ctx.account.name}`
+        : this.cleanPayee(ctx, qifTx) || null,
+      description: this.legDescription(
+        ctx,
+        qifTx,
+        split.memo || qifTx.memo || null,
+      ),
       status,
       currencyCode: leg.currencyCode,
       exchangeRate: leg.exchangeRate,
@@ -1076,8 +1092,8 @@ export class ImportRegularProcessorService {
     // Same rule as the split path above: blank transfer payees stay blank
     // (issue #1214); only the loan-payment stamp survives.
     const linkedPayeeName = isLoanPaymentTx
-      ? qifTx.payee || `Loan Payment from ${ctx.account.name}`
-      : qifTx.payee || null;
+      ? this.cleanPayee(ctx, qifTx) || `Loan Payment from ${ctx.account.name}`
+      : this.cleanPayee(ctx, qifTx) || null;
 
     // An orphaned provisional leg in the target account (its source gone) is
     // re-linked and re-estimated at this row's rate; it stays provisional,
@@ -1103,7 +1119,7 @@ export class ImportRegularProcessorService {
         exchangeRate: leg.exchangeRate,
         linkedTransactionId: savedTx.id,
         payeeName: linkedPayeeName,
-        description: qifTx.memo || null,
+        description: this.legDescription(ctx, qifTx, qifTx.memo || null),
       });
 
       await ctx.manager.update(Transaction, savedTx.id, {

@@ -1355,7 +1355,10 @@ describe("BankSyncWriterService", () => {
       await service.write(input([card], { tagOperationType: false }));
       expect(statements("FROM tags")).toHaveLength(0);
       expect(tagsService.addTransactionTags).not.toHaveBeenCalled();
-      expect(preferenceRepo.findOne).not.toHaveBeenCalled();
+      // The language read (no `select`); the ignored-words read has one.
+      expect(preferenceRepo.findOne).not.toHaveBeenCalledWith({
+        where: { userId: expect.any(String) },
+      });
     });
 
     it("leaves a row whose bank named no operation untagged", async () => {
@@ -1381,7 +1384,10 @@ describe("BankSyncWriterService", () => {
       withTags({}, false, ["ref:1"]);
       await service.write(input([{ ...card, externalKey: "ref:1" }]));
       expect(statements("FROM tags")).toHaveLength(0);
-      expect(preferenceRepo.findOne).not.toHaveBeenCalled();
+      // The language read (no `select`); the ignored-words read has one.
+      expect(preferenceRepo.findOne).not.toHaveBeenCalledWith({
+        where: { userId: expect.any(String) },
+      });
       expect(tagsService.addTransactionTags).not.toHaveBeenCalled();
     });
 

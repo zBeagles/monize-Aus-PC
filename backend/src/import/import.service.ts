@@ -1,3 +1,4 @@
+import { loadIgnoredTerms } from "../payees/payee-ignored-terms.util";
 import {
   Injectable,
   BadRequestException,
@@ -417,6 +418,8 @@ export class ImportService {
         // First lock of the transaction: advisory before row locks.
         await this.lockImportedHoldingScopes(manager, userId);
 
+        const payeeIgnoredTerms = await loadIgnoredTerms(manager, userId);
+
         // The user's import-trigger rules, once for the whole file (design 6.3).
         const importRules = await this.rulesApplier.loadRulesFor(
           manager,
@@ -595,6 +598,7 @@ export class ImportService {
             // A QIF file carries no bank ids.
             heldExternalIds: new Map(),
             importRules,
+            payeeIgnoredTerms,
           };
 
           // The parse left these records out; the result names them.
@@ -1682,6 +1686,9 @@ export class ImportService {
           importRules: isInvestment
             ? []
             : await this.rulesApplier.loadRulesFor(manager, userId, "import"),
+          payeeIgnoredTerms: isInvestment
+            ? []
+            : await loadIgnoredTerms(manager, userId),
         };
 
         // The possible duplicates and what the person decided about them

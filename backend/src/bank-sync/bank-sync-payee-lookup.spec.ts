@@ -1,5 +1,9 @@
 import type { Payee } from "../payees/entities/payee.entity";
-import { findExistingPayee, NO_PAYEE } from "./bank-sync-payee-lookup";
+import {
+  bankRowDescription,
+  findExistingPayee,
+  NO_PAYEE,
+} from "./bank-sync-payee-lookup";
 
 const payee = (over: Partial<Payee> = {}): Payee =>
   ({
@@ -68,5 +72,41 @@ describe("findExistingPayee", () => {
   it("has no `via` for the no-payee marker", () => {
     expect(NO_PAYEE.via).toBeNull();
     expect(NO_PAYEE.payeeId).toBeNull();
+  });
+});
+
+describe("findExistingPayee with ignored words", () => {
+  it("tries the bank's text first, then the text without the words", async () => {
+    const payees = {
+      findByName: jest.fn(async (_u: string, text: string) =>
+        text === "Aldi"
+          ? ({ id: "p1", name: "Aldi", defaultCategoryId: null } as any)
+          : null,
+      ),
+      findPayeeByAlias: jest.fn().mockResolvedValue(null),
+    };
+    await expect(
+      findExistingPayee(payees, "u", "EFTPOS Aldi", ["eftpos"]),
+    ).resolves.toMatchObject({
+      payeeId: "p1",
+      via: "name",
+      strippedText: "Aldi",
+    });
+    expect(payees.findByName.mock.calls.map((c) => c[1])).toEqual([
+      "EFTPOS Aldi",
+      "Aldi",
+    ]);
+  });
+});
+
+describe("bankRowDescription", () => {
+  it("keeps the bank's text when ignored words were removed", () => {
+    expect(bankRowDescription(null, "EFTPOS Aldi", null, ["eftpos"])).toBe(
+      "EFTPOS Aldi",
+    );
+  });
+
+  it("leaves the description alone when the name did not change", () => {
+    expect(bankRowDescription("memo", "Aldi", null, ["eftpos"])).toBe("memo");
   });
 });

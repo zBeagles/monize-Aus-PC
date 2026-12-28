@@ -32,10 +32,15 @@ import { BANK_SYNC_MONEY_DECIMALS } from "./bank-sync.constants";
 import { findTagId } from "./bank-sync-operation-tags";
 import type { BankSyncProfile } from "./bank-sync-profiles";
 import {
+  bankRowDescription,
   findExistingPayee,
   NO_PAYEE,
   type ResolvedPayee,
 } from "./bank-sync-payee-lookup";
+import {
+  loadIgnoredTerms,
+  stripIgnoredTerms,
+} from "../payees/payee-ignored-terms.util";
 import {
   findHeldRows,
   newPlannedRows,
@@ -100,6 +105,7 @@ interface RowContext {
   /** The institution's profile, which names the operation-type tag. */
   profile: BankSyncProfile;
   payeeCache: Map<string, ResolvedPayee | null>;
+  ignoredTerms: readonly string[];
   /** The id of an existing tag by lower-cased name; null when there is none. */
   tagIds: Map<string, string | null>;
   labels: BankSyncPreviewLabels;
@@ -210,6 +216,7 @@ export class BankSyncPreviewService {
           : null,
         profile: input.profile,
         payeeCache: new Map(),
+        ignoredTerms: await loadIgnoredTerms(m, userId),
         tagIds: new Map(),
         labels,
         aliases: () => (aliases ??= this.payeesService.getAllAliases(userId)),
@@ -422,9 +429,18 @@ export class BankSyncPreviewService {
         amount:
           entry.amount === null ? null : entry.amount.toFixed(MONEY_SCALE),
         payeeId: payee?.payeeId ?? null,
-        payeeName: payee?.payeeName ?? entry.payeeText,
+        payeeName:
+          payee?.payeeName ??
+          (entry.payeeText === null
+            ? null
+            : stripIgnoredTerms(entry.payeeText, context.ignoredTerms)),
         categoryId: payee?.defaultCategoryId ?? null,
-        description: entry.description,
+        description: bankRowDescription(
+          entry.description,
+          entry.payeeText,
+          payee,
+          context.ignoredTerms,
+        ),
         isSplit: false,
         isTransfer: false,
         referenceNumber: entry.referenceNumber,
@@ -452,7 +468,7 @@ export class BankSyncPreviewService {
     const { m, userId } = context;
     const { payee, operationTag, operationTagId, ruleInput } =
       await this.resolveRow(context, entry);
-    let payeeName = payee?.payeeName ?? entry.payeeText;
+    let payeeName: string | null = ruleInput.payeeName ?? null;
     let categoryId = payee?.defaultCategoryId ?? null;
     let categoryName = payee?.defaultCategoryName ?? null;
 
@@ -483,7 +499,7 @@ export class BankSyncPreviewService {
         ? matchedAliasPattern(
             await context.aliases(),
             found.payeeId,
-            entry.payeeText,
+            payee?.strippedText ?? entry.payeeText,
           )
         : null;
     let rulePayee: { payeeId: string | null } | null = null;
@@ -540,6 +556,7 @@ export class BankSyncPreviewService {
 
     return {
       ...this.plainRow(entry, "new"),
+      description: ruleInput.description ?? null,
       payeeName,
       categoryName: categoryId === null ? null : categoryName,
       tagNames,
@@ -579,6 +596,7 @@ export class BankSyncPreviewService {
       this.payeesService,
       context.userId,
       text,
+      context.ignoredTerms,
     );
     context.payeeCache.set(text, found);
     return found;

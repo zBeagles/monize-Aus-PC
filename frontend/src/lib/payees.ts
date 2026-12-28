@@ -37,6 +37,17 @@ export function payeeLogoUrl(id: string): string {
 }
 
 export const payeesApi = {
+  // Words removed from imported payee text (file import and bank sync)
+  getIgnoredTerms: async (): Promise<string[]> => {
+    const response = await apiClient.get<{ terms: string[] }>('/payees/ignored-terms');
+    return response.data.terms;
+  },
+
+  setIgnoredTerms: async (terms: string[]): Promise<string[]> => {
+    const response = await apiClient.put<{ terms: string[] }>('/payees/ignored-terms', { terms });
+    return response.data.terms;
+  },
+
   // Re-fetch the payee's brand favicon from its current website
   refreshLogo: async (id: string): Promise<Payee> => {
     const response = await apiClient.post<Payee>(`/payees/${id}/refresh-logo`);

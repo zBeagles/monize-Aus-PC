@@ -331,12 +331,13 @@ describe('PayeesPage', () => {
 
       // Every occasional action behind one trigger; the header itself carries
       // only that trigger and the everyday New Payee button.
-      expect(screen.getAllByRole('menuitem')).toHaveLength(5);
+      expect(screen.getAllByRole('menuitem')).toHaveLength(6);
       for (const label of [
         'Auto-Merge Payees',
         'Deactivate Unused',
         'Auto-Assign Categories',
         'Apply Default Categories',
+        'Ignored words',
         'Payee Lookup settings',
       ]) {
         expect(screen.getByRole('menuitem', { name: label })).toBeInTheDocument();
