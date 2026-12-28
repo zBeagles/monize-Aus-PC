@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { accountOptions, fundAccountIds } from './FirePeopleSection';
+import { accountOptions, boxFilter, fundAccountIds } from './FirePeopleSection';
 import type { Account } from '@/types/account';
 import type { SuperannuationFund } from '@/types/superannuation';
 
@@ -43,12 +43,17 @@ describe('accountOptions', () => {
     expect(options.map((o) => o.value)).toEqual(['a', 'z']);
   });
 
-  it('offers a fund and its paired cash account in the super box', () => {
+  it('offers a fund and its paired cash account in the super box only', () => {
     const { fundIds, cashIds } = fundAccountIds([
       { accountId: 'z', linkedAccountId: 'b' } as SuperannuationFund,
     ]);
-    const superBox = (a: Account) => fundIds.has(a.id) || cashIds.has(a.id);
+    const superBox = boxFilter('super', fundIds, cashIds);
+    const outsideBox = boxFilter('nonSuper', fundIds, cashIds);
     expect(accountOptions(accounts, [], 'Gone', undefined, superBox).map((o) => o.value)).toEqual(['b', 'z']);
+    // The paired cash account and the fund are both left out of the outside-super box.
+    expect(accountOptions(accounts, [], 'Gone', undefined, outsideBox).map((o) => o.value)).toEqual(['a']);
+    // A saved pick in the wrong box stays listed, so it can be unticked.
+    expect(accountOptions(accounts, ['z'], 'Gone', undefined, outsideBox).map((o) => o.value)).toEqual(['z', 'a']);
   });
 });
 
