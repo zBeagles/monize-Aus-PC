@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Patch,
+  Put,
   Param,
   Delete,
   Query,
@@ -37,6 +38,7 @@ import {
 import { CreatePayeeDto } from "./dto/create-payee.dto";
 import { UpdatePayeeDto } from "./dto/update-payee.dto";
 import { CreatePayeeAliasDto } from "./dto/create-payee-alias.dto";
+import { UpdateIgnoredTermsDto } from "./dto/update-ignored-terms.dto";
 import { MergePayeeDto } from "./dto/merge-payee.dto";
 import { ApplyAutoMergeDto } from "./dto/apply-auto-merge.dto";
 import { ApplyCategorySuggestionsDto } from "./dto/apply-category-suggestions.dto";
@@ -207,6 +209,22 @@ export class PayeesController {
   @ApiResponse({ status: 200, description: "Payee summary statistics" })
   getSummary(@Request() req) {
     return this.payeesService.getSummary(req.user.id);
+  }
+
+  @Get("ignored-terms")
+  @AllowDelegate()
+  @ApiOperation({ summary: "Words removed from imported payee names" })
+  getIgnoredTerms(@Request() req): Promise<{ terms: string[] }> {
+    return this.payeesService.getIgnoredTerms(req.user.id);
+  }
+
+  @Put("ignored-terms")
+  @ApiOperation({ summary: "Replace the words removed from imported payees" })
+  setIgnoredTerms(
+    @Request() req,
+    @Body() dto: UpdateIgnoredTermsDto,
+  ): Promise<{ terms: string[] }> {
+    return this.payeesService.setIgnoredTerms(req.user.id, dto.terms);
   }
 
   @Get("aliases")

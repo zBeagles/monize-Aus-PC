@@ -113,7 +113,15 @@ Housing (parent)
 <li><strong>Default Category</strong>: <strong>All Payees</strong>, <strong>No Default Category</strong>, or <strong>Uncategorized Txns</strong> (payees that have transactions without a category).</li>
 </ul>
 <p>The list shows each payee&#x27;s logo, <strong>Name</strong>, <strong>Default Category</strong>, <strong>Count</strong> (transactions plus every scheduled transaction, warranty, rule or other record that uses it), number of <strong>Aliases</strong>, <strong>Last Used</strong> date, <strong>Created</strong> date, <strong>Status</strong> and <strong>Notes</strong>; which columns fit depends on the width of the screen. A payee with uncategorized transactions shows how many beside its name. Click a column header to sort by it. When you act as a delegate, the <strong>Count</strong> leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the payee. Click a row to open the payee&#x27;s <a href="#payee-detail-page">detail page</a>; click the payee&#x27;s name to see its transactions instead. Each row has <strong>Merge</strong>, <strong>Edit</strong> and <strong>Delete</strong> (<strong>Reactivate</strong> in place of <strong>Merge</strong> for an inactive payee).</p>
-<p>The <strong>Maintenance</strong> menu beside <strong>+ New Payee</strong> holds the bulk tools: <strong>Auto-Merge Payees</strong>, <strong>Deactivate Unused</strong>, <strong>Auto-Assign Categories</strong>, <strong>Apply Default Categories</strong> and <strong>Payee Lookup settings</strong>, each described below.</p>
+<p>The <strong>Maintenance</strong> menu beside <strong>+ New Payee</strong> holds the bulk tools: <strong>Auto-Merge Payees</strong>, <strong>Deactivate Unused</strong>, <strong>Auto-Assign Categories</strong>, <strong>Apply Default Categories</strong>, <strong>Ignored words</strong> and <strong>Payee Lookup settings</strong>, each described below.</p>
+<h4 id="ignored-words">Ignored words<a class="hlink" href="#ignored-words" aria-label="Link to this section">#</a></h4>
+<p>Bank statements often pad a payee name with words that are not part of it, such as <em>EFTPOS</em> or <em>VISA PURCHASE</em>. Choose <strong>Maintenance &gt; Ignored words</strong> and add each word or phrase to leave out. It is then removed from payee names when you import a QIF, OFX or CSV file or sync a bank account.</p>
+<ul>
+<li>Only whole words match (ignoring <em>POS</em> leaves <em>Post Office</em> alone), and letter case does not matter.</li>
+<li>An existing payee or alias that matches the name as the bank wrote it still wins.</li>
+<li>The bank&#x27;s original text is added to the transaction&#x27;s description, so nothing is lost.</li>
+<li>Existing payees and transactions are not changed, and a name made up of ignored words only is kept as it is.</li>
+</ul>
 <h4 id="creating-a-payee">Creating a Payee<a class="hlink" href="#creating-a-payee" aria-label="Link to this section">#</a></h4>
 <ol>
 <li>Click <strong>+ New Payee</strong></li>

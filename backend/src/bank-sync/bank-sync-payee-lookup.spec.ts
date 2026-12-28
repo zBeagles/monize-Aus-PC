@@ -70,3 +70,27 @@ describe("findExistingPayee", () => {
     expect(NO_PAYEE.payeeId).toBeNull();
   });
 });
+
+describe("findExistingPayee with ignored words", () => {
+  it("tries the bank's text first, then the text without the words", async () => {
+    const payees = {
+      findByName: jest.fn(async (_u: string, text: string) =>
+        text === "Aldi"
+          ? ({ id: "p1", name: "Aldi", defaultCategoryId: null } as any)
+          : null,
+      ),
+      findPayeeByAlias: jest.fn().mockResolvedValue(null),
+    };
+    await expect(
+      findExistingPayee(payees, "u", "EFTPOS Aldi", ["eftpos"]),
+    ).resolves.toMatchObject({
+      payeeId: "p1",
+      via: "name",
+      strippedText: "Aldi",
+    });
+    expect(payees.findByName.mock.calls.map((c) => c[1])).toEqual([
+      "EFTPOS Aldi",
+      "Aldi",
+    ]);
+  });
+});

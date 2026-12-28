@@ -39,6 +39,7 @@
     },
     "applyDefaultCategories": "Apply Default Categories",
     "lookupSettings": "Payee Lookup settings",
+    "ignoredWords": "Ignored words",
     "eyebrow": "Index of payees"
   },
   "list": {
@@ -310,6 +311,18 @@
     "emailInvalid": "Enter a valid email address",
     "phoneInvalid": "Enter a valid phone number",
     "phoneNeedsCountryCode": "Add the country code, for example +1 206 448 8762"
+  },
+  "ignoredWords": {
+    "title": "Ignored words",
+    "description": "These words or phrases are removed from payee names when you import a file or sync a bank account, for example EFTPOS or VISA PURCHASE. Only whole words match, and letter case does not matter. Existing payees and transactions are not changed.",
+    "inputLabel": "Word or phrase",
+    "add": "Add",
+    "remove": "Remove {term}",
+    "empty": "No ignored words yet.",
+    "toasts": {
+      "loadFailed": "Failed to load ignored words",
+      "saveFailed": "Failed to save ignored words"
+    }
   },
   "defaultCategoryBackfill": {
     "allConfirmTitle": "Apply default categories?",

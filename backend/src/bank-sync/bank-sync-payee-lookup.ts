@@ -1,4 +1,5 @@
 import { isTransferCategory } from "../categories/category-type.util";
+import { payeeTextCandidates } from "../payees/payee-ignored-terms.util";
 import type { PayeesService } from "../payees/payees.service";
 
 /** How an existing payee was found for the bank's counterparty text. */
@@ -13,6 +14,8 @@ export interface ResolvedPayee {
   defaultCategoryName: string | null;
   /** How the payee was found; null for `NO_PAYEE`. */
   via: PayeeFoundVia | null;
+  /** The text without the ignored words, when that is what matched or named it. */
+  strippedText?: string;
 }
 
 export const NO_PAYEE: ResolvedPayee = {
@@ -34,9 +37,18 @@ export async function findExistingPayee(
   payees: Pick<PayeesService, "findByName" | "findPayeeByAlias">,
   userId: string,
   text: string,
+  ignoredTerms: readonly string[] = [],
 ): Promise<ResolvedPayee | null> {
-  const byName = await payees.findByName(userId, text);
-  const found = byName ?? (await payees.findPayeeByAlias(userId, text));
+  let byName: Awaited<ReturnType<PayeesService["findByName"]>> = null;
+  let found: Awaited<ReturnType<PayeesService["findPayeeByAlias"]>> = null;
+  let matchedText = text;
+  // As the bank wrote it first, then without the ignored words.
+  for (const candidate of payeeTextCandidates(text, ignoredTerms)) {
+    byName = await payees.findByName(userId, candidate);
+    found = byName ?? (await payees.findPayeeByAlias(userId, candidate));
+    matchedText = candidate;
+    if (found) break;
+  }
   if (!found) return null;
   // A stored Transfer default (written by a pod of the previous release) is
   // skipped as if the payee had none: a synced row is an ordinary row, which
@@ -49,5 +61,6 @@ export async function findExistingPayee(
     defaultCategoryId: usable ? found.defaultCategoryId : null,
     defaultCategoryName: usable ? (found.defaultCategory?.name ?? null) : null,
     via: byName ? "name" : "alias",
+    ...(matchedText !== text ? { strippedText: matchedText } : {}),
   };
 }

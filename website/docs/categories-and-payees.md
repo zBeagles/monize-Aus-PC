@@ -187,7 +187,16 @@ Four cards at the top count your **Total Payees**, the **Active** and **Inactive
 
 The list shows each payee's logo, **Name**, **Default Category**, **Count** (transactions plus every scheduled transaction, warranty, rule or other record that uses it), number of **Aliases**, **Last Used** date, **Created** date, **Status** and **Notes**; which columns fit depends on the width of the screen. A payee with uncategorized transactions shows how many beside its name. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the payee. Click a row to open the payee's [detail page](#payee-detail-page); click the payee's name to see its transactions instead. Each row has **Merge**, **Edit** and **Delete** (**Reactivate** in place of **Merge** for an inactive payee).
 
-The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Merge Payees**, **Deactivate Unused**, **Auto-Assign Categories**, **Apply Default Categories** and **Payee Lookup settings**, each described below.
+The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Merge Payees**, **Deactivate Unused**, **Auto-Assign Categories**, **Apply Default Categories**, **Ignored words** and **Payee Lookup settings**, each described below.
+
+#### Ignored words
+
+Bank statements often pad a payee name with words that are not part of it, such as *EFTPOS* or *VISA PURCHASE*. Choose **Maintenance > Ignored words** and add each word or phrase to leave out. It is then removed from payee names when you import a QIF, OFX or CSV file or sync a bank account.
+
+- Only whole words match (ignoring *POS* leaves *Post Office* alone), and letter case does not matter.
+- An existing payee or alias that matches the name as the bank wrote it still wins.
+- The bank's original text is added to the transaction's description, so nothing is lost.
+- Existing payees and transactions are not changed, and a name made up of ignored words only is kept as it is.
 
 #### Creating a Payee
 

@@ -1236,7 +1236,10 @@ describe("BankSyncPreviewService", () => {
       ).rows;
       expect(row.operationTag).toBeNull();
       expect(row.tagNames).toEqual([]);
-      expect(preferenceRepo.findOne).not.toHaveBeenCalled();
+      // The language read (no `select`); the ignored-words read has one.
+      expect(preferenceRepo.findOne).not.toHaveBeenCalledWith({
+        where: { userId: expect.any(String) },
+      });
       expect(
         manager.query.mock.calls.some((call) =>
           String(call[0]).includes("FROM tags"),

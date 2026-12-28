@@ -110,6 +110,7 @@ export const RULES: Record<string, TableRules> = {
     lock_reconciled_transactions: keep,
     payee_contact_lookup_enabled: keep,
     investment_description_as_cash_payee: keep,
+    payee_ignored_terms: konst([]), // free text the user typed
     language: keep,
     last_client_timezone: drop, // location hint
     default_map_provider: keep,

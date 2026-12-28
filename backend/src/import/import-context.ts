@@ -106,6 +106,8 @@ export interface ImportContext {
   moneyDecimals?: number;
   /** `currencyMoneyDecimals`' memo: money precision by currency code. */
   decimalsByCode?: Map<string, number>;
+  /** The user's payee words to remove, loaded on the first payee row. */
+  payeeIgnoredTerms?: readonly string[];
   categoryMap: Map<string, string | null>;
   accountMap: Map<string, string | null>;
   loanCategoryMap: Map<string, string>;

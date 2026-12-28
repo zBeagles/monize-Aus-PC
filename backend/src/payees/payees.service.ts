@@ -35,6 +35,11 @@ import { MergePayeeDto } from "./dto/merge-payee.dto";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import { toCountMap } from "../common/count-map.util";
 import { matchesAliasPattern } from "./alias-match.util";
+import {
+  loadIgnoredTerms,
+  normalizeIgnoredTerms,
+} from "./payee-ignored-terms.util";
+import { patchUserPreferences } from "../users/user-preference-writer";
 import { keepOldPayeeNameInDescription } from "./payee-old-name.util";
 import { aliasesConflict } from "./alias-overlap.util";
 import { insertPayeeAliasIgnoringDuplicate } from "./insert-payee-alias.util";
@@ -2046,6 +2051,24 @@ export class PayeesService {
 
       await repo.remove(alias);
     });
+  }
+
+  async getIgnoredTerms(userId: string): Promise<{ terms: string[] }> {
+    const terms = await withScopedDb(this.dataSource, (m) =>
+      loadIgnoredTerms(m, userId),
+    );
+    return { terms };
+  }
+
+  async setIgnoredTerms(
+    userId: string,
+    terms: string[],
+  ): Promise<{ terms: string[] }> {
+    const payeeIgnoredTerms = normalizeIgnoredTerms(terms);
+    await withScopedDb(this.dataSource, (m) =>
+      patchUserPreferences(m, userId, { payeeIgnoredTerms }),
+    );
+    return { terms: payeeIgnoredTerms };
   }
 
   /**

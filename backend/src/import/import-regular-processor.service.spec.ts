@@ -433,6 +433,25 @@ describe("ImportRegularProcessorService", () => {
       );
     });
 
+    it("names a new payee without the ignored words and keeps the original", async () => {
+      const ctx = { ...makeContext(), payeeIgnoredTerms: ["eftpos"] };
+
+      await service.processTransaction(ctx, {
+        date: "2025-01-15",
+        amount: -5,
+        payee: "EFTPOS Grocery Store",
+      });
+
+      expect(managerOf(ctx).create).toHaveBeenCalledWith(Payee, {
+        userId,
+        name: "Grocery Store",
+      });
+      expect(managerOf(ctx).create).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ description: "EFTPOS Grocery Store" }),
+      );
+    });
+
     it("should set RECONCILED status when reconciled flag is true", async () => {
       const ctx = makeContext();
       const qifTx = {

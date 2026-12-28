@@ -21,6 +21,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { payeesApi } from '@/lib/payees';
 import { categoriesApi } from '@/lib/categories';
 import { buildCategoryColorMap, buildCategoryIconMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
+import { IgnoredPayeeWordsDialog } from '@/components/payees/IgnoredPayeeWordsDialog';
 import { MergePayeeDialog } from '@/components/payees/MergePayeeDialog';
 import { Payee, PayeeStatusFilter, PayeeCategoryFilter, AliasMatch } from '@/types/payee';
 import { Category } from '@/types/category';
@@ -64,6 +65,7 @@ function PayeesContent() {
   const [aliasMerge, setAliasMerge] = useState<{ payeeId: string; matches: AliasMatch[] } | null>(null);
   const [showApplyDefaults, setShowApplyDefaults] = useState(false);
   const [showLookupSettings, setShowLookupSettings] = useState(false);
+  const [showIgnoredTerms, setShowIgnoredTerms] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<PayeeStatusFilter>('active');
   const [categoryFilter, setCategoryFilter] = useState<PayeeCategoryFilter>('all');
@@ -374,6 +376,11 @@ function PayeesContent() {
                     onSelect: () => setShowApplyDefaults(true),
                   },
                   {
+                    id: 'ignoredWords',
+                    label: t('page.ignoredWords'),
+                    onSelect: () => setShowIgnoredTerms(true),
+                  },
+                  {
                     // The same section Settings renders, reached from where
                     // payees are actually worked on. One component, so the two
                     // places cannot offer different controls.
@@ -545,6 +552,11 @@ function PayeesContent() {
           </div>
         )}
       </main>
+
+      <IgnoredPayeeWordsDialog
+        isOpen={showIgnoredTerms}
+        onClose={() => setShowIgnoredTerms(false)}
+      />
 
       {/* Auto-Assign Categories Dialog */}
       <CategoryAutoAssignDialog
