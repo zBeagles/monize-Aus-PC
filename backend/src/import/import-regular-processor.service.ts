@@ -376,7 +376,7 @@ export class ImportRegularProcessorService {
       amount: newAmount,
       amountIsProvisional: false,
       ...(settlement ? { exchangeRate: settlement.confirmedLegRate } : {}),
-      description: qifTx.memo || null,
+      description: this.legDescription(ctx, qifTx, qifTx.memo || null),
       payeeName: this.cleanPayee(ctx, qifTx) || pendingTransfer.payeeName,
       referenceNumber: qifTx.number || pendingTransfer.referenceNumber,
       // The row now stands for this line of the file, so it takes the line's
@@ -464,6 +464,18 @@ export class ImportRegularProcessorService {
     return qifTx.payee
       ? stripIgnoredTerms(qifTx.payee, ctx.payeeIgnoredTerms ?? [])
       : "";
+  }
+
+  /** A transfer leg's description, keeping payee text that lost words. */
+  private legDescription(
+    ctx: ImportContext,
+    qifTx: any,
+    description: string | null,
+  ): string | null {
+    const cleaned = this.cleanPayee(ctx, qifTx);
+    return cleaned && cleaned !== qifTx.payee
+      ? withOriginalPayee(description, qifTx.payee, cleaned)
+      : description;
   }
 
   private async resolvePayee(
@@ -806,7 +818,11 @@ export class ImportRegularProcessorService {
       payeeName: isLoanPayment
         ? this.cleanPayee(ctx, qifTx) || `Loan Payment from ${ctx.account.name}`
         : this.cleanPayee(ctx, qifTx) || null,
-      description: split.memo || qifTx.memo || null,
+      description: this.legDescription(
+        ctx,
+        qifTx,
+        split.memo || qifTx.memo || null,
+      ),
       status,
       currencyCode: leg.currencyCode,
       exchangeRate: leg.exchangeRate,
@@ -1103,7 +1119,7 @@ export class ImportRegularProcessorService {
         exchangeRate: leg.exchangeRate,
         linkedTransactionId: savedTx.id,
         payeeName: linkedPayeeName,
-        description: qifTx.memo || null,
+        description: this.legDescription(ctx, qifTx, qifTx.memo || null),
       });
 
       await ctx.manager.update(Transaction, savedTx.id, {

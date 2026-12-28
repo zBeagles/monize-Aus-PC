@@ -1,4 +1,3 @@
-import { withOriginalPayee } from "../payees/payee-old-name.util";
 import {
   BadRequestException,
   ConflictException,
@@ -53,6 +52,7 @@ import {
   payeeGivingDefaultCategory,
 } from "./bank-sync-rule-payee-category";
 import {
+  bankRowDescription,
   findExistingPayee,
   NO_PAYEE,
   type ResolvedPayee,
@@ -561,15 +561,12 @@ export class BankSyncWriterService {
             payeeName: payee.payeeName ?? row.payeeText,
             // category-fit-ok: the payee lookup leaves out a Transfer default
             categoryId: payee.defaultCategoryId,
-            description:
-              row.payeeText !== null &&
-              (payee.via === "alias" || payee.strippedText !== undefined)
-                ? withOriginalPayee(
-                    row.description,
-                    row.payeeText,
-                    payee.payeeName ?? "",
-                  )
-                : row.description,
+            description: bankRowDescription(
+              row.description,
+              row.payeeText,
+              payee,
+              ignoredTerms,
+            ),
             referenceNumber: row.referenceNumber,
             status: TransactionStatus.CLEARED,
             isSplit: false,

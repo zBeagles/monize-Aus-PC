@@ -32,6 +32,7 @@ import { BANK_SYNC_MONEY_DECIMALS } from "./bank-sync.constants";
 import { findTagId } from "./bank-sync-operation-tags";
 import type { BankSyncProfile } from "./bank-sync-profiles";
 import {
+  bankRowDescription,
   findExistingPayee,
   NO_PAYEE,
   type ResolvedPayee,
@@ -434,7 +435,12 @@ export class BankSyncPreviewService {
             ? null
             : stripIgnoredTerms(entry.payeeText, context.ignoredTerms)),
         categoryId: payee?.defaultCategoryId ?? null,
-        description: entry.description,
+        description: bankRowDescription(
+          entry.description,
+          entry.payeeText,
+          payee,
+          context.ignoredTerms,
+        ),
         isSplit: false,
         isTransfer: false,
         referenceNumber: entry.referenceNumber,
@@ -550,6 +556,7 @@ export class BankSyncPreviewService {
 
     return {
       ...this.plainRow(entry, "new"),
+      description: ruleInput.description ?? null,
       payeeName,
       categoryName: categoryId === null ? null : categoryName,
       tagNames,

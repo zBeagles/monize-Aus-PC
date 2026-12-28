@@ -1,5 +1,9 @@
 import type { Payee } from "../payees/entities/payee.entity";
-import { findExistingPayee, NO_PAYEE } from "./bank-sync-payee-lookup";
+import {
+  bankRowDescription,
+  findExistingPayee,
+  NO_PAYEE,
+} from "./bank-sync-payee-lookup";
 
 const payee = (over: Partial<Payee> = {}): Payee =>
   ({
@@ -92,5 +96,17 @@ describe("findExistingPayee with ignored words", () => {
       "EFTPOS Aldi",
       "Aldi",
     ]);
+  });
+});
+
+describe("bankRowDescription", () => {
+  it("keeps the bank's text when ignored words were removed", () => {
+    expect(bankRowDescription(null, "EFTPOS Aldi", null, ["eftpos"])).toBe(
+      "EFTPOS Aldi",
+    );
+  });
+
+  it("leaves the description alone when the name did not change", () => {
+    expect(bankRowDescription("memo", "Aldi", null, ["eftpos"])).toBe("memo");
   });
 });

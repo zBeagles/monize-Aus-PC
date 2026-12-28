@@ -1,5 +1,9 @@
 import { isTransferCategory } from "../categories/category-type.util";
-import { payeeTextCandidates } from "../payees/payee-ignored-terms.util";
+import { withOriginalPayee } from "../payees/payee-old-name.util";
+import {
+  payeeTextCandidates,
+  stripIgnoredTerms,
+} from "../payees/payee-ignored-terms.util";
 import type { PayeesService } from "../payees/payees.service";
 
 /** How an existing payee was found for the bank's counterparty text. */
@@ -63,4 +67,26 @@ export async function findExistingPayee(
     via: byName ? "name" : "alias",
     ...(matchedText !== text ? { strippedText: matchedText } : {}),
   };
+}
+
+/**
+ * The description a synced row is stored with: the bank's own payee text is
+ * added when an alias or an ignored word changed the name. Shared by the writer
+ * and the preview, so rules see the same description in both.
+ */
+export function bankRowDescription(
+  description: string | null,
+  payeeText: string | null,
+  found: ResolvedPayee | null,
+  ignoredTerms: readonly string[],
+): string | null {
+  if (payeeText === null) return description;
+  const name = found?.payeeName ?? stripIgnoredTerms(payeeText, ignoredTerms);
+  const changed =
+    found?.via === "alias" ||
+    found?.strippedText !== undefined ||
+    stripIgnoredTerms(payeeText, ignoredTerms) !== payeeText;
+  return changed
+    ? withOriginalPayee(description, payeeText, name)
+    : description;
 }
