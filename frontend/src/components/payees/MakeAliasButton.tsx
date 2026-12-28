@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
+import { Button } from '@/components/ui/Button';
 import { Combobox } from '@/components/ui/Combobox';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { payeePickerOptions } from '@/components/payees/withPayeeIcons';
@@ -88,18 +89,17 @@ export function MakeAliasButton({ name, payees, onApplied, className }: MakeAlia
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         onClick={open}
         disabled={!alias}
         title={t('makeAlias.title')}
-        className={cn(
-          'flex-shrink-0 flex items-center justify-center px-2.5 text-xs whitespace-nowrap border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed',
-          className,
-        )}
+        className={cn('flex-shrink-0 whitespace-nowrap px-2.5! text-xs!', className)}
       >
         {t('makeAlias.button')}
-      </button>
+      </Button>
       {isOpen && (
         <ConfirmDialog
           isOpen
