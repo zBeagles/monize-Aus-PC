@@ -87,10 +87,13 @@ export function FirePeopleSection({
   const optionsFor = (picked: string[], box: 'nonSuper' | 'super') => {
     if (!accounts) return [];
     // Outside super offers everything except a fund's own accounts; the super
-    // box offers only the funds. What a box already holds always stays in its
-    // list (even in the wrong box), so a saved pick can be unticked here.
+    // box offers the funds and their paired cash accounts. What a box already
+    // holds always stays in its list (even in the wrong box), so a saved pick
+    // can be unticked here.
     const inBox =
-      box === 'super' ? (a: Account) => fundIds.has(a.id) : (a: Account) => !fundIds.has(a.id) && !cashIds.has(a.id);
+      box === 'super'
+        ? (a: Account) => fundIds.has(a.id) || cashIds.has(a.id)
+        : (a: Account) => !fundIds.has(a.id) && !cashIds.has(a.id);
     return accountOptions(accounts, picked, t('accountMissing'), undefined, inBox).filter(
       (o) => picked.includes(o.value) || !taken.has(o.value),
     );

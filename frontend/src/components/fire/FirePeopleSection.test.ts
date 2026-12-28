@@ -42,6 +42,14 @@ describe('accountOptions', () => {
     const options = accountOptions(accounts, ['a'], 'Gone', undefined, inBox);
     expect(options.map((o) => o.value)).toEqual(['a', 'z']);
   });
+
+  it('offers a fund and its paired cash account in the super box', () => {
+    const { fundIds, cashIds } = fundAccountIds([
+      { accountId: 'z', linkedAccountId: 'b' } as SuperannuationFund,
+    ]);
+    const superBox = (a: Account) => fundIds.has(a.id) || cashIds.has(a.id);
+    expect(accountOptions(accounts, [], 'Gone', undefined, superBox).map((o) => o.value)).toEqual(['b', 'z']);
+  });
 });
 
 describe('fundAccountIds', () => {
