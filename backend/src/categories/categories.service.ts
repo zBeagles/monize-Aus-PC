@@ -27,7 +27,11 @@ import {
   hiddenNameTaken,
   unhideCategory,
 } from "./hidden-category";
-import { defaultTaxDeductible, defaultTaxExcluded } from "./default-categories";
+import {
+  defaultAutoSign,
+  defaultTaxDeductible,
+  defaultTaxExcluded,
+} from "./default-categories";
 import { isSupportedLocale } from "../i18n/config";
 import { ImportDefaultsDto } from "./dto/import-defaults.dto";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -1530,6 +1534,9 @@ export class CategoriesService {
               categoryType: type,
               taxExcluded: defaultTaxExcluded(type, cat.name),
               taxDeductible: defaultTaxDeductible(type, cat.name),
+              autoSign: defaultAutoSign(
+                defaultKeyOf(defaultCategoryNameKey(cat.name)),
+              ),
               defaultKey: defaultKeyOf(defaultCategoryNameKey(cat.name)),
             }),
           );
@@ -1544,6 +1551,9 @@ export class CategoriesService {
                 categoryType: type,
                 taxExcluded: cat.subFlags?.[subName]?.taxExcluded ?? false,
                 taxDeductible: cat.subFlags?.[subName]?.taxDeductible ?? false,
+                autoSign: defaultAutoSign(
+                  defaultKeyOf(defaultSubcategoryNameKey(cat.name, subName)),
+                ),
                 defaultKey: defaultKeyOf(
                   defaultSubcategoryNameKey(cat.name, subName),
                 ),

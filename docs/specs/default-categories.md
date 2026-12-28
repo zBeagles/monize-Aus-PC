@@ -28,6 +28,10 @@ A key listed in `RETIRED_DEFAULT_KEYS` is cleared, so a category from a
 dropped entry can be deleted again. The same runs after a backup
 restore and after an import. A person with no category is left for "Import default categories".
 
+## Automatic sign
+
+The defaults in `DEFAULT_AUTO_SIGN_OFF_KEYS` are created with Automatic sign off; their subcategories inherit it. A category the sync adopts keeps its setting. Books that already had them were changed once by a migration, only where the setting was unset.
+
 ## Hiding
 
 `DELETE /categories/:id` on a default hides it. The checks and effects are those

@@ -419,6 +419,30 @@ export const DEFAULT_TAX_EXCLUDED_INCOME: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Defaults that start with Automatic sign off, by `default_key`. A parent's
+ * subcategories inherit it, so they are not listed. The migration
+ * `20261228030000_default_categories_auto_sign_off.sql` gave existing books the
+ * same setting.
+ */
+export const DEFAULT_AUTO_SIGN_OFF_KEYS: ReadonlySet<string> = new Set([
+  "automobile.sub.insurance",
+  "automobile.sub.registration",
+  "bills.sub.electricity",
+  "clothing",
+  "food.sub.groceries",
+  "healthcare",
+  "insurance",
+  "investmentPropertyExpenses.sub.insurance",
+  "superannuationExpenses.sub.superInsurance",
+  "taxes",
+]);
+
+/** A default category's own Automatic sign: off, or unset (inherit, else on). */
+export function defaultAutoSign(key: string): false | null {
+  return DEFAULT_AUTO_SIGN_OFF_KEYS.has(key) ? false : null;
+}
+
+/**
  * `default_key`s no catalog creates any more. A category still carrying one is
  * an ordinary category again, so it can be deleted. `frankingCredits`: a
  * franking credit is recorded on the investment tax statement, not as a category.
