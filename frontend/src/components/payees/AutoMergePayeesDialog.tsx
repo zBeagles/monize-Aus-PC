@@ -94,7 +94,7 @@ export function AutoMergePayeesDialog({
   const [ignoreCommonWords, setIgnoreCommonWords] = useState(false);
   const [commonWordMinVariants, setCommonWordMinVariants] = useState(5);
 
-  const [keepOldName, setKeepOldName] = useState(false);
+  const [keepOldName, setKeepOldName] = useState(true);
 
   const [groups, setGroups] = useState<EditableGroup[]>([]);
   const [hasPreviewLoaded, setHasPreviewLoaded] = useState(false);
