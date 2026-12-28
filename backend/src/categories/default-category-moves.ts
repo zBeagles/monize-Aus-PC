@@ -8,6 +8,9 @@ import { ExistingCategory } from "./default-category-plan";
 export interface MovedDefault {
   fromKey: string;
   toKey: string;
+  fromParentKey: string;
+  /** The old parent's catalog name, to find one not yet marked. */
+  fromParentName: string;
   toParentKey: string;
   fromName: string;
   toName: string;
@@ -18,6 +21,8 @@ export interface MovedDefault {
 export const MOVED_DEFAULTS: readonly MovedDefault[] = [
   {
     fromKey: "insurance.sub.automobile",
+    fromParentKey: "insurance",
+    fromParentName: "Insurance",
     toKey: "automobile.sub.insurance",
     toParentKey: "automobile",
     toParentName: "Automobile",
@@ -26,6 +31,8 @@ export const MOVED_DEFAULTS: readonly MovedDefault[] = [
   },
   {
     fromKey: "insurance.sub.disability",
+    fromParentKey: "insurance",
+    fromParentName: "Insurance",
     toKey: "healthcare.sub.disability",
     toParentKey: "healthcare",
     toParentName: "Healthcare",
@@ -34,11 +41,23 @@ export const MOVED_DEFAULTS: readonly MovedDefault[] = [
   },
   {
     fromKey: "insurance.sub.health",
+    fromParentKey: "insurance",
+    fromParentName: "Insurance",
     toKey: "healthcare.sub.health",
     toParentKey: "healthcare",
     toParentName: "Healthcare",
     fromName: "Health",
     toName: "Health",
+  },
+  {
+    fromKey: "bills.sub.streamingServices",
+    fromParentKey: "bills",
+    fromParentName: "Bills",
+    toKey: "leisure.sub.tvStreamingService",
+    toParentKey: "leisure",
+    toParentName: "Leisure",
+    fromName: "Streaming Services",
+    toName: "TV Streaming Service",
   },
 ];
 
@@ -71,25 +90,29 @@ function parentOf(
 
 /**
  * A row is at the old place when it carries the old key, or (a backup from
- * before defaults were marked) sits unmarked under Insurance by its old name.
+ * before defaults were marked) sits unmarked under its old parent by its old name.
  * A marked row its owner has filed elsewhere is re-keyed and left there.
  */
 export function planDefaultMoves(
   existing: readonly ExistingCategory[],
 ): DefaultMovePlan {
-  const insurance = parentOf(existing, "insurance", "Insurance");
   const plan: DefaultMovePlan = { moves: [], releases: [] };
 
   for (const move of MOVED_DEFAULTS) {
     const taken = existing.some((c) => c.defaultKey === move.toKey);
+    const oldParent = parentOf(
+      existing,
+      move.fromParentKey,
+      move.fromParentName,
+    );
     const row =
       existing.find((c) => c.defaultKey === move.fromKey) ??
-      (taken || !insurance
+      (taken || !oldParent
         ? undefined
         : existing.find(
             (c) =>
               !c.defaultKey &&
-              c.parentId === insurance.id &&
+              c.parentId === oldParent.id &&
               fold(c.name) === fold(move.fromName),
           ));
     if (!row) continue;
@@ -97,7 +120,7 @@ export function planDefaultMoves(
       plan.releases.push(row.id);
       continue;
     }
-    if (row.parentId !== (insurance?.id ?? null)) {
+    if (row.parentId !== (oldParent?.id ?? null)) {
       plan.moves.push({ row, move, reparent: false });
       continue;
     }
