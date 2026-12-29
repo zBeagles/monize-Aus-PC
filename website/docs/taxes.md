@@ -161,6 +161,10 @@ The rules list shows the next period's maximum under the current one when they d
 
 It starts from the same figures as the Tax Summary (recorded income, deductible expenses and investment tax statements), works out income tax, the low income tax offset, the Medicare levy and surcharge and any study loan repayment, then takes off the tax already paid and franking credits.
 
+### The transactions behind your taxable income
+
+Under the **Taxable income** section, press **Show transactions** to list every recorded transaction, investment distribution and charge counted as income or as a deduction, oldest first. Deductions, refunds and reversals show their effect on taxable income, so a deduction is negative. The amounts are as recorded, so they do not include the full-year projection. Investment tax statements, the amounts you type in and the standard work deduction have their own lines above and are not listed.
+
 ### Years and tax brackets
 
 You can pick any financial year back to your first recorded transaction, no earlier than FY2000 (1999-00). The **Tax brackets** section shows that year's resident brackets and Medicare levy rate. Change them and press **Save brackets** to use your own for that year, or **Use the standard brackets** to go back.

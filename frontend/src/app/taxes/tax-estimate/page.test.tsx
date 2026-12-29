@@ -50,6 +50,7 @@ const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
     workRelatedDeductions: null, concessionalContributions: null, projectToFullYear: true,
   },
   estimate: lines({}),
+  incomeTransactions: [],
   division293: null,
   unavailable: null,
   projection: { daysElapsed: 184, daysInYear: 365 },
@@ -98,6 +99,25 @@ describe('TaxEstimatePage', () => {
     );
     render(<TaxEstimatePage />);
     expect(await screen.findByText(/contributions are not known/)).toBeInTheDocument();
+  });
+
+  it('lists the transactions behind taxable income, folded until opened', async () => {
+    get.mockResolvedValue(
+      answer({
+        incomeTransactions: [
+          { id: 'r1', kind: 'income', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'Salary', amount: 5000 },
+          { id: 'r2', kind: 'deduction', date: '2026-08-01', payee: 'Union', description: 'Fees', categoryName: 'Dues', amount: -120 },
+        ],
+      }),
+    );
+    render(<TaxEstimatePage />);
+    const toggle = await screen.findByRole('button', { name: /Transactions behind taxable income \(2\)/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Acme Payroll')).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getByText('Acme Payroll')).toBeInTheDocument();
+    expect(screen.getByText('Union')).toBeInTheDocument();
+    expect(screen.getByText(/5,000\.00/)).toBeInTheDocument();
   });
 
   it('shows the reason instead of a figure when there is none', async () => {

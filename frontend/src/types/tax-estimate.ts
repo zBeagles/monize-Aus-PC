@@ -79,7 +79,22 @@ export interface TaxEstimateDivision293 {
   tax: number | null;
 }
 
+/** A row behind the recorded income or deductions. */
+export interface TaxIncomeTransaction {
+  id: string;
+  kind: 'income' | 'deduction';
+  date: string;
+  /** The payee, or the security for an investment row. */
+  payee: string | null;
+  description: string | null;
+  categoryName: string;
+  /** Its effect on taxable income, in AUD: a deduction is negative. */
+  amount: number;
+}
+
 export interface TaxEstimate {
+  /** As recorded, never scaled by a projection. */
+  incomeTransactions: TaxIncomeTransaction[];
   division293: TaxEstimateDivision293 | null;
   financialYear: number;
   /** The first year with rates and ledger records. */

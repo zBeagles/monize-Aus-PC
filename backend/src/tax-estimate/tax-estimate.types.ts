@@ -2,6 +2,8 @@
  * The answers and figures of the tax bill estimate
  * (docs/specs/tax-estimate.md). Amounts are in AUD.
  */
+import type { TaxIncomeTransaction } from "../built-in-reports/dto";
+
 export const TAX_ESTIMATE_AMOUNT_FIELDS = [
   "extraTaxWithheld",
   "paygInstalments",
@@ -149,6 +151,11 @@ export interface TaxEstimateResponse {
   } | null;
   /** `null` with no estimate, and for a year before the tax applied. */
   division293: TaxEstimateDivision293 | null;
+  /**
+   * The rows behind the recorded income and deductions, as recorded (not
+   * scaled by a projection). Empty when there is no estimate.
+   */
+  incomeTransactions: TaxIncomeTransaction[];
   /** Present only when recorded figures were scaled to a full year. */
   projection: { daysElapsed: number; daysInYear: number } | null;
 }

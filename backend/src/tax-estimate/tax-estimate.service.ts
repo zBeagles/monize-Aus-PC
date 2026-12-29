@@ -129,6 +129,7 @@ export class TaxEstimateService {
       return {
         ...base,
         estimate: null,
+        incomeTransactions: [],
         division293: null,
         projection: null,
         unavailable,
@@ -177,6 +178,7 @@ export class TaxEstimateService {
     return {
       ...base,
       estimate,
+      incomeTransactions: summary.incomeTransactions,
       division293,
       projection,
       unavailable: null,

@@ -1,6 +1,8 @@
 'use client';
 
+import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
+import { TaxEstimateTransactions } from '@/components/taxes/TaxEstimateTransactions';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -149,7 +151,8 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
       </div>
 
       {SECTIONS.map((section) => (
-        <div key={section.key} className={`${CARD_CLASS} overflow-hidden`}>
+        <Fragment key={section.key}>
+        <div className={`${CARD_CLASS} overflow-hidden`}>
           <h2 className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 text-lg font-semibold text-gray-900 dark:text-gray-100">
             {t(`result.sections.${section.key}`)}
           </h2>
@@ -169,6 +172,10 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
             ))}
           </dl>
         </div>
+        {section.key === 'income' && (
+          <TaxEstimateTransactions rows={result.incomeTransactions} />
+        )}
+        </Fragment>
       ))}
 
       {result.division293 && <Division293 result={result.division293} money={money} />}

@@ -240,6 +240,28 @@ describe("TaxRecurringReportsService", () => {
         ]);
       });
 
+      it("lists the rows behind income and deductions at the member's share", async () => {
+        householdMembersRepository.count
+          .mockResolvedValueOnce(1)
+          .mockResolvedValueOnce(2);
+        scopedManager.query.mockResolvedValue(
+          rows.map((row, i) => ({
+            ...row,
+            row_id: `row-${i}`,
+            transaction_date: `2025-08-0${3 - i}`,
+          })),
+        );
+
+        const result = await service.getTaxSummary(mockUserId, 2025, ALEX);
+
+        expect(
+          result.incomeTransactions.map((t) => [t.id, t.kind, t.amount]),
+        ).toEqual([
+          ["row-2", "deduction", -150],
+          ["row-0", "income", 6000],
+        ]);
+      });
+
       it("counts everyone's rows whole when no member is selected", async () => {
         const result = await service.getTaxSummary(mockUserId, 2025);
 
