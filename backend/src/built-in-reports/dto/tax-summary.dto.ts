@@ -55,6 +55,27 @@ export class TaxStatementTotals {
   complete: boolean;
 }
 
+/**
+ * One row behind the categorized income or deductions: a ledger transaction,
+ * one of its split lines, or an investment distribution or charge.
+ */
+export class TaxIncomeTransaction {
+  /** The row's own id, unique within one response. */
+  id: string;
+  kind: "income" | "deduction";
+  /** `YYYY-MM-DD`. */
+  date: string;
+  /** The payee, or the security for an investment row. */
+  payee: string | null;
+  description: string | null;
+  categoryName: string;
+  /**
+   * The row's effect on taxable income, in
+   * {@link TaxSummaryResponse.currency} at the selected person's share.
+   */
+  amount: number;
+}
+
 export class TaxSummaryResponse {
   incomeBySource: CategoryTotal[];
   deductibleExpenses: CategoryTotal[];
@@ -63,6 +84,12 @@ export class TaxSummaryResponse {
   allExpenses: CategoryTotal[];
   totals: TaxTotals;
   taxStatements: TaxStatementTotals;
+  /**
+   * The rows that make up the categorized income and deductions, oldest first.
+   * Tax statements are not rows and are not listed; rows with no rate are left
+   * out, as they are of the totals.
+   */
+  incomeTransactions: TaxIncomeTransaction[];
   /**
    * Tax withheld from pay, present only when the caller named the categories
    * holding it; the rows that converted (`missingCurrencies` names the rest).

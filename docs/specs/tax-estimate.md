@@ -34,6 +34,8 @@ A withholding category that no longer exists is dropped from the answers. A with
 
 For the year in progress, unless switched off: only ledger rows dated up to today are counted, and recorded category income, recorded deductions and recorded tax withheld are multiplied by (days in year / days elapsed, today included). Tax statement figures and typed amounts are already full-year and are not scaled. The page shows the factor's basis (days elapsed) and says that a lumpy receipt, such as a dividend or bonus, is scaled too. A finished year is never scaled.
 
+The page lists the rows behind the recorded figures (`incomeTransactions` on the Tax Summary): each ledger row, split line or investment posting counted in income or deductible expenses, at the selected person's share, signed as its effect on taxable income and never scaled. Statements and typed amounts are not rows. A row with no rate is left out, as it is of the totals.
+
 ## 5. Arithmetic
 
 Each step is rounded to cents; taxable income is cut to whole dollars.

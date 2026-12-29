@@ -36,6 +36,7 @@ import {
 } from "./tax-member-share";
 import {
   TaxStatementTotals,
+  TaxIncomeTransaction,
   TaxSummaryResponse,
   RecurringExpensesResponse,
   RecurringExpenseItem,
@@ -350,7 +351,11 @@ export class TaxRecurringReportsService {
         -- An investment or super account's rows are its owner's; any other
         -- account's follow the category's person (tax-member-share.ts).
         (a.account_type = 'INVESTMENT') AS follows_account,
-        NULL::json AS statement
+        NULL::json AS statement,
+        COALESCE(ts.id, t.id) AS row_id,
+        t.transaction_date::text AS transaction_date,
+        t.payee_name AS payee_name,
+        COALESCE(ts.memo, t.description) AS description
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -376,9 +381,14 @@ export class TaxRecurringReportsService {
         -- Income a holding earned is its owner's, wherever the cash landed.
         pa.household_member_id,
         true AS follows_account,
-        NULL::json AS statement
+        NULL::json AS statement,
+        p.id AS row_id,
+        p.transaction_date::text AS transaction_date,
+        ps.name::text AS payee_name,
+        p.memo AS description
       FROM ${investmentCategoryPostingsSql()} p
       LEFT JOIN accounts pa ON pa.id = p.investment_account_id
+      LEFT JOIN securities ps ON ps.id = p.security_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: lastRow, excludeSuperFunds: true })}
         -- A holding with a tax statement for the year reports the statement,
         -- not its recorded distributions (docs/specs/investment-tax-statements.md
@@ -405,7 +415,11 @@ export class TaxRecurringReportsService {
         0::numeric AS amount,
         sa.household_member_id,
         true AS follows_account,
-        ${STATEMENT_JSON_SQL} AS statement
+        ${STATEMENT_JSON_SQL} AS statement,
+        NULL::uuid AS row_id,
+        NULL::text AS transaction_date,
+        NULL::text AS payee_name,
+        NULL::text AS description
       FROM investment_tax_statements s
       JOIN accounts sa ON sa.id = s.account_id
       WHERE s.user_id = $1
@@ -421,6 +435,10 @@ export class TaxRecurringReportsService {
       follows_account?: boolean | null;
       /** A tax statement's figures; absent or null on every other row. */
       statement?: StatementJson | null;
+      row_id?: string | null;
+      transaction_date?: string | null;
+      payee_name?: string | null;
+      description?: string | null;
     }
 
     // One person's view (docs/specs/household-members.md section 3): the
@@ -579,6 +597,15 @@ export class TaxRecurringReportsService {
       }
     >();
 
+    // The rows behind each category's net, kept so those in the income and
+    // deductible categories can be listed. Keyed as netByCategory is.
+    const countedRows: Array<{
+      key: string;
+      row: RawTaxRow;
+      amount: number;
+    }> = [];
+    const taxableKinds = new Map<string, TaxIncomeTransaction["kind"]>();
+
     rawResults.forEach((row) => {
       // A tax-excluded category is in no list and no total: not taxable
       // income, not an expense, not a deduction. Checked before conversion, so
@@ -630,6 +657,7 @@ export class TaxRecurringReportsService {
       };
       entry.net.addConverted(amount);
       netByCategory.set(key, entry);
+      countedRows.push({ key, row, amount });
     });
 
     // Classify the leaf before grouping by its display parent. Only a missing
@@ -646,20 +674,46 @@ export class TaxRecurringReportsService {
       map.set(name, sum);
     };
     netByCategory.forEach(
-      ({ name: catName, deductible, categoryType, net }) => {
+      ({ name: catName, deductible, categoryType, net }, key) => {
         if (
           categoryType === undefined ? net.sign > 0 : categoryType === "income"
         ) {
+          taxableKinds.set(key, "income");
           totalIncome.merge(net);
           addTo(incomeBySource, catName, net, false);
         } else if (includesSpendingCategory(-net.sign, categoryType)) {
           totalExpenses.mergeNegated(net);
           addTo(allExpensesByCategory, catName, net, true);
+          if (deductible) taxableKinds.set(key, "deduction");
           if (deductible) addTo(deductibleExpenses, catName, net, true);
           else addTo(nonDeductibleExpenses, catName, net, true);
         }
       },
     );
+
+    // Every row behind the categorized income and deductions, oldest first. An
+    // amount's sign is its effect on taxable income: a deduction's spending is
+    // already negative.
+    const incomeTransactions: TaxIncomeTransaction[] = countedRows
+      .flatMap(({ key, row, amount }) => {
+        const kind = taxableKinds.get(key);
+        if (!kind) return [];
+        const categoryName =
+          (row.category_id && categoryMap.get(row.category_id)?.name) ||
+          "Uncategorized";
+        return [
+          {
+            id: row.row_id ?? "",
+            kind,
+            date: row.transaction_date ?? "",
+            payee: row.payee_name ?? null,
+            description: row.description ?? null,
+            categoryName,
+            amount: roundMoney(amount, places),
+          },
+        ];
+      })
+      .sort((x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id));
 
     const statements = sumTaxStatements(statementRows, convert, places);
     // A statement's assessable figures are income (TS-2), franking credits
@@ -695,6 +749,7 @@ export class TaxRecurringReportsService {
         knownNonDeductible,
       },
       taxStatements: statements.response,
+      incomeTransactions,
       ...(withheldIds.size > 0
         ? { taxWithheld: withheld.knownSubtotalAt(places) }
         : {}),

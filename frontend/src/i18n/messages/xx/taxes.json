@@ -441,6 +441,20 @@
       "projected": "[XX-A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.-XX]",
       "recorded": "[XX-Based on the amounts recorded, with no projection.-XX]",
       "notModelled": "[XX-Not included: the seniors offset, the family Medicare levy reduction, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.-XX]",
+      "transactions": {
+        "title": "[XX-Transactions behind taxable income ({count, number})-XX]",
+        "show": "[XX-Show transactions-XX]",
+        "hide": "[XX-Hide transactions-XX]",
+        "note": "[XX-Recorded transactions, investment distributions and charges, without any projection. Investment tax statements, amounts you entered and the standard work deduction are not listed.-XX]",
+        "empty": "[XX-No transactions are counted for this year.-XX]",
+        "date": "[XX-Date-XX]",
+        "payee": "[XX-Payee-XX]",
+        "category": "[XX-Category-XX]",
+        "type": "[XX-Type-XX]",
+        "amount": "[XX-Amount-XX]",
+        "income": "[XX-Income-XX]",
+        "deduction": "[XX-Deduction-XX]"
+      },
       "sections": {
         "income": "[XX-Taxable income-XX]",
         "tax": "[XX-Tax-XX]",
