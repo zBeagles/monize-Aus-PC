@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { CollapsibleSummary } from '@/components/ui/CollapsibleSummary';
+import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -50,7 +51,7 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
                       {row.payee}
                       {row.description && (
                         <span className="block text-xs text-gray-500 dark:text-gray-400">
-                          {row.description}
+                          <LinkifiedText text={row.description} />
                         </span>
                       )}
                     </Td>
