@@ -160,6 +160,10 @@ For example, a $500,000 mortgage at 6% with a monthly repayment of $3,000 and $5
 > [!NOTE]
 > Moving money between the offset account and anywhere else is an ordinary transfer: it changes the offset balance, not the loan. Only the scheduled repayment changes the loan. Where Monize estimates a loan's rate from interest you have already booked, it divides by the whole amount owing, so on a loan with an offset the estimate reads lower than your real rate; keep the loan's rate set to the one your lender charges.
 
+### Split loans
+
+For a split rate home loan, create two separate loans (for example one fixed, one variable), each with its own balance, rate and repayment. Then connect both to the same property: edit each loan and choose your asset (or Other) account under **Property this loan is secured on**. The property's [Equity panel](#assets) lists both loans with each balance, the total owed and your equity.
+
 ### Payment Matching
 
 If your bank posts one undivided debit for each mortgage or loan installment, turn on **Match imported bank payments** and enter a **Payee pattern** (with a `*` wildcard, for example `*MY BANK*`) and an optional **Description pattern**. When an imported or synced bank row matches, Monize splits it into principal and interest, books it as the installment, and marks the scheduled payment as paid, instead of you ending up with a duplicate. Turning this on turns off auto-posting on the linked bill, because the bank's own row is what gets matched.
@@ -317,7 +321,7 @@ Crypto wallets open this page too, with every figure in the coin (see [Cryptocur
 - **Current Value**, **Purchase Value**, **Total Appreciation**, and the **Annualized** rate
 - A **Value History** chart
 - **Update Value**, to record a new valuation as of a date
-- An **Equity** panel when the asset is linked to its financing loan (for example, a house linked to its mortgage), showing value minus outstanding debt and equity over time. Use **Link Loan** to link one
+- An **Equity** panel for the loans and mortgages secured on the asset: each balance owed, the total, the value minus that total, and equity over time. Use **Link Loan** to add a loan and **Unlink** to remove one. If a loan is in another currency, its balance is converted for the totals and the over-time chart is not shown; if a rate is missing, equity is shown as unavailable.
 
 ![The detail page of an asset linked to its loan](images/account-asset-detail.png)
 

@@ -93,6 +93,7 @@ import {
   PaymentMatchingFailureDto,
 } from "./dto/payment-matching.dto";
 import { LoanPaymentMatchingService } from "./loan-payment-matching.service";
+import { assertSecuredAssetAccount } from "./secured-asset-account";
 import { assertLoanSourceCurrency } from "./loan-source-currency.util";
 
 /**
@@ -310,6 +311,11 @@ export class LoanMortgageAccountService {
       // Stored ids the FK would accept from another user.
       await assertCategoryOwned(m, userId, accountData.overpaymentCategoryId);
       await assertPayeeOwned(m, userId, accountData.overpaymentPayeeId);
+      await assertSecuredAssetAccount(
+        m,
+        userId,
+        accountData.securedAssetAccountId,
+      );
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,
@@ -591,6 +597,11 @@ export class LoanMortgageAccountService {
       // Stored ids the FK would accept from another user.
       await assertCategoryOwned(m, userId, accountData.overpaymentCategoryId);
       await assertPayeeOwned(m, userId, accountData.overpaymentPayeeId);
+      await assertSecuredAssetAccount(
+        m,
+        userId,
+        accountData.securedAssetAccountId,
+      );
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,

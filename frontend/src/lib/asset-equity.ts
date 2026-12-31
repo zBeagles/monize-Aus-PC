@@ -1,4 +1,5 @@
 import type { DailyBalancePoint } from '@/lib/balance-history';
+import { sumMoney } from '@/lib/format';
 
 export interface Appreciation {
   /** currentValue - purchaseValue. */
@@ -65,4 +66,29 @@ export function buildEquitySeries(
     series.push({ date, balance: Math.round((lastAsset - Math.abs(lastLoan)) * 100) / 100 });
   }
   return series;
+}
+
+/** What is still owed on a loan balance: a loan in credit owes nothing. */
+export const amountOwed = (balance: number): number => Math.max(0, -balance);
+
+/**
+ * Several loans' daily balances (all in one currency) as one debt series,
+ * negative like a loan balance. Each loan is forward-filled and owes nothing
+ * before its first point; a date where any loan is unknown is unknown.
+ */
+export function sumLoanSeries(loans: DailyBalancePoint[][]): DailyBalancePoint[] {
+  const byDate = loans.map((points) => new Map(points.map((p) => [p.date, p.balance])));
+  const dates = Array.from(new Set(loans.flatMap((points) => points.map((p) => p.date)))).sort();
+  const last: Array<number | null> = loans.map(() => 0);
+
+  return dates.map((date) => {
+    byDate.forEach((points, i) => {
+      if (points.has(date)) last[i] = points.get(date) ?? null;
+    });
+    const known = last.filter((v): v is number => v !== null);
+    return {
+      date,
+      balance: known.length === last.length ? -sumMoney(known.map(amountOwed)) : null,
+    } as DailyBalancePoint;
+  });
 }

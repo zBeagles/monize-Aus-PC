@@ -1277,26 +1277,19 @@ describe("AccountsService", () => {
       expect(mockDataSource.transaction).toHaveBeenCalled();
     });
 
-    it("links and unlinks a loan account for the equity view", async () => {
-      mockQueryRunner.manager.findOne.mockResolvedValue({ ...mockAccount });
-      await service.update("user-1", "account-1", {
-        linkedLoanAccountId: "loan-1",
-      });
-      expect(
-        mockQueryRunner.manager.save.mock.calls[0][0].linkedLoanAccountId,
-      ).toBe("loan-1");
-
-      mockQueryRunner.manager.save.mockClear();
+    it("unlinks the loans secured on an account that stops being a property", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,
-        linkedLoanAccountId: "loan-1",
+        accountType: "ASSET",
       });
       await service.update("user-1", "account-1", {
-        linkedLoanAccountId: null,
+        accountType: AccountType.CASH,
       });
-      expect(
-        mockQueryRunner.manager.save.mock.calls[0][0].linkedLoanAccountId,
-      ).toBeNull();
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Account,
+        { userId: "user-1", securedAssetAccountId: "account-1" },
+        { securedAssetAccountId: null },
+      );
     });
 
     describe("payment source account", () => {

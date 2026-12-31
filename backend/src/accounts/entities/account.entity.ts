@@ -354,14 +354,21 @@ export class Account {
   @Column({ type: "date", name: "date_acquired", nullable: true })
   dateAcquired: string | null;
 
-  // Links an asset/other account to its financing loan or mortgage so the
-  // detail page can show equity (asset value minus the loan balance).
-  @Column({ type: "uuid", name: "linked_loan_account_id", nullable: true })
-  linkedLoanAccountId: string | null;
+  // Retired: `securedAssetAccountId` on the loan replaced this link. Mapped so
+  // the column stays in step with the schema (old backups carry it); never
+  // selected, read or written.
+  @Column({
+    type: "uuid",
+    name: "linked_loan_account_id",
+    nullable: true,
+    select: false,
+  })
+  linkedLoanAccountId?: string | null;
 
+  // Kept for the foreign key alone; never joined.
   @ManyToOne(() => Account, { nullable: true })
   @JoinColumn({ name: "linked_loan_account_id" })
-  linkedLoanAccount: Account | null;
+  linkedLoanAccount?: Account | null;
 
   // The loan or mortgage this transaction or savings account offsets
   // (docs/specs/loan-offset-accounts.md): its positive balance reduces the
@@ -373,6 +380,15 @@ export class Account {
   @ManyToOne(() => Account, { nullable: true, onDelete: "SET NULL" })
   @JoinColumn({ name: "offset_loan_account_id" })
   offsetLoanAccount?: Account | null;
+
+  // The property (ASSET or OTHER account) a loan or mortgage is secured on; many loans
+  // may name one asset.
+  @Column({ type: "uuid", name: "secured_asset_account_id", nullable: true })
+  securedAssetAccountId: string | null;
+
+  @ManyToOne(() => Account, { nullable: true, onDelete: "SET NULL" })
+  @JoinColumn({ name: "secured_asset_account_id" })
+  securedAssetAccount?: Account | null;
 
   // The household member who owns the account (docs/specs/household-members.md);
   // null is joint or not assigned. Both halves of an investment pair carry

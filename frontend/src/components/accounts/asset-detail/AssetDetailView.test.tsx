@@ -47,7 +47,6 @@ const asset = {
   currentBalance: 120000,
   dateAcquired: '2022-01-01',
   assetCategoryId: 'cat-1',
-  linkedLoanAccountId: 'loan-1',
 } as Account;
 
 const loan = {
@@ -57,6 +56,7 @@ const loan = {
   currencyCode: 'CAD',
   currentBalance: -80000,
   isClosed: false,
+  securedAssetAccountId: 'asset-1',
 } as Account;
 
 beforeEach(() => {
@@ -89,19 +89,28 @@ describe('AssetDetailView', () => {
 
   it('shows the equity panel linked to the loan', async () => {
     await renderView();
-    await waitFor(() => expect(screen.getByText('Linked to Mortgage')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Mortgage' })).toBeInTheDocument());
     // Equity = 120000 - 80000.
     expect(screen.getByText('$40000.00')).toBeInTheDocument();
     expect(mockGetDailyBalances).toHaveBeenCalledWith({ accountIds: 'loan-1' });
   });
 
   it('offers a loan picker when nothing is linked', async () => {
-    await renderView({ ...asset, linkedLoanAccountId: null } as Account);
+    mockGetAll.mockResolvedValue([asset, { ...loan, securedAssetAccountId: null }]);
+    await renderView();
     await waitFor(() =>
       expect(
         screen.getByText('Link a loan or mortgage to track equity on this asset.'),
       ).toBeInTheDocument(),
     );
+  });
+
+  it('sums the debt of two loans secured on one property', async () => {
+    mockGetAll.mockResolvedValue([asset, loan, { ...loan, id: 'loan-2', name: 'Fixed', currentBalance: -10000 }]);
+    await renderView();
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Fixed' })).toBeInTheDocument());
+    expect(screen.getByText('$90000.00')).toBeInTheDocument();
+    expect(screen.getByText('$30000.00')).toBeInTheDocument();
   });
 
   // A failed accounts or balance read is not an asset with no history or no loan.
@@ -114,12 +123,13 @@ describe('AssetDetailView', () => {
     await waitFor(() => expect(screen.getAllByText(/Failed to load report data/).length).toBeGreaterThan(0));
     expect(screen.queryByText('No value history yet')).not.toBeInTheDocument();
     expect(screen.queryByText(/Link a loan/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Linked to Mortgage')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mortgage' })).not.toBeInTheDocument();
   });
 
   it('keeps the loan picker when only the value history fails on an asset with no loan', async () => {
     mockGetDailyBalances.mockRejectedValue(new Error('500'));
-    await renderView({ ...asset, linkedLoanAccountId: null } as Account);
+    mockGetAll.mockResolvedValue([asset, { ...loan, securedAssetAccountId: null }]);
+    await renderView();
     await waitFor(() => expect(screen.getByText(/Failed to load report data/)).toBeInTheDocument());
     expect(screen.getByText('Link a loan or mortgage to track equity on this asset.')).toBeInTheDocument();
   });

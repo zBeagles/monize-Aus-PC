@@ -116,15 +116,15 @@ export const ACCOUNT_REFERENCES = {
     kind: "linkedAccounts",
     counted: "linkedAccounts",
   },
-  "accounts.linked_loan_account_id": {
-    policy: "refuse",
-    kind: "linkedAccounts",
-    counted: "linkedAccounts",
-  },
+  // Retired link (replaced by secured_asset_account_id): nothing can unlink it
+  // any more, so it must not block a delete (ON DELETE SET NULL).
+  "accounts.linked_loan_account_id": { policy: "clear" },
   "accounts.linked_account_id": { policy: "clear" },
   // An offset account outlives its loan: deleting the loan unlinks it
   // (ON DELETE SET NULL) and the account keeps its money.
   "accounts.offset_loan_account_id": { policy: "clear" },
+  // Deleting a property unlinks the loans secured on it (ON DELETE SET NULL).
+  "accounts.secured_asset_account_id": { policy: "clear" },
   // A payee's default destination is a preference (ON DELETE SET NULL).
   "payees.default_transfer_account_id": { policy: "clear" },
   "monthly_account_balances.account_id": { policy: "part" },
@@ -150,7 +150,7 @@ export const ACCOUNT_REFERENCES = {
 >;
 
 const LINKED_ACCOUNTS_SQL =
-  "SELECT id FROM accounts WHERE user_id = $1 AND (source_account_id = $2 OR linked_loan_account_id = $2)";
+  "SELECT id FROM accounts WHERE user_id = $1 AND source_account_id = $2";
 
 /**
  * Rules, custom reports, investment reports and Monte Carlo scenarios keep an

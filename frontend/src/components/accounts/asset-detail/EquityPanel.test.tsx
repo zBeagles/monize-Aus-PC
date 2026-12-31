@@ -13,6 +13,14 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 }));
 
 const mockUpdate = vi.fn();
+vi.mock('@/hooks/useExchangeRates', () => ({
+  useExchangeRates: () => ({
+    convert: (amount: number, from: string) =>
+      from === 'CAD' ? amount : from === 'USD' ? amount * 2 : null,
+    ratesUnavailable: false,
+    ratesFailed: false,
+  }),
+}));
 vi.mock('@/lib/accounts', () => ({
   accountsApi: { update: (...a: unknown[]) => mockUpdate(...a) },
 }));
@@ -31,68 +39,63 @@ beforeEach(() => {
   mockUpdate.mockResolvedValue({});
 });
 
+const second = { ...loan, id: 'loan-2', name: 'Fixed', currentBalance: -100000 } as Account;
+
+const renderPanel = (loans: Account[], loanOptions: Account[] = [], onChanged = vi.fn()) =>
+  render(
+    <EquityPanel
+      account={asset}
+      loans={loans}
+      loanOptions={loanOptions}
+      assetValue={500000}
+      equitySeries={[{ date: '2026-01-01', balance: 100000 }]}
+      currency="CAD"
+      isLoading={false}
+      onChanged={onChanged}
+    />,
+  );
+
 describe('EquityPanel', () => {
-  it('links a chosen loan', async () => {
+  it('adds a chosen loan', async () => {
     const onChanged = vi.fn();
-    render(
-      <EquityPanel
-        account={asset}
-        linkedLoan={null}
-        loanOptions={[loan]}
-        assetValue={500000}
-        equitySeries={[]}
-        currency="CAD"
-        isLoading={false}
-        onChanged={onChanged}
-      />,
-    );
+    renderPanel([], [loan], onChanged);
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'loan-1' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Link Loan' }));
     });
-    expect(mockUpdate).toHaveBeenCalledWith('asset-1', { linkedLoanAccountId: 'loan-1' });
+    expect(mockUpdate).toHaveBeenCalledWith('loan-1', { securedAssetAccountId: 'asset-1' });
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it('shows the equity breakdown and unlinks', async () => {
-    const onChanged = vi.fn();
-    render(
-      <EquityPanel
-        account={asset}
-        linkedLoan={loan}
-        loanOptions={[loan]}
-        assetValue={500000}
-        equitySeries={[{ date: '2026-01-01', balance: 200000 }]}
-        currency="CAD"
-        isLoading={false}
-        onChanged={onChanged}
-      />,
-    );
-    expect(screen.getByText('$500000.00')).toBeInTheDocument(); // asset value
-    expect(screen.getByText('$300000.00')).toBeInTheDocument(); // loan owed
-    expect(screen.getByText('$200000.00')).toBeInTheDocument(); // equity
-    expect(screen.getByText('Linked to Mortgage')).toBeInTheDocument();
+  it('totals two loans on one property and unlinks one', async () => {
+    renderPanel([loan, second]);
+    expect(screen.getByText('$300000.00')).toBeInTheDocument();
+    expect(screen.getAllByText('$100000.00')).toHaveLength(2); // second loan and equity
+    expect(screen.getByText('$400000.00')).toBeInTheDocument(); // total owed
     expect(screen.getByTestId('equity-chart')).toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Unlink Fixed' }));
     });
-    expect(mockUpdate).toHaveBeenCalledWith('asset-1', { linkedLoanAccountId: null });
+    expect(mockUpdate).toHaveBeenCalledWith('loan-2', { securedAssetAccountId: null });
+  });
+
+  it('withholds equity and the chart when a rate is missing', () => {
+    renderPanel([loan, { ...second, currencyCode: 'GBP' } as Account]);
+    expect(screen.getByText(/no exchange rate from GBP to CAD/)).toBeInTheDocument();
+    expect(screen.getByText('(partial total)')).toBeInTheDocument();
+    expect(screen.queryByTestId('equity-chart')).not.toBeInTheDocument();
+  });
+
+  it('converts a foreign loan for the totals but does not chart it', () => {
+    renderPanel([{ ...second, currencyCode: 'USD' } as Account]);
+    expect(screen.getByText('$200000.00')).toBeInTheDocument(); // total owed
+    expect(screen.getByText('$300000.00')).toBeInTheDocument(); // equity
+    expect(screen.queryByTestId('equity-chart')).not.toBeInTheDocument();
   });
 
   it('shows a hint when there are no loans to link', () => {
-    render(
-      <EquityPanel
-        account={asset}
-        linkedLoan={null}
-        loanOptions={[]}
-        assetValue={500000}
-        equitySeries={[]}
-        currency="CAD"
-        isLoading={false}
-        onChanged={vi.fn()}
-      />,
-    );
+    renderPanel([]);
     expect(
       screen.getByText('No loan or mortgage accounts are available to link.'),
     ).toBeInTheDocument();

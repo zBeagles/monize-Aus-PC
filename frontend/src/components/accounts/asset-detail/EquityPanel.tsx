@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
@@ -10,6 +11,10 @@ import { accountsApi } from '@/lib/accounts';
 import { getErrorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/logger';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useExchangeRates } from '@/hooks/useExchangeRates';
+import { PartialTotal } from '@/components/ui/PartialTotal';
+import { isComplete, sumConverted } from '@/lib/currency-total';
+import { amountOwed } from '@/lib/asset-equity';
 import type { DailyBalancePoint } from '@/lib/balance-history';
 import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -18,7 +23,9 @@ const logger = createLogger('EquityPanel');
 
 interface EquityPanelProps {
   account: Account;
-  linkedLoan: Account | null;
+  /** The loans and mortgages secured on this account. */
+  loans: Account[];
+  /** Loans that can still be added. */
   loanOptions: Account[];
   assetValue: number;
   equitySeries: DailyBalancePoint[];
@@ -28,13 +35,12 @@ interface EquityPanelProps {
 }
 
 /**
- * Equity view for an asset linked to a financing loan: asset value minus the
- * amount still owed, with an equity-over-time chart. When no loan is linked it
- * offers a picker to link one; when linked it can unlink.
+ * Equity view for a property: each loan secured on it, what they owe in total,
+ * and the asset value minus that total. Loans are added and unlinked here.
  */
 export function EquityPanel({
   account,
-  linkedLoan,
+  loans,
   loanOptions,
   assetValue,
   equitySeries,
@@ -44,25 +50,64 @@ export function EquityPanel({
 }: EquityPanelProps) {
   const t = useTranslations('accountDetail-asset');
   const { formatCurrency } = useNumberFormat();
+  const { convert, ratesUnavailable, ratesFailed } = useExchangeRates();
   const [selectedLoanId, setSelectedLoanId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const setLinkedLoan = async (loanId: string | null) => {
+  const setSecured = async (loanId: string, assetId: string | null) => {
     setIsSubmitting(true);
     try {
-      await accountsApi.update(account.id, { linkedLoanAccountId: loanId });
-      toast.success(loanId ? t('equity.linked') : t('equity.unlinked'));
+      await accountsApi.update(loanId, { securedAssetAccountId: assetId });
+      toast.success(assetId ? t('equity.linked') : t('equity.unlinked'));
+      setSelectedLoanId('');
       onChanged();
     } catch (error) {
       toast.error(getErrorMessage(error, t('equity.actionFailed')));
-      logger.error('Failed to update linked loan:', error);
+      logger.error('Failed to update the secured loan:', error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const loanOwed = linkedLoan ? Math.abs(Number(linkedLoan.currentBalance) || 0) : 0;
-  const equity = assetValue - loanOwed;
+  const total = sumConverted(
+    loans,
+    (loan) => amountOwed(Number(loan.currentBalance)),
+    (loan) => loan.currencyCode,
+    (amount, from) => convert(amount, from, currency),
+  );
+  const equity = isComplete(total) ? assetValue - total.value : null;
+  // Past balances are not converted, so only one currency can be charted.
+  const hasForeignLoan = loans.some((loan) => loan.currencyCode !== currency);
+  const unavailableReason = () => {
+    if (ratesFailed) return t('equity.ratesFailed');
+    if (ratesUnavailable) return t('equity.ratesLoading');
+    return t('equity.missingRate', {
+      currencies: total.missingCurrencies.join(', '),
+      currency,
+    });
+  };
+
+  const picker = loanOptions.length > 0 && (
+    <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+      <div className="flex-1">
+        <Select
+          label={t('equity.selectLoan')}
+          value={selectedLoanId}
+          onChange={(e) => setSelectedLoanId(e.target.value)}
+          options={[
+            { value: '', label: t('equity.selectLoan') },
+            ...loanOptions.map((a) => ({ value: a.id, label: a.name })),
+          ]}
+        />
+      </div>
+      <Button
+        onClick={() => setSecured(selectedLoanId, account.id)}
+        disabled={!selectedLoanId || isSubmitting}
+      >
+        {t('equity.link')}
+      </Button>
+    </div>
+  );
 
   return (
     <section>
@@ -71,48 +116,36 @@ export function EquityPanel({
       </h2>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">{t('equity.subtitle')}</p>
       <div className={`${CARD_CLASS} p-4 space-y-4`}>
-        {!linkedLoan ? (
-          loanOptions.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">{t('equity.noLoans')}</p>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-gray-500 dark:text-gray-400">{t('equity.linkPrompt')}</p>
-              <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
-                <div className="flex-1">
-                  <Select
-                    label={t('equity.selectLoan')}
-                    value={selectedLoanId}
-                    onChange={(e) => setSelectedLoanId(e.target.value)}
-                    options={[
-                      { value: '', label: t('equity.selectLoan') },
-                      ...loanOptions.map((a) => ({ value: a.id, label: a.name })),
-                    ]}
-                  />
-                </div>
-                <Button
-                  onClick={() => setLinkedLoan(selectedLoanId)}
-                  disabled={!selectedLoanId || isSubmitting}
-                >
-                  {t('equity.link')}
-                </Button>
-              </div>
-            </div>
-          )
+        {loans.length === 0 ? (
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {loanOptions.length === 0 ? t('equity.noLoans') : t('equity.linkPrompt')}
+          </p>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <span className="text-sm text-gray-600 dark:text-gray-300">
-                {t('equity.linkedTo', { name: linkedLoan.name })}
-              </span>
-              <button
-                type="button"
-                onClick={() => setLinkedLoan(null)}
-                disabled={isSubmitting}
-                className="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
-              >
-                {t('equity.unlink')}
-              </button>
-            </div>
+            <ul className="space-y-2">
+              {loans.map((loan) => (
+                <li key={loan.id} className="flex items-center gap-3">
+                  <Link
+                    href={`/accounts/${loan.id}`}
+                    className="flex-1 text-sm text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    {loan.name}
+                  </Link>
+                  <span className="text-sm text-gray-900 dark:text-gray-100">
+                    {formatCurrency(amountOwed(Number(loan.currentBalance)), loan.currencyCode)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSecured(loan.id, null)}
+                    disabled={isSubmitting}
+                    aria-label={t('equity.unlinkNamed', { name: loan.name })}
+                    className="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                  >
+                    {t('equity.unlink')}
+                  </button>
+                </li>
+              ))}
+            </ul>
 
             <dl className="grid grid-cols-3 gap-4">
               <div>
@@ -124,20 +157,26 @@ export function EquityPanel({
               <div>
                 <dt className="text-xs text-gray-500 dark:text-gray-400">{t('equity.loanBalance')}</dt>
                 <dd className="text-lg font-bold text-red-600 dark:text-red-400">
-                  {formatCurrency(loanOwed, currency)}
+                  <PartialTotal total={total} displayCurrency={currency}>
+                    {formatCurrency(total.value, currency)}
+                  </PartialTotal>
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-gray-500 dark:text-gray-400">{t('equity.equity')}</dt>
-                <dd
-                  className={`text-lg font-bold ${
-                    equity < 0
-                      ? 'text-red-600 dark:text-red-400'
-                      : 'text-green-600 dark:text-green-400'
-                  }`}
-                >
-                  {formatCurrency(equity, currency)}
-                </dd>
+                {equity === null ? (
+                  <dd className="text-sm text-amber-700 dark:text-amber-400">{unavailableReason()}</dd>
+                ) : (
+                  <dd
+                    className={`text-lg font-bold ${
+                      equity < 0
+                        ? 'text-red-600 dark:text-red-400'
+                        : 'text-green-600 dark:text-green-400'
+                    }`}
+                  >
+                    {formatCurrency(equity, currency)}
+                  </dd>
+                )}
               </div>
             </dl>
 
@@ -145,16 +184,23 @@ export function EquityPanel({
               <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 {t('equity.chartTitle')}
               </h3>
-              <BalanceHistoryChart
-                data={equitySeries}
-                isLoading={isLoading}
-                currencyCode={currency}
-                accountName={account.name}
-                hideTitle
-              />
+              {hasForeignLoan ? (
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {t('equity.chartMixedCurrencies', { currency })}
+                </p>
+              ) : (
+                <BalanceHistoryChart
+                  data={equitySeries}
+                  isLoading={isLoading}
+                  currencyCode={currency}
+                  accountName={account.name}
+                  hideTitle
+                />
+              )}
             </div>
           </>
         )}
+        {picker}
       </div>
     </section>
   );
