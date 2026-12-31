@@ -453,7 +453,12 @@
         "type": "Type",
         "amount": "Amount",
         "income": "Income",
-        "deduction": "Deduction"
+        "deduction": "Deduction",
+        "search": "Search",
+        "allCategories": "All categories",
+        "allTypes": "All types",
+        "showing": "Showing {shown, number} of {total, number}",
+        "noMatch": "No transactions match the filters."
       },
       "sections": {
         "income": "Taxable income",
