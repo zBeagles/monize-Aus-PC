@@ -974,12 +974,11 @@ describe("investment category postings (integration)", () => {
           userId: string,
           start: string,
           end: string,
-          months: number,
           isIncome: boolean,
         ): Promise<{ categoryId: string; monthlyTotals?: unknown }[]>;
       };
       const expenses = await asUser(() =>
-        generator.getSpendingByCategory(userId, START, END, 3, false),
+        generator.getSpendingByCategory(userId, START, END, false),
       );
       expect(expenses.map((row) => row.categoryId).sort()).toEqual(
         [feeCategoryId, taxCategoryId].sort(),
