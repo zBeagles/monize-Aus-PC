@@ -1,5 +1,6 @@
 import { ConflictException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
+import { LEDGER_TOP_LEVEL_ONLY } from "../common/ledger-balance.sql";
 import { returnedRows } from "../common/db/query-result";
 import { investmentLinkedTransactionExclusion } from "../common/investment-filter.util";
 import { tr } from "../i18n/translate";
@@ -13,7 +14,7 @@ export const MATCHABLE_TRANSACTION_WHERE = `t.id = $1 AND t.user_id = $2
   AND t.status <> 'VOID'
   AND t.is_transfer = false
   AND t.is_split = false
-  AND t.parent_transaction_id IS NULL
+  AND ${LEDGER_TOP_LEVEL_ONLY}
   AND ${investmentLinkedTransactionExclusion("t")}
   AND NOT EXISTS (SELECT 1 FROM scheduled_transaction_postings p
                    WHERE p.transaction_id = t.id)`;
