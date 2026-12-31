@@ -316,7 +316,7 @@ describe('RecurringChargesPanel', () => {
     await renderPanel();
     await waitFor(() => expect(screen.getByText('Netflix')).toBeInTheDocument());
     expect(screen.getByText('Possible recurring charges')).toBeInTheDocument();
-    expect(screen.getByText('-$15.00')).toBeInTheDocument();
+    expect(screen.getByText('$-15.00')).toBeInTheDocument();
     expect(screen.queryByText('Gym')).not.toBeInTheDocument();
   });
 

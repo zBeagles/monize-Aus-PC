@@ -264,8 +264,7 @@ export function RecurringChargesPanel({ accountId, isJoint }: RecurringChargesPa
                       </div>
                       <div className="flex items-center gap-3 flex-shrink-0">
                         <span className="text-sm font-medium text-gray-900 dark:text-gray-100 tabular-nums">
-                          {c.amount < 0 ? '-' : '+'}
-                          {formatCurrency(Math.abs(c.amount), c.currencyCode)}
+                          {formatCurrency(c.amount, c.currencyCode)}
                         </span>
                         <button
                           type="button"
