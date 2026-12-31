@@ -1,6 +1,9 @@
 import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
-import { assertSecuredAssetAccount } from "./secured-asset-account";
+import {
+  assertSecuredAssetAccount,
+  SECURABLE_LOAN_TYPES,
+} from "./secured-asset-account";
 import { AccountType } from "./entities/account.entity";
 
 describe("assertSecuredAssetAccount", () => {
@@ -41,4 +44,12 @@ describe("assertSecuredAssetAccount", () => {
     await assertSecuredAssetAccount(m, "u1", null);
     expect(m.findOne).not.toHaveBeenCalled();
   });
+});
+
+it("lets a loan, mortgage or line of credit be secured", () => {
+  expect([...SECURABLE_LOAN_TYPES].sort()).toEqual([
+    AccountType.LINE_OF_CREDIT,
+    AccountType.LOAN,
+    AccountType.MORTGAGE,
+  ]);
 });

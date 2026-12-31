@@ -993,7 +993,20 @@ describe('AccountForm', () => {
       (accountsApi.getAll as ReturnType<typeof vi.fn>).mockResolvedValue([
         house,
         createExistingAccount({ id: 'chq-9', name: 'Other cheque' }),
+        { ...house, id: 'joint-1', name: 'Joint house', isJoint: true },
       ]);
+    });
+
+    it('offers the property on a line of credit', async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'LINE_OF_CREDIT', securedAssetAccountId: 'house-1' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await waitFor(() => expect(assetSelect().value).toBe('house-1'));
+      expect((await clickUpdate()).securedAssetAccountId).toBe('house-1');
     });
 
     it('offers asset accounts only and sends the stored link', async () => {

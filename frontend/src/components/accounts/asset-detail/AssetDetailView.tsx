@@ -5,20 +5,18 @@ import { useTranslations } from 'next-intl';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { DailyBalancePoint } from '@/lib/balance-history';
-import { buildEquitySeries, sumLoanSeries } from '@/lib/asset-equity';
+import { buildEquitySeries, isSecurableAccountType, sumLoanSeries } from '@/lib/asset-equity';
 import { createLogger } from '@/lib/logger';
 import { Button } from '@/components/ui/Button';
 import { BalanceHistoryChart } from '@/components/transactions/BalanceHistoryChart';
 import { AssetSummaryCards } from './AssetSummaryCards';
 import { EquityPanel } from './EquityPanel';
 import { UpdateValueDialog } from './UpdateValueDialog';
-import type { Account, AccountType } from '@/types/account';
+import type { Account } from '@/types/account';
 import { ReportError } from '@/components/reports/ReportError';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 const logger = createLogger('AssetDetailView');
-
-const LOAN_ACCOUNT_TYPES: AccountType[] = ['LOAN', 'MORTGAGE'];
 
 interface AssetDetailViewProps {
   account: Account;
@@ -53,7 +51,8 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
     (async () => {
       const fail = { accounts: false, asset: false, loan: false };
       const [accounts, categories, assetDaily] = await Promise.all([
-        accountsApi.getAll().catch(() => {
+        // Closed accounts too: a paid-off loan still counts in the history.
+        accountsApi.getAll(true).catch(() => {
           fail.accounts = true;
           return [] as Account[];
         }),
@@ -68,8 +67,7 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
       const loans = accounts.filter(
         (a) =>
           a.securedAssetAccountId === account.id &&
-          !a.isClosed &&
-          LOAN_ACCOUNT_TYPES.includes(a.accountType),
+          isSecurableAccountType(a.accountType),
       );
       const loanDaily = await Promise.all(
         loans.map((loan) =>
@@ -93,7 +91,7 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
             !a.isClosed &&
             !a.isJoint &&
             !a.securedAssetAccountId &&
-            LOAN_ACCOUNT_TYPES.includes(a.accountType),
+            isSecurableAccountType(a.accountType),
         ),
       );
       setSecuredLoans(loans);

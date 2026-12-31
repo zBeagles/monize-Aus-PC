@@ -92,3 +92,13 @@ export function sumLoanSeries(loans: DailyBalancePoint[][]): DailyBalancePoint[]
     } as DailyBalancePoint;
   });
 }
+
+/** The account types that can be secured on a property (the server's list). */
+export const SECURABLE_ACCOUNT_TYPES: ReadonlySet<string> = new Set([
+  'LOAN',
+  'MORTGAGE',
+  'LINE_OF_CREDIT',
+]);
+
+export const isSecurableAccountType = (type: string | undefined): boolean =>
+  type !== undefined && SECURABLE_ACCOUNT_TYPES.has(type);

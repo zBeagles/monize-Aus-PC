@@ -64,6 +64,7 @@ import {
 } from '@/lib/loan-fees';
 import type { LoanFeeInput } from '@/types/loan-fee';
 import { AssetFields } from './AssetFields';
+import { isSecurableAccountType } from '@/lib/asset-equity';
 import { DateInput } from '@/components/ui/DateInput';
 import { AccountOwnerSelect } from './AccountOwnerSelect';
 import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
@@ -580,7 +581,7 @@ export function AccountForm({
         ...withoutMortgageType
       } = data;
       const isOffsetEligible = data.accountType === 'CHEQUING' || data.accountType === 'SAVINGS';
-      const isSecurable = data.accountType === 'LOAN' || data.accountType === 'MORTGAGE';
+      const isSecurable = isSecurableAccountType(data.accountType);
       let payload: AccountSubmitData =
         data.accountType === 'MORTGAGE' && mortgageType
           ? {
@@ -1005,7 +1006,7 @@ export function AccountForm({
 
   // The property a loan or mortgage may be secured on. A closed asset is only
   // offered when it is the saved one, so a save does not silently unlink it.
-  const isSecurableType = watchedAccountType === 'LOAN' || watchedAccountType === 'MORTGAGE';
+  const isSecurableType = isSecurableAccountType(watchedAccountType);
   useEffect(() => {
     if (!isSecurableType) return;
     let cancelled = false;
@@ -1027,7 +1028,7 @@ export function AccountForm({
     () => [
       { value: '', label: t('form.securedAssetNone') },
       ...securityAssets
-        .filter((a) => !a.isClosed || a.id === account?.securedAssetAccountId)
+        .filter((a) => (!a.isClosed && !a.isJoint) || a.id === account?.securedAssetAccountId)
         .map((a) => ({ value: a.id, label: a.name })),
     ],
     [securityAssets, account?.securedAssetAccountId, t],
@@ -1638,7 +1639,7 @@ export function AccountForm({
         />
       )}
 
-      {(isLoanAccount || isMortgageAccount) && (
+      {isSecurableType && (
         <Select
           label={t('form.securedAsset')}
           options={securedAssetOptions}

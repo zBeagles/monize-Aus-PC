@@ -321,7 +321,7 @@ Crypto wallets open this page too, with every figure in the coin (see [Cryptocur
 - **Current Value**, **Purchase Value**, **Total Appreciation**, and the **Annualized** rate
 - A **Value History** chart
 - **Update Value**, to record a new valuation as of a date
-- An **Equity** panel for the loans and mortgages secured on the asset: each balance owed, the total, the value minus that total, and equity over time. Use **Link Loan** to add a loan and **Unlink** to remove one. If a loan is in another currency, its balance is converted for the totals and the over-time chart is not shown; if a rate is missing, equity is shown as unavailable.
+- An **Equity** panel for the loans, mortgages and lines of credit secured on the asset: each balance owed, the total, the value minus that total, and equity over time. Use **Link Loan** to add a loan and **Unlink** to remove one. If a loan is in another currency, its balance is converted for the totals and the over-time chart is not shown; if a rate is missing, equity is shown as unavailable.
 
 ![The detail page of an asset linked to its loan](images/account-asset-detail.png)
 

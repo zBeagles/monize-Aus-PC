@@ -113,6 +113,14 @@ describe('AssetDetailView', () => {
     expect(screen.getByText('$30000.00')).toBeInTheDocument();
   });
 
+  it('reads the history of a closed loan', async () => {
+    mockGetAll.mockResolvedValue([asset, { ...loan, id: 'old', name: 'Old', isClosed: true }]);
+    await renderView();
+    await waitFor(() => expect(mockGetDailyBalances).toHaveBeenCalledWith({ accountIds: 'old' }));
+    expect(mockGetAll).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole('link', { name: 'Old' })).not.toBeInTheDocument();
+  });
+
   // A failed accounts or balance read is not an asset with no history or no loan.
   it.each([
     ['accounts', () => mockGetAll.mockRejectedValue(new Error('500'))],

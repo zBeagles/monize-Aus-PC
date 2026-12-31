@@ -1,4 +1,4 @@
--- A loan or mortgage may name the property (ASSET or OTHER account) it is
+-- A loan, mortgage or line of credit may name the property (ASSET or OTHER account) it is
 -- secured on. Many loans per account: a split home loan is two loan accounts on
 -- one property. It replaces the asset's single accounts.linked_loan_account_id,
 -- which stays (a later release drops it) but is no longer read or written.
@@ -28,7 +28,7 @@ BEGIN
               ORDER BY asset.created_at, asset.id
               LIMIT 1
            )
-     WHERE loan.account_type IN ('LOAN', 'MORTGAGE')
+     WHERE loan.account_type IN ('LOAN', 'MORTGAGE', 'LINE_OF_CREDIT')
        AND EXISTS (
              SELECT 1 FROM accounts AS asset
               WHERE asset.linked_loan_account_id = loan.id

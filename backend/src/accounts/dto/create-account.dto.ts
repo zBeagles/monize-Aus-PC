@@ -340,7 +340,7 @@ export class CreateAccountDto {
 
   @ApiPropertyOptional({
     description:
-      "For a loan or mortgage: the asset or other account (property) it is secured on.",
+      "For a loan, mortgage or line of credit: the asset or other account (property) it is secured on.",
   })
   @IsOptional()
   @IsUUID()

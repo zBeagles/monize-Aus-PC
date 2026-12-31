@@ -7,6 +7,7 @@ import { Account, AccountType } from "./entities/account.entity";
 export const SECURABLE_LOAN_TYPES: ReadonlySet<AccountType> = new Set([
   AccountType.LOAN,
   AccountType.MORTGAGE,
+  AccountType.LINE_OF_CREDIT,
 ]);
 
 /** The account types a loan can be secured on: those with the equity panel. */

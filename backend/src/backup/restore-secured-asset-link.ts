@@ -1,3 +1,6 @@
+import { SECURABLE_LOAN_TYPES } from "../accounts/secured-asset-account";
+import { AccountType } from "../accounts/entities/account.entity";
+
 type Row = Record<string, unknown>;
 
 /**
@@ -19,7 +22,7 @@ export function withSecuredAssetFromLegacyLink(accounts: Row[]): Row[] {
   }
   return accounts.map((row) =>
     !("secured_asset_account_id" in row) &&
-    (row.account_type === "LOAN" || row.account_type === "MORTGAGE") &&
+    SECURABLE_LOAN_TYPES.has(row.account_type as AccountType) &&
     assetOfLoan.has(row.id)
       ? { ...row, secured_asset_account_id: assetOfLoan.get(row.id) }
       : row,

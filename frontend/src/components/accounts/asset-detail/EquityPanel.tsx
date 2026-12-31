@@ -15,6 +15,7 @@ import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { isComplete, sumConverted } from '@/lib/currency-total';
 import { amountOwed } from '@/lib/asset-equity';
+import { roundMoney } from '@/lib/format';
 import type { DailyBalancePoint } from '@/lib/balance-history';
 import type { Account } from '@/types/account';
 import { CARD_CLASS } from '@/components/ui/Card';
@@ -23,7 +24,7 @@ const logger = createLogger('EquityPanel');
 
 interface EquityPanelProps {
   account: Account;
-  /** The loans and mortgages secured on this account. */
+  /** Every loan secured on this account, closed ones included (for the history). */
   loans: Account[];
   /** Loans that can still be added. */
   loanOptions: Account[];
@@ -69,13 +70,15 @@ export function EquityPanel({
     }
   };
 
+  // The list and the current total are what is owed now; the chart is history.
+  const openLoans = loans.filter((loan) => !loan.isClosed);
   const total = sumConverted(
-    loans,
+    openLoans,
     (loan) => amountOwed(Number(loan.currentBalance)),
     (loan) => loan.currencyCode,
     (amount, from) => convert(amount, from, currency),
   );
-  const equity = isComplete(total) ? assetValue - total.value : null;
+  const equity = isComplete(total) ? roundMoney(assetValue - total.value) : null;
   // Past balances are not converted, so only one currency can be charted.
   const hasForeignLoan = loans.some((loan) => loan.currencyCode !== currency);
   const unavailableReason = () => {
@@ -87,7 +90,8 @@ export function EquityPanel({
     });
   };
 
-  const picker = loanOptions.length > 0 && (
+  // A joint property is its owner's: nothing is linked from here.
+  const picker = !account.isJoint && loanOptions.length > 0 && (
     <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
       <div className="flex-1">
         <Select
@@ -123,7 +127,7 @@ export function EquityPanel({
         ) : (
           <>
             <ul className="space-y-2">
-              {loans.map((loan) => (
+              {openLoans.map((loan) => (
                 <li key={loan.id} className="flex items-center gap-3">
                   <Link
                     href={`/accounts/${loan.id}`}
@@ -134,15 +138,17 @@ export function EquityPanel({
                   <span className="text-sm text-gray-900 dark:text-gray-100">
                     {formatCurrency(amountOwed(Number(loan.currentBalance)), loan.currencyCode)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setSecured(loan.id, null)}
-                    disabled={isSubmitting}
-                    aria-label={t('equity.unlinkNamed', { name: loan.name })}
-                    className="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
-                  >
-                    {t('equity.unlink')}
-                  </button>
+                  {!account.isJoint && !loan.isJoint && (
+                    <button
+                      type="button"
+                      onClick={() => setSecured(loan.id, null)}
+                      disabled={isSubmitting}
+                      aria-label={t('equity.unlinkNamed', { name: loan.name })}
+                      className="text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                    >
+                      {t('equity.unlink')}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

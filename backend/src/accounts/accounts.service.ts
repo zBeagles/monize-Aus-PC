@@ -1641,18 +1641,16 @@ export class AccountsService {
             account.offsetLoanAccountId,
           );
         }
-        // The property this loan is secured on. Only a loan or mortgage keeps
-        // one; checked when it or the account's type differs from the stored row.
+        // The property this loan is secured on. Only a loan, mortgage or line of
+        // credit keeps one; checked only when the link differs from the stored
+        // row (the form resends it).
         if (updateAccountDto.securedAssetAccountId !== undefined)
           account.securedAssetAccountId =
             updateAccountDto.securedAssetAccountId;
         if (!SECURABLE_LOAN_TYPES.has(effectiveType)) {
           account.securedAssetAccountId = null;
         }
-        if (
-          account.securedAssetAccountId !== before.securedAssetAccountId ||
-          effectiveType !== before.accountType
-        ) {
+        if (account.securedAssetAccountId !== before.securedAssetAccountId) {
           await assertSecuredAssetAccount(
             m,
             userId,

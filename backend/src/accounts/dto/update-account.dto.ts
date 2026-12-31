@@ -342,7 +342,7 @@ export class UpdateAccountDto {
 
   @ApiPropertyOptional({
     description:
-      "For a loan or mortgage: the asset or other account (property) it is secured on (null to unlink).",
+      "For a loan, mortgage or line of credit: the asset or other account (property) it is secured on (null to unlink).",
   })
   @IsOptional()
   @ValidateIf((o) => o.securedAssetAccountId !== null)

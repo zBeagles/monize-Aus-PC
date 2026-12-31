@@ -94,6 +94,30 @@ describe('EquityPanel', () => {
     expect(screen.queryByTestId('equity-chart')).not.toBeInTheDocument();
   });
 
+  it('keeps a closed loan out of the list and total but charts its history', () => {
+    renderPanel([loan, { ...second, isClosed: true } as Account]);
+    expect(screen.queryByRole('link', { name: 'Fixed' })).not.toBeInTheDocument();
+    expect(screen.getByText('$200000.00')).toBeInTheDocument(); // equity
+    expect(screen.getByTestId('equity-chart')).toBeInTheDocument();
+  });
+
+  it('offers no picker or unlink on a joint property', () => {
+    render(
+      <EquityPanel
+        account={{ ...asset, isJoint: true } as Account}
+        loans={[loan]}
+        loanOptions={[second]}
+        assetValue={500000}
+        equitySeries={[]}
+        currency="CAD"
+        isLoading={false}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Unlink/ })).not.toBeInTheDocument();
+  });
+
   it('shows a hint when there are no loans to link', () => {
     renderPanel([]);
     expect(

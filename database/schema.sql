@@ -230,7 +230,7 @@ CREATE TABLE accounts (
     -- The loan or mortgage this transaction/savings account offsets (docs/specs/loan-offset-accounts.md):
     -- its positive balance reduces the balance that loan's interest is charged on. FK added below.
     offset_loan_account_id UUID,
-    -- The property (ASSET or OTHER account) this loan or mortgage is secured on;
+    -- The property (ASSET or OTHER account) this loan, mortgage or line of credit is secured on;
     -- many loans may name one (a split home loan). FK added below.
     secured_asset_account_id UUID,
     -- The household member who owns the account (docs/specs/household-members.md);
