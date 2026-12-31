@@ -587,6 +587,16 @@ export interface PostScheduledTransactionData {
   investmentTotalAmount?: number;
 }
 
+/** The occurrence a register transaction appears to pay. */
+export interface ScheduledMatch {
+  scheduledTransactionId: string;
+  name: string;
+  originalDate: string;
+  dueDate: string;
+  amount: number;
+  currencyCode: string;
+}
+
 /**
  * One occurrence of one schedule, as the server sends it
  * (`GET /scheduled-transactions/occurrences`, issue #1247).

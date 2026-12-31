@@ -242,6 +242,12 @@
       "unsaved": "Save or cancel the row you are editing first.",
       "saveError": "Could not save the transaction.",
       "amountRequired": "Enter an amount.",
+      "match": "Match",
+      "matchTitle": "Mark this bill or deposit as paid by this transaction",
+      "matchUnsaved": "Save or cancel your changes before matching.",
+      "matchFound": "Matches {name}, due {date} ({amount})",
+      "matched": "Matched to {name}",
+      "matchError": "Could not match the transaction.",
       "foreignAmount": "This was entered in another currency. Use More to change the amount."
     }
   },

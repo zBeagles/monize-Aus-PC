@@ -5301,6 +5301,30 @@ describe("ScheduledTransactionsService", () => {
       expect(transactionsService.prepareTransfer).not.toHaveBeenCalled();
     });
 
+    it("post() with matchedTransactionId names that row on the claim and writes no money", async () => {
+      stubFindOne(makeScheduled());
+      const overrideQb = mockQueryBuilder();
+      overrideQb.getOne.mockResolvedValue(null);
+      overridesRepo.createQueryBuilder.mockReturnValue(overrideQb);
+      const query = mockQueryRunner.manager.query;
+      const fallback = query.getMockImplementation()!;
+      query.mockImplementation((sql: string, params?: unknown[]) =>
+        sql.includes("FOR UPDATE OF t")
+          ? Promise.resolve([{ id: "tx-paid" }])
+          : fallback(sql, params),
+      );
+
+      await service.post(userId, stId, undefined, {
+        matchedTransactionId: "tx-paid",
+      });
+
+      expect(transactionsService.create).not.toHaveBeenCalled();
+      expect(query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE scheduled_transaction_postings"),
+        ["tx-paid", expect.anything()],
+      );
+    });
+
     it("post() with recordOnly claims the occurrence and writes no money (the payment is already in the ledger)", async () => {
       const scheduled = makeScheduled({
         isInvestment: true,

@@ -1,8 +1,13 @@
+import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@/test/render';
 import { TransactionList } from './TransactionList';
 import { transactionsApi } from '@/lib/transactions';
 import { Transaction, TransactionStatus } from '@/types/transaction';
+
+vi.mock('@/lib/scheduled-transactions', () => ({
+  scheduledTransactionsApi: { findMatch: vi.fn(), match: vi.fn() },
+}));
 
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: { update: vi.fn() },
@@ -40,6 +45,7 @@ describe('editing a register row in place', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(transactionsApi.update).mockResolvedValue(base);
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue(null);
   });
 
   const renderList = async (overrides: Partial<Transaction> = {}) => {
@@ -90,6 +96,44 @@ describe('editing a register row in place', () => {
       fireEvent.keyDown(box, { key: 'Enter' });
     });
     expect(transactionsApi.update).toHaveBeenCalledWith(base.id, { description: 'Milk' });
+  });
+
+  it('names a matching bill and records the match', async () => {
+    const match = {
+      scheduledTransactionId: 'bill-1',
+      name: 'Power',
+      originalDate: '2026-01-15',
+      dueDate: '2026-01-15',
+      amount: -50,
+      currencyCode: 'USD',
+    };
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue(match);
+    await renderList();
+    await clickRow();
+    expect(screen.getByText(/Matches Power, due/)).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Match' }));
+    });
+    expect(scheduledTransactionsApi.match).toHaveBeenCalledWith(base.id, match);
+    expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it('will not match over unsaved edits', async () => {
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({
+      scheduledTransactionId: 'bill-1',
+      name: 'Power',
+      originalDate: '2026-01-15',
+      dueDate: '2026-01-15',
+      amount: -50,
+      currencyCode: 'USD',
+    });
+    await renderList();
+    await clickRow();
+    fireEvent.change(description(), { target: { value: 'Milk' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Match' }));
+    });
+    expect(scheduledTransactionsApi.match).not.toHaveBeenCalled();
   });
 
   it('drops the edit on Escape without writing', async () => {
