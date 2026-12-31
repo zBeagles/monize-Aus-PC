@@ -72,6 +72,10 @@ interface RuleEditorBodyProps {
   onSaved: (rule: TransactionRule) => void;
   /** Fetch the rule again (after a revision conflict). */
   onReload: () => void;
+  /** An unsaved rule a new editor opens with (a suggestion). */
+  template?: TransactionRule | null;
+  /** A new rule was created. */
+  onCreated?: () => void | Promise<void>;
 }
 
 /**
@@ -82,7 +86,7 @@ interface RuleEditorBodyProps {
  * Errors follow the draft: the ones a save brought back stay on their cards
  * until the next edit, because after an edit their paths may point elsewhere.
  */
-export function RuleEditorBody({ rule, lookups, onSaved, onReload }: RuleEditorBodyProps) {
+export function RuleEditorBody({ rule, lookups, onSaved, onReload, template, onCreated }: RuleEditorBodyProps) {
   const t = useTranslations('rules.editor');
   const tr = useTranslations('rules.run');
   const router = useRouter();
@@ -90,7 +94,10 @@ export function RuleEditorBody({ rule, lookups, onSaved, onReload }: RuleEditorB
   const cardActions = useCardActions();
   const errorMessage = useRuleErrorMessage();
 
-  const [initial] = useState(() => (rule ? draftFromRule(rule) : { draft: emptyDraft(), repaired: 0 }));
+  const [initial] = useState(() => {
+    const source = rule ?? template;
+    return source ? draftFromRule(source) : { draft: emptyDraft(), repaired: 0 };
+  });
   const [draft, setDraft] = useState<RuleDraft>(initial.draft);
   // The draft an existing rule was opened with; a new rule has none.
   const loadedDraft = rule ? initial.draft : null;
@@ -169,6 +176,7 @@ export function RuleEditorBody({ rule, lookups, onSaved, onReload }: RuleEditorB
       } else {
         const saved = await transactionRulesApi.create(payload);
         toast.success(t('save.createdToast'));
+        await onCreated?.();
         router.replace(`/rules/${saved.id}`);
       }
     } catch (error) {

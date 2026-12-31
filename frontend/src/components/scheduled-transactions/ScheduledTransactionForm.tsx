@@ -180,6 +180,10 @@ interface ScheduledTransactionFormProps {
   initialMode?: ScheduledTransactionMode;
   initialAmount?: number;
   initialTransferAccountId?: string;
+  // The cadence and first date a suggestion read from history; used with
+  // `templateTransaction` in place of "monthly, one month on".
+  initialFrequency?: FrequencyType;
+  initialNextDueDate?: string;
   onSuccess?: () => void;
   onCancel?: () => void;
   onDirtyChange?: (isDirty: boolean) => void;
@@ -261,6 +265,8 @@ export function ScheduledTransactionForm({
   initialMode,
   initialAmount,
   initialTransferAccountId,
+  initialFrequency,
+  initialNextDueDate,
   onSuccess,
   onCancel,
   onDirtyChange,
@@ -431,13 +437,14 @@ export function ScheduledTransactionForm({
             description: templateTransaction.description || '',
             referenceNumber: '',
             paymentWebsite: '',
-            frequency: 'MONTHLY' as FrequencyType,
+            frequency: initialFrequency ?? ('MONTHLY' as FrequencyType),
             // The schedule's first occurrence is one month after the transaction
             // it was created from, not today -- the user is scheduling its
             // recurrence going forward, not re-dating the transaction itself.
-            nextDueDate: templateTransaction.transactionDate
+            nextDueDate: initialNextDueDate
+              ?? (templateTransaction.transactionDate
               ? getLocalDateString(advanceByFrequency(parseLocalDate(templateTransaction.transactionDate), 'MONTHLY'))
-              : financialToday,
+              : financialToday),
             isActive: true,
             autoPost: false,
             reminderDaysBefore: 3,

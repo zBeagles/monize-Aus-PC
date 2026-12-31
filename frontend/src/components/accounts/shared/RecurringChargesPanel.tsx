@@ -1,20 +1,18 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useFinancialToday } from '@/hooks/useFinancialToday';
-import { rangeAnchor } from '@/lib/date-range';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useFrequencyLabel } from '@/components/scheduled-transactions/useFrequencyLabel';
-import { format, subMonths } from 'date-fns';
 import { PlusCircleIcon } from '@heroicons/react/24/outline';
-import { transactionsApi } from '@/lib/transactions';
+import { suggestionsApi } from '@/lib/suggestions';
+import { billTemplate } from '@/lib/suggestion-prefill';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { Modal } from '@/components/ui/Modal';
 import { createLogger } from '@/lib/logger';
-import type { RecurringChargeInfo, Transaction } from '@/types/transaction';
+import type { BillSuggestion } from '@/types/suggestion';
 import type { ScheduledTransaction } from '@/types/scheduled-transaction';
 import {
   SCHEDULED_KIND_AMOUNT_CLASSES,
@@ -39,17 +37,8 @@ const ScheduledTransactionForm = dynamic(
 
 const logger = createLogger('RecurringChargesPanel');
 
-// Cadences worth surfacing as a "subscription"; irregular activity is noise.
-const SUBSCRIPTION_CADENCES = new Set(['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly']);
-
 interface RecurringChargesPanelProps {
   accountId: string;
-  currencyCode: string;
-}
-
-/** Normalise a payee/name for loose matching between a schedule and a charge. */
-function normaliseName(value: string | null | undefined): string {
-  return (value ?? '').trim().toLowerCase();
 }
 
 /**
@@ -82,82 +71,45 @@ function scheduledAmountSign(s: ScheduledTransaction): string {
 }
 
 /**
- * Build a template transaction from a detected charge so the scheduled-bill
- * form opens pre-filled. Detection reports the charge magnitude as a positive
- * number, but the underlying transactions are expenses, so seed a negative
- * amount to keep the sign correct.
- */
-function toTemplate(
-  charge: RecurringChargeInfo,
-  accountId: string,
-  currencyCode: string,
-): Transaction {
-  return {
-    accountId,
-    payeeId: charge.payeeId,
-    payeeName: charge.payeeName,
-    categoryId: charge.categoryId,
-    amount: -Math.abs(charge.currentAmount),
-    currencyCode,
-    isTransfer: false,
-    isSplit: false,
-  } as Transaction;
-}
-
-/**
  * Recurring charges on an account. Lists the scheduled bills already defined
- * against the account, then flags likely subscriptions found in its transaction
- * history that are not yet scheduled -- each of those can be turned into a
- * scheduled bill (pre-filled) in one click. Shared by the credit-card and
- * banking detail views.
+ * against the account, then the server's suggestions for it (the same answer
+ * the Bills & Deposits page gives, so a dismissal holds here too). Shared by
+ * the credit-card and banking detail views.
  */
-export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChargesPanelProps) {
+export function RecurringChargesPanel({ accountId }: RecurringChargesPanelProps) {
   const t = useTranslations('accountDetail');
   const frequencyLabel = useFrequencyLabel();
   const { formatCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
-  const financialToday = useFinancialToday();
 
   const [scheduled, setScheduled] = useState<ScheduledTransaction[]>([]);
-  const [detected, setDetected] = useState<RecurringChargeInfo[]>([]);
+  const [detected, setDetected] = useState<BillSuggestion[]>([]);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [template, setTemplate] = useState<Transaction | null>(null);
+  const [chosen, setChosen] = useState<BillSuggestion | null>(null);
   const isLoading = loadedForId !== accountId;
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const now = rangeAnchor({ today: financialToday });
-      const endDate = format(now, 'yyyy-MM-dd');
-      const startDate = format(subMonths(now, 12), 'yyyy-MM-dd');
-
-      // Kick off both loads in parallel (each call issued synchronously) with
-      // independent error handling, so a failure in one never blanks the other
-      // and neither is deferred behind the other's request.
-      //
-      // The account goes to the server as the filter. This used to read a year
-      // of the account's transactions, distil the distinct payee ids and send
-      // those back as a query parameter -- a request whose size grew with the
-      // account's payee count, and which stopped working entirely once the ids
-      // outgrew the URL. One account id asks the same question in constant
-      // space, and asks it more precisely: cadence is now measured from this
-      // account's own rows, so a charge that recurs on another card is no
-      // longer reported as recurring on this one.
-      const [schedules, charges] = await Promise.all([
+      // Independent error handling, so a failure in one never blanks the other.
+      const [schedules, suggestions] = await Promise.all([
         scheduledTransactionsApi.getAll().catch((error) => {
           logger.error('Failed to load scheduled transactions:', error);
           return [] as ScheduledTransaction[];
         }),
-        transactionsApi.getRecurringCharges({ accountId, startDate, endDate }).catch((error) => {
-          logger.error('Failed to load recurring charges:', error);
-          return [] as RecurringChargeInfo[];
-        }),
+        suggestionsApi
+          .getBills()
+          .then((list) => list.suggestions)
+          .catch((error) => {
+            logger.error('Failed to load bill suggestions:', error);
+            return [] as BillSuggestion[];
+          }),
       ]);
 
       if (cancelled) return;
       setScheduled(schedules);
-      setDetected(charges.filter((c) => SUBSCRIPTION_CADENCES.has(c.frequency)));
+      setDetected(suggestions.filter((c) => c.accountId === accountId));
       setLoadedForId(accountId);
     })();
     return () => {
@@ -165,7 +117,7 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
     };
     // reloadKey re-runs the load after a schedule is created so it moves from
     // the "possible" list into the "scheduled" list.
-  }, [accountId, reloadKey, financialToday]);
+  }, [accountId, reloadKey]);
 
   // Active bills booked against this account, most-imminent first.
   const scheduledForAccount = useMemo(
@@ -180,27 +132,7 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
     [scheduled, accountId],
   );
 
-  // Detected charges that are not already covered by a scheduled bill, matched
-  // by payee id (preferred) or a loose payee-name comparison.
-  const potential = useMemo(() => {
-    const scheduledPayeeIds = new Set(
-      scheduledForAccount.map((s) => s.payeeId).filter((id): id is string => !!id),
-    );
-    const scheduledNames = new Set(
-      scheduledForAccount
-        .flatMap((s) => [normaliseName(s.payeeName), normaliseName(s.name)])
-        .filter(Boolean),
-    );
-    return [...detected]
-      .filter((c) => {
-        if (c.payeeId && scheduledPayeeIds.has(c.payeeId)) return false;
-        const name = normaliseName(c.payeeName);
-        return !(name && scheduledNames.has(name));
-      })
-      .sort((a, b) => b.dates.length - a.dates.length);
-  }, [detected, scheduledForAccount]);
-
-  const isEmpty = scheduledForAccount.length === 0 && potential.length === 0;
+  const isEmpty = scheduledForAccount.length === 0 && detected.length === 0;
 
   return (
     <section>
@@ -267,7 +199,7 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
               </div>
             )}
 
-            {potential.length > 0 && (
+            {detected.length > 0 && (
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">
                   {t('recurring.detectedTitle')}
@@ -276,9 +208,9 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
                   {t('recurring.detectedSubtitle')}
                 </p>
                 <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-                  {potential.map((c, i) => (
+                  {detected.map((c) => (
                     <li
-                      key={`${c.payeeId ?? c.payeeName}-${i}`}
+                      key={c.key}
                       className="flex items-center justify-between gap-3 py-2"
                     >
                       <div className="min-w-0">
@@ -286,17 +218,18 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
                           {c.payeeName}
                         </div>
                         <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {t(`recurring.frequency.${c.frequency}` as 'recurring.frequency.monthly')}
+                          {frequencyLabel({ frequency: c.frequency })}
                           {c.categoryName ? ` · ${c.categoryName}` : ''}
                         </div>
                       </div>
                       <div className="flex items-center gap-3 flex-shrink-0">
                         <span className="text-sm font-medium text-gray-900 dark:text-gray-100 tabular-nums">
-                          {formatCurrency(Math.abs(c.currentAmount), currencyCode)}
+                          {c.amount < 0 ? '-' : '+'}
+                          {formatCurrency(Math.abs(c.amount), c.currencyCode)}
                         </span>
                         <button
                           type="button"
-                          onClick={() => setTemplate(toTemplate(c, accountId, currencyCode))}
+                          onClick={() => setChosen(c)}
                           aria-label={t('recurring.createBillAria', { payee: c.payeeName })}
                           title={t('recurring.createBill')}
                           className="inline-flex items-center gap-1 rounded-md border border-gray-300 dark:border-gray-600 px-2 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors"
@@ -315,8 +248,8 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
       </div>
 
       <Modal
-        isOpen={template !== null}
-        onClose={() => setTemplate(null)}
+        isOpen={chosen !== null}
+        onClose={() => setChosen(null)}
         maxWidth="6xl"
         className="p-6 !max-w-[69rem]"
         pushHistory
@@ -324,14 +257,16 @@ export function RecurringChargesPanel({ accountId, currencyCode }: RecurringChar
         <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
           {t('recurring.createTitle')}
         </h2>
-        {template && (
+        {chosen && (
           <ScheduledTransactionForm
-            templateTransaction={template}
+            templateTransaction={billTemplate(chosen)}
+            initialFrequency={chosen.frequency}
+            initialNextDueDate={chosen.nextDueDate}
             onSuccess={() => {
-              setTemplate(null);
+              setChosen(null);
               setReloadKey((k) => k + 1);
             }}
-            onCancel={() => setTemplate(null)}
+            onCancel={() => setChosen(null)}
           />
         )}
       </Modal>

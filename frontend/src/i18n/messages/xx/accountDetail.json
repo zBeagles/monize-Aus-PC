@@ -27,15 +27,7 @@
     "nextDue": "[XX-Next due {date}-XX]",
     "createBill": "[XX-Create bill-XX]",
     "createBillAria": "[XX-Create a scheduled bill for {payee}-XX]",
-    "createTitle": "[XX-New Scheduled Bill-XX]",
-    "frequency": {
-      "weekly": "[XX-Weekly-XX]",
-      "biweekly": "[XX-Every 2 weeks-XX]",
-      "monthly": "[XX-Monthly-XX]",
-      "quarterly": "[XX-Quarterly-XX]",
-      "yearly": "[XX-Yearly-XX]",
-      "irregular": "[XX-Irregular-XX]"
-    }
+    "createTitle": "[XX-New Scheduled Bill-XX]"
   },
   "forecastUnavailable": {
     "intro": "[XX-The projected balance is not shown because at least one upcoming scheduled item cannot be priced yet. A projection runs one day into the next, so a single unknown amount would make every day after it wrong.-XX]",

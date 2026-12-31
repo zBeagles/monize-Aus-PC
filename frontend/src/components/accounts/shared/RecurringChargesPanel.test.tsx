@@ -1,6 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { usePreferencesStore } from '@/store/preferencesStore';
-import { render, screen, act, waitFor, fireEvent, cleanup } from '@/test/render';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, act, waitFor, fireEvent } from '@/test/render';
 import { RecurringChargesPanel } from './RecurringChargesPanel';
 
 vi.mock('@/hooks/useNumberFormat', async () => {
@@ -16,8 +15,13 @@ vi.mock('@/hooks/useNumberFormat', async () => {
 // template it was given and can fire onSuccess.
 const mockFormProps = vi.fn();
 vi.mock('@/components/scheduled-transactions/ScheduledTransactionForm', () => ({
-  ScheduledTransactionForm: (props: { templateTransaction?: unknown; onSuccess?: () => void }) => {
-    mockFormProps(props.templateTransaction);
+  ScheduledTransactionForm: (props: {
+    templateTransaction?: unknown;
+    initialFrequency?: string;
+    initialNextDueDate?: string;
+    onSuccess?: () => void;
+  }) => {
+    mockFormProps(props.templateTransaction, props.initialFrequency, props.initialNextDueDate);
     return (
       <div data-testid="scheduled-form">
         <button type="button" onClick={() => props.onSuccess?.()}>
@@ -28,18 +32,10 @@ vi.mock('@/components/scheduled-transactions/ScheduledTransactionForm', () => ({
   },
 }));
 
-// `getAll`/`getAllPages` are mocked purely so the panel can be caught reaching
-// for them: detection is a server-side question now, and enumerating the
-// account's transactions to answer it is the defect this suite guards.
-const mockGetAll = vi.fn();
-const mockGetAllPages = vi.fn();
-const mockGetRecurringCharges = vi.fn();
-vi.mock('@/lib/transactions', () => ({
-  transactionsApi: {
-    getAll: (...a: unknown[]) => mockGetAll(...a),
-    getAllPages: (...a: unknown[]) => mockGetAllPages(...a),
-    getRecurringCharges: (...a: unknown[]) => mockGetRecurringCharges(...a),
-  },
+// The server's suggestions are the one source of "not yet scheduled".
+const mockGetBills = vi.fn();
+vi.mock('@/lib/suggestions', () => ({
+  suggestionsApi: { getBills: (...a: unknown[]) => mockGetBills(...a) },
 }));
 
 const mockGetScheduled = vi.fn();
@@ -51,18 +47,22 @@ vi.mock('@/lib/scheduled-transactions', () => ({
 
 function charge(overrides: Record<string, unknown> = {}) {
   return {
+    key: 'bill|acc-1|p:pay-netflix|CAD|-1',
+    accountId: 'acc-1',
+    accountName: 'Everyday',
     payeeName: 'Netflix',
     payeeId: 'pay-netflix',
-    amounts: [15],
-    dates: ['2026-04-01', '2026-05-01', '2026-06-01'],
-    frequency: 'monthly',
-    currentAmount: 15,
-    previousAmount: 15,
+    amount: -15,
+    currencyCode: 'CAD',
+    frequency: 'MONTHLY',
+    nextDueDate: '2026-07-01',
     categoryName: 'Streaming',
     categoryId: 'cat-streaming',
     ...overrides,
   };
 }
+
+const suggestions = (...items: unknown[]) => ({ suggestions: items, dismissed: [] });
 
 function schedule(overrides: Record<string, unknown> = {}) {
   return {
@@ -82,13 +82,13 @@ function schedule(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetRecurringCharges.mockResolvedValue([charge()]);
+  mockGetBills.mockResolvedValue(suggestions(charge()));
   mockGetScheduled.mockResolvedValue([schedule()]);
 });
 
 async function renderPanel() {
   await act(async () => {
-    render(<RecurringChargesPanel accountId="acc-1" currencyCode="CAD" />);
+    render(<RecurringChargesPanel accountId="acc-1" />);
   });
 }
 
@@ -304,24 +304,15 @@ describe('RecurringChargesPanel', () => {
     expect(screen.queryByText('-$1500.00')).not.toBeInTheDocument();
   });
 
-  it('flags detected charges not already scheduled', async () => {
+  it("lists the server's suggestions for this account only", async () => {
+    mockGetBills.mockResolvedValue(
+      suggestions(charge(), charge({ key: 'other', accountId: 'other-acc', payeeName: 'Gym' })),
+    );
     await renderPanel();
     await waitFor(() => expect(screen.getByText('Netflix')).toBeInTheDocument());
     expect(screen.getByText('Possible recurring charges')).toBeInTheDocument();
-    expect(screen.getByText('$15.00')).toBeInTheDocument();
-    expect(mockGetRecurringCharges).toHaveBeenCalledWith(
-      expect.objectContaining({ accountId: 'acc-1' }),
-    );
-  });
-
-  it('does not flag a detected charge that matches a scheduled bill by payee', async () => {
-    mockGetScheduled.mockResolvedValue([
-      schedule({ id: 'st-2', payeeId: 'pay-netflix', payeeName: 'Netflix' }),
-    ]);
-    await renderPanel();
-    await waitFor(() => expect(screen.getByText('Netflix')).toBeInTheDocument());
-    // Netflix appears only as the scheduled bill, never as a "possible" charge.
-    expect(screen.queryByText('Possible recurring charges')).not.toBeInTheDocument();
+    expect(screen.getByText('-$15.00')).toBeInTheDocument();
+    expect(screen.queryByText('Gym')).not.toBeInTheDocument();
   });
 
   it('excludes scheduled bills from other accounts', async () => {
@@ -332,66 +323,16 @@ describe('RecurringChargesPanel', () => {
     expect(screen.queryByText('Scheduled')).not.toBeInTheDocument();
   });
 
-  it('filters out irregular cadences', async () => {
-    mockGetRecurringCharges.mockResolvedValue([charge({ frequency: 'irregular' })]);
+  it('shows the empty state when there is nothing to suggest', async () => {
+    mockGetBills.mockResolvedValue(suggestions());
     mockGetScheduled.mockResolvedValue([]);
     await renderPanel();
     await waitFor(() =>
-      expect(
-        screen.getByText('No recurring charges detected on this account'),
-      ).toBeInTheDocument(),
+      expect(screen.getByText('No recurring charges detected on this account')).toBeInTheDocument(),
     );
   });
 
-  it('shows the empty state when detection finds nothing', async () => {
-    mockGetRecurringCharges.mockResolvedValue([]);
-    mockGetScheduled.mockResolvedValue([]);
-    await renderPanel();
-    await waitFor(() =>
-      expect(
-        screen.getByText('No recurring charges detected on this account'),
-      ).toBeInTheDocument(),
-    );
-  });
-
-  // The panel used to read a year of the account's transactions, distil the
-  // distinct payee ids and send those back as a query parameter. That request
-  // grew with the account's payee cardinality: around 250 payees puts ~9 KB of
-  // UUIDs in the URL, past the request-line limit of a typical proxy, and the
-  // catch below turned the failure into "no recurring charges" -- the same
-  // user-visible failure as issue #1229, at the next size threshold.
-  it('asks by account, in a request whose size cannot grow with the account', async () => {
-    await renderPanel();
-    await waitFor(() => expect(mockGetRecurringCharges).toHaveBeenCalled());
-    const small = mockGetRecurringCharges.mock.calls[0][0];
-
-    // A far denser account: hundreds of distinct payees behind the same panel.
-    vi.clearAllMocks();
-    mockGetScheduled.mockResolvedValue([]);
-    mockGetRecurringCharges.mockResolvedValue(
-      Array.from({ length: 400 }, (_, i) =>
-        charge({ payeeId: `pay-${i}`, payeeName: `Payee ${i}` }),
-      ),
-    );
-    await renderPanel();
-    await waitFor(() => expect(mockGetRecurringCharges).toHaveBeenCalled());
-    const large = mockGetRecurringCharges.mock.calls[0][0];
-
-    // Byte-identical: the request carries an account, never a list of ids.
-    expect(JSON.stringify(large)).toEqual(JSON.stringify(small));
-    expect(small).not.toHaveProperty('payeeIds');
-  });
-
-  it('never enumerates the account\'s transactions to build the request', async () => {
-    await renderPanel();
-    await waitFor(() => expect(mockGetRecurringCharges).toHaveBeenCalled());
-
-    // Both doors to the register: neither is the way to ask this question.
-    expect(mockGetAll).not.toHaveBeenCalled();
-    expect(mockGetAllPages).not.toHaveBeenCalled();
-  });
-
-  it('opens the pre-filled bill form for a detected charge and reloads on success', async () => {
+  it('opens the form filled from the suggestion and reloads on success', async () => {
     await renderPanel();
     await waitFor(() => expect(screen.getByText('Netflix')).toBeInTheDocument());
 
@@ -399,44 +340,16 @@ describe('RecurringChargesPanel', () => {
       fireEvent.click(screen.getByLabelText('Create a scheduled bill for Netflix'));
     });
     await waitFor(() => expect(screen.getByTestId('scheduled-form')).toBeInTheDocument());
-    // The form is seeded with a negative (expense) amount and the charge's payee.
     expect(mockFormProps).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: 'acc-1', payeeId: 'pay-netflix', amount: -15 }),
+      'MONTHLY',
+      '2026-07-01',
     );
 
-    // Saving closes the modal and re-fetches (scheduled + transactions again).
-    const scheduledCallsBefore = mockGetScheduled.mock.calls.length;
+    const before = mockGetBills.mock.calls.length;
     await act(async () => {
       fireEvent.click(screen.getByText('save-bill'));
     });
-    await waitFor(() =>
-      expect(mockGetScheduled.mock.calls.length).toBeGreaterThan(scheduledCallsBefore),
-    );
-  });
-});
-
-describe('RecurringChargesPanel: the user day', () => {
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
-    usePreferencesStore.setState({ preferences: null });
-  });
-
-  it.each([
-    ['Pacific/Auckland', '2026-03-31T20:00:00Z', '2026-04-01', '2025-04-01'],
-    ['America/Los_Angeles', '2026-04-01T03:00:00Z', '2026-03-31', '2025-03-31'],
-    ['UTC', '2026-03-31T20:00:00Z', '2026-03-31', '2025-03-31'],
-  ])('%s looks back a year from the user today', async (timezone, instant, endDate, startDate) => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(instant));
-    usePreferencesStore.setState({ preferences: { timezone } as never });
-    await renderPanel();
-    await waitFor(() =>
-      expect(mockGetRecurringCharges).toHaveBeenCalledWith({
-        accountId: 'acc-1',
-        startDate,
-        endDate,
-      }),
-    );
+    await waitFor(() => expect(mockGetBills.mock.calls.length).toBeGreaterThan(before));
   });
 });

@@ -1,0 +1,36 @@
+{
+  "loading": "Looking for suggestions...",
+  "loadFailed": "Suggestions could not be loaded.",
+  "retry": "Try again",
+  "empty": "No suggestions right now.",
+  "saveFailed": "Could not save that change.",
+  "dismiss": "Dismiss",
+  "dismissAria": "Dismiss the suggestion for {name}",
+  "restore": "Restore",
+  "restoreAria": "Restore the suggestion for {name}",
+  "dismissedTitle": "Dismissed ({count})",
+  "dismissedSubtitle": "Kept for three years and not suggested again in that time.",
+  "keptUntil": "kept until {date}",
+  "occurrences": "seen {count, plural, one {# time} other {# times}}",
+  "varies": "varies",
+  "bills": {
+    "title": "Suggested from your history",
+    "subtitle": "Regular payments and deposits with no bill yet. Nothing is created until you save it.",
+    "next": "next {date}",
+    "create": "Create",
+    "createAria": "Create a bill or deposit for {name}",
+    "formTitle": "New bill or deposit"
+  },
+  "rules": {
+    "title": "Suggested rules",
+    "subtitle": "Worked out from how you have already filed transactions. Nothing changes until you save a rule.",
+    "category": "set category to {category}",
+    "payeeCategory": "give this payee the default category {category}",
+    "transferTo": "make a transfer from {account} to {other}",
+    "transferFrom": "make a transfer into {account} from {other}",
+    "create": "Create rule",
+    "createAria": "Create a rule for {name}",
+    "openPayees": "Open Payees",
+    "ruleName": "Suggested: {name}"
+  }
+}

@@ -7,6 +7,7 @@ import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TOUR_ANCHORS, tourAnchor } from '@/lib/tours/anchors';
 import { CreateRuleLink, NEW_RULE_HREF, RulesManager } from '@/components/rules/RulesManager';
+import { RuleSuggestions } from '@/components/suggestions/RuleSuggestions';
 import { usePageAddAction } from '@/store/pageAddActionStore';
 
 export default function RulesPage() {
@@ -33,6 +34,7 @@ function RulesContent() {
           actions={<CreateRuleLink label={t('page.createButton')} anchor={tourAnchor(TOUR_ANCHORS.rulesCreateButton)} />}
         />
         <RulesManager />
+        <RuleSuggestions />
       </main>
     </PageLayout>
   );

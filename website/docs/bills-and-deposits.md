@@ -294,6 +294,16 @@ A credit card's detail page can also schedule a monthly payment with **Make a Pa
 
 ---
 
+## Suggested from Your History
+
+At the bottom of Bills & Deposits, Monize AUD lists regular payments and deposits it found in the last two years that have no bill yet. It works them out on your computer, with no internet connection.
+
+- **Create** opens the form filled in with the amount, frequency and next date. Nothing is saved until you save it.
+- **Dismiss** moves the suggestion to the **Dismissed** list below. It is kept there for three years, and not suggested again in that time.
+- Open **Dismissed** to create it after all, or **Restore** it to the suggestions.
+
+The same suggestions appear on a bank or credit card account's page, for that account.
+
 ## Reminders
 
 Monize reminds you of scheduled transactions as they come due, in the notification bell, and as Windows notifications if the **Bills and scheduled** row of [Settings > Notifications](settings-and-security.md#notifications) allows it. A schedule's **Remind Days Before** sets how early.

@@ -37,6 +37,10 @@ const mockGetGroupedTotals = vi.fn();
 const mockGetAll = vi.fn();
 const mockGetAllPages = vi.fn();
 const mockGetRecurringCharges = vi.fn();
+const mockGetBillSuggestions = vi.fn();
+vi.mock('@/lib/suggestions', () => ({
+  suggestionsApi: { getBills: (...a: unknown[]) => mockGetBillSuggestions(...a) },
+}));
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
     getGroupedTotals: (...a: unknown[]) => mockGetGroupedTotals(...a),
@@ -78,6 +82,7 @@ const cycle = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+    mockGetBillSuggestions.mockResolvedValue({ suggestions: [], dismissed: [] });
   mockGetStatementCycle.mockResolvedValue(cycle);
   mockGetInterestPaid.mockResolvedValue({ amount: 45.5, count: 3 });
   mockGetDailyBalances.mockResolvedValue([{ date: '2026-06-01', balance: -1000 }]);
@@ -160,16 +165,26 @@ describe('CreditCardDetailView', () => {
     expect(screen.getByText('Payoff Calculator')).toBeInTheDocument();
   });
 
-  it('shows recurring charges detected on the card', async () => {
+  it('shows recurring charges suggested for the card', async () => {
+    mockGetBillSuggestions.mockResolvedValue({
+      suggestions: [
+        {
+          key: 'k',
+          accountId: 'cc-1',
+          payeeName: 'Netflix',
+          payeeId: 'pay-netflix',
+          amount: -15,
+          currencyCode: 'CAD',
+          frequency: 'MONTHLY',
+          nextDueDate: '2026-07-01',
+          categoryName: null,
+          categoryId: null,
+        },
+      ],
+      dismissed: [],
+    });
     await renderView();
     await waitFor(() => expect(screen.getByText('Netflix')).toBeInTheDocument());
-    // Detection is asked for by account. It used to be asked for by a payee
-    // list the panel built by reading the card's transactions, which is the
-    // request that outgrew the URL on a card with many payees.
-    expect(mockGetRecurringCharges).toHaveBeenCalledWith(
-      expect.objectContaining({ accountId: 'cc-1' }),
-    );
-    expect(mockGetRecurringCharges.mock.calls[0][0]).not.toHaveProperty('payeeIds');
   });
 
   // Issue #1247: an incomplete projection is withheld and explained rather than

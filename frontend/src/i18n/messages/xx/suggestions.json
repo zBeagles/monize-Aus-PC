@@ -1,0 +1,36 @@
+{
+  "loading": "[XX-Looking for suggestions...-XX]",
+  "loadFailed": "[XX-Suggestions could not be loaded.-XX]",
+  "retry": "[XX-Try again-XX]",
+  "empty": "[XX-No suggestions right now.-XX]",
+  "saveFailed": "[XX-Could not save that change.-XX]",
+  "dismiss": "[XX-Dismiss-XX]",
+  "dismissAria": "[XX-Dismiss the suggestion for {name}-XX]",
+  "restore": "[XX-Restore-XX]",
+  "restoreAria": "[XX-Restore the suggestion for {name}-XX]",
+  "dismissedTitle": "[XX-Dismissed ({count})-XX]",
+  "dismissedSubtitle": "[XX-Kept for three years and not suggested again in that time.-XX]",
+  "keptUntil": "[XX-kept until {date}-XX]",
+  "occurrences": "[XX-seen {count, plural, one {# time} other {# times}}-XX]",
+  "varies": "[XX-varies-XX]",
+  "bills": {
+    "title": "[XX-Suggested from your history-XX]",
+    "subtitle": "[XX-Regular payments and deposits with no bill yet. Nothing is created until you save it.-XX]",
+    "next": "[XX-next {date}-XX]",
+    "create": "[XX-Create-XX]",
+    "createAria": "[XX-Create a bill or deposit for {name}-XX]",
+    "formTitle": "[XX-New bill or deposit-XX]"
+  },
+  "rules": {
+    "title": "[XX-Suggested rules-XX]",
+    "subtitle": "[XX-Worked out from how you have already filed transactions. Nothing changes until you save a rule.-XX]",
+    "category": "[XX-set category to {category}-XX]",
+    "payeeCategory": "[XX-give this payee the default category {category}-XX]",
+    "transferTo": "[XX-make a transfer from {account} to {other}-XX]",
+    "transferFrom": "[XX-make a transfer into {account} from {other}-XX]",
+    "create": "[XX-Create rule-XX]",
+    "createAria": "[XX-Create a rule for {name}-XX]",
+    "openPayees": "[XX-Open Payees-XX]",
+    "ruleName": "[XX-Suggested: {name}-XX]"
+  }
+}

@@ -27,15 +27,7 @@
     "nextDue": "Next due {date}",
     "createBill": "Create bill",
     "createBillAria": "Create a scheduled bill for {payee}",
-    "createTitle": "New Scheduled Bill",
-    "frequency": {
-      "weekly": "Weekly",
-      "biweekly": "Every 2 weeks",
-      "monthly": "Monthly",
-      "quarterly": "Quarterly",
-      "yearly": "Yearly",
-      "irregular": "Irregular"
-    }
+    "createTitle": "New Scheduled Bill"
   },
   "forecastUnavailable": {
     "intro": "The projected balance is not shown because at least one upcoming scheduled item cannot be priced yet. A projection runs one day into the next, so a single unknown amount would make every day after it wrong.",
