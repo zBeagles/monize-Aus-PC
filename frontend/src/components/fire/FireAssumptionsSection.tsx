@@ -122,6 +122,7 @@ export function FireAssumptionsSection({
           onChange={(ids) => set({ homeLoanAccountIds: ids.slice(0, MAX_FIRE_LINKED_ACCOUNTS) })}
         />
       </div>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{t('homeLoansMissing')}</p>
       {picked.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400">
           {linkedHomeLoans === null ? (
