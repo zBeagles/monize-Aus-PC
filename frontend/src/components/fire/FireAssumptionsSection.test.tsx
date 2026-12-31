@@ -32,6 +32,11 @@ describe('FireAssumptionsSection home loans', () => {
     expect(screen.getByRole('button', { name: 'Add a home loan' })).toBeInTheDocument();
   });
 
+  it('says why a loan may be missing from the list', () => {
+    show([], []);
+    expect(screen.getByText(/needs its payment schedule set up/)).toBeInTheDocument();
+  });
+
   it('shows what was read from a picked loan', () => {
     show(
       ['loan'],
