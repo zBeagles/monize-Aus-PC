@@ -30,7 +30,7 @@ const FIELDS: ReadonlyArray<{ field: NamedCategoryField; label: string; help: st
 export function ParserCategoryFields({ form, categories, onChange }: ParserCategoryFieldsProps) {
   const t = useTranslations('emailReceipts.editor.categories');
   // The option's value is its name: what the profile stores.
-  const options = useMemo(() => categories.map((option) => ({ value: option.label, label: option.label })), [categories]);
+  const options = useMemo(() => categories.map((option) => ({ value: option.label, label: option.label, hidden: option.hidden })), [categories]);
   const known = useMemo(() => new Set(categories.map((option) => option.label.toLowerCase())), [categories]);
 
   return (

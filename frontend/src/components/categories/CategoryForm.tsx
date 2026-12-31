@@ -168,6 +168,8 @@ export function CategoryForm({ category, categories, onSubmit, onCancel, onDirty
     const buildTree = (parentId: string | null = null, level: number = 0): Array<{ category: Category; level: number }> => {
       return categories
         .filter((c) => c.parentId === parentId && !excludeIds.has(c.id))
+        // A hidden category takes no new subcategory.
+        .filter((c) => !c.isHidden || c.id === category?.parentId)
         .sort((a, b) => a.name.localeCompare(b.name))
         .flatMap((cat) => [
           { category: cat, level },

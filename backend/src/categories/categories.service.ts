@@ -107,7 +107,7 @@ export class CategoriesService {
       throw new BadRequestException(
         tr(
           "errors.categories.hiddenNameExists",
-          "A hidden default category already has this name. Unhide it on the Categories page instead.",
+          "A hidden category already has this name. Unhide it on the Categories page instead.",
         ),
       );
     }
@@ -1109,16 +1109,16 @@ export class CategoriesService {
       );
     }
     if (category.isHidden) return category;
-    await withScopedDb(this.dataSource, async (m) => {
+    const hiddenIds = await withScopedDb(this.dataSource, async (m) => {
       await lockCategoryOwnerExclusive(m, userId);
-      await hideCategory(m, userId, id);
+      return hideCategory(m, userId, id);
     });
     // Recorded as a delete carrying `hidden`: its undo and redo flip the flag.
     this.actionHistoryService.record(userId, {
       entityType: "category",
       entityId: id,
       action: "delete",
-      beforeData: { id, name: category.name, hidden: true },
+      beforeData: { id, name: category.name, hidden: true, hiddenIds },
       description: `Hid category "${category.name}"`,
       descriptionKey: "hidCategory",
       descriptionParams: { name: category.name },

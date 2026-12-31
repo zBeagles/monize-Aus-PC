@@ -52,7 +52,7 @@ function currentField(tokens: readonly Token[]): RuleField | null {
 /** The names of one kind that fit what was typed, prefix matches first. */
 function entityItems(index: EntityIndex, kind: CelEntityKind, typed: string, form: (name: string, ordinal: number | null) => string): Suggestion[] {
   const needle = typed.toLowerCase();
-  const fits = index.list(kind).filter((e) => e.name.toLowerCase().includes(needle));
+  const fits = index.list(kind).filter((e) => !e.hidden && e.name.toLowerCase().includes(needle));
   const ranked = [...fits.filter((e) => e.name.toLowerCase().startsWith(needle)), ...fits.filter((e) => !e.name.toLowerCase().startsWith(needle))];
   return ranked.slice(0, MAX_ENTITY_SUGGESTIONS).map((e) => {
     const insert = form(e.name, e.ordinal);

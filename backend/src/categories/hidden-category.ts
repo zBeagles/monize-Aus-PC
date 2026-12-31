@@ -3,23 +3,42 @@ import { Category } from "./entities/category.entity";
 
 /**
  * Hide a category and every subcategory under it. Only the flag changes: rows,
- * budgets, rules and settings that name them keep working.
+ * budgets, rules and settings that name them keep working. Returns the ids this
+ * call hid, so its undo leaves those hidden before it alone.
  */
 export async function hideCategory(
   m: EntityManager,
   userId: string,
   categoryId: string,
-): Promise<void> {
-  await m.query(
+): Promise<string[]> {
+  const rows: { id: string }[] | undefined = await m.query(
     `WITH RECURSIVE tree AS (
        SELECT id FROM categories WHERE id = $1 AND user_id = $2
        UNION
        SELECT c.id FROM categories c
          JOIN tree ON c.parent_id = tree.id WHERE c.user_id = $2
+     ), hidden AS (
+       UPDATE categories SET is_hidden = true
+        WHERE NOT is_hidden AND user_id = $2 AND id IN (SELECT id FROM tree)
+       RETURNING id
      )
-     UPDATE categories SET is_hidden = true
-      WHERE NOT is_hidden AND user_id = $2 AND id IN (SELECT id FROM tree)`,
+     SELECT id FROM hidden`,
     [categoryId, userId],
+  );
+  return (rows ?? []).map((row) => row.id);
+}
+
+/** Set the flag on exactly these rows: the undo and redo of one hide. */
+export async function setCategoriesHidden(
+  m: EntityManager,
+  userId: string,
+  ids: readonly string[],
+  hidden: boolean,
+): Promise<void> {
+  await m.query(
+    `UPDATE categories SET is_hidden = $3
+      WHERE user_id = $2 AND id = ANY($1::uuid[])`,
+    [ids, userId, hidden],
   );
 }
 

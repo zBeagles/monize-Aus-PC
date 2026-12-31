@@ -15,6 +15,8 @@ export const ENTITY_KINDS = ['account', 'payee', 'category', 'tag'] as const;
 export type CelEntityKind = (typeof ENTITY_KINDS)[number];
 
 export interface CelEntity {
+  /** Still named where a rule uses it, but not suggested. */
+  readonly hidden?: boolean;
   readonly id: string;
   readonly name: string;
 }
@@ -47,7 +49,7 @@ export function buildCatalog(lookups: {
     account: pick(lookups.accounts),
     payee: pick(lookups.payees),
     // "Parent: Child", the label every category picker shows.
-    category: getCategorySelectOptions([...lookups.categories]).map((o) => ({ id: o.value, name: o.label })),
+    category: getCategorySelectOptions([...lookups.categories]).map((o) => ({ id: o.value, name: o.label, ...(o.hidden && { hidden: true }) })),
     tag: pick(lookups.tags),
   };
 }

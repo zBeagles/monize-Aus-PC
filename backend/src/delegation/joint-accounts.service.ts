@@ -500,7 +500,7 @@ export class JointAccountsService {
       this.dataSource,
       async (manager) => {
         const ownerCategories = await manager.getRepository(Category).find({
-          where: { userId: access.ownerUserId, isHidden: false },
+          where: { userId: access.ownerUserId },
           select: [
             "id",
             "name",
@@ -509,6 +509,7 @@ export class JointAccountsService {
             "color",
             "categoryType",
             "isSystem",
+            "isHidden",
           ],
           order: { name: "ASC" },
         });

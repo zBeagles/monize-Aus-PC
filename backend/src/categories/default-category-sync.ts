@@ -50,10 +50,11 @@ export async function syncDefaultCategories(
 
   const { moves, releases } = planDefaultMoves(existing);
   for (const id of releases) {
-    await repo.update({ id, userId }, { defaultKey: null, isHidden: false });
-    // Shown again, so its parent cannot stay hidden.
-    const parentId = existing.find((c) => c.id === id)?.parentId;
-    if (parentId) {
+    await repo.update({ id, userId }, { defaultKey: null });
+    // A visible row cannot sit under a hidden parent.
+    const released = existing.find((c) => c.id === id);
+    const parentId = released?.parentId;
+    if (parentId && !released?.isHidden) {
       await repo.update(
         { id: parentId, userId, isHidden: true },
         { isHidden: false },
@@ -64,9 +65,7 @@ export async function syncDefaultCategories(
   const planned = existing.map((c) => {
     const moving = moves.find((m) => m.row.id === c.id);
     if (moving) return { ...c, defaultKey: moving.move.toKey };
-    return releases.includes(c.id)
-      ? { ...c, defaultKey: null, isHidden: false }
-      : c;
+    return releases.includes(c.id) ? { ...c, defaultKey: null } : c;
   });
 
   const lang = await resolveUserEmailLocale(
@@ -124,10 +123,7 @@ export async function syncDefaultCategories(
       parentId &&
       (occupant || (parent && parent.categoryType !== row.categoryType))
     ) {
-      await repo.update(
-        { id: row.id, userId },
-        { defaultKey: null, isHidden: false },
-      );
+      await repo.update({ id: row.id, userId }, { defaultKey: null });
       if (occupant && !occupant.defaultKey) {
         await repo.update(
           { id: occupant.id, userId },

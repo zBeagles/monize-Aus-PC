@@ -1,5 +1,6 @@
 'use client';
 
+import { hiddenFlag } from '@/lib/category-type';
 import { Badge } from '@/components/ui/Badge';
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
@@ -60,6 +61,7 @@ export function FilterBuilder({ value, onChange, accounts, categories, payees, t
             label: cat.name,
             icon: categoryPickerIcon(cat),
             parentId: cat.parentId,
+            ...hiddenFlag(cat),
             children: children.length > 0 ? children : undefined,
           }];
         });

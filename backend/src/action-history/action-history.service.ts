@@ -66,7 +66,11 @@ import { Account } from "../accounts/entities/account.entity";
 import { withResolvedMortgageTypeProperty } from "../accounts/legacy-mortgage-type.util";
 import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-flag.util";
 import { Category } from "../categories/entities/category.entity";
-import { hideCategory, unhideCategory } from "../categories/hidden-category";
+import {
+  hideCategory,
+  setCategoriesHidden,
+  unhideCategory,
+} from "../categories/hidden-category";
 import { Payee } from "../payees/entities/payee.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import { stripTagFromSchedules } from "../tags/tag-references";
@@ -1115,7 +1119,10 @@ export class ActionHistoryService {
     }
     // Undoing a create (or redoing a delete) removes the row; the schema's
     // CASCADE / SET NULL would take or orphan whatever now uses it (#2368).
-    if (action.action === "create") {
+    // The redo of a hide only flips a flag, so a category in use is no bar.
+    const redoesHide =
+      entityType === "category" && action.afterData?.hidden === true;
+    if (action.action === "create" && !redoesHide) {
       await assertNoReferencesBeforeDelete(action, manager, isRedo);
     }
     switch (entityType) {
@@ -2986,11 +2993,22 @@ export class ActionHistoryService {
     if (!id) return false;
     // A redo arrives inverted, with the hide's snapshot in `afterData`.
     if (action.action === "delete" && action.beforeData?.hidden === true) {
-      await unhideCategory(manager, action.userId, id);
+      const ids = action.beforeData.hiddenIds;
+      // A hide recorded before the ids were kept brings the whole line back.
+      if (Array.isArray(ids)) {
+        await setCategoriesHidden(manager, action.userId, ids, false);
+      } else {
+        await unhideCategory(manager, action.userId, id);
+      }
       return true;
     }
     if (action.action === "create" && action.afterData?.hidden === true) {
-      await hideCategory(manager, action.userId, id);
+      const ids = action.afterData.hiddenIds;
+      if (Array.isArray(ids)) {
+        await setCategoriesHidden(manager, action.userId, ids, true);
+      } else {
+        await hideCategory(manager, action.userId, id);
+      }
       return true;
     }
     if (action.action !== "create" && action.action !== "delete") return false;

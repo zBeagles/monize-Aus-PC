@@ -282,3 +282,17 @@ describe('IconSelect', () => {
     });
   });
 });
+
+describe('IconSelect hidden options', () => {
+  const options: IconSelectOption[] = [
+    { value: 'a', label: 'Food' },
+    { value: 'b', label: 'Old', hidden: true },
+  ];
+
+  it('lists a hidden option only while it is selected', () => {
+    const { container, rerender } = render(<IconSelect options={options} value="a" onChange={() => {}} />);
+    expect(container.querySelectorAll('option')).toHaveLength(1);
+    rerender(<IconSelect options={options} value="b" onChange={() => {}} />);
+    expect(container.querySelectorAll('option')).toHaveLength(2);
+  });
+});
