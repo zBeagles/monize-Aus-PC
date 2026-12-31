@@ -329,10 +329,6 @@ describe('a figure is not formatted with toFixed in UI code', () => {
       count: 2,
       reason: 'FX rate readout toFixed(FX_RATE_DISPLAY_DECIMALS); reports stream migrates it',
     },
-    '/src/components/accounts/loan-detail/LoanSummaryCards.tsx': {
-      count: 1,
-      reason: 'effectiveRate toFixed(3); loans stream migrates it to formatPercent',
-    },
     '/src/components/currencies/CurrencyList.tsx': {
       count: 1,
       reason: 'exchange rate readout toFixed(FX_RATE_DISPLAY_DECIMALS); currencies stream migrates it',

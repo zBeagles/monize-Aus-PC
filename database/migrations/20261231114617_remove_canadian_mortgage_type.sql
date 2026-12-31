@@ -1,6 +1,11 @@
 -- Remove the CANADIAN_FIXED mortgage type, which has no Australian product.
 -- An account that carries it becomes ANNUITY (principal and interest), and the
--- CHECK constraints stop accepting it.
+-- CHECK constraints stop accepting it. Its rate, rate history and payment are
+-- kept as entered, so interest is now charged at rate / payments per year.
+--
+-- contract-after: 1.10.4
+-- The app is a single local install updated in place, so no previous release
+-- serves requests against this schema.
 UPDATE accounts SET mortgage_type = 'ANNUITY' WHERE mortgage_type = 'CANADIAN_FIXED';
 
 ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_mortgage_type_check;
