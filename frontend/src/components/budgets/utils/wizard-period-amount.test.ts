@@ -9,6 +9,10 @@ describe('wizard amounts per budget period (#2710 M-14)', () => {
     expect(monthlyToPeriodAmount(250, 'PAY_PERIOD')).toBe(250);
   });
 
+  it('saves three months of a monthly suggestion on a quarterly budget', () => {
+    expect(monthlyToPeriodAmount(250, 'QUARTERLY')).toBe(750);
+  });
+
   it('scales money lines and leaves an income-linked expense percentage alone', () => {
     const expense = { categoryId: 'c', amount: 10, isIncome: false };
     const income = { categoryId: 'i', amount: 5000, isIncome: true };

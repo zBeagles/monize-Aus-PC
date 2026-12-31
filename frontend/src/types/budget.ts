@@ -1,5 +1,5 @@
 import type { CategoryType } from '@/lib/category-type';
-export type BudgetType = 'MONTHLY' | 'ANNUAL' | 'PAY_PERIOD';
+export type BudgetType = 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'PAY_PERIOD';
 export type BudgetStrategy = 'FIXED' | 'ROLLOVER' | 'ZERO_BASED' | 'FIFTY_THIRTY_TWENTY' | 'BUCKET';
 export type RolloverType = 'NONE' | 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
 export type CategoryGroup = 'NEED' | 'WANT' | 'SAVING';

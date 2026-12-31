@@ -15,6 +15,7 @@ import { User } from "../../users/entities/user.entity";
 
 export enum BudgetType {
   MONTHLY = "MONTHLY",
+  QUARTERLY = "QUARTERLY",
   ANNUAL = "ANNUAL",
   PAY_PERIOD = "PAY_PERIOD",
 }

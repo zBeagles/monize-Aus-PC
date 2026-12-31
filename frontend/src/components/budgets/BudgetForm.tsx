@@ -15,7 +15,7 @@ import type {
   UpdateBudgetData,
 } from '@/types/budget';
 
-const BUDGET_TYPES = ['MONTHLY', 'ANNUAL', 'PAY_PERIOD'] as const;
+const BUDGET_TYPES = ['MONTHLY', 'QUARTERLY', 'ANNUAL', 'PAY_PERIOD'] as const;
 const STRATEGIES = ['FIXED', 'ROLLOVER', 'ZERO_BASED', 'FIFTY_THIRTY_TWENTY', 'BUCKET'] as const;
 
 const buildBudgetFormSchema = (t: (key: string) => string) => z.object({
@@ -37,7 +37,7 @@ interface BudgetFormProps {
   isSaving?: boolean;
 }
 
-const TYPE_VALUES = ['MONTHLY', 'ANNUAL', 'PAY_PERIOD'] as const;
+const TYPE_VALUES = ['MONTHLY', 'QUARTERLY', 'ANNUAL', 'PAY_PERIOD'] as const;
 const STRATEGY_VALUES = ['FIXED', 'ROLLOVER', 'ZERO_BASED', 'FIFTY_THIRTY_TWENTY', 'BUCKET'] as const;
 
 export function BudgetForm({

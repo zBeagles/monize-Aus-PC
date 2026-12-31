@@ -88,14 +88,14 @@ import {
 import { transferPayeeLabel } from "../transactions/transfer-payee-label.util";
 import { applyRegisterOrder } from "../transactions/register-order";
 import { BudgetsService } from "../budgets/budgets.service";
-import { Budget, BudgetType } from "../budgets/entities/budget.entity";
+import { monthShareOfBudgetAmount } from "../budgets/budget-month-share.util";
+import { Budget } from "../budgets/entities/budget.entity";
 import {
   queryCategorySpending,
   resolveBudgetIncome,
   resolveBudgetIncomeCompleteness,
   resolveBudgetLineBudgeted,
 } from "../budgets/budget-spending.util";
-import { LOAN_PERIODS_PER_YEAR } from "../accounts/payment-frequency.util";
 import { ActionHistoryService } from "../action-history/action-history.service";
 import {
   subDays,
@@ -1931,16 +1931,9 @@ export class ReportsService {
         ? await this.budgetIncomeForWindow(userId, budget, startDate, endDate)
         : undefined;
       const months = windowMonthFraction(startDate, endDate);
-      // Budget amounts are per budget period: a month, a year, or a pay period
-      // (cadence from the budget's `payFrequency`, monthly when unset).
-      const periodsInWindow =
-        budget.budgetType === BudgetType.ANNUAL
-          ? months / 12
-          : budget.budgetType === BudgetType.PAY_PERIOD
-            ? (LOAN_PERIODS_PER_YEAR[budget.config?.payFrequency ?? "MONTHLY"] *
-                months) /
-              12
-            : months;
+      // Budget amounts are per budget period, so the window holds as many
+      // periods as the month share of its month count.
+      const periodsInWindow = monthShareOfBudgetAmount(budget, months);
       // In the reporting currency at the rate on the window's last day: a plan
       // has no date of its own, and the actuals it is set against are each
       // converted at theirs. A budget currency with no rate leaves its

@@ -10,7 +10,8 @@ export type BudgetPlanBasis = Pick<Budget, "incomeLinked" | "budgetType"> & {
 
 /**
  * One month's share of an amount planned per budget period: a monthly budget
- * plans it every month, an annual budget a twelfth of it, a pay-period budget
+ * plans it every month, a quarterly budget a third of it, an annual budget a
+ * twelfth of it, a pay-period budget
  * its pay periods in a year over twelve (`config.payFrequency`, monthly when
  * unset). Every budget period is a calendar month, so this is the one place a
  * budget's type reaches a figure (INV-BUDGET-007).
@@ -20,6 +21,8 @@ export function monthShareOfBudgetAmount(
   amount: number,
 ): number {
   switch (budget.budgetType) {
+    case BudgetType.QUARTERLY:
+      return roundMoney(amount / 3, MONEY_SCALE);
     case BudgetType.ANNUAL:
       return roundMoney(amount / 12, MONEY_SCALE);
     case BudgetType.PAY_PERIOD:
