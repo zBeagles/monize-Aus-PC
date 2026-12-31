@@ -78,14 +78,14 @@ Configure your budget settings, grouped into sections:
 
 | Section | Settings |
 |---------|----------|
-| **Budget Details** | **Budget Name** (defaults to "*Month Year* Budget"), **Budget Type** (Monthly, Annual, or Pay Period), and **Start Date**. The strategy you chose in step 1 is shown here for reference |
+| **Budget Details** | **Budget Name** (defaults to "*Month Year* Budget"), **Budget Type** (Monthly, Quarterly, Annual, or Pay Period), and **Start Date**. The strategy you chose in step 1 is shown here for reference |
 | **Income** | **Link budget to income** -- category amounts become percentages of your base income (see [Income-Linked Budgets](#income-linked-budgets)) -- and **Base Monthly Income**, prefilled with the income estimated by the analysis |
 | **Rollover Rules** | **Default Rollover Type** for every category: None, Monthly, Quarterly, or Annual. It defaults to Monthly for the Rollover strategy and None otherwise. You can change individual categories after the budget is created |
 | **Alert Thresholds** | **Warning at (%)** (default 80) and **Critical at (%)** (default 95) |
 | **Flex Groups** | Click **Configure** to give expense categories a flex group name (for example "Fun Money") -- see [Flex Groups](#flex-groups) |
 | **Excluded Accounts** | Accounts whose transactions should not count toward the budget (for example an investment or business account), and **Count transfers in from excluded accounts as income** (see [Transfers as Income](#transfers-as-income)) |
 
-A category amount is per budget period. Each month plans its share of it: an annual budget a twelfth, and a pay-period budget its pay periods in a year divided by twelve. The wizard's suggestions are monthly, so an annual budget saves twelve times each one.
+A category amount is per budget period. Each month plans its share of it: a quarterly budget a third, an annual budget a twelfth, and a pay-period budget its pay periods in a year divided by twelve. The wizard's suggestions are monthly, so a quarterly budget saves three times each one and an annual budget twelve times.
 
 Click **Next: Review** to continue.
 
