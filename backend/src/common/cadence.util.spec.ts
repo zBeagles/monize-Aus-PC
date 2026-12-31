@@ -27,6 +27,19 @@ describe("classifyCadence", () => {
     ).toBe("MONTHLY");
   });
 
+  it("keeps a monthly series with one late payment", () => {
+    expect(
+      classifyCadence([
+        "2026-07-05",
+        "2026-08-05",
+        "2026-09-15",
+        "2026-10-05",
+        "2026-11-05",
+        "2026-12-05",
+      ]),
+    ).toBe("MONTHLY");
+  });
+
   it("finds no cadence in irregular dates or a single one", () => {
     expect(
       classifyCadence(["2026-01-01", "2026-01-04", "2026-03-20", "2026-04-01"]),

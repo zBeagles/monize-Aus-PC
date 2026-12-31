@@ -30,6 +30,31 @@ export function dayNumber(ymd: string): number {
   return Math.round(Date.UTC(y, m - 1, d) / 86_400_000);
 }
 
+/**
+ * How many gaps sit in the band. One late (or early) payment bends the gap on
+ * each side of it, so a neighbouring pair that adds up to two cycles counts as
+ * two regular gaps.
+ */
+function regularGaps(
+  gaps: readonly number[],
+  band: { min: number; max: number },
+): number {
+  const inBand = (g: number) => g >= band.min && g <= band.max;
+  let count = 0;
+  for (let i = 0; i < gaps.length; i++) {
+    if (inBand(gaps[i])) {
+      count += 1;
+    } else if (i + 1 < gaps.length && !inBand(gaps[i + 1])) {
+      const pair = gaps[i] + gaps[i + 1];
+      if (pair >= band.min * 2 && pair <= band.max * 2) {
+        count += 2;
+        i += 1;
+      }
+    }
+  }
+  return count;
+}
+
 export function classifyCadence(
   dates: readonly string[],
 ): FrequencyType | null {
@@ -41,8 +66,7 @@ export function classifyCadence(
   const median = sorted[Math.floor((sorted.length - 1) / 2)];
   const band = BANDS.find((b) => median >= b.min && median <= b.max);
   if (!band) return null;
-  const regular = gaps.filter((g) => g >= band.min && g <= band.max).length;
-  if (regular / gaps.length < REGULAR_SHARE) return null;
+  if (regularGaps(gaps, band) / gaps.length < REGULAR_SHARE) return null;
 
   const daysOfMonth = dates.map((date) => parseYMD(date).d);
   // Four-weekly drifts through the month; monthly stays near one day.

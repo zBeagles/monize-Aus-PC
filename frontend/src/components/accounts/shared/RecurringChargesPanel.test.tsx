@@ -32,6 +32,11 @@ vi.mock('@/components/scheduled-transactions/ScheduledTransactionForm', () => ({
   },
 }));
 
+const mockGetRecurringCharges = vi.fn();
+vi.mock('@/lib/transactions', () => ({
+  transactionsApi: { getRecurringCharges: (...a: unknown[]) => mockGetRecurringCharges(...a) },
+}));
+
 // The server's suggestions are the one source of "not yet scheduled".
 const mockGetBills = vi.fn();
 vi.mock('@/lib/suggestions', () => ({
@@ -321,6 +326,18 @@ describe('RecurringChargesPanel', () => {
     await waitFor(() => expect(screen.getByText('Netflix')).toBeInTheDocument());
     expect(screen.queryByText('Landlord')).not.toBeInTheDocument();
     expect(screen.queryByText('Scheduled')).not.toBeInTheDocument();
+  });
+
+  it("asks the account-scoped detection for another user's joint account", async () => {
+    mockGetRecurringCharges.mockResolvedValue([
+      { payeeName: 'Shared gym', payeeId: 'g', currencyCode: 'CAD', frequency: 'monthly', currentAmount: 30 },
+    ]);
+    await act(async () => {
+      render(<RecurringChargesPanel accountId="acc-1" isJoint />);
+    });
+    await waitFor(() => expect(screen.getByText('Shared gym')).toBeInTheDocument());
+    expect(mockGetRecurringCharges).toHaveBeenCalledWith(expect.objectContaining({ accountId: 'acc-1' }));
+    expect(mockGetBills).not.toHaveBeenCalled();
   });
 
   it('shows the empty state when there is nothing to suggest', async () => {

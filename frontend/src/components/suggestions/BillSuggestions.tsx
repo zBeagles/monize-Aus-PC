@@ -9,6 +9,7 @@ import { SuggestionsPanel } from '@/components/suggestions/SuggestionsPanel';
 import { useFrequencyLabel } from '@/components/scheduled-transactions/useFrequencyLabel';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { useAuthStore } from '@/store/authStore';
 import { useSuggestions } from '@/hooks/useSuggestions';
 import { suggestionsApi } from '@/lib/suggestions';
 import { billTemplate } from '@/lib/suggestion-prefill';
@@ -27,6 +28,12 @@ const logger = createLogger('BillSuggestions');
 
 /** Suggested and dismissed Bills & Deposits; a suggestion opens the form filled in. */
 export function BillSuggestions({ onCreated }: { onCreated: () => void }) {
+  // Suggestions are the owner's: a delegate's request would only be refused.
+  const isActing = useAuthStore((s) => !!s.actingAsUserId);
+  return isActing ? null : <OwnerBillSuggestions onCreated={onCreated} />;
+}
+
+function OwnerBillSuggestions({ onCreated }: { onCreated: () => void }) {
   const t = useTranslations('suggestions');
   const frequencyLabel = useFrequencyLabel();
   const { formatCurrency } = useNumberFormat();

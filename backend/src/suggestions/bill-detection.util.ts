@@ -41,6 +41,14 @@ function isCovered(
   );
 }
 
+/** The app's twice-monthly schedule is the 15th and the month end, no other days. */
+function isMidAndEndOfMonth(dates: readonly string[]): boolean {
+  return dates.every((date) => {
+    const { d } = parseYMD(date);
+    return (d >= 13 && d <= 17) || d >= 28;
+  });
+}
+
 /**
  * Regular payments and deposits no active schedule covers. Pure: transfers are
  * left out, a series is one account, payee, currency and direction, and one
@@ -76,7 +84,10 @@ export function detectBills(
     if (overdue > FREQUENCY_CYCLE_DAYS[frequency] * 1.5) continue;
     if (isCovered(last, schedules)) continue;
 
-    const anchor = parseYMD(last.date).d;
+    if (frequency === "SEMIMONTHLY" && !isMidAndEndOfMonth(dates)) continue;
+    // A short month pulls a payment early, so the day the series keeps is the
+    // latest one it has recently reached.
+    const anchor = Math.max(...dates.slice(-6).map((d) => parseYMD(d).d));
     let next = calculateNextDueDate(last.date, frequency, anchor);
     while (next < today) {
       next = calculateNextDueDate(next, frequency, anchor);

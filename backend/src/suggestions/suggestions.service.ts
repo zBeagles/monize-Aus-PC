@@ -2,10 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { userTodayYMD } from "../common/users-by-timezone.util";
-import {
-  investmentLinkedTransactionExclusion,
-  reportableTransactionAmountSql,
-} from "../common/investment-filter.util";
+import { investmentLinkedTransactionExclusion } from "../common/investment-filter.util";
 import { addMonthsClamped } from "../common/recurrence";
 import { loadQualifiedCategoryNames } from "../categories/category-name.util";
 import { tr } from "../i18n/translate";
@@ -26,7 +23,7 @@ import {
 export const SUGGESTION_HISTORY_MONTHS = 24;
 
 /** The most suggestions of one kind a response carries. */
-const MAX_SUGGESTIONS = 100;
+const MAX_SUGGESTIONS = 500;
 
 /**
  * Suggests Bills & Deposits and rules from the user's own transactions. Works
@@ -90,10 +87,13 @@ export class SuggestionsService {
         "DELETE FROM suggestion_dismissals WHERE user_id = $1 AND expires_at <= NOW()",
         [userId],
       );
-      const dismissals = await m.getRepository(SuggestionDismissal).find({
-        where: { userId, kind },
-        order: { dismissedAt: "DESC" },
-      });
+      // A support backup masks the snapshot to `{}`: nothing to show or match.
+      const dismissals = (
+        await m.getRepository(SuggestionDismissal).find({
+          where: { userId, kind },
+          order: { dismissedAt: "DESC" },
+        })
+      ).filter((d) => Boolean(d.snapshot.key));
       const keyOf = (s: BillSuggestion | RuleSuggestion) =>
         kind === "bill"
           ? billKey(s as BillSuggestion)
@@ -138,13 +138,12 @@ export class SuggestionsService {
     userId: string,
     startDate: string,
   ): Promise<HistoryRow[]> {
-    const amount = reportableTransactionAmountSql("t", "reportable_split");
     const rows: Record<string, string | boolean | null>[] = await m.query(
       `SELECT t.id, t.account_id, a.name AS account_name, t.payee_id,
               COALESCE(t.payee_name, p.name) AS payee_name,
               p.default_category_id, t.category_id, t.currency_code,
               TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS date,
-              CASE WHEN t.is_transfer THEN t.amount ELSE ${amount} END AS amount,
+              t.amount,
               t.is_transfer, linked.account_id AS linked_account_id,
               other.name AS linked_account_name
          FROM transactions t
@@ -155,31 +154,30 @@ export class SuggestionsService {
                 ON other.id = linked.account_id AND other.is_closed = false
         WHERE t.user_id = $1 AND t.transaction_date >= $2
           AND t.status != 'VOID' AND t.parent_transaction_id IS NULL
+          -- A split is several things at once: neither form can be filled from it.
+          AND t.is_split = false
           AND ${investmentLinkedTransactionExclusion("t")}
         ORDER BY t.transaction_date, t.id`,
       [userId, startDate],
     );
-    return rows
-      .filter((r) => r.amount !== null)
-      .map((r) => ({
-        id: r.id as string,
-        accountId: r.account_id as string,
-        accountName: r.account_name as string,
-        payeeId: (r.payee_id as string | null) ?? null,
-        payeeName: (r.payee_name as string | null) ?? null,
-        payeeDefaultCategoryId:
-          (r.default_category_id as string | null) ?? null,
-        categoryId: (r.category_id as string | null) ?? null,
-        currencyCode: r.currency_code as string,
-        date: r.date as string,
-        amount: Number(r.amount),
-        isTransfer: r.is_transfer === true,
-        // A closed or missing other side is no transfer target.
-        linkedAccountId: r.linked_account_name
-          ? (r.linked_account_id as string)
-          : null,
-        linkedAccountName: (r.linked_account_name as string | null) ?? null,
-      }));
+    return rows.map((r) => ({
+      id: r.id as string,
+      accountId: r.account_id as string,
+      accountName: r.account_name as string,
+      payeeId: (r.payee_id as string | null) ?? null,
+      payeeName: (r.payee_name as string | null) ?? null,
+      payeeDefaultCategoryId: (r.default_category_id as string | null) ?? null,
+      categoryId: (r.category_id as string | null) ?? null,
+      currencyCode: r.currency_code as string,
+      date: r.date as string,
+      amount: Number(r.amount),
+      isTransfer: r.is_transfer === true,
+      // A closed or missing other side is no transfer target.
+      linkedAccountId: r.linked_account_name
+        ? (r.linked_account_id as string)
+        : null,
+      linkedAccountName: (r.linked_account_name as string | null) ?? null,
+    }));
   }
 
   private async schedules(

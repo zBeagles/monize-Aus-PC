@@ -43,6 +43,22 @@ describe("detectBills", () => {
     });
   });
 
+  it("keeps the month-end day after a short month", () => {
+    const rows = ["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"].map(
+      (d) => row(d),
+    );
+    expect(detectBills(rows, [], names, "2026-05-10")[0].nextDueDate).toBe(
+      "2026-05-31",
+    );
+  });
+
+  it("skips a twice-monthly pattern the app cannot schedule", () => {
+    const rows = ["2026-01-01", "2026-01-15", "2026-02-01", "2026-02-15"].map(
+      (d) => row(d),
+    );
+    expect(detectBills(rows, [], names, "2026-02-20")).toEqual([]);
+  });
+
   it("proposes a deposit, keeping its sign", () => {
     const [deposit] = detectBills(
       monthly({ amount: 2500, payeeName: "Salary" }),

@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useFrequencyLabel } from '@/components/scheduled-transactions/useFrequencyLabel';
 import { PlusCircleIcon } from '@heroicons/react/24/outline';
+import { format, subMonths } from 'date-fns';
+import { transactionsApi } from '@/lib/transactions';
 import { suggestionsApi } from '@/lib/suggestions';
 import { billTemplate } from '@/lib/suggestion-prefill';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
@@ -39,6 +41,37 @@ const logger = createLogger('RecurringChargesPanel');
 
 interface RecurringChargesPanelProps {
   accountId: string;
+  /** Another user's account shared with this one. */
+  isJoint?: boolean;
+}
+
+/**
+ * Suggestions read the caller's own rows, so a joint account (whose rows are
+ * the owner's) asks the account-scoped detection, which runs as the owner.
+ */
+async function jointSuggestions(accountId: string): Promise<BillSuggestion[]> {
+  const now = new Date();
+  const charges = await transactionsApi.getRecurringCharges({
+    accountId,
+    startDate: format(subMonths(now, 12), 'yyyy-MM-dd'),
+    endDate: format(now, 'yyyy-MM-dd'),
+  });
+  return charges
+    .filter((c) => c.frequency !== 'irregular')
+    .map(
+      (c) =>
+        ({
+          key: `${c.payeeId ?? c.payeeName}|${c.currencyCode}`,
+          accountId,
+          payeeId: c.payeeId,
+          payeeName: c.payeeName,
+          categoryId: c.categoryId,
+          categoryName: c.categoryName,
+          currencyCode: c.currencyCode,
+          amount: -Math.abs(c.currentAmount),
+          frequency: c.frequency.toUpperCase() as BillSuggestion['frequency'],
+        }) as BillSuggestion,
+    );
 }
 
 /**
@@ -76,7 +109,7 @@ function scheduledAmountSign(s: ScheduledTransaction): string {
  * the Bills & Deposits page gives, so a dismissal holds here too). Shared by
  * the credit-card and banking detail views.
  */
-export function RecurringChargesPanel({ accountId }: RecurringChargesPanelProps) {
+export function RecurringChargesPanel({ accountId, isJoint }: RecurringChargesPanelProps) {
   const t = useTranslations('accountDetail');
   const frequencyLabel = useFrequencyLabel();
   const { formatCurrency } = useNumberFormat();
@@ -98,10 +131,10 @@ export function RecurringChargesPanel({ accountId }: RecurringChargesPanelProps)
           logger.error('Failed to load scheduled transactions:', error);
           return [] as ScheduledTransaction[];
         }),
-        suggestionsApi
-          .getBills()
-          .then((list) => list.suggestions)
-          .catch((error) => {
+        (isJoint
+          ? jointSuggestions(accountId)
+          : suggestionsApi.getBills().then((list) => list.suggestions)
+        ).catch((error) => {
             logger.error('Failed to load bill suggestions:', error);
             return [] as BillSuggestion[];
           }),
@@ -109,7 +142,14 @@ export function RecurringChargesPanel({ accountId }: RecurringChargesPanelProps)
 
       if (cancelled) return;
       setScheduled(schedules);
-      setDetected(suggestions.filter((c) => c.accountId === accountId));
+      const covered = new Set(
+        schedules.filter((s) => s.accountId === accountId && s.isActive).map((s) => s.payeeId),
+      );
+      setDetected(
+        suggestions.filter(
+          (c) => c.accountId === accountId && !(isJoint && c.payeeId && covered.has(c.payeeId)),
+        ),
+      );
       setLoadedForId(accountId);
     })();
     return () => {
@@ -117,7 +157,7 @@ export function RecurringChargesPanel({ accountId }: RecurringChargesPanelProps)
     };
     // reloadKey re-runs the load after a schedule is created so it moves from
     // the "possible" list into the "scheduled" list.
-  }, [accountId, reloadKey]);
+  }, [accountId, isJoint, reloadKey]);
 
   // Active bills booked against this account, most-imminent first.
   const scheduledForAccount = useMemo(

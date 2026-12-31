@@ -223,7 +223,7 @@ export function CreditCardDetailView({ account }: CreditCardDetailViewProps) {
           onRetry={retry}
           onSelect={handleCategorySelect}
         />
-        <RecurringChargesPanel accountId={account.id} />
+        <RecurringChargesPanel accountId={account.id} isJoint={account.isJoint} />
         <InterestAndFeesPanel
           interest={interest}
           currencyCode={currency}
