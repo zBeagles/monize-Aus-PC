@@ -225,6 +225,8 @@ export interface CategoryAnalysis {
   monthlyOccurrences: number;
   isFixed: boolean;
   seasonalMonths: number[];
+  /** Recurs quarterly or twice a year; the monthly figures are its share. */
+  frequency?: 'QUARTERLY' | 'HALF_YEARLY' | null;
   suggested: number;
 }
 
@@ -243,6 +245,8 @@ export interface TransferAnalysis {
   monthlyOccurrences: number;
   isFixed: boolean;
   seasonalMonths: number[];
+  /** Recurs quarterly or twice a year; the monthly figures are its share. */
+  frequency?: 'QUARTERLY' | 'HALF_YEARLY' | null;
   suggested: number;
 }
 
