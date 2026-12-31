@@ -89,7 +89,6 @@ describe('goal-seek under non-monthly loan frequencies', () => {
       5,
       300,
       'BIWEEKLY',
-      'ANNUITY',
     ),
     frequency: 'BIWEEKLY',
     firstPaymentDate: new Date(2026, 0, 1),

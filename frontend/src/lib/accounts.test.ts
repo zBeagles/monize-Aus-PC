@@ -268,9 +268,9 @@ describe('accountsApi', () => {
 
   it('detectMortgageTypeFromHistory posts to the account route and returns the suggestion', async () => {
     const detection = {
-      type: 'CANADIAN_FIXED',
+      type: 'ANNUITY',
       confidence: 'high',
-      reason: 'CONSTANT_INSTALLMENT_SEMI_ANNUAL',
+      reason: 'CONSTANT_INSTALLMENT_NOMINAL',
       quotedAnnualRate: 5.24,
       paymentFrequency: 'MONTHLY',
       samples: [],

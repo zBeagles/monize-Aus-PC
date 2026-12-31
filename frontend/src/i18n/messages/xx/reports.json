@@ -2203,7 +2203,7 @@
       "no-frequency": "[XX-Set the payment frequency on the account.-XX]",
       "no-rate": "[XX-Set the interest rate on the account.-XX]",
       "no-payment": "[XX-Set the payment amount on the account.-XX]",
-      "no-amortization": "[XX-Set the amortization period on the account.-XX]",
+      "no-amortization": "[XX-Set the loan term on the account.-XX]",
       "no-payment-start": "[XX-Set the first payment date on the account.-XX]",
       "no-principal": "[XX-Set the original principal or opening balance on the account.-XX]"
     },

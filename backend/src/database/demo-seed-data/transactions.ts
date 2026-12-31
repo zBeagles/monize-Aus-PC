@@ -85,7 +85,6 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
     mortgage.interestRate!,
     periodsPerYearForStoredFrequency(mortgage.paymentFrequency!) ??
       DEFAULT_PERIODS_PER_YEAR,
-    mortgage.mortgageType!,
   );
   let mortgageDebt = Math.abs(mortgage.openingBalance);
   // Payroll deductions collected so far in each calendar year.
@@ -141,7 +140,7 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
     // chequing split, the principal a transfer leg into the mortgage and the
     // interest a category leg, the interest charged on the debt the ledger
     // carries before the payment at the mortgage's own periodic rate. The
-    // mortgage-type detector reads it back as CANADIAN_FIXED
+    // mortgage-type detector reads it back as ANNUITY
     // (docs/specs/mortgage-types.md, section 10).
     const mortgageDate = getMonthDate(year, month, 1);
     if (mortgageDate <= referenceDate && mortgageDate >= startDate) {

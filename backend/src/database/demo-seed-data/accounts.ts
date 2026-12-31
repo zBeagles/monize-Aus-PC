@@ -90,7 +90,7 @@ export const demoAccounts: DemoAccount[] = [
     paymentFrequency: "MONTHLY",
     description: "Primary residence - 25 year amortization",
     institution: "Scotiabank",
-    mortgageType: "CANADIAN_FIXED",
+    mortgageType: "ANNUITY",
     termMonths: 60,
     amortizationMonths: 300,
     originalPrincipal: 400000.0,

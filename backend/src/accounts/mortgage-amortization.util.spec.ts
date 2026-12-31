@@ -1,6 +1,5 @@
 import {
   getMortgagePeriodsPerYear,
-  calculateCanadianPeriodicRate,
   calculateStandardPeriodicRate,
   calculatePaymentAmount,
   calculateMortgagePayment,
@@ -46,34 +45,6 @@ describe("Mortgage Amortization Utility", () => {
       expect(
         getMortgagePeriodsPerYear("UNKNOWN" as MortgagePaymentFrequency),
       ).toBe(12);
-    });
-  });
-
-  describe("calculateCanadianPeriodicRate", () => {
-    it("computes semi-annual compounding for monthly payments", () => {
-      // 5% annual rate, 12 periods per year
-      // Formula: ((1 + 0.05/2)^(2/12)) - 1
-      const rate = calculateCanadianPeriodicRate(5, 12);
-      const expected = Math.pow(1 + 0.05 / 2, 2 / 12) - 1;
-      expect(rate).toBeCloseTo(expected, 10);
-    });
-
-    it("computes semi-annual compounding for biweekly payments", () => {
-      const rate = calculateCanadianPeriodicRate(5, 26);
-      const expected = Math.pow(1 + 0.05 / 2, 2 / 26) - 1;
-      expect(rate).toBeCloseTo(expected, 10);
-    });
-
-    it("returns 0 for 0% annual rate", () => {
-      expect(calculateCanadianPeriodicRate(0, 12)).toBe(0);
-    });
-
-    it("produces a rate lower than simple division for common rates", () => {
-      // Semi-annual compounding produces a slightly lower effective monthly rate
-      // compared to simple annualRate/12
-      const canadianRate = calculateCanadianPeriodicRate(6, 12);
-      const simpleRate = 6 / 100 / 12;
-      expect(canadianRate).toBeLessThan(simpleRate);
     });
   });
 
@@ -185,33 +156,12 @@ describe("Mortgage Amortization Utility", () => {
       expect(biweeklyPayment).toBeGreaterThan(0);
       expect(biweeklyPayment).toBeLessThan(1000);
     });
-
-    it("uses Canadian semi-annual compounding for CANADIAN_FIXED", () => {
-      const canadianPayment = calculateMortgagePayment({
-        ...baseInput,
-        mortgageType: "CANADIAN_FIXED",
-      });
-
-      const standardPayment = calculateMortgagePayment({
-        ...baseInput,
-        mortgageType: "ANNUITY",
-      });
-
-      // Canadian compounding produces a slightly different payment
-      expect(canadianPayment).not.toBe(standardPayment);
-    });
   });
 
   describe("calculateEffectiveAnnualRate", () => {
-    it("calculates EAR for Canadian fixed (semi-annual compounding)", () => {
-      // EAR = (1 + 0.05/2)^2 - 1 = 0.050625 = 5.06%
-      const ear = calculateEffectiveAnnualRate(5, 12, "CANADIAN_FIXED");
-      expect(ear).toBeCloseTo(5.06, 1);
-    });
-
     it("calculates EAR for a monthly mortgage on the nominal convention", () => {
       // EAR = (1 + 0.05/12)^12 - 1 = ~0.05116 = 5.12%
-      const ear = calculateEffectiveAnnualRate(5, 12, "ANNUITY");
+      const ear = calculateEffectiveAnnualRate(5, 12);
       expect(ear).toBeCloseTo(5.12, 1);
     });
 
@@ -220,12 +170,12 @@ describe("Mortgage Amortization Utility", () => {
       // twenty-six times, so the EAR it costs over a year is
       // (1 + 0.05/26)^26 - 1 = 5.1245%, not the monthly figure. Independently
       // computed here, not read back from the implementation.
-      const biweekly = calculateEffectiveAnnualRate(5, 26, "ANNUITY");
+      const biweekly = calculateEffectiveAnnualRate(5, 26);
       expect(biweekly).toBeCloseTo(
         Math.round((Math.pow(1 + 0.05 / 26, 26) - 1) * 10000) / 100,
         2,
       );
-      const weekly = calculateEffectiveAnnualRate(5, 52, "ANNUITY");
+      const weekly = calculateEffectiveAnnualRate(5, 52);
       expect(weekly).toBeCloseTo(
         Math.round((Math.pow(1 + 0.05 / 52, 52) - 1) * 10000) / 100,
         2,
@@ -235,29 +185,16 @@ describe("Mortgage Amortization Utility", () => {
     it("orders the frequencies: more compounding periods cost more", () => {
       // At 5% the three EARs all round to 5.12%, so the ordering is asserted at
       // a rate where two display decimals can separate them.
-      expect(calculateEffectiveAnnualRate(12, 12, "ANNUITY")).toBeLessThan(
-        calculateEffectiveAnnualRate(12, 26, "ANNUITY"),
+      expect(calculateEffectiveAnnualRate(12, 12)).toBeLessThan(
+        calculateEffectiveAnnualRate(12, 26),
       );
-      expect(calculateEffectiveAnnualRate(12, 26, "ANNUITY")).toBeLessThan(
-        calculateEffectiveAnnualRate(12, 52, "ANNUITY"),
-      );
-    });
-
-    it("Canadian fixed ignores the payment frequency (semi-annual by law)", () => {
-      expect(calculateEffectiveAnnualRate(5, 26, "CANADIAN_FIXED")).toBe(
-        calculateEffectiveAnnualRate(5, 12, "CANADIAN_FIXED"),
+      expect(calculateEffectiveAnnualRate(12, 26)).toBeLessThan(
+        calculateEffectiveAnnualRate(12, 52),
       );
     });
 
     it("returns 0 for 0% rate", () => {
-      expect(calculateEffectiveAnnualRate(0, 12, "CANADIAN_FIXED")).toBe(0);
-      expect(calculateEffectiveAnnualRate(0, 12, "ANNUITY")).toBe(0);
-    });
-
-    it("semi-annual compounding EAR is lower than the nominal-monthly EAR", () => {
-      const semiAnnual = calculateEffectiveAnnualRate(6, 12, "CANADIAN_FIXED");
-      const monthly = calculateEffectiveAnnualRate(6, 12, "ANNUITY");
-      expect(semiAnnual).toBeLessThan(monthly);
+      expect(calculateEffectiveAnnualRate(0, 12)).toBe(0);
     });
   });
 
@@ -290,57 +227,23 @@ describe("Mortgage Amortization Utility", () => {
       for (const periodsPerYear of [12, 24, 26, 52]) {
         const periodic = calculateStandardPeriodicRate(6, periodsPerYear);
         const compounded = Math.pow(1 + periodic, periodsPerYear) - 1;
-        expect(
-          calculateEffectiveAnnualRate(6, periodsPerYear, "ANNUITY"),
-        ).toBeCloseTo(Math.round(compounded * 10000) / 100, 2);
+        expect(calculateEffectiveAnnualRate(6, periodsPerYear)).toBeCloseTo(
+          Math.round(compounded * 10000) / 100,
+          2,
+        );
       }
     });
 
-    // Spec table 4.1: the periodic rate and EAR each type compounds to,
-    // derived here from the formulas rather than read back from the
-    // implementation.
-    const semiAnnualPeriodic = (rate: number, n: number) =>
-      Math.pow(1 + rate / 200, 2 / n) - 1;
-    const nominalPeriodic = (rate: number, n: number) => rate / 100 / n;
-    const TYPE_CONVENTIONS: [
-      MortgageType,
-      (rate: number, n: number) => number,
-      (rate: number, n: number) => number,
-    ][] = [
-      [
-        "ANNUITY",
-        nominalPeriodic,
-        (rate, n) => Math.pow(1 + rate / 100 / n, n) - 1,
-      ],
-      [
-        "CANADIAN_FIXED",
-        semiAnnualPeriodic,
-        (rate) => Math.pow(1 + rate / 200, 2) - 1,
-      ],
-      [
-        "LINEAR",
-        nominalPeriodic,
-        (rate, n) => Math.pow(1 + rate / 100 / n, n) - 1,
-      ],
-      [
-        "INTEREST_ONLY",
-        nominalPeriodic,
-        (rate, n) => Math.pow(1 + rate / 100 / n, n) - 1,
-      ],
-    ];
-
-    it.each(TYPE_CONVENTIONS)(
-      "%s: periodic rate and EAR follow its compounding trait",
-      (type, periodic, ear) => {
-        for (const periodsPerYear of [12, 24, 26, 52]) {
-          expect(getPeriodicRate(6, periodsPerYear, type)).toBeCloseTo(
-            periodic(6, periodsPerYear),
-            15,
-          );
-          expect(
-            calculateEffectiveAnnualRate(6, periodsPerYear, type),
-          ).toBeCloseTo(Math.round(ear(6, periodsPerYear) * 10000) / 100, 2);
-        }
+    // Spec table 4.1: every type accrues at the nominal rate over the payments
+    // per year, derived here rather than read back from the implementation.
+    it.each([12, 24, 26, 52])(
+      "%i payments a year: periodic rate and EAR follow the convention",
+      (n) => {
+        expect(getPeriodicRate(6, n)).toBeCloseTo(0.06 / n, 15);
+        expect(calculateEffectiveAnnualRate(6, n)).toBeCloseTo(
+          Math.round((Math.pow(1 + 0.06 / n, n) - 1) * 10000) / 100,
+          2,
+        );
       },
     );
   });
@@ -463,22 +366,6 @@ describe("Mortgage Amortization Utility", () => {
 
       const result = calculateMortgageAmortization(input);
       expect(result.endDate.getTime()).toBeGreaterThan(startDate.getTime());
-    });
-
-    it("Canadian fixed mortgage produces valid results", () => {
-      const input: MortgageAmortizationInput = {
-        principal: 400000,
-        annualRate: 5.5,
-        amortizationMonths: 300,
-        paymentFrequency: "MONTHLY",
-        mortgageType: "CANADIAN_FIXED",
-        startDate: new Date(2026, 0, 1),
-      };
-
-      const result = calculateMortgageAmortization(input);
-      expect(result.paymentAmount).toBeGreaterThan(0);
-      expect(result.totalPayments).toBe(300);
-      expect(result.effectiveAnnualRate).toBeGreaterThan(0);
     });
   });
 

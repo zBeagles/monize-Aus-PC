@@ -57,9 +57,9 @@ export class MortgagePreviewDto {
   paymentStartDate: string;
 
   @ApiPropertyOptional({
-    example: "CANADIAN_FIXED",
+    example: "ANNUITY",
     description:
-      "Mortgage type: ANNUITY (nominal rate divided by the payments per year), CANADIAN_FIXED (semi-annual compounding), LINEAR (constant principal) or INTEREST_ONLY (no principal until the final payment). LINEAR and INTEREST_ONLY refuse an accelerated frequency. ANNUITY when absent.",
+      "Mortgage type: ANNUITY (nominal rate divided by the payments per year), LINEAR (constant principal) or INTEREST_ONLY (no principal until the final payment). LINEAR and INTEREST_ONLY refuse an accelerated frequency. ANNUITY when absent.",
     enum: MORTGAGE_TYPES,
   })
   @IsOptional()

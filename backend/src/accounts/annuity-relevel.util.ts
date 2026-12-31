@@ -164,14 +164,11 @@ export async function datedAnnuityInstallment(
     const periodsPerYear =
       periodsPerYearForStoredFrequency(account.paymentFrequency) ??
       DEFAULT_PERIODS_PER_YEAR;
-    // The COMPOUNDING is still the account's own, even where the cadence is
-    // not one the mortgage helpers can express. Amortizing on the nominal
-    // convention here would have derived the persisted installment one way
-    // and the split this file computes 200 lines above it the other, for the
-    // same Canadian account -- two conventions for one mortgage.
+    // A stored cadence the mortgage helpers cannot express (quarterly,
+    // yearly) is priced at its own count of payments per year.
     return calculatePaymentAmount(
       debt,
-      getPeriodicRate(annualRate, periodsPerYear, mortgageType),
+      getPeriodicRate(annualRate, periodsPerYear),
       Math.max(
         1,
         Math.round((remainingAmortizationMonths * periodsPerYear) / 12),

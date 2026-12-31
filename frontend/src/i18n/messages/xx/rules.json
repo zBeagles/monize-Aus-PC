@@ -545,7 +545,7 @@
       "managedTemplate": "[XX-a payment split into principal and interest-XX]",
       "scheduleCalendar": "[XX-a payment schedule-XX]",
       "interestCategory": "[XX-an interest category-XX]",
-      "amortizationMonths": "[XX-the amortization period-XX]",
+      "amortizationMonths": "[XX-the loan term-XX]",
       "paymentStartDate": "[XX-the first payment date-XX]",
       "paymentFrequency": "[XX-the payment frequency-XX]",
       "originalPrincipal": "[XX-the original principal-XX]",

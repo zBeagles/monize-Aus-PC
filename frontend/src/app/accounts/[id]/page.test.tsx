@@ -289,9 +289,9 @@ describe('AccountDetailPage', () => {
       makeAccount({ accountType: 'MORTGAGE', name: 'Home', mortgageType: 'ANNUITY' }),
     );
     mockDetectMortgageTypeFromHistory.mockResolvedValue({
-      type: 'CANADIAN_FIXED',
+      type: 'LINEAR',
       confidence: 'high',
-      reason: 'CONSTANT_INSTALLMENT_SEMI_ANNUAL',
+      reason: 'CONSTANT_PRINCIPAL',
       quotedAnnualRate: 6,
       paymentFrequency: 'MONTHLY',
       samples: [],
@@ -310,7 +310,7 @@ describe('AccountDetailPage', () => {
 
     const modal = screen.getByTestId('account-form-modal');
     expect(modal).toHaveAttribute('data-account-id', 'loan-1');
-    expect(modal).toHaveAttribute('data-mortgage-type', 'CANADIAN_FIXED');
+    expect(modal).toHaveAttribute('data-mortgage-type', 'LINEAR');
   });
 
   it('opens the edit form from the header Edit button', async () => {

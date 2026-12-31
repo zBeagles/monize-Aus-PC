@@ -1351,13 +1351,13 @@ translated into matrix values because it did not gate delivery.
 The two retired mortgage flags, `accounts.is_canadian_mortgage` and
 `accounts.is_variable_rate` (unused since 1.20.0, dropped by the mortgage-type
 contract migration), ARE translated before the restore strips them, because
-they decided how a mortgage compounds: `insertRows` resolves every `accounts`
+a row carrying them may name no type: `insertRows` resolves every `accounts`
 row through `backend/src/accounts/legacy-mortgage-type.util.ts`, which then
 drops both keys, so the insert names no column the schema lacks. A backup
-taken before the type existed restores a Canadian fixed-rate mortgage as
-`CANADIAN_FIXED` rather than the column default, and a row whose
+taken before the type existed, or naming the removed `CANADIAN_FIXED` type,
+restores as `ANNUITY`, and a row whose
 `mortgage_type` is null (any non-mortgage, or a mortgage an older release
-wrote) restores with the type the migrations give it, never a null the
+wrote) restores as `ANNUITY`, never a null the
 `NOT NULL` column would refuse (`docs/specs/mortgage-types.md`, section 4.2).
 
 Known and unresolved; none of these is a bug report waiting to be filed:

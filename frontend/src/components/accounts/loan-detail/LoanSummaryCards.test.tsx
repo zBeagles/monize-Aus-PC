@@ -115,39 +115,6 @@ describe('LoanSummaryCards', () => {
     expect(screen.getByLabelText(/^Interest still to be paid .*\$25000\.00 in linked offset accounts/)).toBeInTheDocument();
   });
 
-  it('shows the effective rate note for Canadian fixed mortgages', () => {
-    render(
-      <LoanSummaryCards
-        account={makeAccount({ accountType: 'MORTGAGE', mortgageType: 'CANADIAN_FIXED', interestRate: 5 })}
-        startingBalance={10000}
-        currentInstallment={500}
-        currentAnnualRate={5}
-        baseline={null}
-      />,
-    );
-
-    // (1 + 0.05/2)^2 - 1 = 5.0625%
-    expect(screen.getByText(/5\.062\d?% effective/)).toBeInTheDocument();
-  });
-
-  it('omits the effective rate for an ANNUITY mortgage', () => {
-    render(
-      <LoanSummaryCards
-        account={makeAccount({
-          accountType: 'MORTGAGE',
-          mortgageType: 'ANNUITY',
-          interestRate: 5,
-        })}
-        startingBalance={10000}
-        currentInstallment={500}
-        currentAnnualRate={5}
-        baseline={null}
-      />,
-    );
-
-    expect(screen.queryByText(/effective/)).not.toBeInTheDocument();
-  });
-
   it('falls back to N/A and Not set when data is missing', () => {
     render(
       <LoanSummaryCards

@@ -88,7 +88,6 @@ export function generateMethodSchedule(
     startingBalance,
     annualRate,
     frequency,
-    mortgageType = "ANNUITY",
     firstPaymentDate,
     overpayments,
     initialCumulativePrincipal = 0,
@@ -128,9 +127,7 @@ export function generateMethodSchedule(
   let currentAnnualRate = annualRate;
   let periodicRate = getPeriodicRate(
     currentAnnualRate,
-    periodsPerYear,
-    mortgageType,
-  );
+    periodsPerYear);
   let rateChangeIndex = 0;
   let lumpSumIndex = 0;
 
@@ -157,9 +154,7 @@ export function generateMethodSchedule(
       currentAnnualRate = rateChanges[rateChangeIndex].annualRate;
       periodicRate = getPeriodicRate(
         currentAnnualRate,
-        periodsPerYear,
-        mortgageType,
-      );
+        periodsPerYear);
       rateChangeIndex++;
     }
 

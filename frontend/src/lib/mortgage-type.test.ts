@@ -3,8 +3,6 @@ import { MORTGAGE_TYPES } from '@/types/account';
 import {
   PREPAYMENT_MODES,
   amortizationMethodFor,
-  annualizationFor,
-  compoundingFor,
   isAcceleratedFrequency,
   mortgageTypeOf,
   prepaymentModeOf,
@@ -21,11 +19,9 @@ describe('mortgageTypeOf', () => {
 
 describe('trait accessors', () => {
   it('answer from MORTGAGE_TYPE_TRAITS', () => {
-    expect(compoundingFor('CANADIAN_FIXED')).toBe('SEMI_ANNUAL');
-    expect(compoundingFor('LINEAR')).toBe('NOMINAL');
+    expect(amortizationMethodFor('ANNUITY')).toBe('ANNUITY');
+    expect(amortizationMethodFor('LINEAR')).toBe('LINEAR');
     expect(amortizationMethodFor('INTEREST_ONLY')).toBe('INTEREST_ONLY');
-    expect(annualizationFor('CANADIAN_FIXED')).toBe('SEMI_ANNUAL');
-    expect(annualizationFor('ANNUITY')).toBe('DAY_COUNT');
   });
 });
 
@@ -44,7 +40,6 @@ describe('prepaymentModeOf', () => {
 describe('storesConstantPayment', () => {
   it('is true for the annuity methods only', () => {
     expect(storesConstantPayment('ANNUITY')).toBe(true);
-    expect(storesConstantPayment('CANADIAN_FIXED')).toBe(true);
     expect(storesConstantPayment('LINEAR')).toBe(false);
     expect(storesConstantPayment('INTEREST_ONLY')).toBe(false);
   });

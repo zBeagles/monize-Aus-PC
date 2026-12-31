@@ -616,7 +616,7 @@ describe("LoanPaymentSetupService", () => {
         sourceAccountId: "source-1",
         nextDueDate: "2026-04-01",
         interestRate: 4.25,
-        mortgageType: "CANADIAN_FIXED",
+        mortgageType: "ANNUITY",
         amortizationMonths: 300,
         termMonths: 60,
       });
@@ -624,7 +624,7 @@ describe("LoanPaymentSetupService", () => {
       expect(accountsRepository.update).toHaveBeenCalledWith(
         "mortgage-1",
         expect.objectContaining({
-          mortgageType: "CANADIAN_FIXED",
+          mortgageType: "ANNUITY",
           amortizationMonths: 300,
           termMonths: 60,
           originalPrincipal: 20000,
@@ -711,54 +711,19 @@ describe("LoanPaymentSetupService", () => {
       });
     });
 
-    it("refuses a Canadian mortgage at a cadence the helpers cannot express", async () => {
-      // getMortgagePeriodsPerYear has no QUARTERLY case, so casting the DTO's
-      // value in used to reach its `default: 12` and split the payment at three
-      // times the correct interest for the life of the mortgage. A refusal is
-      // the only honest answer -- and the setup dialog no longer OFFERS these
-      // two to a Canadian mortgage, so this is the server half of one rule.
-      const mortgageAccount = {
-        ...mockLoanAccount,
-        id: "mortgage-2",
-        accountType: AccountType.MORTGAGE,
-        mortgageType: "CANADIAN_FIXED",
-      };
-
-      for (const paymentFrequency of ["QUARTERLY", "YEARLY"]) {
-        accountsRepository.findOne
-          .mockResolvedValueOnce(mortgageAccount)
-          .mockResolvedValueOnce(mockSourceAccount);
-        scheduledTransactionsService.create.mockClear();
-
-        await expect(
-          service.setupLoanPayments("user-1", "mortgage-2", {
-            interestCategoryId: "interest-cat-1",
-            paymentAmount: 1500,
-            paymentFrequency,
-            sourceAccountId: "source-1",
-            nextDueDate: "2026-04-01",
-            interestRate: 4.25,
-          }),
-        ).rejects.toBeInstanceOf(BadRequestException);
-
-        // Rejection happens before the write: no schedule, no account update.
-        expect(scheduledTransactionsService.create).not.toHaveBeenCalled();
-      }
-    });
-
     it("lets a requested type override the stored one", async () => {
       // The same request writes the type, so choosing ANNUITY decides the
-      // split it arrives with: a CANADIAN_FIXED account switched to ANNUITY is
-      // not refused the cadences the semi-annual convention refuses.
-      const storedCanadian = {
+      // split it arrives with: an INTEREST_ONLY account switched to ANNUITY is
+      // split as an annuity.
+      const stored = {
         ...mockLoanAccount,
         id: "mortgage-3",
         accountType: AccountType.MORTGAGE,
-        mortgageType: "CANADIAN_FIXED",
+        mortgageType: "INTEREST_ONLY",
       };
 
       accountsRepository.findOne
-        .mockResolvedValueOnce(storedCanadian)
+        .mockResolvedValueOnce(stored)
         .mockResolvedValueOnce(mockSourceAccount);
       scheduledTransactionsService.create.mockClear();
 
@@ -772,7 +737,7 @@ describe("LoanPaymentSetupService", () => {
         mortgageType: "ANNUITY",
       });
 
-      // No refusal, and the type is written as the request asked.
+      // The type is written as the request asked.
       expect(scheduledTransactionsService.create).toHaveBeenCalled();
       expect(accountsRepository.update).toHaveBeenCalledWith(
         "mortgage-3",
@@ -781,11 +746,11 @@ describe("LoanPaymentSetupService", () => {
     });
 
     it("writes the type only when the request names one", async () => {
-      const storedFixed = {
+      const storedMortgage = {
         ...mockLoanAccount,
         id: "mortgage-4",
         accountType: AccountType.MORTGAGE,
-        mortgageType: "CANADIAN_FIXED",
+        mortgageType: "ANNUITY",
       };
       const request = {
         paymentAmount: 1500,
@@ -801,7 +766,7 @@ describe("LoanPaymentSetupService", () => {
       };
 
       accountsRepository.findOne
-        .mockResolvedValueOnce(storedFixed)
+        .mockResolvedValueOnce(storedMortgage)
         .mockResolvedValueOnce(mockSourceAccount);
       await service.setupLoanPayments("user-1", "mortgage-4", {
         ...request,
@@ -811,7 +776,7 @@ describe("LoanPaymentSetupService", () => {
 
       // Naming none leaves the stored column alone.
       accountsRepository.findOne
-        .mockResolvedValueOnce(storedFixed)
+        .mockResolvedValueOnce(storedMortgage)
         .mockResolvedValueOnce(mockSourceAccount);
       await service.setupLoanPayments("user-1", "mortgage-4", request);
       expect(lastUpdate()).not.toHaveProperty("mortgageType");
@@ -819,7 +784,7 @@ describe("LoanPaymentSetupService", () => {
       // A null, which `@IsOptional()` admits, names none too: it is neither
       // written to the NOT NULL column nor priced as a type.
       accountsRepository.findOne
-        .mockResolvedValueOnce(storedFixed)
+        .mockResolvedValueOnce(storedMortgage)
         .mockResolvedValueOnce(mockSourceAccount);
       await service.setupLoanPayments("user-1", "mortgage-4", {
         ...request,
@@ -831,8 +796,7 @@ describe("LoanPaymentSetupService", () => {
     it("splits an ANNUITY mortgage at the nominal rate, at every cadence", async () => {
       // Every mortgage is split by its type now (spec 5.5), and ANNUITY is
       // the nominal rate over the payments per year -- the arithmetic the loan
-      // helper split it with before, quarterly included, and it is not refused
-      // the cadences the Canadian fixed-rate convention refuses.
+      // helper split it with before, quarterly included.
       for (const [paymentFrequency, ppy] of [
         ["MONTHLY", 12],
         ["SEMIMONTHLY", 24],
@@ -865,35 +829,6 @@ describe("LoanPaymentSetupService", () => {
           ["Interest", -interest],
         ]);
       }
-    });
-
-    it("splits a CANADIAN_FIXED mortgage at the semi-annual conversion", async () => {
-      accountsRepository.findOne
-        .mockResolvedValueOnce({
-          ...mockLoanAccount,
-          id: "mortgage-6",
-          accountType: AccountType.MORTGAGE,
-          mortgageType: "CANADIAN_FIXED",
-        })
-        .mockResolvedValueOnce(mockSourceAccount);
-
-      await service.setupLoanPayments("user-1", "mortgage-6", {
-        interestCategoryId: "interest-cat-1",
-        paymentAmount: 1500,
-        paymentFrequency: "MONTHLY",
-        sourceAccountId: "source-1",
-        nextDueDate: "2026-04-01",
-        interestRate: 6,
-      });
-
-      const interest =
-        Math.round(15000 * (Math.pow(1.03, 2 / 12) - 1) * 10000) / 10000;
-      const interestSplit = scheduledTransactionsService.create.mock.calls[0][1]
-        .splits[1] as { memo: string; amount: number };
-      expect(interestSplit).toMatchObject({
-        memo: "Interest",
-        amount: -interest,
-      });
     });
 
     it("puts the whole base payment to principal on a zero-rate mortgage", async () => {

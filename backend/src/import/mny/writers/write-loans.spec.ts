@@ -128,7 +128,7 @@ describe("writeLoans", () => {
   it("still fills an annuity mortgage's missing payment", async () => {
     const repo = repoDouble({
       accountType: "MORTGAGE",
-      mortgageType: "CANADIAN_FIXED",
+      mortgageType: "ANNUITY",
     });
 
     await writeLoans(managerFor(repo), "user-1", input());

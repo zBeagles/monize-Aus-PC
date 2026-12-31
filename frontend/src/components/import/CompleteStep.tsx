@@ -392,8 +392,8 @@ export function CompleteStep({
           loanAccount={{
             ...setupDialogAccount,
             // The dialog submits its own type select, so an unseeded `ANNUITY`
-            // on a matched existing Canadian fixed-rate mortgage turns
-            // semi-annual compounding off for every future split. The import
+            // on a matched existing LINEAR or INTEREST_ONLY mortgage changes
+            // its repayment method for every future split. The import
             // list carries only what the import knew, so the type is read from
             // the account itself.
             mortgageType: mortgageTypeOfAccount(setupDialogAccount.accountId),

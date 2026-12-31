@@ -108,7 +108,7 @@ describe("loan payment frequency contract", () => {
   it("refuses a cadence the mortgage helpers cannot express", () => {
     // Casting the DTO's spelling into MortgagePaymentFrequency handed
     // getMortgagePeriodsPerYear values it has no case for, and its default of 12
-    // split a semi-monthly Canadian mortgage at twice the correct interest.
+    // split a semi-monthly mortgage at twice the correct interest.
     expect(toMortgagePaymentFrequency("SEMIMONTHLY")).toBe("SEMI_MONTHLY");
     expect(toMortgagePaymentFrequency("MONTHLY")).toBe("MONTHLY");
     expect(toMortgagePaymentFrequency("ACCELERATED_BIWEEKLY")).toBe(

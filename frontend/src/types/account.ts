@@ -61,7 +61,7 @@ export const INTEREST_ACCRUALS: InterestAccrual[] = ['DAILY', 'MONTHLY'];
 export const INTEREST_BOOKING_MODES: InterestBookingMode[] = ['AUTO', 'SPLIT', 'SEPARATE'];
 
 /**
- * A mortgage's compounding convention and amortization method, stored in
+ * A mortgage's amortization method, stored in
  * `accounts.mortgage_type` (docs/specs/mortgage-types.md, decision 1); the
  * browser-side twin of the backend's `MORTGAGE_TYPES`. Behaviour per type is
  * `MORTGAGE_TYPE_TRAITS` in `lib/mortgage-type.ts`, held to the backend's by
@@ -69,7 +69,6 @@ export const INTEREST_BOOKING_MODES: InterestBookingMode[] = ['AUTO', 'SPLIT', '
  */
 export const MORTGAGE_TYPES = [
   'ANNUITY',
-  'CANADIAN_FIXED',
   'LINEAR',
   'INTEREST_ONLY',
 ] as const;
@@ -121,11 +120,7 @@ export type MortgagePaymentFrequency =
  * `toMortgagePaymentFrequency` (`backend/src/accounts/payment-frequency.util.ts`).
  *
  * Quarterly and yearly return `null`: a mortgage in this model has no such
- * cadence, and the server refuses one with a 400 rather than splitting the
- * payment at a confidently wrong rate. The setup dialog exists on this side of
- * that refusal, so it must not OFFER a cadence the server will reject -- it
- * offered quarterly and yearly to Canadian mortgages and turned a working flow
- * into a hard failure the user could not read off the form.
+ * cadence.
  *
  * `loan-frequency.guard.test.ts` reads the backend switch and fails when the two
  * disagree, so this is a copy the machine checks rather than one it trusts.
@@ -516,10 +511,8 @@ export const MORTGAGE_TYPE_DETECTION_REASONS = [
   'ZERO_PRINCIPAL_RATE_MISMATCH',
   'CONSTANT_PRINCIPAL',
   'CONSTANT_PRINCIPAL_RATE_MISMATCH',
-  'CONSTANT_INSTALLMENT_SEMI_ANNUAL',
   'CONSTANT_INSTALLMENT_NOMINAL',
   'CONSTANT_INSTALLMENT_RATE_UNCHECKED',
-  'CONSTANT_INSTALLMENT_COMPOUNDING_AMBIGUOUS',
   'CONSTANT_INSTALLMENT_RATE_MISMATCH',
 ] as const;
 export type MortgageTypeDetectionReason =

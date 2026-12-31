@@ -19,11 +19,9 @@ import {
   PreviewLoanPaymentSetupData,
   PreviewLoanPaymentSetupResponse,
   SetupLoanPaymentsData,
-  toMortgagePaymentFrequency,
 } from '@/types/account';
 import {
   PREPAYMENT_MODES,
-  compoundingFor,
   storesConstantPayment,
   type PrepaymentMode,
 } from '@/lib/mortgage-type';
@@ -53,9 +51,8 @@ interface LoanPaymentSetupDialogProps {
    * flow can build this from a freshly imported account the accounts list does
    * not hold yet -- but where the caller HAS it (`mortgageTypeOf(account)`), it
    * must travel: the dialog's own select is what it submits, so an unseeded
-   * `ANNUITY` on a Canadian fixed-rate mortgage both turned its semi-annual
-   * compounding off on save and left the quarterly/yearly options on a list the
-   * server refuses.
+   * `ANNUITY` on a LINEAR or INTEREST_ONLY mortgage would change its repayment
+   * method on save.
    */
   loanAccount: {
     accountId: string;
@@ -113,7 +110,7 @@ export function LoanPaymentSetupDialog({
   const [paymentMatchingPayeePattern, setPaymentMatchingPayeePattern] = useState('');
   const [paymentMatchingDescriptionPattern, setPaymentMatchingDescriptionPattern] = useState('');
 
-  const allPaymentFrequencyOptions = [
+  const paymentFrequencyOptions = [
     { value: 'WEEKLY', label: t('loanPaymentSetup.frequencyOptions.weekly') },
     { value: 'BIWEEKLY', label: t('loanPaymentSetup.frequencyOptions.biweekly') },
     { value: 'SEMIMONTHLY', label: t('loanPaymentSetup.frequencyOptions.semiMonthly') },
@@ -132,28 +129,6 @@ export function LoanPaymentSetupDialog({
     loanAccount.prepaymentMode ?? 'SHORTEN_TERM',
   );
 
-  // A semi-annually compounded mortgage is split by the mortgage helpers, which
-  // have no quarterly or yearly cadence: the server answers 400 rather than
-  // compute the split at a monthly rate, so offering those two here would be a
-  // control whose only outcome is a failure the form cannot explain. Filtered
-  // rather than validated on submit, so the choice never exists.
-  //
-  // The current selection is corrected by DERIVING the effective value instead
-  // of writing state -- choosing the type while "Quarterly" is selected must not
-  // submit a value the list no longer offers, and choosing another type restores
-  // what the user had chosen.
-  const restrictToMortgageCadences =
-    isMortgage && compoundingFor(mortgageType) === 'SEMI_ANNUAL';
-  const paymentFrequencyOptions = restrictToMortgageCadences
-    ? allPaymentFrequencyOptions.filter(
-        (option) => toMortgagePaymentFrequency(option.value) !== null,
-      )
-    : allPaymentFrequencyOptions;
-  const effectivePaymentFrequency =
-    restrictToMortgageCadences &&
-    toMortgagePaymentFrequency(paymentFrequency) === null
-      ? 'MONTHLY'
-      : paymentFrequency;
   const [amortizationMonths, setAmortizationMonths] = useState<number | undefined>(undefined);
   const [termMonths, setTermMonths] = useState<number | undefined>(undefined);
 
@@ -198,7 +173,7 @@ export function LoanPaymentSetupDialog({
     () =>
       derivesInstallment && nextDueDate
         ? {
-            paymentFrequency: effectivePaymentFrequency,
+            paymentFrequency,
             nextDueDate,
             interestRate,
             mortgageType,
@@ -209,7 +184,7 @@ export function LoanPaymentSetupDialog({
           }
         : null,
     [
-      derivesInstallment, nextDueDate, effectivePaymentFrequency, interestRate,
+      derivesInstallment, nextDueDate, paymentFrequency, interestRate,
       mortgageType, prepaymentMode, amortizationMonths, includeExtraPrincipal,
       extraPrincipal,
     ],
@@ -360,11 +335,7 @@ export function LoanPaymentSetupDialog({
     try {
       const data: SetupLoanPaymentsData = {
         paymentAmount: submittedPaymentAmount,
-        // The value the control shows, not the raw selection behind it: a
-        // Canadian mortgage's list drops the cadences the server refuses, so
-        // submitting the pre-restriction choice would send exactly the 400 the
-        // filtering exists to prevent.
-        paymentFrequency: effectivePaymentFrequency,
+        paymentFrequency,
         sourceAccountId,
         nextDueDate,
         interestRate,
@@ -419,7 +390,7 @@ export function LoanPaymentSetupDialog({
       setIsSubmitting(false);
     }
   }, [
-    submittedPaymentAmount, effectivePaymentFrequency, sourceAccountId, nextDueDate,
+    submittedPaymentAmount, paymentFrequency, sourceAccountId, nextDueDate,
     interestRate, interestCategoryId, selectedPayeeId, payeeName, effectiveAutoPost,
     includeExtraPrincipal, extraPrincipal, useDetectedSplit, detected,
     paymentMatchingEnabled, paymentMatchingPayeePattern, paymentMatchingDescriptionPattern,
@@ -582,7 +553,7 @@ export function LoanPaymentSetupDialog({
               <div>
                 <Select
                   label={t('loanPaymentSetup.paymentFrequency')}
-                  value={effectivePaymentFrequency}
+                  value={paymentFrequency}
                   onChange={(e) => setPaymentFrequency(e.target.value)}
                   options={paymentFrequencyOptions}
                 />

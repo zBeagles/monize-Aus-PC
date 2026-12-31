@@ -367,7 +367,7 @@ describe("AccountsController", () => {
         amortizationMonths: 300,
         paymentFrequency: "monthly",
         paymentStartDate: "2024-01-01",
-        mortgageType: "CANADIAN_FIXED",
+        mortgageType: "LINEAR",
       };
       mockAccountsService.previewMortgageAmortization!.mockReturnValue({
         paymentAmount: 1500,
@@ -386,7 +386,7 @@ describe("AccountsController", () => {
         300,
         "monthly",
         new Date("2024-01-01"),
-        "CANADIAN_FIXED",
+        "LINEAR",
       );
     });
 
@@ -416,9 +416,9 @@ describe("AccountsController", () => {
 
       controller.previewMortgageAmortization({
         ...base,
-        mortgageType: "CANADIAN_FIXED",
+        mortgageType: "LINEAR",
       } as any);
-      expect(typeArg()).toBe("CANADIAN_FIXED");
+      expect(typeArg()).toBe("LINEAR");
 
       // No type: the default type.
       controller.previewMortgageAmortization(base as any);

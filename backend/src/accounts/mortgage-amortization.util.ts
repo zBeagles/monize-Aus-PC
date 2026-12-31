@@ -2,11 +2,8 @@
  * Mortgage Amortization Utility Functions
  *
  * Key differences from loan amortization:
- * - Canadian fixed-rate mortgages: semi-annual compounding (required by law),
- *   converted to the payment period by `calculateCanadianPeriodicRate`.
- * - Every other mortgage (Canadian variable-rate, US/other): the quoted rate is
- *   a *nominal annual rate compounded at the payment frequency*, so the periodic
- *   rate is `annualRate / periodsPerYear` -- see
+ * - The quoted rate is a *nominal annual rate compounded at the payment
+ *   frequency*, so the periodic rate is `annualRate / periodsPerYear` -- see
  *   `calculateStandardPeriodicRate` for why that is the convention and not
  *   monthly compounding converted to the period.
  * - Supports additional payment frequencies including accelerated options
@@ -23,11 +20,7 @@ import {
   advancePaymentDates,
   unpayableEndDate,
 } from "./payment-frequency.util";
-import {
-  MortgageType,
-  amortizationMethodFor,
-  compoundingFor,
-} from "./mortgage-type.util";
+import { MortgageType, amortizationMethodFor } from "./mortgage-type.util";
 import { assertMortgageMethodTerms } from "./mortgage-installment.util";
 
 /**
@@ -99,25 +92,6 @@ export function getMortgagePeriodsPerYear(
 }
 
 /**
- * Calculate the effective periodic interest rate for Canadian fixed-rate mortgages
- *
- * Canadian fixed-rate mortgages use semi-annual compounding by law.
- * Formula: r_periodic = ((1 + r_annual/2)^(2/n)) - 1
- * Where n = number of payment periods per year
- *
- * @param annualRate - Annual rate as percentage (e.g., 5.5)
- * @param periodsPerYear - Number of payment periods per year
- * @returns Periodic rate as decimal
- */
-export function calculateCanadianPeriodicRate(
-  annualRate: number,
-  periodsPerYear: number,
-): number {
-  const semiAnnualRate = annualRate / 100 / 2;
-  return Math.pow(1 + semiAnnualRate, 2 / periodsPerYear) - 1;
-}
-
-/**
  * Periodic rate for the nominal-rate convention: the quoted annual rate divided
  * by the number of payments per year.
  *
@@ -127,13 +101,8 @@ export function calculateCanadianPeriodicRate(
  * `0.06 / 26`, not `(1 + 0.06/12)^(12/26) - 1`. Both are defensible contracts
  * and they differ (the second is ~0.0000031 lower per biweekly period, about
  * 443 over a 650-payment 300k mortgage), so the choice is named here rather
- * than left to a formula: everything outside the Canadian fixed-rate branch
- * uses the nominal convention, and `calculateEffectiveAnnualRate` compounds at
- * the *payment* frequency so the displayed EAR describes this same rate.
- *
- * The Canadian fixed-rate exception is legal, not stylistic: those mortgages
- * must compound semi-annually, which `calculateCanadianPeriodicRate` converts
- * to the payment period.
+ * than left to a formula. `calculateEffectiveAnnualRate` compounds at the
+ * *payment* frequency so the displayed EAR describes this same rate.
  *
  * @param annualRate - Annual rate as percentage (e.g., 5.5)
  * @param periodsPerYear - Number of payment periods per year
@@ -146,20 +115,11 @@ export function calculateStandardPeriodicRate(
   return annualRate / 100 / periodsPerYear;
 }
 
-/**
- * The periodic rate for a mortgage type, by its compounding trait
- * (`compoundingFor`): `SEMI_ANNUAL` (Canadian fixed-rate, required by law)
- * converts the semi-annual rate to the payment period; `NOMINAL` divides the
- * annual rate by the payment frequency -- see calculateStandardPeriodicRate.
- */
+/** The periodic rate every mortgage type accrues at. */
 export function getPeriodicRate(
   annualRate: number,
   periodsPerYear: number,
-  type: MortgageType,
 ): number {
-  if (compoundingFor(type) === "SEMI_ANNUAL") {
-    return calculateCanadianPeriodicRate(annualRate, periodsPerYear);
-  }
   return calculateStandardPeriodicRate(annualRate, periodsPerYear);
 }
 
@@ -197,9 +157,8 @@ function calculateMonthlyPayment(
   principal: number,
   annualRate: number,
   amortizationMonths: number,
-  mortgageType: MortgageType,
 ): number {
-  const periodicRate = getPeriodicRate(annualRate, 12, mortgageType);
+  const periodicRate = getPeriodicRate(annualRate, 12);
   return calculatePaymentAmount(principal, periodicRate, amortizationMonths);
 }
 
@@ -209,13 +168,7 @@ function calculateMonthlyPayment(
 export function calculateMortgagePayment(
   input: MortgageAmortizationInput,
 ): number {
-  const {
-    principal,
-    annualRate,
-    amortizationMonths,
-    paymentFrequency,
-    mortgageType,
-  } = input;
+  const { principal, annualRate, amortizationMonths, paymentFrequency } = input;
 
   // For accelerated payments, calculate based on monthly payment
   if (paymentFrequency === "ACCELERATED_BIWEEKLY") {
@@ -223,7 +176,6 @@ export function calculateMortgagePayment(
       principal,
       annualRate,
       amortizationMonths,
-      mortgageType,
     );
     return roundMoney(monthlyPayment / 2);
   }
@@ -233,7 +185,6 @@ export function calculateMortgagePayment(
       principal,
       annualRate,
       amortizationMonths,
-      mortgageType,
     );
     return roundMoney(monthlyPayment / 4);
   }
@@ -241,11 +192,7 @@ export function calculateMortgagePayment(
   // For standard frequencies, calculate based on that frequency's periods
   const periodsPerYear = getMortgagePeriodsPerYear(paymentFrequency);
   const totalPayments = Math.round((amortizationMonths * periodsPerYear) / 12);
-  const periodicRate = getPeriodicRate(
-    annualRate,
-    periodsPerYear,
-    mortgageType,
-  );
+  const periodicRate = getPeriodicRate(annualRate, periodsPerYear);
 
   return calculatePaymentAmount(principal, periodicRate, totalPayments);
 }
@@ -298,12 +245,7 @@ export function calculateMortgageEndDate(
 }
 
 /**
- * Effective annual rate for display: the rate the mortgage actually costs over
- * a year, compounded the way its own periodic rate is derived, by the type's
- * compounding trait (`compoundingFor`).
- *
- * For `SEMI_ANNUAL` (Canadian fixed-rate): EAR = (1 + r/2)^2 - 1 (by law).
- * For `NOMINAL` the periodic rate is `r / periodsPerYear`
+ * Effective annual rate for display. The periodic rate is `r / periodsPerYear`
  * (`calculateStandardPeriodicRate`), so the EAR compounds at the *payment*
  * frequency: EAR = (1 + r/n)^n - 1. Compounding at 12 regardless of n
  * described a rate the schedule never used -- a biweekly mortgage charges
@@ -314,17 +256,10 @@ export function calculateMortgageEndDate(
 export function calculateEffectiveAnnualRate(
   annualRate: number,
   periodsPerYear: number,
-  type: MortgageType,
 ): number {
-  if (compoundingFor(type) === "SEMI_ANNUAL") {
-    // Semi-annual compounding
-    const ear = Math.pow(1 + annualRate / 100 / 2, 2) - 1;
-    return Math.round(ear * 10000) / 100; // Return as percentage with 2 decimals
-  }
-  // Nominal rate compounded at the payment frequency
   const ear =
     Math.pow(1 + annualRate / 100 / periodsPerYear, periodsPerYear) - 1;
-  return Math.round(ear * 10000) / 100;
+  return Math.round(ear * 10000) / 100; // Percentage with 2 decimals
 }
 
 /**
@@ -458,21 +393,15 @@ function calculateNonAnnuityAmortization(
     annualRate,
     amortizationMonths,
     paymentFrequency,
-    mortgageType,
     startDate,
   } = input;
   const periodsPerYear = getMortgagePeriodsPerYear(paymentFrequency);
-  const periodicRate = getPeriodicRate(
-    annualRate,
-    periodsPerYear,
-    mortgageType,
-  );
+  const periodicRate = getPeriodicRate(annualRate, periodsPerYear);
   const totalPayments = Math.round((amortizationMonths * periodsPerYear) / 12);
   const interestPayment = roundMoney(principal * periodicRate);
   const effectiveAnnualRate = calculateEffectiveAnnualRate(
     annualRate,
     periodsPerYear,
-    mortgageType,
   );
   const endDate = calculateMortgageEndDate(
     startDate,
@@ -546,11 +475,7 @@ export function calculateMortgageAmortization(
   const paymentAmount = calculateMortgagePayment(input);
 
   const periodsPerYear = getMortgagePeriodsPerYear(paymentFrequency);
-  const periodicRate = getPeriodicRate(
-    annualRate,
-    periodsPerYear,
-    mortgageType,
-  );
+  const periodicRate = getPeriodicRate(annualRate, periodsPerYear);
 
   // An accelerated schedule pays a fraction of the monthly installment on a
   // faster cadence, so its term is not the nominal amortization -- it is however
@@ -597,7 +522,6 @@ export function calculateMortgageAmortization(
   const effectiveAnnualRate = calculateEffectiveAnnualRate(
     annualRate,
     periodsPerYear,
-    mortgageType,
   );
 
   return {
@@ -674,9 +598,7 @@ export function recalculateMortgageAfterRateChange(
  * payment setup prices their first installment through
  * `nonAnnuityInstallment` (spec section 5.5).
  *
- * The periodic rate follows the type's compounding (`getPeriodicRate`), so a
- * `CANADIAN_FIXED` mortgage accrues at the semi-annual conversion and every
- * other type at the nominal rate over `periodsPerYear`. Takes the count rather
+ * Takes the count rather
  * than a mortgage cadence so a stored loan-domain spelling (quarterly, yearly)
  * reaches it through `periodsPerYearForStoredFrequency` instead of a cast.
  */
@@ -688,11 +610,7 @@ export function calculateMortgagePaymentSplit(
   mortgageType: MortgageType,
 ): { principal: number; interest: number } {
   assertAnnuityMethod("calculateMortgagePaymentSplit", mortgageType);
-  const periodicRate = getPeriodicRate(
-    annualRate,
-    periodsPerYear,
-    mortgageType,
-  );
+  const periodicRate = getPeriodicRate(annualRate, periodsPerYear);
 
   const interest = remainingBalance * periodicRate;
   let principal = paymentAmount - interest;

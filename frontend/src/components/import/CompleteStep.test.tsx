@@ -738,7 +738,7 @@ describe('CompleteStep', () => {
       return dialog.dataset.mortgageType;
     };
 
-    it.each(['CANADIAN_FIXED', 'ANNUITY'] as const)('seeds the stored %s type', (type) => {
+    it.each(['LINEAR', 'ANNUITY'] as const)('seeds the stored %s type', (type) => {
       expect(
         openFor(
           createAccount({

@@ -32,10 +32,8 @@ export const MORTGAGE_TYPE_DETECTION_REASONS = [
   "ZERO_PRINCIPAL_RATE_MISMATCH",
   "CONSTANT_PRINCIPAL",
   "CONSTANT_PRINCIPAL_RATE_MISMATCH",
-  "CONSTANT_INSTALLMENT_SEMI_ANNUAL",
   "CONSTANT_INSTALLMENT_NOMINAL",
   "CONSTANT_INSTALLMENT_RATE_UNCHECKED",
-  "CONSTANT_INSTALLMENT_COMPOUNDING_AMBIGUOUS",
   "CONSTANT_INSTALLMENT_RATE_MISMATCH",
 ] as const;
 export type MortgageTypeDetectionReason =
@@ -80,7 +78,6 @@ function interestMatchesRate(
   samples: readonly MortgageTypeSample[],
   annualRate: number | null,
   frequency: MortgagePaymentFrequency | null,
-  type: MortgageType,
 ): boolean | null {
   if (annualRate === null || !Number.isFinite(annualRate)) return null;
   if (frequency === null) return null;
@@ -89,7 +86,6 @@ function interestMatchesRate(
   const periodicRate = getPeriodicRate(
     annualRate,
     getMortgagePeriodsPerYear(frequency),
-    type,
   );
   return priced.every((s) =>
     withinCent(s.interest, s.balanceBefore! * periodicRate),
@@ -108,10 +104,7 @@ function interestMatchesRate(
  * - principal and installment both constant (a 0% loan, or interest too small
  *   to move by a cent): no type, since `LINEAR` and `ANNUITY` both fit;
  * - principal constant, installment falling: `LINEAR`;
- * - installment constant, principal not falling: the annuity family, with the
- *   interest-to-balance ratio deciding the compounding where a balance and
- *   the rate are known (at 6% monthly, 0.4939% for `CANADIAN_FIXED` against
- *   0.5000% for `ANNUITY`);
+ * - installment constant, principal not falling: `ANNUITY`;
  * - anything else: no type.
  *
  * `LINEAR` and `INTEREST_ONLY` refuse an accelerated frequency (spec section
@@ -120,10 +113,8 @@ function interestMatchesRate(
  *
  * Confidence is `high` when the shape decides the type and the interest
  * agrees with the quoted rate wherever it could be checked; a `LINEAR` or
- * `INTEREST_ONLY` shape stays `high` without a balance, because each method
- * has one compounding. An annuity is `CANADIAN_FIXED` only on a positive
- * check, and `ANNUITY` is `high` only when the nominal rate fits and the
- * semi-annual one does not.
+ * `INTEREST_ONLY` shape stays `high` without a balance, and `ANNUITY` is
+ * `high` only when the rate was checked and fits.
  */
 export function detectMortgageType(
   samples: readonly MortgageTypeSample[],
@@ -148,12 +139,7 @@ export function detectMortgageType(
     if (accelerated) return refusal("ACCELERATED_FREQUENCY");
     return byShape(
       "INTEREST_ONLY",
-      interestMatchesRate(
-        samples,
-        quotedAnnualRate,
-        frequency,
-        "INTEREST_ONLY",
-      ),
+      interestMatchesRate(samples, quotedAnnualRate, frequency),
       "ZERO_PRINCIPAL",
       "ZERO_PRINCIPAL_RATE_MISMATCH",
     );
@@ -171,7 +157,7 @@ export function detectMortgageType(
     if (accelerated) return refusal("ACCELERATED_FREQUENCY");
     return byShape(
       "LINEAR",
-      interestMatchesRate(samples, quotedAnnualRate, frequency, "LINEAR"),
+      interestMatchesRate(samples, quotedAnnualRate, frequency),
       "CONSTANT_PRINCIPAL",
       "CONSTANT_PRINCIPAL_RATE_MISMATCH",
     );
@@ -181,15 +167,8 @@ export function detectMortgageType(
     // An annuity's interest falls with the debt, so its principal rises; a
     // falling principal under a level installment is a rate that rose.
     if (!isNonDecreasing(principals)) return refusal("NO_RULE_FITS");
-    return annuityCompounding(
-      interestMatchesRate(
-        samples,
-        quotedAnnualRate,
-        frequency,
-        "CANADIAN_FIXED",
-      ),
-      interestMatchesRate(samples, quotedAnnualRate, frequency, "ANNUITY"),
-    );
+    const rateCheck = interestMatchesRate(samples, quotedAnnualRate, frequency);
+    return annuity(rateCheck);
   }
 
   return refusal("NO_RULE_FITS");
@@ -210,38 +189,25 @@ function byShape(
     : { type, confidence: "high", reason: agrees };
 }
 
-function annuityCompounding(
-  semiAnnual: boolean | null,
-  nominal: boolean | null,
-): MortgageTypeDetection {
-  if (semiAnnual === null || nominal === null) {
+function annuity(rateCheck: boolean | null): MortgageTypeDetection {
+  if (rateCheck === null) {
     return {
       type: "ANNUITY",
       confidence: "low",
       reason: "CONSTANT_INSTALLMENT_RATE_UNCHECKED",
     };
   }
-  if (semiAnnual && !nominal) {
-    return {
-      type: "CANADIAN_FIXED",
-      confidence: "high",
-      reason: "CONSTANT_INSTALLMENT_SEMI_ANNUAL",
-    };
-  }
-  if (nominal && !semiAnnual) {
-    return {
-      type: "ANNUITY",
-      confidence: "high",
-      reason: "CONSTANT_INSTALLMENT_NOMINAL",
-    };
-  }
-  return {
-    type: "ANNUITY",
-    confidence: "low",
-    reason: semiAnnual
-      ? "CONSTANT_INSTALLMENT_COMPOUNDING_AMBIGUOUS"
-      : "CONSTANT_INSTALLMENT_RATE_MISMATCH",
-  };
+  return rateCheck
+    ? {
+        type: "ANNUITY",
+        confidence: "high",
+        reason: "CONSTANT_INSTALLMENT_NOMINAL",
+      }
+    : {
+        type: "ANNUITY",
+        confidence: "low",
+        reason: "CONSTANT_INSTALLMENT_RATE_MISMATCH",
+      };
 }
 
 /** Each value at most a cent above the one before, and the last below the first. */

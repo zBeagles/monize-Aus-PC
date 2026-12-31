@@ -32,7 +32,7 @@ imported history and for every later import.
 In scope:
 
 - Loan accounts of type `MORTGAGE` (every mortgage type: `ANNUITY`,
-  `CANADIAN_FIXED`, `LINEAR` in both prepayment modes, `INTEREST_ONLY`) and
+  `LINEAR` in both prepayment modes, `INTEREST_ONLY`) and
   `LOAN` (an annuity, `docs/specs/mortgage-types.md` section 1).
 - One currency: the row's account and the loan account have the same currency
   (the shared `transfer_currency_mismatch` refusal, section 11).
@@ -136,7 +136,7 @@ review surface of this document.
     answer different questions (what a bill moves on the day it is posted,
     what a bank debit paid for a due date).
 12. **The annuity payment at a slot is the dated payment.** For an annuity
-    (`LOAN`, `ANNUITY`, `CANADIAN_FIXED`) the configured installment at slot
+    (`LOAN`, `ANNUITY`) the configured installment at slot
     `s` is the `new_payment_amount` of the latest `loan_rate_changes` row
     effective on or before `s` that carries one, else
     `accounts.payment_amount` -- the rule `datedAnnuityPayment`
@@ -422,9 +422,8 @@ periodic rate is the double the interest was multiplied by.
 }
 ```
 
-`method` is `mortgageTypeOf(account)` for a mortgage (the type fixes both the
-compounding and the amortization method, so `CANADIAN_FIXED` is kept apart
-from `ANNUITY`) and `LOAN` for a `LOAN`; `prepaymentMode` is null off
+`method` is `mortgageTypeOf(account)` for a mortgage (the type fixes the
+amortization method) and `LOAN` for a `LOAN`; `prepaymentMode` is null off
 `LINEAR`. `booked` is
 what the slot charges; `lines` is what was written after the policy, which
 differs from `booked` by the absorbed tolerance, the excess or the shortfall.

@@ -140,9 +140,7 @@ export async function derivedInstallmentFacts(
           dueDate,
           amount: roundMoney(
             debt +
-              roundMoney(
-                debt * getPeriodicRate(annualRate, periodsPerYear, type),
-              ),
+              roundMoney(debt * getPeriodicRate(annualRate, periodsPerYear)),
           ),
         };
       }

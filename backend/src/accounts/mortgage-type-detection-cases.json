@@ -1,5 +1,5 @@
 {
-  "comment": "Truth table for detectMortgageType (docs/specs/mortgage-types.md, table 10), read by mortgage-type-detection.util.spec.ts. Samples are consecutive installments, oldest first, as positive amounts posted to the cent; balanceBefore is the debt each was priced on. The linear rows are the spec's worked example (EUR 300,000, 30 years monthly, 2% then 4%, repayments of 20,000 on 2025-07-01 and 15,000 on 2026-01-01), the Canadian rows the demo seed's Scotiabank terms (5.24% semi-annual, 385,000, 2,370 a month) and a 6% loan, where 0.4939% a month (CANADIAN_FIXED) and 0.5000% (ANNUITY) separate the compounding. Tolerance is one cent per sample. A null type is a refusal and always carries its reason.",
+  "comment": "Truth table for detectMortgageType (docs/specs/mortgage-types.md, table 10), read by mortgage-type-detection.util.spec.ts. Samples are consecutive installments, oldest first, as positive amounts posted to the cent; balanceBefore is the debt each was priced on. The linear rows are the spec's worked example (EUR 300,000, 30 years monthly, 2% then 4%, repayments of 20,000 on 2025-07-01 and 15,000 on 2026-01-01), the annuity rows the demo seed's Scotiabank terms (5.24%, 385,000, 2,370 a month) and a 6% loan. Tolerance is one cent per sample. A null type is a refusal and always carries its reason.",
   "cases": [
     {
       "name": "linear worked example, first two payments",
@@ -158,36 +158,22 @@
       }
     },
     {
-      "name": "Canadian fixed, the demo seed's Scotiabank terms",
+      "name": "annuity on the demo seed's Scotiabank terms",
       "quotedAnnualRate": 5.24,
       "frequency": "MONTHLY",
       "samples": [
-        { "principal": 706.9, "interest": 1663.1, "balanceBefore": 385000.0 },
-        { "principal": 709.95, "interest": 1660.05, "balanceBefore": 384293.1 },
-        { "principal": 713.02, "interest": 1656.98, "balanceBefore": 383583.15 }
+        { "principal": 688.83, "interest": 1681.17, "balanceBefore": 385000.0 },
+        { "principal": 691.84, "interest": 1678.16, "balanceBefore": 384311.17 },
+        { "principal": 694.86, "interest": 1675.14, "balanceBefore": 383619.33 }
       ],
       "expected": {
-        "type": "CANADIAN_FIXED",
+        "type": "ANNUITY",
         "confidence": "high",
-        "reason": "CONSTANT_INSTALLMENT_SEMI_ANNUAL"
+        "reason": "CONSTANT_INSTALLMENT_NOMINAL"
       }
     },
     {
-      "name": "Canadian fixed at 6%: 0.4939% a month, not 0.5000%",
-      "quotedAnnualRate": 6,
-      "frequency": "MONTHLY",
-      "samples": [
-        { "principal": 437.83, "interest": 1481.59, "balanceBefore": 300000.0 },
-        { "principal": 440.0, "interest": 1479.42, "balanceBefore": 299562.17 }
-      ],
-      "expected": {
-        "type": "CANADIAN_FIXED",
-        "confidence": "high",
-        "reason": "CONSTANT_INSTALLMENT_SEMI_ANNUAL"
-      }
-    },
-    {
-      "name": "annuity at 6%: 0.5000% a month, not 0.4939%",
+      "name": "annuity at 6%: 0.5000% a month",
       "quotedAnnualRate": 6,
       "frequency": "MONTHLY",
       "samples": [
@@ -216,7 +202,7 @@
       }
     },
     {
-      "name": "annuity without balances: the compounding cannot be checked",
+      "name": "annuity without balances: the interest cannot be checked",
       "quotedAnnualRate": 6,
       "frequency": "MONTHLY",
       "samples": [
@@ -244,7 +230,7 @@
       }
     },
     {
-      "name": "annuity whose interest is charged by day count, matching neither convention",
+      "name": "annuity whose interest is charged by day count, not matching the quoted rate",
       "quotedAnnualRate": 6,
       "frequency": "MONTHLY",
       "samples": [
@@ -255,20 +241,6 @@
         "type": "ANNUITY",
         "confidence": "low",
         "reason": "CONSTANT_INSTALLMENT_RATE_MISMATCH"
-      }
-    },
-    {
-      "name": "annuity on a debt too small for the two conventions to differ by a cent",
-      "quotedAnnualRate": 6,
-      "frequency": "MONTHLY",
-      "samples": [
-        { "principal": 50.0, "interest": 0.5, "balanceBefore": 100.0 },
-        { "principal": 50.25, "interest": 0.25, "balanceBefore": 50.0 }
-      ],
-      "expected": {
-        "type": "ANNUITY",
-        "confidence": "low",
-        "reason": "CONSTANT_INSTALLMENT_COMPOUNDING_AMBIGUOUS"
       }
     },
     {

@@ -4539,7 +4539,7 @@ describe("ActionHistoryService", () => {
 
     it("re-inserts a deleted account recorded before the mortgage-type contract with its type", async () => {
       // docs/specs/mortgage-types.md, task P3-B1: the snapshot carries the
-      // legacy flags and a null type, which would read as ANNUITY.
+      // legacy flags and a null type, which the NOT NULL column refuses.
       const action = {
         ...mockAction,
         entityType: "account",
@@ -4567,7 +4567,33 @@ describe("ActionHistoryService", () => {
       expect(insert[0]).toContain('"mortgage_type"');
       expect(insert[0]).not.toContain("is_canadian_mortgage");
       expect(insert[0]).not.toContain("is_variable_rate");
-      expect(insert[1]).toContain("CANADIAN_FIXED");
+      expect(insert[1]).toContain("ANNUITY");
+    });
+
+    it("re-inserts a deleted CANADIAN_FIXED mortgage as ANNUITY", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        entityType: "account",
+        action: "delete",
+        entityId: "acc-1",
+        beforeData: {
+          id: "acc-1",
+          name: "Home",
+          accountType: "MORTGAGE",
+          mortgageType: "CANADIAN_FIXED",
+        },
+        afterData: null,
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      const insert = mockQueryRunner.query.mock.calls.find(([sql]: [string]) =>
+        sql.includes('INSERT INTO "accounts"'),
+      );
+      expect(insert[1]).toContain("ANNUITY");
+      expect(insert[1]).not.toContain("CANADIAN_FIXED");
     });
 
     it("restores the widget ids a deleted account was taken out of, and does not insert them as a column", async () => {

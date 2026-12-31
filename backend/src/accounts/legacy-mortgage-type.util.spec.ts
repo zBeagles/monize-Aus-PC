@@ -4,9 +4,9 @@ import {
 } from "./legacy-mortgage-type.util";
 
 /**
- * A snapshot written before the type was required resolves to the type the
- * default migration gives a stored row (docs/specs/mortgage-types.md, table
- * 4.2 and task P3-B1), and loses the legacy flags.
+ * A snapshot written before the type was required or names a removed
+ * type resolves to ANNUITY (docs/specs/mortgage-types.md, task P3-B1), and
+ * loses the legacy flags.
  */
 describe("withResolvedMortgageTypeColumn (backup rows)", () => {
   const mortgage = (fields: Record<string, unknown>) => ({
@@ -17,16 +17,13 @@ describe("withResolvedMortgageTypeColumn (backup rows)", () => {
   });
 
   it.each([
-    [true, false, "CANADIAN_FIXED"],
-    [true, true, "ANNUITY"],
-    [false, false, "ANNUITY"],
-    [false, true, "ANNUITY"],
-    // A NULL flag reads as false, as the migrations' COALESCE does.
-    [true, null, "CANADIAN_FIXED"],
-    [null, false, "ANNUITY"],
+    [true, false],
+    [true, true],
+    [false, false],
+    [null, null],
   ])(
-    "a pre-Phase-1 mortgage with flags (%s, %s) is %s",
-    (isCanadian, isVariable, type) => {
+    "a pre-Phase-1 mortgage with flags (%s, %s) is ANNUITY",
+    (isCanadian, isVariable) => {
       expect(
         withResolvedMortgageTypeColumn(
           mortgage({
@@ -34,21 +31,18 @@ describe("withResolvedMortgageTypeColumn (backup rows)", () => {
             is_variable_rate: isVariable,
           }),
         ),
-      ).toEqual(mortgage({ mortgage_type: type }));
+      ).toEqual(mortgage({ mortgage_type: "ANNUITY" }));
     },
   );
 
-  it("reads a null type from the flags, as a Phase 1 backup carries it", () => {
-    expect(
-      withResolvedMortgageTypeColumn(
-        mortgage({
-          mortgage_type: null,
-          is_canadian_mortgage: true,
-          is_variable_rate: false,
-        }),
-      ).mortgage_type,
-    ).toBe("CANADIAN_FIXED");
-  });
+  it.each([null, "CANADIAN_FIXED"])(
+    "restores a stored type of %s as ANNUITY",
+    (stored) => {
+      expect(
+        withResolvedMortgageTypeColumn(mortgage({ mortgage_type: stored })),
+      ).toEqual(mortgage({ mortgage_type: "ANNUITY" }));
+    },
+  );
 
   it("keeps a stored type over the flags", () => {
     expect(
@@ -94,7 +88,7 @@ describe("withResolvedMortgageTypeProperty (action-history snapshots)", () => {
     ).toEqual({
       id: "m-1",
       accountType: "MORTGAGE",
-      mortgageType: "CANADIAN_FIXED",
+      mortgageType: "ANNUITY",
     });
     expect(
       withResolvedMortgageTypeProperty({
@@ -103,6 +97,15 @@ describe("withResolvedMortgageTypeProperty (action-history snapshots)", () => {
         mortgageType: null,
       }),
     ).toEqual({ id: "c-1", accountType: "CHEQUING", mortgageType: "ANNUITY" });
+  });
+
+  it("restores a removed CANADIAN_FIXED snapshot as ANNUITY", () => {
+    expect(
+      withResolvedMortgageTypeProperty({
+        accountType: "MORTGAGE",
+        mortgageType: "CANADIAN_FIXED",
+      }),
+    ).toEqual({ accountType: "MORTGAGE", mortgageType: "ANNUITY" });
   });
 
   it("leaves the type of a partial snapshot alone", () => {

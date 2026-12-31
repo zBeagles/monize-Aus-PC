@@ -9,7 +9,7 @@ import {
   fetchLoanInterestTransactions,
 } from './loan-history';
 import { transactionsApi } from '@/lib/transactions';
-import { generateLoanSchedule, getPeriodicRate, isoDay } from '@/lib/loan-schedule';
+import { generateLoanSchedule, isoDay } from '@/lib/loan-schedule';
 import { financialTodayYmd } from '@/lib/financial-today';
 import { Account } from '@/types/account';
 import { Transaction, TransactionSplit, TransactionStatus } from '@/types/transaction';
@@ -447,10 +447,6 @@ describe('deriveLoanPaymentHistory', () => {
     { label: 'loan', account: { accountType: 'LOAN' } },
     { label: 'mortgage', account: { accountType: 'MORTGAGE' } },
     { label: 'line of credit', account: { accountType: 'LINE_OF_CREDIT' } },
-    {
-      label: 'Canadian fixed mortgage',
-      account: { accountType: 'MORTGAGE', mortgageType: 'CANADIAN_FIXED' },
-    },
     {
       label: 'annuity mortgage',
       account: { accountType: 'MORTGAGE', mortgageType: 'ANNUITY' },
@@ -1031,7 +1027,14 @@ describe('buildLoanProjectionInput mortgage type', () => {
   };
 
   it('carries the stored type', () => {
-    expect(project({ mortgageType: 'CANADIAN_FIXED' }).mortgageType).toBe('CANADIAN_FIXED');
+    expect(
+      project({
+        mortgageType: 'LINEAR',
+        amortizationMonths: 360,
+        paymentStartDate: '2024-01-05',
+        originalPrincipal: 10000,
+      }).mortgageType,
+    ).toBe('LINEAR');
     expect(project({ mortgageType: 'ANNUITY' }).mortgageType).toBe('ANNUITY');
     expect(project({ accountType: 'LOAN', mortgageType: 'ANNUITY' }).mortgageType).toBe(
       'ANNUITY',
@@ -1682,27 +1685,7 @@ describe('deriveLoanPaymentHistory with a rate timeline but no recorded interest
 });
 
 describe('deriveLoanPaymentHistory reconstructed rate (no rate history)', () => {
-  it('keeps a Canadian fixed mortgage on its configured rate for a principal-only row', () => {
-    // No rate history and no recorded interest, so there is nothing to
-    // reconstruct from -- but a fixed loan's configured rate was in effect on
-    // that date regardless of what the payment settled, so the Rate column must
-    // keep showing it. Dropping it to null alongside the interest is the
-    // regression the #1255 fix must not cause.
-    const account = makeAccount({
-      accountType: 'MORTGAGE',
-      mortgageType: 'CANADIAN_FIXED',
-      openingBalance: -200000,
-      currentBalance: -199715,
-      interestRate: 5.5,
-    });
-    const { events } = derive(account, [
-      makeTransaction({ transactionDate: '2022-05-05', amount: 285 }),
-    ]);
-    expect(events[0].interest).toBe(0);
-    expect(events[0].annualRate).toBeCloseTo(5.5, 4);
-  });
-
-  it('keeps a non-Canadian fixed loan on its configured rate for a principal-only row', () => {
+  it('keeps a fixed loan on its configured rate for a principal-only row', () => {
     const account = makeAccount({
       accountType: 'MORTGAGE',
       mortgageType: 'ANNUITY',
@@ -1763,32 +1746,8 @@ describe('deriveLoanPaymentHistory reconstructed rate (no rate history)', () => 
     expect(events[0].annualRate).toBeNull();
   });
 
-  it('uses semi-annual annualization for a Canadian fixed mortgage that recorded interest', () => {
-    // With interest actually recorded, the rate is reconstructed from it rather
-    // than read off the account. The periodic annualization inverts the
-    // semi-annual compounding and recovers the nominal 5.5% exactly, where a
-    // day-count annualization (x365/days) would read ~5.44%.
-    const account = makeAccount({
-      accountType: 'MORTGAGE',
-      mortgageType: 'CANADIAN_FIXED',
-      openingBalance: -200000,
-      currentBalance: -199715,
-      interestRate: 5.5,
-    });
-    const recordedInterest = 200000 * getPeriodicRate(5.5, 12, 'CANADIAN_FIXED');
-    const { events } = derive(account, [
-      withInterestSplit(
-        makeTransaction({ transactionDate: '2022-05-05', amount: 285 }),
-        'parent-1',
-        recordedInterest,
-      ),
-    ]);
-    expect(events[0].interest).toBeCloseTo(recordedInterest, 2);
-    expect(events[0].annualRate).toBeCloseTo(5.5, 1);
-  });
-
-  it('uses day-count annualization for a non-Canadian loan that recorded interest', () => {
-    // Same shape, not Canadian: the day-count annualization over the nominal
+  it('uses day-count annualization for a loan that recorded interest', () => {
+    // The day-count annualization over the nominal
     // first period recovers 6% from balance x rate/12 of recorded interest.
     const account = makeAccount({
       accountType: 'MORTGAGE',
@@ -1810,8 +1769,7 @@ describe('deriveLoanPaymentHistory reconstructed rate (no rate history)', () => 
   });
 
   it('annualizes an ANNUITY mortgage by day count, not by the periods per year', () => {
-    // docs/specs/mortgage-types.md table 4.1: ANNUITY's annualization trait is
-    // DAY_COUNT. The two differ on any period that is not exactly 365/12 days,
+    // Day-count and periods-per-year annualization differ on any period that is not exactly 365/12 days,
     // so the second, 31-day period tells them apart.
     const account = makeAccount({
       accountType: 'MORTGAGE',
@@ -1838,35 +1796,6 @@ describe('deriveLoanPaymentHistory reconstructed rate (no rate history)', () => 
     expect(second.annualRate).not.toBeCloseTo(periodicRate * 12 * 100, 2);
   });
 
-  it('annualizes the same interest by the stored type', () => {
-    // CANADIAN_FIXED inverts the semi-annual compounding and recovers 5.5%
-    // exactly.
-    const recordedInterest = 200000 * getPeriodicRate(5.5, 12, 'CANADIAN_FIXED');
-    const history = (overrides: Partial<Account>) =>
-      derive(
-        makeAccount({
-          accountType: 'MORTGAGE',
-          openingBalance: -200000,
-          currentBalance: -199715,
-          interestRate: 5.5,
-          ...overrides,
-        }),
-        [
-          withInterestSplit(
-            makeTransaction({ transactionDate: '2022-05-05', amount: 285 }),
-            'parent-1',
-            recordedInterest,
-          ),
-        ],
-      ).events[0].annualRate;
-
-    expect(
-      history({ mortgageType: 'CANADIAN_FIXED' }),
-    ).toBeCloseTo(5.5, 3);
-    // ANNUITY annualizes by day count, reading the same interest as about
-    // 5.44%.
-    expect(history({ mortgageType: 'ANNUITY' })).toBeCloseTo(5.44, 2);
-  });
 });
 
 describe('deriveLoanPaymentHistory rate column with a recorded rate history', () => {

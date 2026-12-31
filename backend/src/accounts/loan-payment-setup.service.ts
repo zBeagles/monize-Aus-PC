@@ -26,7 +26,6 @@ import {
 import {
   calculateMortgagePaymentSplit,
   getPeriodicRate,
-  toMortgagePaymentFrequency,
 } from "./mortgage-amortization.util";
 import {
   DEFAULT_PERIODS_PER_YEAR,
@@ -42,7 +41,6 @@ import { withScopedDb } from "../common/db/scoped-db";
 import {
   MortgageType,
   PrepaymentMode,
-  compoundingFor,
   mortgageTypeOf,
   prepaymentModeColumn,
   storesConstantPayment,
@@ -185,7 +183,6 @@ export class LoanPaymentSetupService {
         interestRate,
         periodsPerYearForStoredFrequency(dto.paymentFrequency) ??
           DEFAULT_PERIODS_PER_YEAR,
-        mortgageType,
       ),
       offsetBalance,
     )!;
@@ -381,23 +378,6 @@ export class LoanPaymentSetupService {
       // same request writes: a request's own type decides the split it
       // is submitted with, never the stored ones they replace.
       //
-      // The DTO's frequency is a *recurrence* spelling, read through the one
-      // lookup that knows both domains. A semi-annually compounded mortgage
-      // refuses a cadence the mortgage helpers cannot express (quarterly,
-      // yearly), as the setup dialog does not offer them, rather than compute
-      // a conversion nothing else in the app uses for it.
-      if (
-        compoundingFor(mortgageType) === "SEMI_ANNUAL" &&
-        !toMortgagePaymentFrequency(dto.paymentFrequency)
-      ) {
-        throw new BadRequestException(
-          tr(
-            "errors.accounts.mortgageFrequencyUnsupported",
-            "Canadian mortgages cannot be scheduled at this payment frequency",
-            { frequency: dto.paymentFrequency },
-          ),
-        );
-      }
       if (interestRate > 0) {
         const split = calculateMortgagePaymentSplit(
           interestBalance,

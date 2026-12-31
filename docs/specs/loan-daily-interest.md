@@ -23,7 +23,6 @@ Each loan or mortgage has an interest calculation setting, `accounts.interest_ac
 - The rate is the one dated to each day (a rate change mid-period applies from its
   effective date).
 - The daily amounts are summed unrounded and rounded once per instalment.
-- Canadian semi-annual compounding does not apply to a DAILY loan.
 
 ## 3. Where it applies
 

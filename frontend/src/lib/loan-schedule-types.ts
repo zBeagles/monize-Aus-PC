@@ -76,7 +76,7 @@ export interface LoanScheduleInput {
   frequency: ScheduleFrequency;
   /**
    * The mortgage type whose traits price each period (`lib/mortgage-type.ts`):
-   * `CANADIAN_FIXED` compounds semi-annually, `LINEAR` and `INTEREST_ONLY`
+   * `LINEAR` and `INTEREST_ONLY`
    * derive each row's principal by their method. Read from an account through
    * `mortgageTypeOf`. Absent means `ANNUITY`, the engine every plain `LOAN`
    * account uses.

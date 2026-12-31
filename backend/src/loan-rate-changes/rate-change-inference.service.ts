@@ -3,7 +3,7 @@ import { DataSource } from "typeorm";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
 import { LoanRateChange } from "./entities/loan-rate-change.entity";
-import { Account, AccountType } from "../accounts/entities/account.entity";
+import { Account } from "../accounts/entities/account.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import {
   LoanPaymentDetectorService,
@@ -14,10 +14,6 @@ import {
   derivedInstallmentType,
 } from "./loan-rate-changes.service";
 import { roundMoney } from "../common/round.util";
-import {
-  annualizationFor,
-  mortgageTypeOf,
-} from "../accounts/mortgage-type.util";
 import {
   DEFAULT_PERIODS_PER_YEAR,
   periodsPerYearForStoredFrequency,
@@ -61,8 +57,8 @@ export interface DetectRateChangesResult {
  * Infers historical interest-rate changes from a loan's payment history.
  *
  * Each payment with an interest split yields a periodic-rate observation
- * (interest / balance before the payment), annualized per the account's
- * compounding convention. Chronological observations are segmented with a
+ * (interest / balance before the payment), annualized over the
+ * days each period spans. Chronological observations are segmented with a
  * step detector (two consecutive deviations beyond tolerance open a new
  * segment; single outliers such as lump-sum periods are skipped). The first
  * segment becomes the account's 'initial' rate row; later segments become
@@ -159,7 +155,7 @@ export class RateChangeInferenceService {
     periodsPerYear: number,
   ): RateObservation[] {
     const observations: RateObservation[] = [];
-    // Day-count annualization (non-Canadian) measures each accrual over the
+    // Day-count annualization measures each accrual over the
     // actual gap since the last interest-bearing payment; the first falls back
     // to the nominal period.
     const periodDays = 365 / periodsPerYear;
@@ -183,12 +179,10 @@ export class RateChangeInferenceService {
       lastDate = dateKey;
 
       const periodicRate = payment.interestAmount / balanceBefore;
-      const annualRate = this.annualizeRate(
-        account,
-        periodicRate,
-        periodsPerYear,
-        days,
-      );
+      // Over the actual accrual window (`x 365 / days`), which self-corrects
+      // for month-length and payment-gap variation rather than overshooting a
+      // fixed `x periodsPerYear`.
+      const annualRate = periodicRate * (365 / days) * 100;
       if (annualRate <= 0 || annualRate >= 100) continue;
 
       observations.push({
@@ -205,41 +199,6 @@ export class RateChangeInferenceService {
     const a = new Date(`${aKey}T00:00:00Z`).getTime();
     const b = new Date(`${bKey}T00:00:00Z`).getTime();
     return Math.round((b - a) / (1000 * 60 * 60 * 24));
-  }
-
-  /**
-   * Annualize an observed periodic rate by the type's annualization trait
-   * (`annualizationFor`, docs/specs/mortgage-types.md table 4.1). This mirrors
-   * the frontend's reconstruction (`assignObservedRates`) so a detected rate
-   * matches what the schedule shows:
-   *  - `SEMI_ANNUAL` (Canadian fixed-rate): invert the semi-annual
-   *    compounding over the nominal periods per year (the lender's
-   *    convention);
-   *  - `DAY_COUNT` (every other type): annualize over the actual accrual
-   *    window (`x 365 / days`), which self-corrects for month-length and
-   *    payment-gap variation rather than overshooting a fixed
-   *    `x periodsPerYear`. A Canadian variable-rate account is `ANNUITY` and
-   *    annualizes here too (table 4.2, last row); it used `x periodsPerYear`
-   *    before the type existed.
-   *
-   * A mortgage's type is read through `mortgageTypeOf`; any other account
-   * annualizes as `ANNUITY`, the engine a plain loan uses, whatever its column
-   * holds.
-   */
-  private annualizeRate(
-    account: Account,
-    periodicRate: number,
-    periodsPerYear: number,
-    days: number,
-  ): number {
-    const type =
-      account.accountType === AccountType.MORTGAGE
-        ? mortgageTypeOf(account)
-        : "ANNUITY";
-    if (annualizationFor(type) === "SEMI_ANNUAL") {
-      return (Math.pow(1 + periodicRate, periodsPerYear / 2) - 1) * 2 * 100;
-    }
-    return periodicRate * (365 / days) * 100;
   }
 
   /**

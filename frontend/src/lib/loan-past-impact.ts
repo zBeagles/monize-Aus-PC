@@ -304,9 +304,7 @@ function contractualAnnuitySchedule({
       firstPeriodInterest(
         originalPrincipal,
         timeline.startingAnnualRate,
-        frequency,
-        mortgageType,
-      );
+        frequency);
 
   const contractualPayment = useRecordedInstallment
     ? recordedInstallment
@@ -315,7 +313,6 @@ function contractualAnnuitySchedule({
         timeline.startingAnnualRate,
         configuredTermMonths,
         frequency,
-        mortgageType,
       );
   if (contractualPayment <= 0) return null;
 

@@ -65,7 +65,6 @@ import {
 } from "./dated-offset-balance.util";
 import {
   MortgageType,
-  mortgageTypeOf,
   prepaymentModeColumn,
   storesConstantPayment,
 } from "./mortgage-type.util";
@@ -526,7 +525,6 @@ export class LoanMortgageAccountService {
           getPeriodicRate(
             interestRate,
             getMortgagePeriodsPerYear(mortgagePaymentFrequency),
-            mortgageType,
           ),
         );
     const firstInstallment = methodInstallment
@@ -921,7 +919,6 @@ export class LoanMortgageAccountService {
       // so a semi-monthly mortgage's posted split carried twice the interest.
       periodsPerYearForStoredFrequency(account.paymentFrequency) ??
         DEFAULT_PERIODS_PER_YEAR,
-      mortgageTypeOf(account),
     );
 
     // The method's installment at the effective date: principal from table

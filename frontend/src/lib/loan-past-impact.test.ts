@@ -272,7 +272,7 @@ describe('computePastImpact', () => {
       amortizationMonths: 300,
       termMonths: 60,
       paymentStartDate: '2025-01-15',
-      mortgageType: 'CANADIAN_FIXED',
+      mortgageType: 'ANNUITY',
     });
     const history = makeHistory(account, []);
 
@@ -285,14 +285,13 @@ describe('computePastImpact', () => {
       4,
       300,
       'ACCELERATED_BIWEEKLY',
-      'CANADIAN_FIXED',
     );
     const reference = generateLoanSchedule({
       startingBalance: 300000,
       annualRate: 4,
       paymentAmount: accelPayment,
       frequency: 'ACCELERATED_BIWEEKLY',
-      mortgageType: 'CANADIAN_FIXED',
+      mortgageType: 'ANNUITY',
       firstPaymentDate: new Date('2025-01-15'),
     });
 
@@ -598,7 +597,7 @@ describe('computePastImpact', () => {
       currentBalance: -290000,
       interestRate: 5,
       amortizationMonths: 300,
-      mortgageType: 'CANADIAN_FIXED',
+      mortgageType: 'ANNUITY',
       paymentAmount: 2000,
     });
     const history = makeHistory(account, [10000]);
@@ -606,7 +605,7 @@ describe('computePastImpact', () => {
     const impact = computePastImpact(account, history);
 
     expect(impact).not.toBeNull();
-    const expectedPayment = calculateMortgagePaymentAmount(300000, 5, 300, 'MONTHLY', 'CANADIAN_FIXED');
+    const expectedPayment = calculateMortgagePaymentAmount(300000, 5, 300, 'MONTHLY');
     // The original schedule amortizes with the derived payment: its first
     // row's payment matches the PMT-derived amount
     expect(impact!.originalSchedule.rows[0].payment).toBeCloseTo(expectedPayment, 0);
