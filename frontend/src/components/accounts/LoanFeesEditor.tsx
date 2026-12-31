@@ -12,7 +12,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Category } from '@/types/category';
 import { LOAN_FEE_BASES, LOAN_FEE_CALCULATIONS, MAX_LOAN_FEES } from '@/types/loan-fee';
 import { buildCategoryLabelMap, buildCategoryTree } from '@/lib/categoryUtils';
-import { categoriesForHolder } from '@/lib/category-type';
+import { categoriesForHolder, hiddenFlag } from '@/lib/category-type';
 import { getCurrencySymbol, getDecimalPlacesForCurrency } from '@/lib/format';
 import {
   LOAN_FEE_CALCULATION_KEYS,
@@ -67,6 +67,7 @@ export function LoanFeesEditor({
       value: category.id,
       label: labels.get(category.id) ?? category.name,
       icon: categoryPickerIcon(category),
+      ...hiddenFlag(category),
     }));
   }, [categories]);
   const labels = useMemo(() => buildCategoryLabelMap(categories), [categories]);

@@ -117,21 +117,24 @@ export async function loadQualifiedCategoryNames(
     /**
      * `"category"`: only the categories a category row or line may hold,
      * Income and Expense (INV-CATEGORY-001), for a list offered to choose
-     * from. A child's name still names its parent.
+     * from, so hidden ones are left out too. A child's name still names its
+     * parent. Without it every category is named, hidden ones included.
      */
     readonly holder?: "category";
   } = {},
 ): Promise<Map<string, string>> {
   const categories = await m.getRepository(Category).find({
-    where: { userId, isHidden: false },
-    select: ["id", "name", "parentId", "categoryType"],
+    where: { userId },
+    select: ["id", "name", "parentId", "categoryType", "isHidden"],
   });
   const qualified = qualifiedNamesById(categories);
   if (options.holder !== "category") return qualified;
-  const transfer = new Set(
-    categories.filter((c) => isTransferCategory(c)).map((c) => c.id),
+  const notOffered = new Set(
+    categories
+      .filter((c) => c.isHidden || isTransferCategory(c))
+      .map((c) => c.id),
   );
-  return new Map([...qualified].filter(([id]) => !transfer.has(id)));
+  return new Map([...qualified].filter(([id]) => !notOffered.has(id)));
 }
 
 /**

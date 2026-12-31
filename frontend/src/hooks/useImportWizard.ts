@@ -30,7 +30,7 @@ import { categoriesApi } from '@/lib/categories';
 import { investmentsApi } from '@/lib/investments';
 import { exchangeRatesApi, CurrencyInfo } from '@/lib/exchange-rates';
 import { buildCategoryTree } from '@/lib/categoryUtils';
-import { categoriesForHolder } from '@/lib/category-type';
+import { categoriesForHolder, hiddenFlag } from '@/lib/category-type';
 import { getErrorMessage } from '@/lib/errors';
 import { Account, AccountType } from '@/types/account';
 import { Category } from '@/types/category';
@@ -1332,7 +1332,7 @@ export function useImportWizard() {
     const options = [{ value: '', label: 'Skip (no category)' }];
     const tree = buildCategoryTree(categoriesForHolder(categories, 'category'));
     tree.forEach(({ category }) => {
-      options.push({ value: category.id, label: getCategoryPath(category, categories) });
+      options.push({ value: category.id, label: getCategoryPath(category, categories), ...hiddenFlag(category) });
     });
     return withCategoryIcons(options, categories);
   }, [categories]);
@@ -1344,7 +1344,7 @@ export function useImportWizard() {
   const parentCategoryOptions = useMemo(() => {
     const options = [{ value: '', label: 'No parent (top-level)' }];
     buildCategoryTree(categoriesForHolder(categories, 'category')).forEach(({ category }) => {
-      options.push({ value: category.id, label: getCategoryPath(category, categories) });
+      options.push({ value: category.id, label: getCategoryPath(category, categories), ...hiddenFlag(category) });
     });
     return withCategoryIcons(options, categories);
   }, [categories]);

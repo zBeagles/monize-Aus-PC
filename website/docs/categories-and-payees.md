@@ -9,7 +9,7 @@ Categories and payees are the organizational backbone of your financial data. Ca
 Categories are used to classify transactions by purpose (e.g., "Groceries," "Rent," "Salary"). They form a hierarchical tree structure with parent and child categories.
 
 > [!NOTE]
-> A fresh account has no categories. The Categories page then offers **Import Default Categories** or **Create Your Own**. The import asks for a **Country** (Canada, the United Kingdom and the United States add their own tax and benefit categories; **Generic** adds none) and the **Language** the names are created in: English or one of its regional spellings. The result is a set of income and expense categories with subcategories, which you can rename and recolour, and [hide](#default-categories-are-hidden-not-deleted). The import is only possible while you have no categories of your own.
+> A fresh account has no categories. The Categories page then offers **Import Default Categories** or **Create Your Own**. The import asks for a **Country** (Canada, the United Kingdom and the United States add their own tax and benefit categories; **Generic** adds none) and the **Language** the names are created in: English or one of its regional spellings. The result is a set of income and expense categories with subcategories, which you can rename and recolour, and [hide](#hiding-a-category). The import is only possible while you have no categories of your own.
 
 ### Category Hierarchy
 
@@ -37,7 +37,7 @@ Navigate to **Tools > Categories** to access the category management page.
 
 Four cards at the top count your **Total Categories**, **Income Categories**, **Expense Categories** and **Top-Level** categories. Below them, **Search categories** finds a category by name (a matching subcategory brings its parent along, and a matching parent brings all of its subcategories), and the **All**, **Expenses**, **Income** and **Transfer** buttons narrow the list by type.
 
-The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Once you have added people under **Household** in [Settings](settings-and-security.md), an **Owner** column shows each category's [person](#person-on-categories) (its own or its parent's), or a dash where none applies. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit** and **Delete** are at the end of each row (in a narrow window, right-click the row to open its actions).
+The list shows each category's icon and colour, its **Name**, its **Type**, its **Count** (transactions plus every scheduled transaction, budget line, rule or other record that uses it, the same records that make a delete refuse) and its **Description**. Once you have added people under **Household** in [Settings](settings-and-security.md), an **Owner** column shows each category's [person](#person-on-categories) (its own or its parent's), or a dash where none applies. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the record. Click a row to open the category's [detail page](#category-detail-page); click the category's name to see its transactions instead (see [Viewing a Category's Transactions](#viewing-a-categorys-transactions)). **Edit**, **Hide** and **Delete** are at the end of each row (in a narrow window, right-click the row to open its actions).
 
 #### Creating a Category
 
@@ -80,7 +80,13 @@ Automobile insurance is the default **Insurance** subcategory of **Automobile**,
 
 **TV Streaming Service** is a default subcategory of **Leisure**. It replaces **Streaming Services** under **Bills**, which is moved and renamed in the same way.
 
-A default category has **Hide** in place of **Delete**. Hiding works like deleting: the same checks, and the same choice of where its transactions go. The category is then offered nowhere, and stays on the Categories page greyed out and marked **Hidden**. Click **Unhide** to use it again. Importing a file that files transactions under its name also unhides it.
+A default category can be [hidden](#hiding-a-category) but has no **Delete**.
+
+#### Hiding a Category
+
+Click **Hide** on any category's row or detail page, default or your own (system categories excepted). A hidden category and its subcategories are left out of the lists you choose categories from. Nothing else changes: transactions, scheduled bills and deposits, budgets, rules, payee defaults and reports keep using it, and an imported file that names it still files under it without showing it again.
+
+A record that already has a hidden category keeps showing it. The Categories page shows it greyed out and marked **Hidden**; click **Unhide** to offer it again, along with its subcategories and parents.
 
 #### Deleting a Category
 
@@ -92,7 +98,7 @@ Click **Delete** on a category's row or detail page. Monize first checks how man
 
 ![The delete dialog for a category in use, offering to reassign its transactions to another category](images/categories-delete-dialog.png)
 
-A category that still has subcategories cannot be deleted or hidden: move, delete or hide its subcategories first. Payees that used the deleted category as their [default category](#default-categories) are left without one. Deleting cannot be undone from the dialog.
+A category that still has subcategories cannot be deleted: move or delete its subcategories first. Payees that used the deleted category as their [default category](#default-categories) are left without one. Deleting cannot be undone from the dialog.
 
 There is no separate merge for categories: to merge one category into another, delete it and reassign its transactions to the category you keep.
 
@@ -102,7 +108,7 @@ Each category has a detail page with its history and analytics. Click a row on t
 
 ![A category's detail page: spending this year, the monthly average, the monthly totals chart, and the category's key information with the payees that use it as their default](images/categories-detail.png)
 
-The header shows the category's name, icon and type (and **System** for a system category), with **View Transactions**, **Edit** and **Delete**. The name is also a switcher: click it to filter your categories and jump to another without going back to the list. On a phone or tablet, once you scroll the name away, the header bar reads **Categories – *category name*** with a chevron that opens the same menu. Below it, the page has these tabs:
+The header shows the category's name, icon and type (and **System** for a system category), with **View Transactions**, **Edit**, **Hide** and **Delete**. The name is also a switcher: click it to filter your categories and jump to another without going back to the list. On a phone or tablet, once you scroll the name away, the header bar reads **Categories – *category name*** with a chevron that opens the same menu. Below it, the page has these tabs:
 
 - **Overview**: **Spent This Year** (or **Received This Year** for an income category) compared with the same period last year, the **Monthly Average**, the **Average Transaction**, the number of **Transactions** and the **Last Transaction**; a chart of the monthly totals; **Top Payees** over the last 12 months or all time; the **Subcategories** breakdown with each one's share; the accounts it was **Paid From**; the **Upcoming Scheduled** bills and deposits in the category; a **Tag Breakdown** of the category's spending by the values of a [tag key](tags.md#keyvalue-tags); the category's **Key Information** (type, parent, subcategories, payees, first and largest transaction (the largest is compared in your reporting currency, and shown as unknown when a currency has no rate), the payees that use it as their default category); and its **Seasonality**, the typical cost of each month of the year once there is enough history.
 - **Transactions**: every transaction in the category, editable in place, with **Open in the register** to see them on the Transactions page.
@@ -165,7 +171,7 @@ A transfer that holds an Income or Expense category keeps counting wherever it c
 
 ### System Categories
 
-A category marked **(System)** cannot be edited or deleted; the list and the detail page mark it as such. The categories you create, and the default ones, can be changed freely; default ones can only be [hidden](#default-categories-are-hidden-not-deleted), not deleted.
+A category marked **(System)** cannot be edited or deleted; the list and the detail page mark it as such. The categories you create, and the default ones, can be changed freely; default ones can only be [hidden](#hiding-a-category), not deleted.
 
 ---
 

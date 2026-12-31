@@ -1757,66 +1757,46 @@ describe("CategoriesService", () => {
     });
   });
 
-  describe("a default category is hidden, not deleted", () => {
+  describe("hiding a category", () => {
     const groceries = { ...mockCategory, defaultKey: "food.sub.groceries" };
-    const noReferences = () =>
-      txManager.query.mockImplementation((sql: string) =>
-        Promise.resolve(
-          sql.startsWith("SELECT id FROM accounts") ? [] : [{ count: 0 }],
-        ),
-      );
 
-    it("hides it, keeps the row and clears its preferences", async () => {
-      categoriesRepository.findOne.mockResolvedValue({ ...groceries });
-      noReferences();
+    it("sets only the flag, on the category and its subcategories", async () => {
+      categoriesRepository.findOne.mockResolvedValue({ ...mockCategory });
 
-      await service.remove("user-1", "cat-1");
+      const result = await service.hide("user-1", "cat-1");
 
-      expect(txManager.remove).not.toHaveBeenCalled();
-      expect(txManager.update).toHaveBeenCalledWith(
-        Category,
-        { id: "cat-1", userId: "user-1" },
-        { isHidden: true },
-      );
-      expect(txManager.update).toHaveBeenCalledWith(
-        Payee,
-        { userId: "user-1", defaultCategoryId: "cat-1" },
-        { defaultCategoryId: null },
-      );
+      expect(result.isHidden).toBe(true);
       expect(txManager.query).toHaveBeenCalledWith(
-        expect.stringContaining("SET tax_category_id = NULL"),
-        ["user-1", "cat-1"],
+        expect.stringContaining("SET is_hidden = true"),
+        ["cat-1", "user-1"],
       );
-    });
-
-    it("refuses while transactions use it, as a delete does", async () => {
-      categoriesRepository.findOne.mockResolvedValue({ ...groceries });
-      txManager.query.mockImplementation((sql: string) =>
-        Promise.resolve(
-          sql.includes("FROM transactions WHERE")
-            ? [{ count: 2 }]
-            : sql.startsWith("SELECT id FROM accounts")
-              ? []
-              : [{ count: 0 }],
-        ),
-      );
-
-      await expect(service.remove("user-1", "cat-1")).rejects.toThrow(
-        ConflictException,
-      );
+      // No row moves and no setting is cleared.
       expect(txManager.update).not.toHaveBeenCalled();
+      expect(txManager.remove).not.toHaveBeenCalled();
     });
 
-    it("is blocked by visible subcategories only", async () => {
+    it("refuses a system category and writes nothing", async () => {
+      categoriesRepository.findOne.mockResolvedValue({
+        ...mockCategory,
+        isSystem: true,
+      });
+
+      await expect(service.hide("user-1", "cat-1")).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(txManager.query).not.toHaveBeenCalledWith(
+        expect.stringContaining("SET is_hidden"),
+        expect.anything(),
+      );
+    });
+
+    it("never deletes a default category", async () => {
       categoriesRepository.findOne.mockResolvedValue({ ...groceries });
-      categoriesRepository.count.mockResolvedValue(1);
 
       await expect(service.remove("user-1", "cat-1")).rejects.toThrow(
         BadRequestException,
       );
-      expect(categoriesRepository.count).toHaveBeenCalledWith({
-        where: { parentId: "cat-1", userId: "user-1", isHidden: false },
-      });
+      expect(txManager.remove).not.toHaveBeenCalled();
     });
 
     it("refuses to edit one that is hidden", async () => {
@@ -2591,7 +2571,7 @@ describe("CategoriesService", () => {
       const result = await service.findByName("user-1", "Groceries");
 
       expect(categoriesRepository.findOne).toHaveBeenCalledWith({
-        where: { userId: "user-1", name: "Groceries", isHidden: false },
+        where: { userId: "user-1", name: "Groceries" },
       });
       expect(result).toEqual(mockCategory);
     });
@@ -2617,7 +2597,6 @@ describe("CategoriesService", () => {
           userId: "user-1",
           name: "Food",
           parentId: expect.anything(),
-          isHidden: false,
         },
       });
       expect(categoriesRepository.findOne).toHaveBeenNthCalledWith(2, {
@@ -2625,7 +2604,6 @@ describe("CategoriesService", () => {
           userId: "user-1",
           name: "Organic",
           parentId: "parent-1",
-          isHidden: false,
         },
       });
       expect(result).toEqual(mockChildCategory);

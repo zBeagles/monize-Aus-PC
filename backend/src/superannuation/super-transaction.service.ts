@@ -11,7 +11,6 @@ import {
   SUPER_CATEGORY_NAMES,
 } from "../categories/default-categories";
 import { Category } from "../categories/entities/category.entity";
-import { unhideCategory } from "../categories/hidden-category";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -277,7 +276,6 @@ export class SuperTransactionService {
         .getRepository(Category)
         .findOne({ where: { userId, name } });
       // A row is about to be filed under it, so it is back in use.
-      if (found?.isHidden) await unhideCategory(m, userId, found.id);
       return found;
     });
     const type = defaultSubType(name) ?? "income";

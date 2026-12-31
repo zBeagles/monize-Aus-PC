@@ -5,12 +5,14 @@ import {
   isTransferCategory,
   signByCategoryType,
   type CategoryHolder,
+  hiddenFlag,
 } from '@/lib/category-type';
 import type { MultiSelectOption } from '@/components/ui/MultiSelect';
 
 interface CategoryOption {
   value: string;
   label: string;
+  hidden?: boolean;
 }
 
 /**
@@ -77,6 +79,7 @@ export function getCategorySelectOptions(
   const categoryOptions = tree.map(({ category }) => ({
     value: category.id,
     label: getFullLabel(category),
+    ...hiddenFlag(category),
   }));
 
   const result: CategoryOption[] = [];
@@ -140,7 +143,8 @@ export function buildCategoryPickerOptions<T>(
   const group = (list: Category[]) =>
     buildCategoryTree(list).map(({ category }) => {
       const parent = category.parentId ? byId.get(category.parentId) : undefined;
-      return toOption(category, parent ? `${parent.name}: ${category.name}` : category.name);
+      const option = toOption(category, parent ? `${parent.name}: ${category.name}` : category.name);
+      return category.isHidden && typeof option === 'object' ? { ...option, hidden: true } : option;
     });
   const fitting = categoriesForHolder(categories, holder);
   if (holder !== 'transfer') return group(fitting);
@@ -342,6 +346,7 @@ export function buildCategoryFilterOptions(
             value: cat.id,
             label: cat.name,
             parentId: cat.parentId,
+            ...hiddenFlag(cat),
             children:
               children.length > 0
                 ? [
@@ -350,6 +355,7 @@ export function buildCategoryFilterOptions(
                       label: labels.only(cat.name),
                       parentId: cat.id,
                       standalone: true,
+                      ...hiddenFlag(cat),
                     },
                     ...children,
                   ]
@@ -383,7 +389,9 @@ export function canonicalizeCategoryFilter(ids: string[], categories: Category[]
   let result = ids;
   for (const pseudoId of ['income', 'expense'] as const) {
     // `income` and `expense` are types: a Transfer category is in neither.
-    const typeIds = new Set(categories.filter((c) => categoryTypeOrUndefined(c) === pseudoId).map((c) => c.id));
+    const typeIds = new Set(
+      categories.filter((c) => !c.isHidden && categoryTypeOrUndefined(c) === pseudoId).map((c) => c.id),
+    );
     if (typeIds.size === 0) continue;
     const selected = new Set(result);
     const covered = selected.has(pseudoId) || [...typeIds].every((id) => selected.has(id));

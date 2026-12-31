@@ -25,6 +25,8 @@ export interface MultiSelectOption {
    * leaves it alone, and it does not count toward the parent's state.
    */
   standalone?: boolean;
+  /** Not offered in the list unless it is already ticked. */
+  hidden?: boolean;
   /**
    * Some of this parent's children are not listed, so ticking the listed ones
    * must not tick the parent: it would take in the hidden ones too.
@@ -225,9 +227,10 @@ export function MultiSelect({
 
   // Filter options by search
   const filteredOptions = useMemo(() => {
-    if (!searchText) return flatOptions;
-    return flatOptions.filter(opt => searchIncludes(opt.label, searchText));
-  }, [flatOptions, searchText]);
+    const listed = flatOptions.filter(opt => !opt.hidden || value.includes(opt.value));
+    if (!searchText) return listed;
+    return listed.filter(opt => searchIncludes(opt.label, searchText));
+  }, [flatOptions, searchText, value]);
 
   // Select all / clear all - only affects visible (filtered) options
   const handleSelectAll = () => {

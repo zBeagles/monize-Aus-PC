@@ -4,7 +4,8 @@ import { cn, inputBaseClasses, inputErrorClasses } from '@/lib/utils';
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
-  options: Array<{ value: string; label: string; disabled?: boolean }>;
+  /** A `hidden` option is listed only while it is the selected one. */
+  options: Array<{ value: string; label: string; disabled?: boolean; hidden?: boolean }>;
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
@@ -37,7 +38,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           )}
           {...props}
         >
-          {options.map((option) => (
+          {options
+            .filter((option) => !option.hidden || option.value === (props.value ?? props.defaultValue))
+            .map((option) => (
             <option
               key={option.value}
               value={option.value}

@@ -92,7 +92,6 @@ import { TransactionSplit } from "../transactions/entities/transaction-split.ent
 import { tr } from "../i18n/translate";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
 import { insertCategoryIfAbsent } from "./insert-category-if-absent";
-import { unhideCategory } from "../categories/hidden-category";
 import { splitCategoryPath } from "./category-path.util";
 import { assertAccountCurrencyKindIn } from "../accounts/account-currency-kind.util";
 import { TransactionsService } from "../transactions/transactions.service";
@@ -839,8 +838,6 @@ export class ImportService {
     });
 
     if (existing) {
-      // The file files rows under it again, as it would recreate a deleted one.
-      if (existing.isHidden) await unhideCategory(manager, userId, existing.id);
       processedCategories.set(cacheKey, existing.id);
       return existing.id;
     }
@@ -2087,7 +2084,7 @@ export class ImportService {
     if (mappedCategoryIds.length > 0) {
       const foundCategories = await withScopedDb(this.dataSource, (manager) =>
         manager.getRepository(Category).find({
-          where: { id: In(mappedCategoryIds), userId, isHidden: false },
+          where: { id: In(mappedCategoryIds), userId },
           select: ["id"],
         }),
       );

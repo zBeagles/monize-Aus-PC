@@ -38,6 +38,7 @@ interface CategoryDetailHeaderProps {
   onDelete: () => void;
   /** Bring a hidden default back into use. */
   onUnhide: () => void;
+  onHide: () => void;
   /** Categories the caret beside the name can jump to. */
   categories: readonly Category[];
 }
@@ -59,6 +60,7 @@ export function CategoryDetailHeader({
   onEdit,
   onDelete,
   onUnhide,
+  onHide,
   categories,
 }: CategoryDetailHeaderProps) {
   const t = useTranslations('categoryDetail');
@@ -158,9 +160,14 @@ export function CategoryDetailHeader({
               <Button variant="outline" size="sm" onClick={onEdit}>
                 {t('header.edit')}
               </Button>
-              <Button variant="outline" size="sm" onClick={onDelete}>
-                {category.defaultKey ? t('header.hide') : t('header.delete')}
+              <Button variant="outline" size="sm" onClick={onHide}>
+                {t('header.hide')}
               </Button>
+              {!category.defaultKey && (
+                <Button variant="outline" size="sm" onClick={onDelete}>
+                  {t('header.delete')}
+                </Button>
+              )}
             </>
           )}
         </div>

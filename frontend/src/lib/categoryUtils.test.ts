@@ -412,3 +412,17 @@ describe('buildCategoryPickerOptions (INV-CATEGORY-001)', () => {
     expect(labels('category')).toEqual(['Dining', 'Groceries']);
   });
 });
+
+describe('hidden categories in the pickers', () => {
+  const categories = [
+    { id: 'a', name: 'Food', parentId: null, categoryType: 'expense' },
+    { id: 'b', name: 'Old', parentId: null, categoryType: 'expense', isHidden: true },
+  ] as any;
+
+  it('flags them so a picker lists them only when selected', () => {
+    expect(getCategorySelectOptions(categories).map((o) => o.hidden)).toEqual([undefined, true]);
+    expect(
+      buildCategoryPickerOptions(categories, 'category', (c) => ({ value: c.id })),
+    ).toEqual([{ value: 'a' }, { value: 'b', hidden: true }]);
+  });
+});

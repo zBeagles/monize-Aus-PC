@@ -43,6 +43,7 @@ function buildCategoryActions(
   labels: { edit: string; delete: string; hide: string; unhide: string },
   handlers: {
     onEdit: (category: Category) => void;
+    onHide: (category: Category) => void;
     onDeleteClick: (category: Category) => void;
     onUnhide: (category: Category) => void;
   },
@@ -59,7 +60,6 @@ function buildCategoryActions(
       },
     ];
   }
-  const isDefault = Boolean(category.defaultKey);
   return [
     {
       key: 'edit',
@@ -69,13 +69,22 @@ function buildCategoryActions(
       onClick: () => handlers.onEdit(category),
     },
     {
+      key: 'hide',
+      label: labels.hide,
+      icon: 'hide',
+      tone: 'warning',
+      onClick: () => handlers.onHide(category),
+      hidden: category.isSystem,
+    },
+    {
       key: 'delete',
-      label: isDefault ? labels.hide : labels.delete,
-      icon: isDefault ? 'hide' : 'delete',
+      label: labels.delete,
+      icon: 'delete',
       tone: 'delete',
       destructive: true,
       onClick: () => handlers.onDeleteClick(category),
-      hidden: category.isSystem,
+      // A default category is never deleted.
+      hidden: category.isSystem || Boolean(category.defaultKey),
     },
   ];
 }
@@ -185,6 +194,7 @@ interface CategoryRowProps {
   onEdit: (category: Category) => void;
   onDeleteClick: (category: Category) => void;
   onUnhide: (category: Category) => void;
+  onHide: (category: Category) => void;
   onViewTransactions: (category: Category) => void;
   index: number;
   getRowHandlers: (category: Category) => RowPressHandlers;
@@ -210,6 +220,7 @@ const CategoryRow = memo(function CategoryRow({
   onEdit,
   onDeleteClick,
   onUnhide,
+  onHide,
   onViewTransactions,
   index,
   getRowHandlers,
@@ -230,9 +241,9 @@ const CategoryRow = memo(function CategoryRow({
         hide: t('list.hide'),
         unhide: t('list.unhide'),
       },
-      { onEdit, onDeleteClick, onUnhide },
+      { onEdit, onDeleteClick, onUnhide, onHide },
     ),
-    [category, t, tc, onEdit, onDeleteClick, onUnhide],
+    [category, t, tc, onEdit, onDeleteClick, onUnhide, onHide],
   );
 
   // Dense rows drop to the bare colour dot: an icon at that row height is
@@ -498,6 +509,20 @@ export function CategoryList({
     [t, onRefresh],
   );
 
+  const handleHide = useCallback(
+    async (category: Category) => {
+      try {
+        await categoriesApi.hide(category.id);
+        toast.success(t('toasts.hidden'));
+        onRefresh();
+      } catch (error) {
+        toast.error(getErrorMessage(error, t('toasts.hideFailed')));
+        logger.error(error);
+      }
+    },
+    [t, onRefresh],
+  );
+
   const handleDeleteClick = useCallback((category: Category) => {
     if (category.isSystem) {
       toast.error(t('toasts.cannotDeleteSystem'));
@@ -521,20 +546,14 @@ export function CategoryList({
       // One request: the server moves the rows and deletes in one transaction,
       // so a refusal leaves everything where it was.
       await categoriesApi.delete(deleteCategory.id, reassignToCategoryId);
-      if (deleteCategory.defaultKey) {
-        // Hidden, not gone: the row stays, greyed.
-        toast.success(t('toasts.hidden'));
+      toast.success(t('toasts.deleted'));
+      if (onDelete) {
+        onDelete(deleteCategory.id);
+      }
+      // A reassign changed the target's count too, which dropping the row
+      // does not show.
+      if (!onDelete || reassignToCategoryId !== undefined) {
         onRefresh();
-      } else {
-        toast.success(t('toasts.deleted'));
-        if (onDelete) {
-          onDelete(deleteCategory.id);
-        }
-        // A reassign changed the target's count too, which dropping the row
-        // does not show.
-        if (!onDelete || reassignToCategoryId !== undefined) {
-          onRefresh();
-        }
       }
     } catch (error) {
       const entries = getRecordInUseEntries(error);
@@ -709,6 +728,7 @@ export function CategoryList({
                 onEdit={onEdit}
                 onDeleteClick={handleDeleteClick}
                 onUnhide={handleUnhide}
+                onHide={handleHide}
                 onViewTransactions={handleViewTransactions}
                 index={index}
                 getRowHandlers={getRowHandlers}
@@ -746,7 +766,7 @@ export function CategoryList({
                 hide: t('list.hide'),
                 unhide: t('list.unhide'),
               },
-              { onEdit, onDeleteClick: handleDeleteClick, onUnhide: handleUnhide },
+              { onEdit, onDeleteClick: handleDeleteClick, onUnhide: handleUnhide, onHide: handleHide },
             )
           : []}
         onClose={() => setActionSheet({ open: false, category: null })}

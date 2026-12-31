@@ -34,16 +34,19 @@ The defaults in `DEFAULT_AUTO_SIGN_OFF_KEYS` are created with Automatic sign off
 
 ## Hiding
 
-`DELETE /categories/:id` on a default hides it. The checks and effects are those
-of a delete: rows are moved or left uncategorized as asked, any other reference
-refuses it, and preferences that a delete clears are cleared. A hidden category:
+`POST /categories/:id/hide` hides any category but a system one, with its
+subcategories. It sets `is_hidden` and nothing else: rows, budgets, rules,
+payee defaults and reports keep using the category. `DELETE` on a default is
+refused. A hidden category:
 
-- is left out of every list except `GET /categories?includeHidden=true`, which
-  the Categories page shows greyed;
-- is refused wherever a category is chosen (`category-fit.ts`);
+- is left out of `GET /categories` unless `includeHidden=true` (the web app asks
+  for it) and out of the lists offered to a picker or an AI chooser;
+- is still accepted by every write (`category-fit.ts`), and is named wherever
+  an existing row or report uses it;
+- is flagged `hidden` on a picker option, which lists it only while selected;
 - cannot be edited or given a subcategory until unhidden
-  (`POST /categories/:id/unhide`);
-- is unhidden when an import files a row under its name.
+  (`POST /categories/:id/unhide`, which also unhides subcategories and parents);
+- stays hidden when an import files a row under its name.
 
 Undoing a hide unhides; undoing the creation of a category that has since become
 a default hides it. Undoing an older deletion of a category whose name a default
@@ -53,4 +56,4 @@ Reset and restore still remove every category.
 
 ## Moved defaults
 
-`MOVED_DEFAULTS` (`backend/src/categories/default-category-moves.ts`) lists each default the catalog has moved under another parent. The sync moves the existing row before planning, so its id and everything filed under it stay. A row under its old default name takes the new one; a renamed row keeps its name. A hidden new parent is shown again for a visible child. A row whose new place is taken (same name, another type, or the new entry already held) is released as the owner's own category and shown again. Restored backups carrying old keys go through the same path.
+`MOVED_DEFAULTS` (`backend/src/categories/default-category-moves.ts`) lists each default the catalog has moved under another parent. The sync moves the existing row before planning, so its id and everything filed under it stay. A row under its old default name takes the new one; a renamed row keeps its name. A hidden new parent is shown again for a visible child. A row whose new place is taken (same name, another type, or the new entry already held) is released as the owner's own category. Restored backups carrying old keys go through the same path.

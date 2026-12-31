@@ -540,7 +540,6 @@ function CategoryDetailContent() {
     [categoryId, close, loadData, tc],
   );
 
-  const isDefaultCategory = Boolean(detail?.category.defaultKey);
 
   // The same single reassign-and-delete request the categories list runs; success
   // leaves the page, since the category it described no longer exists.
@@ -549,7 +548,7 @@ function CategoryDetailContent() {
       try {
         await categoriesApi.delete(categoryId, reassignToCategoryId);
         // A default category is hidden; either way it has left the pickers.
-        toast.success(tc(isDefaultCategory ? 'toasts.hidden' : 'toasts.deleted'));
+        toast.success(tc('toasts.deleted'));
         router.push('/categories');
       } catch (err) {
         const entries = getRecordInUseEntries(err);
@@ -559,7 +558,7 @@ function CategoryDetailContent() {
           toast.error(
             getErrorMessage(
               err,
-              tc(isDefaultCategory ? 'toasts.hideFailed' : 'toasts.deleteFailed'),
+              tc('toasts.deleteFailed'),
             ),
           );
           logger.error(err);
@@ -568,8 +567,19 @@ function CategoryDetailContent() {
         setIsDeleting(false);
       }
     },
-    [categoryId, isDefaultCategory, router, tc],
+    [categoryId, router, tc],
   );
+
+  const handleHide = useCallback(async () => {
+    try {
+      await categoriesApi.hide(categoryId);
+      toast.success(tc('toasts.hidden'));
+      await loadData();
+    } catch (err) {
+      toast.error(getErrorMessage(err, tc('toasts.hideFailed')));
+      logger.error(err);
+    }
+  }, [categoryId, loadData, tc]);
 
   const handleUnhide = useCallback(async () => {
     try {
@@ -634,6 +644,7 @@ function CategoryDetailContent() {
           onEdit={() => openEdit(category)}
           onDelete={() => setIsDeleting(true)}
           onUnhide={handleUnhide}
+          onHide={handleHide}
           categories={categories}
         />
 

@@ -1631,3 +1631,22 @@ describe('Combobox', () => {
     });
   });
 });
+
+describe('Combobox hidden options', () => {
+  const options = [
+    { value: 'a', label: 'Food' },
+    { value: 'b', label: 'Old', hidden: true },
+  ];
+
+  it('does not offer a hidden option', () => {
+    render(<Combobox options={options} onChange={() => {}} />);
+    fireEvent.focus(screen.getByRole('textbox'));
+    expect(screen.getByText('Food')).toBeInTheDocument();
+    expect(screen.queryByText('Old')).not.toBeInTheDocument();
+  });
+
+  it('still names a hidden value it already holds', () => {
+    render(<Combobox options={options} value="b" onChange={() => {}} />);
+    expect(screen.getByRole('textbox')).toHaveValue('Old');
+  });
+});
