@@ -2,15 +2,35 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
+import { MultiSelect } from '@/components/ui/MultiSelect';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { MoneyField, PercentField, WholeField } from './FireFields';
 import { FireSpendingFill } from './FireSpendingFill';
-import type { FireInputs, FireMortgageInputs } from '@/types/fire';
+import { accountOptions } from './FirePeopleSection';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { accountsInUse } from '@/lib/fire';
+import type { Account, AccountType } from '@/types/account';
+import {
+  MAX_FIRE_LINKED_ACCOUNTS,
+  type FireHomeLoan,
+  type FireInputs,
+  type FireMortgageInputs,
+} from '@/types/fire';
 
 interface FireAssumptionsSectionProps {
   inputs: FireInputs;
   onChange: (inputs: FireInputs) => void;
+  /** The owner's Monize accounts; null when they could not be loaded. */
+  accounts: Account[] | null;
+  /** The picked home loans as last projected; null while unknown. */
+  linkedHomeLoans: FireHomeLoan[] | null;
 }
+
+const isHomeLoan = (type: AccountType): boolean => type === 'LOAN' || type === 'MORTGAGE';
+
+/** An interest-only or linear mortgage has no level repayment to run. */
+const isLevelRepayment = (account: Account): boolean =>
+  account.mortgageType !== 'INTEREST_ONLY' && account.mortgageType !== 'LINEAR';
 
 const EMPTY_MORTGAGE: FireMortgageInputs = {
   balance: 0,
@@ -20,8 +40,25 @@ const EMPTY_MORTGAGE: FireMortgageInputs = {
 };
 
 /** Household spending, the mortgage, inflation and the three growth rates. */
-export function FireAssumptionsSection({ inputs, onChange }: FireAssumptionsSectionProps) {
+export function FireAssumptionsSection({
+  inputs,
+  onChange,
+  accounts,
+  linkedHomeLoans,
+}: FireAssumptionsSectionProps) {
   const t = useTranslations('fire.assumptions');
+  const { formatCurrency, formatPercent } = useNumberFormat();
+  const picked = inputs.homeLoanAccountIds ?? [];
+  const taken = accountsInUse(inputs);
+  const loanOptions = accountOptions(
+    accounts ?? [],
+    picked,
+    t('accountMissing'),
+    isHomeLoan,
+    isLevelRepayment,
+  ).filter(
+    (o) => picked.includes(o.value) || !taken.has(o.value),
+  );
   const set = (changes: Partial<FireInputs>) => onChange({ ...inputs, ...changes });
   const setMortgage = (changes: Partial<FireMortgageInputs>) =>
     set({ mortgage: { ...(inputs.mortgage ?? EMPTY_MORTGAGE), ...changes } });
@@ -69,11 +106,44 @@ export function FireAssumptionsSection({ inputs, onChange }: FireAssumptionsSect
         />
       </div>
       <FireSpendingFill
-        hasMortgage={inputs.mortgage !== null}
+        hasMortgage={inputs.mortgage !== null || picked.length > 0}
         onUse={(annualExpenses) => set({ annualExpenses })}
       />
 
       <h3 className="mt-6 text-sm font-medium text-gray-700 dark:text-gray-300">{t('mortgageTitle')}</h3>
+      <div className="mt-2 max-w-md">
+        <MultiSelect
+          label={t('homeLoans')}
+          placeholder={accounts ? t('homeLoansNone') : t('accountsUnavailable')}
+          options={loanOptions}
+          value={picked}
+          disabled={!accounts}
+          showSearch
+          onChange={(ids) => set({ homeLoanAccountIds: ids.slice(0, MAX_FIRE_LINKED_ACCOUNTS) })}
+        />
+      </div>
+      {picked.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-400">
+          {linkedHomeLoans === null ? (
+            <li>{t('homeLoansPending')}</li>
+          ) : linkedHomeLoans.length === 0 ? (
+            <li>{t('homeLoansPaid')}</li>
+          ) : (
+            linkedHomeLoans.map((loan) => (
+              <li key={loan.id}>
+                {t('homeLoanLine', {
+                  name: loan.name,
+                  balance: formatCurrency(loan.balance),
+                  rate: formatPercent(loan.interestRate * 100),
+                  repayment: formatCurrency(loan.repayment * loan.periodsPerYear),
+                  offset: formatCurrency(loan.offsetBalance),
+                })}
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+      <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">{t('homeLoansTyped')}</p>
       {inputs.mortgage === null ? (
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <p className="text-sm text-gray-600 dark:text-gray-400">{t('noMortgage')}</p>

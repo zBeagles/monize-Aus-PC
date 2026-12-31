@@ -361,6 +361,12 @@ export class FireInputsDto implements FireInputs {
   @Type(() => FireMortgageDto)
   mortgage: FireMortgageDto | null;
 
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_FIRE_LINKED_ACCOUNTS)
+  @IsUUID("all", { each: true })
+  homeLoanAccountIds?: string[];
+
   @IsArray()
   @ArrayMaxSize(MAX_FIRE_ADJUSTMENTS)
   @ValidateNested({ each: true })

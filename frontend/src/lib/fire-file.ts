@@ -221,7 +221,18 @@ export function matchFileAccounts(
     }),
   };
   return {
-    inputs: { ...inputs, people, ...(agePension && { agePension }) },
+    inputs: {
+      ...inputs,
+      people,
+      ...(agePension && { agePension }),
+      // Apart from the other picks: while the pension is off a loan may also
+      // sit in its lists, and must not vanish from here for it.
+      ...(inputs.homeLoanAccountIds && {
+        homeLoanAccountIds: [
+          ...new Set(inputs.homeLoanAccountIds.map(resolve)),
+        ].filter((id): id is string => id !== null),
+      }),
+    },
     unmatched,
   };
 }

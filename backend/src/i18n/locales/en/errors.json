@@ -623,7 +623,10 @@
     "accountPickedTwice": "An account can count only once: pick it in one place only",
     "accountNotFound": "An account picked for the FIRE planner no longer exists. Remove it from the scenario.",
     "accountUnpriced": "{{ name }} holds a security with no current price. Update its price on the Securities page, or remove the account from the scenario.",
-    "accountNoRate": "{{ name }} is in {{ from }} and there is no exchange rate to {{ to }}. Add one on the Currencies page, or remove the account from the scenario."
+    "accountNoRate": "{{ name }} is in {{ from }} and there is no exchange rate to {{ to }}. Add one on the Currencies page, or remove the account from the scenario.",
+    "homeLoanNotFound": "A home loan picked for the FIRE planner is no longer a loan or mortgage in Monize. Remove it from the scenario.",
+    "homeLoanIncomplete": "{{ name }} needs an interest rate, a repayment amount and how often it is paid. Add them on the account, or remove it from the home loans and type the loan in.",
+    "homeLoanMethod": "{{ name }} is interest-only or has a falling repayment, which the FIRE planner does not model. Remove it from the home loans."
   },
   "netWorth": {},
   "notifications": {

@@ -42,6 +42,17 @@ export interface FireOneOffAmount {
   amount: number;
 }
 
+/** A home loan read from a Monize account, as it stands today. */
+export interface FireHomeLoan {
+  id: string;
+  name: string;
+  balance: number;
+  interestRate: number;
+  offsetBalance: number;
+  repayment: number;
+  periodsPerYear: number;
+}
+
 export interface FireMortgageInputs {
   balance: number;
   interestRate: number;
@@ -139,6 +150,8 @@ export interface FireInputs {
   growthRateRetirement: number;
   superMustLastToAge: number;
   mortgage: FireMortgageInputs | null;
+  /** Monize loan and mortgage accounts repaid as well as `mortgage`. */
+  homeLoanAccountIds?: string[];
   adjustments: FireAdjustment[];
   /** Years of part-time work from the FIRE year, at each `partTimeSalary`. */
   partTimeYears?: number;
@@ -296,6 +309,8 @@ export interface FireProjection {
   linkedBalances: { nonSuper: number; super: number }[];
   /** What the accounts picked as other assets add to the Age Pension assets test. */
   linkedOtherAssets: number;
+  /** The picked home loans as the projection read them. */
+  linkedHomeLoans: FireHomeLoan[];
   /** The reporting currency the whole projection is in. */
   currency: string;
 }

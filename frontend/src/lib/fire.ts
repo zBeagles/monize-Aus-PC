@@ -105,6 +105,7 @@ export function pickedAccountIds(inputs: FireInputs): string[] {
     ...(pension?.homeAccountId ? [pension.homeAccountId] : []),
     ...(pension?.exemptAccountIds ?? []),
     ...(pension?.otherAssetAccountIds ?? []),
+    ...(inputs.homeLoanAccountIds ?? []),
   ];
 }
 

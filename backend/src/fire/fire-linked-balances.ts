@@ -60,7 +60,9 @@ export async function resolveLinkedBalances(
         ...(pension.exemptAccountIds ?? []),
       ]
     : [];
-  const named = [...all, ...exempt];
+  // A home loan is repaid by the plan, so it cannot also be taken off an
+  // asset or be counted anywhere else.
+  const named = [...all, ...exempt, ...(inputs.homeLoanAccountIds ?? [])];
   if (new Set(named).size !== named.length) {
     throw new BadRequestException(
       tr(

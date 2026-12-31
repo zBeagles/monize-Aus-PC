@@ -181,6 +181,7 @@ export function fireProjectionFixture(overrides: Partial<FireProjection['summary
     years: [row(2026, 'WORKING'), row(2035, 'BRIDGING'), row(2045, 'SUPER_ACCESSIBLE')],
     linkedBalances: [{ nonSuper: 0, super: 0 }],
     linkedOtherAssets: 0,
+    linkedHomeLoans: [],
     currency: 'AUD',
   };
 }

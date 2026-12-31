@@ -12,7 +12,7 @@ A FIRE (financial independence, retire early) projection answers one question: i
 - The owner's own tax brackets, Medicare levy, concessional cap, contributions tax, super earnings tax before and in retirement, transfer balance cap, capital gains rules (section 4b), Age Pension rates and thresholds (section 4c), minimum super withdrawals (section 4d), franking rate, how the non-super return arrives (franked, unfranked, discounted gains, other gains, unrealised) and what share of a withdrawal is a capital gain.
 - Saved scenarios (the spreadsheet's "Options"), stored as the inputs only. The projection is recomputed on every request, from the current calendar year.
 
-The outside-super return's income is taxed on its share of growth above inflation, not of nominal growth, which understates that tax. Out of scope: bring-forward and carry-forward contributions, sequence-of-returns risk, bracket indexation, the seniors and pensioners tax offset, a partner's death, and reading the mortgage (or its offset accounts) from a Monize loan. Division 293, the Medicare levy surcharge and starting balances from picked accounts were added later (section 4a).
+The outside-super return's income is taxed on its share of growth above inflation, not of nominal growth, which understates that tax. Out of scope: bring-forward and carry-forward contributions, sequence-of-returns risk, bracket indexation, the seniors and pensioners tax offset, a partner's death, and a future change to a loan's rate or repayment. Division 293, the Medicare levy surcharge and starting balances from picked accounts were added later (section 4a).
 
 Nothing is fetched. The projection reads only its inputs, so it works offline and under the internet-lookups switch.
 
@@ -104,6 +104,12 @@ Super in pension phase must pay out at least a share of its balance every year, 
 - `minimum = rate(age) * (super - accumulation part)` on the opening balance, once the person is in pension phase as section 4 defines it. What the transfer balance cap keeps in accumulation has no minimum. The law tests the balance and age at 1 July and rounds to $10; the planner uses the calendar year's opening balance and the age in the year, unrounded.
 - It pays the household's bills before anything outside super is sold. What the bills leave is invested outside super like any surplus, where its earnings are taxed and the Age Pension still counts it.
 - A row reports it as `superMinimumWithdrawal`, part of `superWithdrawals`.
+
+## 4e. Home loans from Monize (`fire-home-loans.ts`)
+
+`homeLoanAccountIds` names loan and mortgage accounts repaid as well as the typed `mortgage`. Each is read at projection time: what is owed (the account's balance), the annual rate in force today (the rate history, else the account's rate), the repayment in force today (`datedAnnuityPayment`, INV-LOAN-009: a rate change's own repayment plus the standing extra, else `paymentAmount`, which includes it) and `paymentFrequency`, and the money in its offset accounts today. A foreign-currency loan is converted at the balance's rate. A loan with nothing owing adds nothing. One still owing without a rate, repayment or frequency, or one that is no longer a loan or mortgage, refuses the projection naming it; it is never taken as zero.
+
+Each year makes the loan's own number of instalments: interest is `max(0, owing - offset) * rate / periodsPerYear`, then the repayment (or what is left) is paid. The year's total is deflated as the typed mortgage is. The rate, repayment and offset are held at today's figures, a first projection year counts a full year's instalments, and interest is charged per instalment rather than daily. A loan whose repayment does not cover its interest is paid to the end of the projection. An account can be a home loan or be counted or exempt elsewhere, not both. Interest-only and linear mortgages are refused. Fee lines are not included, and Canadian semi-annual compounding is not applied. An offset account also picked under a person counts twice; the guide says not to.
 
 ## 5. Missing data
 

@@ -258,19 +258,43 @@ function mortgageRepayments(
   endYear: number,
 ): Map<number, number> {
   const out = new Map<number, number>();
-  const m = inputs.mortgage;
-  if (!m || m.balance <= 0) return out;
-  const payment =
-    annualRepayment(m.balance, m.interestRate, m.yearsRemaining) +
-    m.extraAnnualRepayment;
-  let balance = m.balance;
-  for (let year = startYear; year <= endYear && balance > 0; year++) {
-    const owing = balance * (1 + m.interestRate);
-    const paid = Math.min(payment, owing);
-    balance = owing - paid;
+  const pay = (year: number, nominal: number): void => {
     const deflator = Math.pow(1 + inputs.inflationRate, year - startYear);
-    out.set(year, paid / deflator);
-    if (balance < SHORTFALL_EPSILON) balance = 0;
+    out.set(year, (out.get(year) ?? 0) + nominal / deflator);
+  };
+
+  const m = inputs.mortgage;
+  if (m && m.balance > 0) {
+    const payment =
+      annualRepayment(m.balance, m.interestRate, m.yearsRemaining) +
+      m.extraAnnualRepayment;
+    let balance = m.balance;
+    for (let year = startYear; year <= endYear && balance > 0; year++) {
+      const owing = balance * (1 + m.interestRate);
+      const paid = Math.min(payment, owing);
+      balance = owing - paid;
+      pay(year, paid);
+      if (balance < SHORTFALL_EPSILON) balance = 0;
+    }
+  }
+
+  // A Monize loan makes its own instalments, with interest charged between
+  // them on what its offset accounts do not cover.
+  for (const loan of inputs.homeLoans ?? []) {
+    const periodicRate = loan.interestRate / loan.periodsPerYear;
+    let balance = loan.balance;
+    for (let year = startYear; year <= endYear && balance > 0; year++) {
+      let paidInYear = 0;
+      for (let n = 0; n < loan.periodsPerYear && balance > 0; n++) {
+        const owing =
+          balance + Math.max(0, balance - loan.offsetBalance) * periodicRate;
+        const paid = Math.min(loan.repayment, owing);
+        balance = owing - paid;
+        paidInYear += paid;
+        if (balance < SHORTFALL_EPSILON) balance = 0;
+      }
+      pay(year, paidInYear);
+    }
   }
   return out;
 }

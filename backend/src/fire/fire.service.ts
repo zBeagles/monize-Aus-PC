@@ -22,6 +22,7 @@ import { analyseFire } from "./fire-analysis";
 import { projectFire } from "./fire-projection";
 import { AccountsService } from "../accounts/accounts.service";
 import { resolveLinkedBalances } from "./fire-linked-balances";
+import { resolveHomeLoans } from "./fire-home-loans";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { defaultFireInputs } from "./fire-defaults";
 
@@ -44,6 +45,27 @@ export class FireService {
     return defaultFireInputs();
   }
 
+  /** `inputs` with everything its picked accounts say filled in. */
+  private async resolve(userId: string, inputs: FireInputs) {
+    const resolved = await resolveLinkedBalances(
+      this.accountsService,
+      () => resolveUserDefaultCurrency(this.dataSource, userId),
+      userId,
+      inputs,
+    );
+    const homeLoans = await resolveHomeLoans(
+      this.dataSource,
+      this.accountsService,
+      userId,
+      inputs.homeLoanAccountIds ?? [],
+    );
+    return {
+      ...resolved,
+      inputs: { ...resolved.inputs, homeLoans },
+      linkedHomeLoans: homeLoans,
+    };
+  }
+
   /**
    * Projects `inputs` from the current calendar year, each person's starting
    * balances being their picked accounts' current value plus what they typed.
@@ -54,16 +76,12 @@ export class FireService {
     now: Date = new Date(),
   ): Promise<FireProjectionResult> {
     assertCoherent(inputs);
-    const resolved = await resolveLinkedBalances(
-      this.accountsService,
-      () => resolveUserDefaultCurrency(this.dataSource, userId),
-      userId,
-      inputs,
-    );
+    const resolved = await this.resolve(userId, inputs);
     return {
       ...projectFire(resolved.inputs, now.getFullYear()),
       linkedBalances: resolved.linkedBalances,
       linkedOtherAssets: resolved.linkedOtherAssets,
+      linkedHomeLoans: resolved.linkedHomeLoans,
       currency: resolved.currency,
     };
   }
@@ -80,12 +98,7 @@ export class FireService {
     now: Date = new Date(),
   ): Promise<FireAnalysisResult> {
     assertCoherent(inputs);
-    const resolved = await resolveLinkedBalances(
-      this.accountsService,
-      () => resolveUserDefaultCurrency(this.dataSource, userId),
-      userId,
-      inputs,
-    );
+    const resolved = await this.resolve(userId, inputs);
     const startYear = now.getFullYear();
     const { summary } = projectFire(resolved.inputs, startYear);
     const year = retireYear ?? summary.fireYear;
