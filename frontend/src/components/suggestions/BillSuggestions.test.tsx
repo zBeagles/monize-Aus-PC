@@ -3,7 +3,7 @@ import { render, screen, act } from '@/test/render';
 import { useAuthStore } from '@/store/authStore';
 import { BillSuggestions } from './BillSuggestions';
 
-const mockGetBills = vi.fn();
+const mockGetBills = vi.fn().mockResolvedValue({ suggestions: [], dismissed: [] });
 vi.mock('@/lib/suggestions', () => ({
   suggestionsApi: { getBills: (...a: unknown[]) => mockGetBills(...a) },
 }));
