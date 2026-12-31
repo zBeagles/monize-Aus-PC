@@ -39,7 +39,7 @@ export function useCategorySwitcher(
     const byId = new Map(categories.map((c) => [c.id, c]));
     // Tree order (each parent followed by its children, alphabetical per
     // level), exactly as the transaction form builds its category options.
-    return buildCategoryTree([...categories]).map(({ category }) => {
+    return buildCategoryTree(categories.filter((c) => !c.isHidden || c.id === currentId)).map(({ category }) => {
       const parent = category.parentId ? byId.get(category.parentId) : null;
       const label = parent ? `${parent.name}: ${category.name}` : category.name;
       return {
@@ -49,7 +49,7 @@ export function useCategorySwitcher(
         icon: categoryPickerIcon(category),
       };
     });
-  }, [categories]);
+  }, [categories, currentId]);
 
   return useMemo(
     () => ({

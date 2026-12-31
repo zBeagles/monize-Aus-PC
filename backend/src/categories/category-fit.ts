@@ -168,7 +168,7 @@ export async function fitCategory(
   const category = await m
     .getRepository(Category)
     .findOne({ where: { id: categoryId, userId } });
-  if (!category || category.isHidden) {
+  if (!category) {
     throw (options.notFound ?? categoryNotFound)();
   }
   if (!categoryFits(category, holder)) {
@@ -209,7 +209,7 @@ export async function fitCategories(
   }
   const found = await m.find(Category, { where: { id: In(ids), userId } });
   for (const category of found) {
-    if (!category.isHidden) byId.set(category.id, category);
+    byId.set(category.id, category);
   }
   const missing = ids.filter((id) => !byId.has(id));
   if (missing.length > 0) {
@@ -230,12 +230,6 @@ export async function fitCategories(
     }
   }
   return byId;
-}
-
-function assertNoneHidden(categories: readonly (Category | null)[]): void {
-  if (categories.some((category) => category?.isHidden)) {
-    throw categoryNotFound();
-  }
 }
 
 /**
@@ -263,7 +257,6 @@ export async function assertCategoriesTakeCategoryRows(
   const categories = await m
     .getRepository(Category)
     .find({ where: { id: In(ids), userId } });
-  assertNoneHidden(categories);
   const transfer = categories.find(
     (category) => category != null && isTransferCategory(category),
   );
@@ -283,7 +276,6 @@ export async function assertCategoryTakesCategoryRow(
   const category = await m
     .getRepository(Category)
     .findOne({ where: { id: categoryId, userId } });
-  assertNoneHidden([category]);
   if (category != null && isTransferCategory(category)) {
     throw transferCategoryRefusal(category.name);
   }

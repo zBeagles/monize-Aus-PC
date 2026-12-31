@@ -503,7 +503,6 @@ export class SuperannuationService {
     const found = await m.getRepository(Category).find({
       where: {
         userId,
-        isHidden: false,
         name: In(Object.values(SUPER_CATEGORY_NAMES)),
       },
     });

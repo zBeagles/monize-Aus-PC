@@ -1,5 +1,6 @@
 'use client';
 
+import { hiddenFlag } from '@/lib/category-type';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { UseFormRegister, FieldErrors } from 'react-hook-form';
@@ -85,6 +86,7 @@ export function OverpaymentRecognitionFields({
           value: category.id,
           label: parent ? `${parent.name}: ${category.name}` : category.name,
           icon: categoryPickerIcon(category),
+          ...hiddenFlag(category),
         };
       }),
     [categories],

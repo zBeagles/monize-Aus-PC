@@ -217,8 +217,7 @@ export async function findMissingReferences(
   return {
     accountIds: await missing(Account, ids.accountIds),
     payeeIds: await missing(Payee, ids.payeeIds),
-    // A hidden category reads as missing, as a deleted one does.
-    categoryIds: await missing(Category, ids.categoryIds, { isHidden: false }),
+    categoryIds: await missing(Category, ids.categoryIds),
     tagIds: await missing(Tag, ids.tagIds),
   };
 }

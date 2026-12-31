@@ -18,6 +18,8 @@ export interface ReceiptParserOption {
   label: string;
   /** The row's mark in a picker: a payee's favicon, a category's glyph. */
   icon?: ReactNode;
+  /** A hidden category: offered only where it is already chosen. */
+  hidden?: boolean;
 }
 
 /** An account a trade profile may name, or one a stored profile names. */
@@ -109,7 +111,7 @@ export function useReceiptParserLookups(): { state: ReceiptParserLookupsState; r
               payees,
             ),
             categories: withCategoryIcons(
-              getCategorySelectOptionsFor(categories, 'category').map(({ value, label }) => ({ value, label })),
+              getCategorySelectOptionsFor(categories, 'category').map(({ value, label, hidden }) => ({ value, label, ...(hidden && { hidden }) })),
               categories,
             ),
             accounts: toReceiptAccountOptions(accounts),

@@ -121,12 +121,7 @@
     "leaveUncategorized": "Leave uncategorized",
     "safeToDelete": "This category is not used. It can be safely deleted.",
     "usageUnknown": "Could not check where this category is used. If something still uses it, the delete is refused and nothing changes.",
-    "cannotUndo": "This action cannot be undone.",
-    "hideTitle": "Hide \"{name}\"",
-    "safeToHide": "This category is not used. It can be safely hidden.",
-    "hideUsageUnknown": "Could not check where this category is used. If something still uses it, hiding is refused and nothing changes.",
-    "hideNote": "This is a default category, so it is hidden rather than deleted. You can unhide it later; moved transactions stay where you move them.",
-    "hideConfirm": "Hide"
+    "cannotUndo": "This action cannot be undone."
   },
   "validation": {
     "nameRequired": "Category name is required"

@@ -23,7 +23,7 @@ describe('categoriesApi', () => {
   it('getAll fetches /categories', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [{ id: 'cat-1' }] });
     const result = await categoriesApi.getAll();
-    expect(apiClient.get).toHaveBeenCalledWith('/categories');
+    expect(apiClient.get).toHaveBeenCalledWith('/categories', { params: { includeHidden: true } });
     expect(result).toHaveLength(1);
   });
 
@@ -40,7 +40,7 @@ describe('categoriesApi', () => {
   it('getAll asks for usage counts only with withUsage', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
     await categoriesApi.getAll({ withUsage: true });
-    expect(apiClient.get).toHaveBeenCalledWith('/categories', { params: { usage: true } });
+    expect(apiClient.get).toHaveBeenCalledWith('/categories', { params: { usage: true, includeHidden: true } });
   });
 
   it('getById fetches /categories/:id', async () => {

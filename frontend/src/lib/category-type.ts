@@ -114,3 +114,7 @@ export function createdCategoryTypeFor(holder: CategoryHolder): CategoryType | u
       return undefined;
   }
 }
+
+/** Marks a hidden category's option: the pickers list it only when selected. */
+export const hiddenFlag = (category: { isHidden?: boolean }) =>
+  category.isHidden ? { hidden: true as const } : {};

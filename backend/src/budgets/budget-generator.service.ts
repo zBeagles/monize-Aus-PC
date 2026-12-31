@@ -294,7 +294,7 @@ export class BudgetGeneratorService {
       if (categoryIds.length > 0) {
         const uniqueIds = [...new Set(categoryIds)];
         const ownedCategories = await m.getRepository(Category).find({
-          where: { id: In(uniqueIds), userId, isHidden: false },
+          where: { id: In(uniqueIds), userId },
           select: ["id"],
         });
         const ownedIds = new Set(ownedCategories.map((c) => c.id));

@@ -25,6 +25,8 @@ export interface IconSelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Listed only while it is the selected one. */
+  hidden?: boolean;
   /** A mark drawn before the label, in the list and in the closed field. */
   icon?: ReactNode;
 }
@@ -121,7 +123,7 @@ export const IconSelect = forwardRef<HTMLSelectElement, IconSelectProps>(functio
   {
     label,
     error,
-    options,
+    options: allOptions,
     className,
     id,
     value,
@@ -160,11 +162,15 @@ export const IconSelect = forwardRef<HTMLSelectElement, IconSelectProps>(functio
     [ref],
   );
 
-  const firstEnabled = options.find((o) => !o.disabled && o.value !== SEPARATOR_VALUE)?.value ?? '';
+  const firstEnabled = allOptions.find((o) => !o.disabled && !o.hidden && o.value !== SEPARATOR_VALUE)?.value ?? '';
   const [ownValue, setOwnValue] = useState<string>(() =>
     defaultValue != null ? String(defaultValue) : firstEnabled,
   );
   const current = value != null ? String(value) : ownValue;
+  const options = useMemo(
+    () => allOptions.filter((o) => !o.hidden || o.value === current),
+    [allOptions, current],
+  );
   const selected = options.find((o) => o.value === current && o.value !== SEPARATOR_VALUE);
 
   const [placement, setPlacement] = useState<ListPlacement | null>(null);

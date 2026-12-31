@@ -321,15 +321,14 @@ CREATE TABLE categories (
     -- not assigned, and a child inherits its parent's. FK added after household_members.
     household_member_id UUID,
     -- The default-catalog entry this category is (docs/specs/default-categories.md);
-    -- NULL for one the person made. A default is hidden, never deleted.
+    -- NULL for one the person made. A default is never deleted; any category
+    -- can be hidden from the selection lists (is_hidden).
     default_key VARCHAR(150),
     is_hidden BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(user_id, name, parent_id),
     CONSTRAINT chk_categories_category_type
-        CHECK (category_type IN ('income', 'expense', 'transfer')),
-    CONSTRAINT chk_categories_hidden_is_default
-        CHECK (NOT is_hidden OR default_key IS NOT NULL)
+        CHECK (category_type IN ('income', 'expense', 'transfer'))
 );
 
 CREATE INDEX idx_categories_user ON categories(user_id);

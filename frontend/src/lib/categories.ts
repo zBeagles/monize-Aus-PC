@@ -31,20 +31,24 @@ export const categoriesApi = {
   // Get all categories. `withUsage` adds usageCount (what a delete refuses
   // for); only the Categories page, which shows it, asks.
   getAll: async (
-    options: { withUsage?: boolean; includeHidden?: boolean } = {},
+    options: { withUsage?: boolean } = {},
   ): Promise<Category[]> => {
     // The usage variant is never cached: a new rule, budget line or schedule
     // changes it without touching a category, so a cached copy would lie.
     if (options.withUsage === true) {
       const response = await apiClient.get<Category[]>('/categories', {
-        params: { usage: true, ...(options.includeHidden && { includeHidden: true }) },
+        params: { usage: true, includeHidden: true },
       });
       return response.data;
     }
+    // Hidden ones come too, so existing rows and reports can name them; the
+    // pickers leave them out.
     return dedupe(
       'categories:all',
       async () => {
-        const response = await apiClient.get<Category[]>('/categories');
+        const response = await apiClient.get<Category[]>('/categories', {
+          params: { includeHidden: true },
+        });
         return response.data;
       },
       300_000, // 5 min - categories rarely change
@@ -72,14 +76,20 @@ export const categoriesApi = {
     return response.data;
   },
 
-  // Bring a hidden default category back into use.
+  // Take a category and its subcategories out of the selection lists.
+  hide: async (id: string): Promise<void> => {
+    await apiClient.post(`/categories/${id}/hide`);
+    invalidateCache('categories:');
+  },
+
+  // Bring a hidden category back into use.
   unhide: async (id: string): Promise<void> => {
     await apiClient.post(`/categories/${id}/unhide`);
     invalidateCache('categories:');
     invalidateCache('budgets:');
   },
 
-  // Delete category (a default one is hidden instead). With `reassignTo` (a category id or null for
+  // Delete category. With `reassignTo` (a category id or null for
   // uncategorized) its rows move first, in the same server transaction as the
   // delete, so a refused delete has moved nothing.
   delete: async (id: string, reassignTo?: string | null): Promise<void> => {

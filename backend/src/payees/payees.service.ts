@@ -532,7 +532,7 @@ export class PayeesService {
       const defaultCategoryId = input.defaultCategoryId ?? null;
       if (defaultCategoryId) {
         const cat = await m.getRepository(Category).findOne({
-          where: { id: defaultCategoryId, userId, isHidden: false },
+          where: { id: defaultCategoryId, userId },
         });
         if (!cat) {
           throw new NotFoundException(
@@ -570,7 +570,7 @@ export class PayeesService {
   ): Promise<{ id: string; name: string }> {
     const match = await withScopedDb(this.dataSource, async (m) => {
       const categories = await m.getRepository(Category).find({
-        where: { userId, isHidden: false },
+        where: { userId },
         select: ["id", "name", "parentId", "categoryType"],
       });
       const [resolution] = resolveCategoryNamePaths(categories, [categoryName]);
@@ -1870,7 +1870,7 @@ export class PayeesService {
     if (uniqueCategoryIds.length > 0) {
       const ownedCategories = await withScopedDb(this.dataSource, (m) =>
         m.getRepository(Category).find({
-          where: { id: In(uniqueCategoryIds), userId, isHidden: false },
+          where: { id: In(uniqueCategoryIds), userId },
           select: ["id", "name", "categoryType"],
         }),
       );

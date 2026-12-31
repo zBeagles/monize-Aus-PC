@@ -329,8 +329,20 @@ export class CategoriesController {
     return this.categoriesService.remove(req.user.id, id, reassignTo);
   }
 
+  @Post(":id/hide")
+  @ApiOperation({ summary: "Take a category out of the selection lists" })
+  @ApiParam({ name: "id", description: "Category UUID" })
+  @ApiResponse({ status: 201, description: "Category hidden" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  @ApiResponse({ status: 404, description: "Category not found" })
+  @AllowDelegate()
+  @DelegateRequiresCapability("categories", "delete")
+  hide(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
+    return this.categoriesService.hide(req.user.id, id);
+  }
+
   @Post(":id/unhide")
-  @ApiOperation({ summary: "Bring a hidden default category back into use" })
+  @ApiOperation({ summary: "Bring a hidden category back into use" })
   @ApiParam({ name: "id", description: "Category UUID" })
   @ApiResponse({ status: 201, description: "Category unhidden" })
   @ApiResponse({ status: 401, description: "Unauthorized" })

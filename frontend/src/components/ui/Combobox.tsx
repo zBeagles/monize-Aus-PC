@@ -14,6 +14,8 @@ interface ComboboxOption {
   subtitle?: string;
   /** Additional search terms that participate in filtering but are not displayed by default */
   keywords?: string[];
+  /** Not offered in the list, but still names the value it already holds. */
+  hidden?: boolean;
   /**
    * A mark drawn before the label in the list: a payee's favicon, a
    * category's glyph. Decoration only; the label is what is matched and typed.
@@ -379,12 +381,16 @@ export function Combobox({
   // When not filtering: priority values first, then alphabetical.
   // Each option's search keys are worked out once per options list, not once
   // per keystroke or highlight move.
-  const searchIndex = useMemo(() => options.map(indexOption), [options]);
+  const listed = useMemo(
+    () => options.filter((option) => !option.hidden || option.value === value),
+    [options, value],
+  );
+  const searchIndex = useMemo(() => listed.map(indexOption), [listed]);
   const { options: filteredOptions, matchedAliases } = useMemo(
     () => (isTyping && filterText)
       ? filterAndRank(searchIndex, filterText)
-      : { options: sortByPriority(options, priorityValues), matchedAliases: NO_ALIASES },
-    [isTyping, filterText, searchIndex, options, priorityValues],
+      : { options: sortByPriority(listed, priorityValues), matchedAliases: NO_ALIASES },
+    [isTyping, filterText, searchIndex, listed, priorityValues],
   );
 
   // Check if input matches an existing option exactly

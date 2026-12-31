@@ -87,7 +87,7 @@ export function useCommandPaletteData(reachable: ReadonlySet<string>) {
     void Promise.all([
       read(can('/accounts'), () => accountsApi.getAll()),
       read(can('/payees'), () => payeesApi.getAll()),
-      read(can('/categories'), () => categoriesApi.getAll()),
+      read(can('/categories'), async () => (await categoriesApi.getAll()).filter((c) => !c.isHidden)),
       read(can('/bills'), () => scheduledTransactionsApi.getAll()),
       read(can('/securities'), () => investmentsApi.getSecurities()),
       read(can('/reports'), () => customReportsApi.getAll()),

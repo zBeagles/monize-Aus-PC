@@ -86,7 +86,7 @@ export function DeleteCategoryDialog({
     excludeIds.add(category.id);
     collectChildren(category.id);
 
-    return buildCategoryTree(categories, excludeIds);
+    return buildCategoryTree(categories, excludeIds).filter(({ category: c }) => !c.isHidden);
   };
 
   const availableCategories = getAvailableCategories();
@@ -101,7 +101,6 @@ export function DeleteCategoryDialog({
   // Don't render if no category (Modal handles isOpen check)
   if (!category) return null;
   // A default category is hidden instead, with the same checks and moves.
-  const hide = Boolean(category.defaultKey);
 
   return (
     <Modal
@@ -109,7 +108,7 @@ export function DeleteCategoryDialog({
       onClose={onCancel}
       maxWidth="md"
       className="p-6"
-      title={t(hide ? 'deleteDialog.hideTitle' : 'deleteDialog.title', { name: category.name })}
+      title={t('deleteDialog.title', { name: category.name })}
     >
       {/* Not a ConfirmDialog: the body holds the reassignment picker, which a
           confirmation's one paragraph cannot. */}
@@ -120,7 +119,7 @@ export function DeleteCategoryDialog({
         </div>
       ) : usageFailed ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          {t(hide ? 'deleteDialog.hideUsageUnknown' : 'deleteDialog.usageUnknown')}
+          {t('deleteDialog.usageUnknown')}
         </p>
       ) : usage && usage.count > 0 ? (
         <div>
@@ -158,12 +157,12 @@ export function DeleteCategoryDialog({
         </div>
       ) : (
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          {t(hide ? 'deleteDialog.safeToHide' : 'deleteDialog.safeToDelete')}
+          {t('deleteDialog.safeToDelete')}
         </p>
       )}
 
       <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-        {t(hide ? 'deleteDialog.hideNote' : 'deleteDialog.cannotUndo')}
+        {t('deleteDialog.cannotUndo')}
       </p>
 
       <div className="mt-6 flex justify-end gap-3">
@@ -171,7 +170,7 @@ export function DeleteCategoryDialog({
           {tc('cancel')}
         </Button>
         <Button variant="danger" onClick={handleConfirm} disabled={isLoading}>
-          {hide ? t('deleteDialog.hideConfirm') : tc('delete')}
+          {tc('delete')}
         </Button>
       </div>
     </Modal>

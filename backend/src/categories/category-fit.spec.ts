@@ -234,7 +234,7 @@ describe("a hidden category", () => {
     }),
   } as unknown as EntityManager;
 
-  it("cannot be chosen, as a deleted one cannot", async () => {
+  it("still fits the rows that already name it", async () => {
     for (const attempt of [
       fitCategory(manager, "user-1", "c1", "category"),
       fitCategories(manager, "user-1", [
@@ -243,7 +243,7 @@ describe("a hidden category", () => {
       assertCategoryTakesCategoryRow(manager, "user-1", "c1"),
       assertCategoriesTakeCategoryRows(manager, "user-1", ["c1"]),
     ]) {
-      await expect(attempt).rejects.toBeInstanceOf(NotFoundException);
+      await attempt;
     }
   });
 });

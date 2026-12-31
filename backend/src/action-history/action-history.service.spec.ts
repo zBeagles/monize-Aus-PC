@@ -1240,6 +1240,33 @@ describe("ActionHistoryService", () => {
     });
   });
 
+  describe("redoing a hide", () => {
+    it("flips the recorded rows without refusing a category in use", async () => {
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "delete",
+        entityType: "category",
+        entityId: "cat-1",
+        isUndone: true,
+        beforeData: {
+          id: "cat-1",
+          name: "Food",
+          hidden: true,
+          hiddenIds: ["cat-1"],
+        },
+        afterData: null,
+      });
+      mockQueryRunner.query.mockResolvedValue([{ count: 3 }]);
+
+      await service.redo(userId);
+
+      expect(mockQueryRunner.query).toHaveBeenCalledWith(
+        expect.stringContaining("SET is_hidden = $3"),
+        [["cat-1"], userId, true],
+      );
+    });
+  });
+
   describe("a category delete that moved rows (reassignTo)", () => {
     const moved = {
       to: "cat-2",

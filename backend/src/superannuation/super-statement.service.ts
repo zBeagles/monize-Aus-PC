@@ -7,7 +7,6 @@ import {
 import { DataSource, EntityManager } from "typeorm";
 import { Account } from "../accounts/entities/account.entity";
 import { CategoriesService } from "../categories/categories.service";
-import { unhideCategory } from "../categories/hidden-category";
 import { Category } from "../categories/entities/category.entity";
 import { Currency } from "../currencies/entities/currency.entity";
 import { todayYMD } from "../common/date-utils";
@@ -301,7 +300,6 @@ export class SuperStatementService {
       .getRepository(Category)
       .findOne({ where: { userId, name } });
     // Returns are about to be filed under it, so it is back in use.
-    if (existing?.isHidden) await unhideCategory(m, userId, existing.id);
     return existing?.id ?? null;
   }
 }

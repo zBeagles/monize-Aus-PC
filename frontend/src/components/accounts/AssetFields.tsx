@@ -6,7 +6,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { Combobox } from '@/components/ui/Combobox';
 import { Category } from '@/types/category';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
-import { categoriesForHolder } from '@/lib/category-type';
+import { categoriesForHolder, hiddenFlag } from '@/lib/category-type';
 
 interface AssetFieldsProps {
   categories: Category[];
@@ -53,6 +53,7 @@ export function AssetFields({
             ? `${categories.find(p => p.id === c.parentId)?.name || ''}: ${c.name}`
             : c.name,
           icon: categoryPickerIcon(c),
+          ...hiddenFlag(c),
         })).sort((a, b) => a.label.localeCompare(b.label))}
         value={selectedAssetCategoryId}
         initialDisplayValue={assetCategoryName || accountAssetCategoryId ? categories.find(c => c.id === (selectedAssetCategoryId || accountAssetCategoryId))?.name : ''}

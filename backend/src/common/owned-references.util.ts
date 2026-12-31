@@ -48,9 +48,7 @@ export async function assertCategoryOwned(
 ): Promise<void> {
   if (!id) return;
   if (
-    (await m
-      .getRepository(Category)
-      .count({ where: { id, userId, isHidden: false } })) === 0
+    (await m.getRepository(Category).count({ where: { id, userId } })) === 0
   ) {
     throw categoryNotFound();
   }

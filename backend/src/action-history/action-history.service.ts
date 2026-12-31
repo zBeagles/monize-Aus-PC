@@ -67,7 +67,8 @@ import { withResolvedMortgageTypeProperty } from "../accounts/legacy-mortgage-ty
 import { withResolvedCategoryTypeProperty } from "../categories/legacy-income-flag.util";
 import { Category } from "../categories/entities/category.entity";
 import {
-  clearHiddenPreferences,
+  hideCategory,
+  setCategoriesHidden,
   unhideCategory,
 } from "../categories/hidden-category";
 import { Payee } from "../payees/entities/payee.entity";
@@ -1118,7 +1119,10 @@ export class ActionHistoryService {
     }
     // Undoing a create (or redoing a delete) removes the row; the schema's
     // CASCADE / SET NULL would take or orphan whatever now uses it (#2368).
-    if (action.action === "create") {
+    // The redo of a hide only flips a flag, so a category in use is no bar.
+    const redoesHide =
+      entityType === "category" && action.afterData?.hidden === true;
+    if (action.action === "create" && !redoesHide) {
       await assertNoReferencesBeforeDelete(action, manager, isRedo);
     }
     switch (entityType) {
@@ -2977,8 +2981,7 @@ export class ActionHistoryService {
   }
 
   /**
-   * A default category is hidden, never deleted (docs/specs/default-categories.md):
-   * the undo of a hide unhides it, its redo hides it again, undoing the creation
+   * The undo of a hide unhides it, its redo hides it again, undoing the creation
    * of a category that has since become a default hides it, and redoing that
    * creation unhides it.
    */
@@ -2990,7 +2993,22 @@ export class ActionHistoryService {
     if (!id) return false;
     // A redo arrives inverted, with the hide's snapshot in `afterData`.
     if (action.action === "delete" && action.beforeData?.hidden === true) {
-      await unhideCategory(manager, action.userId, id);
+      const ids = action.beforeData.hiddenIds;
+      // A hide recorded before the ids were kept brings the whole line back.
+      if (Array.isArray(ids)) {
+        await setCategoriesHidden(manager, action.userId, ids, false);
+      } else {
+        await unhideCategory(manager, action.userId, id);
+      }
+      return true;
+    }
+    if (action.action === "create" && action.afterData?.hidden === true) {
+      const ids = action.afterData.hiddenIds;
+      if (Array.isArray(ids)) {
+        await setCategoriesHidden(manager, action.userId, ids, true);
+      } else {
+        await hideCategory(manager, action.userId, id);
+      }
       return true;
     }
     if (action.action !== "create" && action.action !== "delete") return false;
@@ -3008,12 +3026,7 @@ export class ActionHistoryService {
       return true;
     }
     if (!current?.default_key) return false;
-    await clearHiddenPreferences(manager, action.userId, id);
-    await manager.update(
-      Category,
-      { id, userId: action.userId },
-      { isHidden: true },
-    );
+    await hideCategory(manager, action.userId, id);
     return true;
   }
 

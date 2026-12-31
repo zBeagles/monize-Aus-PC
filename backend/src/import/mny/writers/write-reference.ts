@@ -12,7 +12,6 @@ import {
   defaultTaxExcluded,
 } from "../../../categories/default-categories";
 import { insertCategoryIfAbsent } from "../../insert-category-if-absent";
-import { unhideCategory } from "../../../categories/hidden-category";
 import {
   MappedAccount,
   MappedCategory,
@@ -225,9 +224,8 @@ export async function writeCategories(
 
   const existing = await repo.find({
     where: { userId },
-    select: ["id", "name", "parentId", "isHidden"],
+    select: ["id", "name", "parentId"],
   });
-  const hidden = new Set(existing.filter((c) => c.isHidden).map((c) => c.id));
   // Keyed by name + parent id, matching the uniqueness the app enforces.
   const existingByKey = new Map(
     existing.map((category) => [
@@ -244,7 +242,6 @@ export async function writeCategories(
 
     const already = existingByKey.get(key);
     if (already) {
-      if (hidden.has(already)) await unhideCategory(manager, userId, already);
       idByFullName.set(category.fullName, already);
       continue;
     }

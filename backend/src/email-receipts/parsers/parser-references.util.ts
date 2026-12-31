@@ -68,7 +68,7 @@ export async function assertParserReferencesOwned(
   }
   if (refs.categoryIds.length > 0) {
     const owned = await m.getRepository(Category).count({
-      where: { userId, id: In([...refs.categoryIds]), isHidden: false },
+      where: { userId, id: In([...refs.categoryIds]) },
     });
     if (owned !== refs.categoryIds.length) {
       throw new BadRequestException(
