@@ -245,6 +245,19 @@ describe("FireService", () => {
     });
   });
 
+  it("refuses a home loan that is also counted elsewhere", async () => {
+    await expect(
+      service.project(userId, {
+        ...inputs,
+        homeLoanAccountIds: ["loan"],
+        agePension: {
+          ...defaultAgePension(),
+          otherAssetAccountIds: ["loan"],
+        },
+      }),
+    ).rejects.toThrow(/count only once/);
+  });
+
   it("refuses an account it cannot value, naming it, rather than counting zero", async () => {
     getLlmAccounts.mockResolvedValue({
       defaultCurrency: "AUD",

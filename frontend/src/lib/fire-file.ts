@@ -221,7 +221,14 @@ export function matchFileAccounts(
     }),
   };
   return {
-    inputs: { ...inputs, people, ...(agePension && { agePension }) },
+    inputs: {
+      ...inputs,
+      people,
+      ...(agePension && { agePension }),
+      ...(inputs.homeLoanAccountIds && {
+        homeLoanAccountIds: resolveAll(inputs.homeLoanAccountIds),
+      }),
+    },
     unmatched,
   };
 }
