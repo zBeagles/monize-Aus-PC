@@ -993,9 +993,9 @@ describe("AiReviewRequestsService.isProfileProposal (email-receipts design 7.1)"
     const { service, manager } = setup();
     manager.query.mockResolvedValue([{ id: REQUEST }]);
 
-    await expect(
-      service.isProfileProposal(USER, REQUEST, KEY),
-    ).resolves.toBe(true);
+    await expect(service.isProfileProposal(USER, REQUEST, KEY)).resolves.toBe(
+      true,
+    );
 
     const [sql, params] = manager.query.mock.calls[0];
     expect(String(sql)).toContain("kind IN ('email_receipt', 'email_trade')");
@@ -1010,9 +1010,9 @@ describe("AiReviewRequestsService.isProfileProposal (email-receipts design 7.1)"
   it("refuses a request that is not found, is another user's, is another kind or key, or is not proposed", async () => {
     const { service, manager } = setup();
     manager.query.mockResolvedValue([]);
-    await expect(
-      service.isProfileProposal(USER, REQUEST, KEY),
-    ).resolves.toBe(false);
+    await expect(service.isProfileProposal(USER, REQUEST, KEY)).resolves.toBe(
+      false,
+    );
   });
 });
 

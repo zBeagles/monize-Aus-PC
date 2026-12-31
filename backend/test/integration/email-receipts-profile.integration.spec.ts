@@ -1240,11 +1240,7 @@ describe("email receipts: what a profile configures (integration)", () => {
       const requests = module.get(AiReviewRequestsService);
       expect(
         await asAlice(() =>
-          requests.isProfileProposal(
-            aliceId,
-            request.id,
-            "email-receipts",
-          ),
+          requests.isProfileProposal(aliceId, request.id, "email-receipts"),
         ),
       ).toBe(true);
       expect(
@@ -1255,11 +1251,7 @@ describe("email receipts: what a profile configures (integration)", () => {
       await asAgentProposal();
       expect(
         await asAlice(() =>
-          requests.isProfileProposal(
-            aliceId,
-            request.id,
-            "email-receipts",
-          ),
+          requests.isProfileProposal(aliceId, request.id, "email-receipts"),
         ),
       ).toBe(false);
     });
@@ -1363,7 +1355,7 @@ describe("email receipts: what a profile configures (integration)", () => {
 
     it("counts each approval against the daily limit and refuses the ones past it, one by one", async () => {
       const { requests } = await proposeThree();
-      await db.query(`UPDATE ai_review_requests SET claimed_by = \'agent-1\'`);
+      await db.query(`UPDATE ai_review_requests SET claimed_by = 'agent-1'`);
       await asAlice(() =>
         limiter.record(aliceId, "update_transaction", AI_DAILY_WRITE_LIMIT - 1),
       );
