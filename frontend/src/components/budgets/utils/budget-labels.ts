@@ -8,6 +8,7 @@ export const STRATEGY_LABELS: Record<string, string> = {
 
 export const BUDGET_TYPE_LABELS: Record<string, string> = {
   MONTHLY: 'Monthly',
+  QUARTERLY: 'Quarterly',
   ANNUAL: 'Annual',
   PAY_PERIOD: 'Pay Period',
 };

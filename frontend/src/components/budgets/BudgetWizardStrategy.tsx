@@ -27,7 +27,7 @@ interface BudgetWizardStrategyProps {
   onBack: () => void;
 }
 
-const BUDGET_TYPE_VALUES = ['MONTHLY', 'ANNUAL', 'PAY_PERIOD'] as const;
+const BUDGET_TYPE_VALUES = ['MONTHLY', 'QUARTERLY', 'ANNUAL', 'PAY_PERIOD'] as const;
 const ROLLOVER_VALUES = ['NONE', 'MONTHLY', 'QUARTERLY', 'ANNUAL'] as const;
 
 export function BudgetWizardStrategy({

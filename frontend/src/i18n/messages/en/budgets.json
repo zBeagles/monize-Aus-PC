@@ -91,6 +91,7 @@
     "saveChanges": "Save Changes",
     "typeOptions": {
       "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
       "ANNUAL": "Annual",
       "PAY_PERIOD": "Pay Period"
     },
@@ -374,6 +375,7 @@
     "categoriesAndTransfers": "{categories} categories and {transfers} transfers selected",
     "budgetTypeOptions": {
       "MONTHLY": "Monthly",
+      "QUARTERLY": "Quarterly",
       "ANNUAL": "Annual",
       "PAY_PERIOD": "Pay Period"
     },
