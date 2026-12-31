@@ -23,7 +23,7 @@ Monize includes a **Budget Wizard** that analyzes your historical spending to su
 ![Budget wizard step 1: choosing a strategy, the analysis period and a budget profile](images/budget-wizard-step1.png)
 
 1. **Choose a Budget Strategy** -- Select one of five strategies (see [Budget Strategies](#budget-strategies) below). Selecting a card opens a detail panel with its **Pros**, **Cons**, and who it is **Best for**.
-2. **Analysis Period** -- Choose **3 months**, **6 months** (the default), or **12 months** of transaction history to analyze. Longer periods smooth out anomalies; shorter periods reflect recent habits.
+2. **Analysis Period** -- Choose **3 months**, **6 months** (the default), or **12 months** of transaction history to analyze. Longer periods smooth out anomalies; shorter periods reflect recent habits. The analysis reads whole calendar months before the current one. A bill that recurs quarterly or twice a year is recognised from the last 12 months, whichever period you choose, and suggested as its monthly share of those 12 months.
 3. **Budget Profile** -- Pick how aggressive your targets should be:
 
 | Profile | Description |
@@ -53,7 +53,7 @@ Each row has:
 |--------|-------------|
 | *(checkbox)* | Include or leave out the category. Expense categories with no suggested amount start unticked |
 | **Category** | The category (or transfer account) name |
-| **Trend / Median** | A small sparkline of recent months, with your median monthly amount |
+| **Trend / Median** | A small sparkline of recent months, with your median monthly amount. A category paid in fewer than half the months shows its average, and a **Quarterly** or **Twice a year** bill shows its monthly share |
 | **Amount** | The suggested budget amount -- edit it to your preference |
 
 Select a column heading to sort that table by it; select it again to reverse the order. Sorting by the category name keeps each subcategory directly under its parent (every **Taxes:** subcategory sits together under **Taxes**), and sorting by **Amount** puts unticked rows last.

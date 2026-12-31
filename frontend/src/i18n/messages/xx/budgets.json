@@ -293,6 +293,10 @@
   },
   "wizardCategories": {
     "title": "[XX-Review Categories-XX]",
+    "frequency": {
+      "QUARTERLY": "[XX-Quarterly-XX]",
+      "HALF_YEARLY": "[XX-Twice a year-XX]"
+    },
     "noAnalysis": "[XX-No analysis data. Go back and run the analysis first.-XX]",
     "tableHeaders": {
       "income": "[XX-Income-XX]",

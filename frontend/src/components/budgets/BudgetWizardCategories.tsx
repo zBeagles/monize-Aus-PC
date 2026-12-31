@@ -439,6 +439,11 @@ export function BudgetWizardCategories({
               <span className="text-xs bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300 px-1.5 py-0.5 rounded hidden sm:inline flex-shrink-0">
                 {formatAccountType(transfer.accountType as AccountType, tc)}
               </span>
+              {transfer.frequency && (
+                <span className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 px-1.5 py-0.5 rounded flex-shrink-0">
+                  {t(`wizardCategories.frequency.${transfer.frequency}`)}
+                </span>
+              )}
               {transfer.isFixed && (
                 <span className="hidden sm:inline text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 px-1.5 py-0.5 rounded flex-shrink-0">
                   Fixed
@@ -492,7 +497,7 @@ export function BudgetWizardCategories({
   };
 
   const renderCategoryRow = (
-    cat: { categoryId: string; categoryName: string; isIncome: boolean; median: number; p25: number; p75: number; isFixed: boolean; monthlyAmounts: number[] },
+    cat: { categoryId: string; categoryName: string; isIncome: boolean; median: number; p25: number; p75: number; isFixed: boolean; monthlyAmounts: number[]; frequency?: CategoryAnalysis['frequency'] },
   ) => {
     const isSelected = selectedCategories.has(cat.categoryId);
     const currentAmount = selectedCategories.get(cat.categoryId)?.amount ?? 0;
@@ -518,6 +523,11 @@ export function BudgetWizardCategories({
               <span className="text-sm text-gray-900 dark:text-gray-100 truncate">
                 {cat.categoryName}
               </span>
+              {cat.frequency && (
+                <span className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 px-1.5 py-0.5 rounded flex-shrink-0">
+                  {t(`wizardCategories.frequency.${cat.frequency}`)}
+                </span>
+              )}
               {cat.isFixed && (
                 <span className="hidden sm:inline text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 px-1.5 py-0.5 rounded flex-shrink-0">
                   Fixed

@@ -53,6 +53,14 @@ import {
 const NOT_TRANSFER_CATEGORY = (column: string): string =>
   `NOT EXISTS (SELECT 1 FROM categories tc WHERE tc.id = ${column} AND ${categoryTypeIs("tc", "transfer")})`;
 
+/**
+ * Months of history read to recognise a bill that does not come every month.
+ * The analysis period the user picks can be too short to show two of them.
+ */
+const PATTERN_HISTORY_MONTHS = 12;
+
+export type BillFrequency = "QUARTERLY" | "HALF_YEARLY";
+
 export interface CategoryAnalysis {
   categoryId: string;
   categoryName: string;
@@ -74,6 +82,12 @@ export interface CategoryAnalysis {
   monthlyOccurrences: number;
   isFixed: boolean;
   seasonalMonths: number[];
+  /**
+   * Set when the amounts recur quarterly or twice a year. `median`, `p25` and
+   * `p75` are then all the monthly share of the last 12 months, since a
+   * percentile of mostly empty months says nothing.
+   */
+  frequency: BillFrequency | null;
   suggested: number;
 }
 
@@ -92,6 +106,12 @@ export interface TransferAnalysis {
   monthlyOccurrences: number;
   isFixed: boolean;
   seasonalMonths: number[];
+  /**
+   * Set when the amounts recur quarterly or twice a year. `median`, `p25` and
+   * `p75` are then all the monthly share of the last 12 months, since a
+   * percentile of mostly empty months says nothing.
+   */
+  frequency: BillFrequency | null;
   suggested: number;
 }
 
@@ -115,6 +135,14 @@ export interface GenerateBudgetResult {
   };
 }
 
+type CategoryHistory = Pick<
+  CategoryAnalysis,
+  "categoryId" | "categoryName" | "categoryType"
+> & {
+  /** One direction's monthly totals, oldest first, `PATTERN_HISTORY_MONTHS` long. */
+  history: number[];
+};
+
 @Injectable()
 export class BudgetGeneratorService {
   constructor(private dataSource: DataSource) {}
@@ -126,26 +154,28 @@ export class BudgetGeneratorService {
     const { analysisMonths, profile = BudgetProfile.ON_TRACK } = dto;
 
     const endDate = localDateForColumn(todayYMD());
-    const startDate = localDateForColumn(
-      addMonthsClamped(this.formatDate(endDate), -analysisMonths),
-    );
-
-    const startDateStr = this.formatDate(startDate);
     const endDateStr = this.formatDate(endDate);
+    // Whole calendar months before the current one, matching the buckets
+    // `buildMonthlyArray` reads: a start part-way through a month would drop
+    // whatever was paid earlier in it.
+    const monthStart = (monthsBack: number) =>
+      addMonthsClamped(`${endDateStr.slice(0, 7)}-01`, -monthsBack);
+    const startDateStr = monthStart(analysisMonths);
+    const historyStartStr = monthStart(
+      Math.max(analysisMonths, PATTERN_HISTORY_MONTHS),
+    );
 
     const spending = await this.getSpendingByCategory(
       userId,
-      startDateStr,
+      historyStartStr,
       endDateStr,
-      analysisMonths,
       false,
     );
 
     const income = await this.getSpendingByCategory(
       userId,
-      startDateStr,
+      historyStartStr,
       endDateStr,
-      analysisMonths,
       true,
     );
 
@@ -167,7 +197,7 @@ export class BudgetGeneratorService {
 
     const transferAnalysisRaw = await this.getTransfersByDestination(
       userId,
-      startDateStr,
+      historyStartStr,
       endDateStr,
       analysisMonths,
     );
@@ -180,7 +210,7 @@ export class BudgetGeneratorService {
     const incomeTransfers: TransferAnalysis[] = (
       await this.getTransfersBySource(
         userId,
-        startDateStr,
+        historyStartStr,
         endDateStr,
         analysisMonths,
         // The Transfer categories suggested as lines of their own: their
@@ -447,9 +477,8 @@ export class BudgetGeneratorService {
     userId: string,
     startDate: string,
     endDate: string,
-    analysisMonths: number,
     isIncome: boolean,
-  ): Promise<Omit<CategoryAnalysis, "suggested">[]> {
+  ): Promise<CategoryHistory[]> {
     const amountCondition = isIncome ? "t.amount > 0" : "t.amount < 0";
 
     const directSpending = await withScopedDb(this.dataSource, (m) =>
@@ -598,24 +627,15 @@ export class BudgetGeneratorService {
       );
     }
 
-    const results: Omit<CategoryAnalysis, "suggested">[] = [];
-
-    for (const entry of categoryMap.values()) {
-      const monthlyAmounts = this.buildMonthlyArray(
+    return [...categoryMap.values()].map((entry) => ({
+      categoryId: entry.categoryId,
+      categoryName: entry.categoryName,
+      categoryType: entry.categoryType,
+      history: this.buildMonthlyArray(
         entry.monthlyTotals,
-        analysisMonths,
-      );
-
-      results.push({
-        categoryId: entry.categoryId,
-        categoryName: entry.categoryName,
-        isIncome: isIncomeCategory(entry),
-        categoryType: entry.categoryType,
-        ...this.monthlyStatistics(monthlyAmounts),
-      });
-    }
-
-    return results.sort((a, b) => b.median - a.median);
+        PATTERN_HISTORY_MONTHS,
+      ),
+    }));
   }
 
   /**
@@ -626,8 +646,8 @@ export class BudgetGeneratorService {
    * month can go negative; the suggestion never does (`getSuggestedAmount`).
    */
   private netCategoryHistories(
-    outflows: readonly Omit<CategoryAnalysis, "suggested">[],
-    inflows: readonly Omit<CategoryAnalysis, "suggested">[],
+    outflows: readonly CategoryHistory[],
+    inflows: readonly CategoryHistory[],
     analysisMonths: number,
   ): Omit<CategoryAnalysis, "suggested">[] {
     const outById = new Map(outflows.map((c) => [c.categoryId, c]));
@@ -640,36 +660,51 @@ export class BudgetGeneratorService {
         const source = out ?? inc;
         if (!source || (source.categoryType === "transfer" && !out)) return [];
         const isIncome = isIncomeCategory(source);
-        const monthlyAmounts = Array.from(
-          { length: analysisMonths },
+        const history = Array.from(
+          { length: PATTERN_HISTORY_MONTHS },
           (_, i) => {
-            const spent = out?.monthlyAmounts[i] ?? 0;
-            const received = inc?.monthlyAmounts[i] ?? 0;
+            const spent = out?.history[i] ?? 0;
+            const received = inc?.history[i] ?? 0;
             if (source.categoryType === "transfer") return roundMoney(spent);
             return roundMoney(isIncome ? received - spent : spent - received);
           },
         );
+        const statistics = this.monthlyStatistics(history, analysisMonths);
+        if (!this.isCurrent(statistics)) return [];
         return [
           {
             categoryId: source.categoryId,
             categoryName: source.categoryName,
             isIncome,
             categoryType: source.categoryType,
-            ...this.monthlyStatistics(monthlyAmounts),
+            ...statistics,
           },
         ];
       })
       .sort((a, b) => b.median - a.median);
   }
 
-  /** The statistics of one history of monthly amounts. */
-  private monthlyStatistics(monthlyAmounts: number[]) {
+  /**
+   * The statistics of the last `analysisMonths` of a monthly history. The
+   * earlier months are read only to recognise a quarterly or half-yearly
+   * pattern.
+   */
+  private monthlyStatistics(history: number[], analysisMonths: number) {
+    const monthlyAmounts = history.slice(-analysisMonths);
     const sorted = [...monthlyAmounts].sort((a, b) => a - b);
+    const average = roundMoney(this.mean(monthlyAmounts));
+    const frequency = this.detectFrequency(history);
+    const share = frequency
+      ? Math.max(0, roundMoney(sumMoney(history) / history.length))
+      : null;
+    const median = roundMoney(this.percentile(sorted, 50));
     return {
-      average: roundMoney(this.mean(monthlyAmounts)),
-      median: roundMoney(this.percentile(sorted, 50)),
-      p25: roundMoney(this.percentile(sorted, 25)),
-      p75: roundMoney(this.percentile(sorted, 75)),
+      average,
+      // A category paid in under half the months has a zero median; its
+      // average is what the suggestion uses, so it is what is shown.
+      median: share ?? (median === 0 && average > 0 ? average : median),
+      p25: share ?? roundMoney(this.percentile(sorted, 25)),
+      p75: share ?? roundMoney(this.percentile(sorted, 75)),
       min: roundMoney(sorted[0] ?? 0),
       max: roundMoney(sorted[sorted.length - 1] ?? 0),
       stdDev: roundMoney(this.standardDeviation(monthlyAmounts)),
@@ -677,7 +712,47 @@ export class BudgetGeneratorService {
       monthlyOccurrences: monthlyAmounts.filter((m) => m > 0).length,
       isFixed: this.isFixedExpense(monthlyAmounts),
       seasonalMonths: this.detectSeasonalPeaks(monthlyAmounts),
+      frequency,
     };
+  }
+
+  /** Something happened in the analysis period, or a bill is still due. */
+  private isCurrent(statistics: {
+    monthlyAmounts: number[];
+    frequency: BillFrequency | null;
+  }): boolean {
+    return (
+      statistics.frequency !== null ||
+      statistics.monthlyAmounts.some((m) => m !== 0)
+    );
+  }
+
+  /**
+   * Quarterly: three or more payment months, each two to four months after the
+   * last and three on average. Half-yearly: two or more, five to seven months
+   * apart. A date drifting into the next month is allowed for; a pattern whose
+   * next payment is more than a month overdue has stopped.
+   */
+  detectFrequency(history: number[]): BillFrequency | null {
+    const paid = history.flatMap((amount, i) => (amount > 0 ? [i] : []));
+    if (paid.length < 2) return null;
+    const gaps = paid.slice(1).map((month, i) => month - paid[i]);
+    const meanGap = this.mean(gaps);
+    const sinceLast = history.length - paid[paid.length - 1];
+    const gapsWithin = (low: number, high: number) =>
+      gaps.every((gap) => gap >= low && gap <= high);
+
+    if (
+      paid.length >= 3 &&
+      gapsWithin(2, 4) &&
+      meanGap >= 2.5 &&
+      meanGap <= 3.5 &&
+      sinceLast <= 4
+    ) {
+      return "QUARTERLY";
+    }
+    if (gapsWithin(5, 7) && sinceLast <= 7) return "HALF_YEARLY";
+    return null;
   }
 
   private buildMonthlyArray(
@@ -976,38 +1051,24 @@ export class BudgetGeneratorService {
       );
     }
 
-    const results: Omit<TransferAnalysis, "suggested">[] = [];
-
-    for (const entry of accountMap.values()) {
-      const monthlyAmounts = this.buildMonthlyArray(
-        entry.monthlyTotals,
-        analysisMonths,
-      ).map((amount) => (clampMonthsAtZero ? Math.max(amount, 0) : amount));
-
-      const nonZeroMonths = monthlyAmounts.filter((m) => m > 0).length;
-      const sortedForPercentiles = [...monthlyAmounts].sort((a, b) => a - b);
-
-      results.push({
-        accountId: entry.accountId,
-        accountName: entry.accountName,
-        accountType: entry.accountType,
-        average: roundMoney(this.mean(monthlyAmounts)),
-        median: roundMoney(this.percentile(sortedForPercentiles, 50)),
-        p25: roundMoney(this.percentile(sortedForPercentiles, 25)),
-        p75: roundMoney(this.percentile(sortedForPercentiles, 75)),
-        min: roundMoney(sortedForPercentiles[0] ?? 0),
-        max: roundMoney(
-          sortedForPercentiles[sortedForPercentiles.length - 1] ?? 0,
-        ),
-        stdDev: roundMoney(this.standardDeviation(monthlyAmounts)),
-        monthlyAmounts,
-        monthlyOccurrences: nonZeroMonths,
-        isFixed: this.isFixedExpense(monthlyAmounts),
-        seasonalMonths: this.detectSeasonalPeaks(monthlyAmounts),
-      });
-    }
-
-    return results.sort((a, b) => b.median - a.median);
+    return [...accountMap.values()]
+      .flatMap((entry) => {
+        const history = this.buildMonthlyArray(
+          entry.monthlyTotals,
+          PATTERN_HISTORY_MONTHS,
+        ).map((amount) => (clampMonthsAtZero ? Math.max(amount, 0) : amount));
+        const statistics = this.monthlyStatistics(history, analysisMonths);
+        if (!this.isCurrent(statistics)) return [];
+        return [
+          {
+            accountId: entry.accountId,
+            accountName: entry.accountName,
+            accountType: entry.accountType,
+            ...statistics,
+          },
+        ];
+      })
+      .sort((a, b) => b.median - a.median);
   }
 
   private getSuggestedAmountFromStats(

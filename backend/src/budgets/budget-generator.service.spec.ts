@@ -338,13 +338,13 @@ describe("BudgetGeneratorService", () => {
     const peakAmounts = [100, 100, 100, 100, 100, 1000];
 
     it.each([
-      ["2026-03-31T12:00:00Z", 1, "2026-02-28"],
-      ["2026-05-31T12:00:00Z", 3, "2026-02-28"],
-      ["2028-03-31T12:00:00Z", 1, "2028-02-29"],
-      ["2026-01-31T12:00:00Z", 2, "2025-11-30"],
-      ["2026-06-15T12:00:00Z", 3, "2026-03-15"],
+      ["2026-03-31T12:00:00Z", 1, "2026-02-01"],
+      ["2026-05-31T12:00:00Z", 3, "2026-02-01"],
+      ["2028-03-31T12:00:00Z", 1, "2028-02-01"],
+      ["2026-01-31T12:00:00Z", 2, "2025-11-01"],
+      ["2026-06-15T12:00:00Z", 3, "2026-03-01"],
     ])(
-      "starts the window at a calendar-safe date: %s minus %i months is %s",
+      "starts the window on the first of a whole month: %s minus %i months is %s",
       async (now, months, expected) => {
         const result = await atZone(now, undefined, () =>
           service.generate("user-1", { analysisMonths: months }),
@@ -369,7 +369,7 @@ describe("BudgetGeneratorService", () => {
         service.generate("user-1", { analysisMonths: 3 }),
       );
       expect(result.analysisWindow.endDate).toBe("2026-06-15");
-      expect(result.analysisWindow.startDate).toBe("2026-03-15");
+      expect(result.analysisWindow.startDate).toBe("2026-03-01");
     });
 
     it("keys the monthly array from the user's month ahead of UTC", async () => {
@@ -417,6 +417,76 @@ describe("BudgetGeneratorService", () => {
     });
   });
 
+  describe("quarterly and half-yearly bills", () => {
+    /** Twelve months, oldest first, paying `amount` in the named months. */
+    const paidIn = (months: number[], amount = 600) =>
+      Array.from({ length: 12 }, (_, i) => (months.includes(i) ? amount : 0));
+
+    it.each([
+      [[0, 3, 6, 9], "QUARTERLY"],
+      [[2, 5, 9, 11], "QUARTERLY"],
+      [[3, 9], "HALF_YEARLY"],
+      [[0, 6], "HALF_YEARLY"],
+      [[0, 1, 2, 3], null],
+      [[0, 2, 4, 6, 8, 10], null],
+      [[5], null],
+      // Stopped: the next payment is long overdue.
+      [[0, 3, 6], null],
+    ])("reads payments in months %j as %s", (months, expected) => {
+      expect(service.detectFrequency(paidIn(months))).toBe(expected);
+    });
+
+    it.each([3, 6, 12])(
+      "suggests the monthly share of a twice-yearly bill over %i months",
+      async (analysisMonths) => {
+        jest.useFakeTimers({ now: new Date("2026-12-31T12:00:00Z") });
+        try {
+          // Paid in December 2025 and June 2026: the first is in the first,
+          // otherwise part-month, bucket of a twelve-month review.
+          let call = 0;
+          transactionsRepository.createQueryBuilder.mockImplementation(() =>
+            createMockQueryBuilder({
+              getRawMany: jest.fn().mockResolvedValue(
+                call++ === 0
+                  ? [
+                      [2025, 12],
+                      [2026, 6],
+                    ].map(([year, month]) => ({
+                      categoryId: "cat-rates",
+                      categoryName: "Rates",
+                      categoryType: "expense",
+                      year,
+                      month,
+                      total: "600.00",
+                    }))
+                  : [],
+              ),
+            }),
+          );
+
+          const result = await requestContextStorage.run(
+            { userId: "user-1" },
+            () => service.generate("user-1", { analysisMonths }),
+          );
+
+          expect(result.categories).toHaveLength(1);
+          expect(result.categories[0]).toMatchObject({
+            frequency: "HALF_YEARLY",
+            median: 100,
+            p25: 100,
+            p75: 100,
+            suggested: 100,
+          });
+          expect(result.categories[0].monthlyAmounts).toHaveLength(
+            analysisMonths,
+          );
+        } finally {
+          jest.useRealTimers();
+        }
+      },
+    );
+  });
+
   describe("getSuggestedAmount", () => {
     const mockCat: Omit<CategoryAnalysis, "suggested"> = {
       categoryId: "cat-1",
@@ -434,6 +504,7 @@ describe("BudgetGeneratorService", () => {
       monthlyOccurrences: 6,
       isFixed: false,
       seasonalMonths: [],
+      frequency: null,
     };
 
     it("returns p75 for COMFORTABLE profile", () => {
