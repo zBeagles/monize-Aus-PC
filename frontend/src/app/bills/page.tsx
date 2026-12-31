@@ -11,6 +11,7 @@ import { ScheduledTransactionForm } from '@/components/scheduled-transactions/Sc
 import { CashFlowForecastChart } from '@/components/bills/CashFlowForecastChart';
 import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid';
 import { CalendarMonthNav } from '@/components/calendar/CalendarMonthNav';
+import { BillSuggestions } from '@/components/suggestions/BillSuggestions';
 import { ScheduledTransactionList } from '@/components/scheduled-transactions/ScheduledTransactionList';
 import { BillsFilterPanel } from '@/components/scheduled-transactions/BillsFilterPanel';
 import { OverrideEditorDialog } from '@/components/scheduled-transactions/OverrideEditorDialog';
@@ -963,6 +964,8 @@ function BillsContent() {
             <ScheduledCalendarGrid days={calendarDays} onSelect={handleEdit} />
           </>
         )}
+
+        <BillSuggestions onCreated={refreshData} />
       </main>
 
       {/* Occurrence Date Picker */}

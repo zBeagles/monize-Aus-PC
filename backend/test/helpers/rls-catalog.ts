@@ -248,6 +248,7 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   shared_invitations: { role: "VIEWER" },
   shared_ledger_links: { kind: "BANK" },
   ai_review_requests: { kind: "email_trade" },
+  suggestion_dismissals: { kind: "bill" },
   // A charge line is a FEE or a TAX of an action that takes lines, and its
   // row's commission is the sum of its lines (the deferred
   // `investment_commission_is_charge_sum` check, INV-CHARGE-001), so the

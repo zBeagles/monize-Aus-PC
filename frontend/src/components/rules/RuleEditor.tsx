@@ -8,11 +8,14 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { useRuleLookups } from '@/hooks/useRuleLookups';
+import { useSuggestedRule } from '@/hooks/useSuggestedRule';
 import { useTransactionRule } from '@/hooks/useTransactionRule';
 
 interface RuleEditorProps {
   /** Absent for a new rule. */
   ruleId?: string;
+  /** For a new rule, the key of the suggestion to open it with. */
+  suggestionKey?: string;
 }
 
 /**
@@ -21,10 +24,11 @@ interface RuleEditorProps {
  * an error with a retry, never an empty form: a blank form over a rule that
  * exists is one Save away from overwriting it.
  */
-export function RuleEditor({ ruleId }: RuleEditorProps) {
+export function RuleEditor({ ruleId, suggestionKey }: RuleEditorProps) {
   const t = useTranslations('rules.editor');
   const lookups = useRuleLookups();
   const loaded = useTransactionRule(ruleId);
+  const suggested = useSuggestedRule(suggestionKey);
 
   if (loaded.state.status === 'error') {
     const { notFound } = loaded.state;
@@ -61,7 +65,7 @@ export function RuleEditor({ ruleId }: RuleEditorProps) {
     );
   }
 
-  if (loaded.state.status === 'loading' || lookups.state.status === 'loading') {
+  if (loaded.state.status === 'loading' || lookups.state.status === 'loading' || suggested.loading) {
     return <LoadingSpinner text={t('page.loading')} />;
   }
 
@@ -74,6 +78,8 @@ export function RuleEditor({ ruleId }: RuleEditorProps) {
       lookups={lookups.state.lookups}
       onSaved={loaded.adopt}
       onReload={loaded.reload}
+      template={suggested.template}
+      onCreated={suggested.forget}
     />
   );
 }

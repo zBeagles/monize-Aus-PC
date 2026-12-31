@@ -1264,5 +1264,8 @@
     "securityNotFound": "[XX-Security with ID {{ id }} not found-XX]",
     "notAnInvestmentAccount": "[XX-{{ name }} does not hold securities. Choose the investment account the security is held in.-XX]",
     "duplicate": "[XX-This holding already has a tax statement for FY{{ year }}. Edit that statement instead.-XX]"
+  },
+  "suggestions": {
+    "notFound": "[XX-That suggestion no longer exists.-XX]"
   }
 }

@@ -394,6 +394,10 @@ export function buildExportTableQueries(
             FROM payees WHERE user_id = $1 ORDER BY name`,
     },
     {
+      key: "suggestion_dismissals",
+      sql: "SELECT * FROM suggestion_dismissals WHERE user_id = $1",
+    },
+    {
       key: "payee_aliases",
       sql: "SELECT * FROM payee_aliases WHERE user_id = $1",
     },
@@ -425,8 +429,7 @@ export function buildExportTableQueries(
       // The user's rules. Their account, payee, category and tag ids live in
       // the condition/actions JSONB rather than in foreign keys, and the
       // restore's id remap rewrites ids nested inside JSONB, so the rules keep
-      // pointing at the restored rows. Ordered by position so the file reads in
-      // evaluation order.
+      // pointing at the restored rows. Ordered by position: evaluation order.
       key: "transaction_rules",
       sql: "SELECT * FROM transaction_rules WHERE user_id = $1 ORDER BY position",
     },

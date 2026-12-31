@@ -11,7 +11,7 @@ import { RuleEditor } from '@/components/rules/RuleEditor';
  * The editor page shell, shared by `/rules/new` and `/rules/<id>`: the way
  * back above the title (as every detail page has it), the header, the editor.
  */
-export function RuleEditorScreen({ ruleId }: { ruleId?: string }) {
+export function RuleEditorScreen({ ruleId, suggestionKey }: { ruleId?: string; suggestionKey?: string }) {
   const t = useTranslations('rules.editor.page');
 
   return (
@@ -26,7 +26,7 @@ export function RuleEditorScreen({ ruleId }: { ruleId?: string }) {
         </Link>
         <PageHeader title={ruleId ? t('editTitle') : t('newTitle')} subtitle={t('subtitle')} help="rules" />
         <div className="mt-6">
-          <RuleEditor ruleId={ruleId} />
+          <RuleEditor ruleId={ruleId} suggestionKey={suggestionKey} />
         </div>
       </main>
     </PageLayout>

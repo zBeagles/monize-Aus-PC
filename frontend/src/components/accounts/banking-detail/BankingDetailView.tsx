@@ -325,7 +325,7 @@ export function BankingDetailView({ account }: BankingDetailViewProps) {
         />
       </div>
 
-      <RecurringChargesPanel accountId={account.id} currencyCode={currency} />
+      <RecurringChargesPanel accountId={account.id} isJoint={account.isJoint} />
     </div>
   );
 }

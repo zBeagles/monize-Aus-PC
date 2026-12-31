@@ -689,6 +689,7 @@ const UNIQUE_MASKED_TEXT: Record<string, UniqueTextKey[]> = {
   institutions: [{ column: "name" }],
   household_members: [{ column: "name", maxLen: 80 }],
   payee_aliases: [{ column: "alias", caseInsensitive: true }],
+  suggestion_dismissals: [{ column: "signature", maxLen: 500 }],
   securities: [{ column: "symbol", maxLen: 20 }],
   loan_scenarios: [
     { column: "name", groupBy: ["account_id"], caseInsensitive: true },

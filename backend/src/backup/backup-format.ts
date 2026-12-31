@@ -387,6 +387,8 @@ export interface BackupData {
   accounts: Record<string, unknown>[];
   tags: Record<string, unknown>[];
   transaction_rules: Record<string, unknown>[];
+  /** Absent from an artifact written before suggestions existed. */
+  suggestion_dismissals?: Record<string, unknown>[];
   email_receipt_parsers: Record<string, unknown>[];
   transactions: Record<string, unknown>[];
   transaction_splits: Record<string, unknown>[];

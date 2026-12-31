@@ -2139,6 +2139,36 @@ describe('ScheduledTransactionForm', () => {
   // NEW TESTS: templateTransaction prop initialization
   // ============================================================
 
+  it('saves the frequency and next date a suggestion supplies', async () => {
+    const template = {
+      accountId: 'acc-1',
+      payeeId: 'payee-1',
+      payeeName: 'Landlord',
+      categoryId: 'cat-1',
+      amount: -1500,
+      currencyCode: 'CAD',
+      isTransfer: false,
+      isSplit: false,
+    } as any;
+
+    render(
+      <ScheduledTransactionForm
+        templateTransaction={template}
+        initialFrequency="QUARTERLY"
+        initialNextDueDate="2027-03-31"
+      />,
+    );
+    await waitFor(() => expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Landlord'));
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText('Name').closest('form')!);
+    });
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ frequency: 'QUARTERLY', nextDueDate: '2027-03-31' }),
+      ),
+    );
+  });
+
   it('initializes from templateTransaction with payeeName as name', async () => {
     const template = {
       id: 't1',

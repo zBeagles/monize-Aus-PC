@@ -14,6 +14,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   accounts: 'Accounts',
   tags: 'Tags',
   transactionRules: 'Transaction Rules',
+  suggestionDismissals: 'Dismissed Suggestions',
   emailReceiptParsers: 'Email Receipt Parsers',
   scheduledTransactions: 'Scheduled Transactions',
   scheduledTransactionSplits: 'Scheduled Transaction Splits',

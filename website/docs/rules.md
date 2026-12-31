@@ -224,3 +224,13 @@ The **History** section of a saved rule lists the latest transactions it changed
 
 > [!TIP]
 > Start a new rule with **Only if empty** on and test it on your existing transactions first. When the Test panel shows what you expect, save it, then run it on your history if you want the older transactions to match.
+
+## Suggested Rules
+
+Under your rules, Monize AUD suggests new ones from how you have already filed transactions, worked out on your computer with no internet connection.
+
+- A **category** rule when the same payee text has nearly always had one category.
+- A **transfer** rule when the same text keeps moving money between the same two accounts.
+- For a saved payee with no default category, a link to **Payees** to set one.
+
+**Create rule** opens the editor filled in; nothing changes until you save it. **Dismiss** moves a suggestion to the **Dismissed** list, kept for three years and not suggested again in that time. You can still create it from there, or **Restore** it.

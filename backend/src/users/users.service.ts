@@ -1206,6 +1206,12 @@ export class UsersService {
       userId,
     ]);
 
+    // Dismissed suggestions name payees and accounts.
+    await manager.query(
+      "DELETE FROM suggestion_dismissals WHERE user_id = $1",
+      [userId],
+    );
+
     // Transaction rules (the application trace cascades from the rule)
     result = await manager.query(
       "DELETE FROM transaction_rules WHERE user_id = $1",

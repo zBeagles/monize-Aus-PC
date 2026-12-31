@@ -265,6 +265,9 @@ export const RULES: Record<string, TableRules> = {
     created_at: keep,
     updated_at: keep,
   },
+  // signature is unique per user, so masked rather than constant.
+  // prettier-ignore
+  suggestion_dismissals: { id: keep, user_id: keep, kind: keep, signature: mask, snapshot: konst({}), dismissed_at: keep, expires_at: keep },
   transaction_rules: {
     id: keep,
     user_id: keep,

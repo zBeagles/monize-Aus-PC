@@ -58,6 +58,7 @@ const NAMESPACES = [
   "share",
   "sharedExpenses",
   "strategies",
+  "suggestions",
   "tags",
   "taxes",
   "tours",
