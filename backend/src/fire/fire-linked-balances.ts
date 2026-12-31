@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { tr } from "../i18n/translate";
 import { roundMoney, sumMoney } from "../common/round.util";
+import { AccountType } from "../accounts/entities/account.entity";
 import type {
   AccountsService,
   LlmAccountRow,
@@ -11,10 +12,19 @@ export interface ResolvedFireInputs {
   /** The inputs with each person's balances raised by their picked accounts. */
   inputs: FireInputs;
   linkedBalances: FireLinkedBalance[];
-  /** What the accounts picked as other assets add to the assets test. */
+  /** What the accounts picked as other assets add to the assets test, after loans. */
   linkedOtherAssets: number;
   currency: string;
 }
+
+/** Money the Age Pension deems, as opposed to things it only counts. */
+const FINANCIAL_TYPES: ReadonlySet<AccountType> = new Set([
+  AccountType.CHEQUING,
+  AccountType.SAVINGS,
+  AccountType.CASH,
+  AccountType.INVESTMENT,
+  AccountType.CRYPTO,
+]);
 
 /**
  * Adds the current value of each person's picked Monize accounts to the
@@ -64,7 +74,7 @@ export async function resolveLinkedBalances(
   // every account just to ignore it would slow each keystroke's projection.
   if (all.length === 0) {
     return {
-      inputs: withAssessedAssets(inputs, 0),
+      inputs: withAssessedAssets(inputs, 0, 0),
       linkedBalances: inputs.people.map(() => ({ nonSuper: 0, super: 0 })),
       linkedOtherAssets: 0,
       currency: await reportingCurrency(),
@@ -96,12 +106,30 @@ export async function resolveLinkedBalances(
     super: sumMoney(p.super.map(valueOf)),
   }));
 
-  // A loan is negative, so it comes off what it was borrowed for.
-  const linkedOtherAssets = sumMoney(otherAssets.map(valueOf));
+  // A loan is negative, so it comes off what it was borrowed for. Money is
+  // kept apart: the income test deems it, and an overdrawn account is not a
+  // negative asset, nor is a loan netted against it.
+  const isMoney = (id: string): boolean =>
+    FINANCIAL_TYPES.has(byId.get(id)?.type as AccountType);
+  const values = otherAssets.map((id) => ({ id, value: valueOf(id) }));
+  const linkedProperty = sumMoney(
+    values.filter((v) => !isMoney(v.id)).map((v) => v.value),
+  );
+  const linkedMoney = sumMoney(
+    values.filter((v) => isMoney(v.id)).map((v) => Math.max(0, v.value)),
+  );
+  // What the picks add to the test: loans come off property and the typed
+  // amount only, as far as nothing.
+  const typed = pension?.otherAssets ?? 0;
+  const linkedOtherAssets = sumMoney([
+    Math.max(0, typed + linkedProperty),
+    -typed,
+    linkedMoney,
+  ]);
 
   return {
     inputs: {
-      ...withAssessedAssets(inputs, linkedOtherAssets),
+      ...withAssessedAssets(inputs, linkedProperty, linkedMoney),
       people: inputs.people.map((person, i) => ({
         ...person,
         nonSuperBalance: roundMoney(
@@ -117,7 +145,11 @@ export async function resolveLinkedBalances(
 }
 
 /** The inputs with the accounts picked for the Age Pension's tests applied. */
-function withAssessedAssets(inputs: FireInputs, linked: number): FireInputs {
+function withAssessedAssets(
+  inputs: FireInputs,
+  linked: number,
+  money: number,
+): FireInputs {
   const pension = inputs.agePension;
   if (!pension) return inputs;
   return {
@@ -128,6 +160,7 @@ function withAssessedAssets(inputs: FireInputs, linked: number): FireInputs {
       // Linked loans can be secured on an asset that was typed. Whatever they
       // come to, they do not reduce the plan's own investments and super.
       otherAssets: roundMoney(Math.max(0, pension.otherAssets + linked)),
+      otherFinancialAssets: money,
     },
   };
 }

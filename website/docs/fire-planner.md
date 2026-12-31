@@ -109,7 +109,7 @@ Tell it what else you own so the assets test is complete:
 
 - **Main home**: pick the Monize account for the home you live in. The assets test leaves it out, along with up to 2 hectares of land it is on, and uses the lower limits for homeowners. If your home is not in Monize, switch on **We own our home** instead.
 - **Other exempt assets**: anything else the test leaves out, such as a prepaid funeral or a refundable aged care deposit. [Services Australia](https://www.servicesaustralia.gov.au/individuals/services/centrelink/age-pension/who-can-get-it/assets-test/asset-types) lists what counts.
-- **Other assets that count, and loans on them**: cars, contents, an investment property and any loan secured on one, which comes off its value. Do not pick the loan on your main home.
+- **Other assets and money that count, and loans on them**: any bank, cash or investment account, cars, contents, an investment property and any loan secured on one, which comes off its value. Do not pick the loan on your main home. Money you want the plan to spend goes under [People](#people) instead. Money picked here is only counted by the two pension tests: it stays at today's value and, for the income test, is deemed to earn income. Super funds are picked under People.
 - **Other assets not in Monize**: the total of anything else that counts.
 
 Their current value is used for every year. An account can be picked in one place only. The page names accounts that are not picked anywhere, and says where each kind belongs. Accounts another Monize user shares with you cannot be picked: type their value instead. In a year's workings, **Assets counted by the Age Pension assets test** shows the total the pension was worked out from.

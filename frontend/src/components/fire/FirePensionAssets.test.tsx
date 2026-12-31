@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@/test/render';
 import { FirePensionAssets } from './FirePensionAssets';
 import { fireInputsFixture } from './fire-fixtures';
 import type { Account } from '@/types/account';
+import type { SuperannuationFund } from '@/types/superannuation';
 import type { FireAgePensionInputs } from '@/types/fire';
 
 const account = (id: string, name: string, accountType: string, isClosed = false) =>
@@ -15,6 +16,8 @@ const accounts = [
   account('shares', 'Shares', 'INVESTMENT'),
   account('savings', 'Savings', 'SAVINGS'),
   account('old', 'Old account', 'SAVINGS', true),
+  account('fund', 'Super fund', 'INVESTMENT'),
+  account('fund-cash', 'Super fund cash', 'INVESTMENT'),
 ];
 
 function show(changes: Partial<FireAgePensionInputs> = {}, linkedOtherAssets: number | null = null, list: Account[] | null = accounts) {
@@ -33,6 +36,7 @@ function show(changes: Partial<FireAgePensionInputs> = {}, linkedOtherAssets: nu
       onChange={onChange}
       accounts={list}
       linkedOtherAssets={linkedOtherAssets}
+      superFunds={[{ accountId: 'fund', linkedAccountId: 'fund-cash' } as SuperannuationFund]}
     />,
   );
   return onChange;
@@ -74,7 +78,7 @@ describe('FirePensionAssets', () => {
 
   it('sends money the plan does not count to People, not to the exempt box', () => {
     show();
-    expect(screen.getByText(/^Not counted anywhere yet: Savings\. Pick each one under People/)).toBeInTheDocument();
+    expect(screen.getByText(/^Not counted anywhere yet: Savings, Super fund, Super fund cash\. Pick each one under People/)).toBeInTheDocument();
     // No asset that counts is picked, so no loan could be missing from one.
     expect(screen.queryByText(/^Loans not taken off/)).toBeNull();
   });
@@ -85,6 +89,15 @@ describe('FirePensionAssets', () => {
     fireEvent.click(screen.getByRole('button', { name: /Beach unit/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Beach unit loan' }));
     expect(onChange).toHaveBeenCalledWith({ otherAssetAccountIds: ['unit', 'unit-loan'] });
+  });
+
+  it('offers bank and investment money among what counts, but not super funds', () => {
+    show({ otherAssetAccountIds: ['unit'] });
+    fireEvent.click(screen.getByRole('button', { name: /Beach unit/ }));
+    expect(screen.getByRole('checkbox', { name: 'Savings' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Super fund/ })).toBeNull();
+    // Already counted through the person who holds it.
+    expect(screen.queryByRole('checkbox', { name: 'Shares' })).toBeNull();
   });
 
   it('says so when the accounts could not be loaded, and keeps the typed amount', () => {

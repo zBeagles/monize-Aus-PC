@@ -38,7 +38,12 @@ export function assessableAssets(
   rules: FireAgePensionInputs,
   year: Pick<AgePensionYear, "nonSuper" | "assessedSuper">,
 ): number {
-  return year.nonSuper + year.assessedSuper + rules.otherAssets;
+  return (
+    year.nonSuper +
+    year.assessedSuper +
+    rules.otherAssets +
+    (rules.otherFinancialAssets ?? 0)
+  );
 }
 
 /**
@@ -57,7 +62,8 @@ export function agePensionFor(
   if (!eligible.includes(true)) return none;
 
   const limits = year.ages.length > 1 ? rules.couple : rules.single;
-  const financial = year.nonSuper + year.assessedSuper;
+  const financial =
+    year.nonSuper + year.assessedSuper + (rules.otherFinancialAssets ?? 0);
   const assets = assessableAssets(rules, year);
   const assetsFree = rules.homeowner
     ? limits.assetsFreeHomeowner

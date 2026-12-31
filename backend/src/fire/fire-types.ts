@@ -130,6 +130,11 @@ export interface FireAgePensionInputs {
   /** Assessable assets outside the planner: a car, contents. Not the home. */
   otherAssets: number;
   /**
+   * Picked bank, cash and investment accounts, which the income test deems
+   * as well. Set by the server from those accounts, never by the client.
+   */
+  otherFinancialAssets?: number;
+  /**
    * The Monize account that is the main home, which the assets test leaves
    * out. Picking one makes the household homeowners.
    */
