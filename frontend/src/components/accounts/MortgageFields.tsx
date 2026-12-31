@@ -314,12 +314,17 @@ export function MortgageFields({
         <Select
           id="mortgageType"
           label={t('mortgageFields.type.label')}
+          // The Canadian convention is not an Australian product, so it is
+          // listed only while it is the selected one (an existing mortgage, or
+          // a type detected from statement figures).
           options={MORTGAGE_TYPES.map((type) => ({
             value: type,
             label: t(`mortgageFields.type.${type}`),
+            hidden: type === 'CANADIAN_FIXED',
           }))}
           error={errors.mortgageType?.message as string | undefined}
           {...mortgageTypeField}
+          value={mortgageType}
           onChange={handleMortgageTypeChange}
         />
         {mortgageType && (

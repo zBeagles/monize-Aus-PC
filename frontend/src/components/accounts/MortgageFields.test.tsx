@@ -235,16 +235,16 @@ describe('MortgageFields', () => {
   it('renders payment frequency options for mortgages', () => {
     render(<MortgageFields {...defaultProps} />);
     expect(screen.getByText('Monthly')).toBeInTheDocument();
-    expect(screen.getByText('Bi-Weekly')).toBeInTheDocument();
+    expect(screen.getByText('Fortnightly')).toBeInTheDocument();
     expect(screen.getByText('Weekly')).toBeInTheDocument();
-    expect(screen.getByText('Semi-Monthly (15th & month end)')).toBeInTheDocument();
-    expect(screen.getByText('Accelerated Bi-Weekly')).toBeInTheDocument();
+    expect(screen.getByText('Twice a Month (15th & month end)')).toBeInTheDocument();
+    expect(screen.getByText('Accelerated Fortnightly')).toBeInTheDocument();
     expect(screen.getByText('Accelerated Weekly')).toBeInTheDocument();
   });
 
   it('renders term length years and months inputs', () => {
     render(<MortgageFields {...defaultProps} />);
-    expect(screen.getByText('Rate-Fixed Term')).toBeInTheDocument();
+    expect(screen.getByText('Fixed-Rate Period')).toBeInTheDocument();
     // Should have Years and Months labels (2 each for term + amortization)
     const yearsLabels = screen.getAllByText('Years');
     const monthsLabels = screen.getAllByText('Months');
@@ -254,7 +254,7 @@ describe('MortgageFields', () => {
 
   it('renders amortization period years and months inputs', () => {
     render(<MortgageFields {...defaultProps} />);
-    expect(screen.getByText('Amortization Period')).toBeInTheDocument();
+    expect(screen.getByText('Loan Term')).toBeInTheDocument();
   });
 
   it('populates term inputs from termMonths prop', () => {
@@ -323,18 +323,26 @@ describe('MortgageFields', () => {
       (screen.getByLabelText('Mortgage Type') as HTMLSelectElement).options,
     ).map((o) => [o.value, o.textContent]);
     expect(options).toEqual([
-      ['ANNUITY', 'Annuity (Level Payment)'],
+      ['ANNUITY', 'Principal and Interest'],
       ['CANADIAN_FIXED', 'Canadian Fixed Rate'],
-      ['LINEAR', 'Linear (Constant Principal)'],
+      ['LINEAR', 'Fixed Principal (Reducing Repayments)'],
       ['INTEREST_ONLY', 'Interest Only'],
     ]);
   });
 
+  it('does not offer the Canadian type to a mortgage that does not use it', () => {
+    render(<MortgageFields {...defaultProps} mortgageType="ANNUITY" />);
+    const values = Array.from(
+      (screen.getByLabelText('Mortgage Type') as HTMLSelectElement).options,
+    ).map((o) => o.value);
+    expect(values).toEqual(['ANNUITY', 'LINEAR', 'INTEREST_ONLY']);
+  });
+
   it.each([
-    ['ANNUITY', 'Your total payment is the same every month. Choose this for a variable-rate mortgage too.'],
+    ['ANNUITY', 'Each repayment covers the interest and part of the principal, and stays the same while the rate does. Choose this for variable and fixed rate home loans.'],
     ['CANADIAN_FIXED', 'A Canadian fixed-rate contract; interest compounds twice a year.'],
-    ['LINEAR', 'The principal part is the same every month and the total falls.'],
-    ['INTEREST_ONLY', 'You pay only interest and the balance does not move.'],
+    ['LINEAR', 'The principal part is the same every time, so repayments fall.'],
+    ['INTEREST_ONLY', 'Repayments cover the interest only, so the balance does not fall.'],
   ] as const)('shows the help line for the selected %s type', (mortgageType, help) => {
     render(<MortgageFields {...defaultProps} mortgageType={mortgageType} />);
     expect(screen.getByText(help)).toBeInTheDocument();
@@ -359,8 +367,8 @@ describe('MortgageFields', () => {
     'offers no accelerated cadence for a %s mortgage',
     (mortgageType) => {
       render(<MortgageFields {...defaultProps} mortgageType={mortgageType} />);
-      expect(screen.getByText('Bi-Weekly')).toBeInTheDocument();
-      expect(screen.queryByText('Accelerated Bi-Weekly')).not.toBeInTheDocument();
+      expect(screen.getByText('Fortnightly')).toBeInTheDocument();
+      expect(screen.queryByText('Accelerated Fortnightly')).not.toBeInTheDocument();
       expect(screen.queryByText('Accelerated Weekly')).not.toBeInTheDocument();
     },
   );
@@ -583,8 +591,8 @@ describe('MortgageFields', () => {
   it('hides payment fields when isEditing is true', () => {
     render(<MortgageFields {...defaultProps} isEditing={true} />);
     expect(screen.getByText('Mortgage Details')).toBeInTheDocument();
-    expect(screen.getByText('Rate-Fixed Term')).toBeInTheDocument();
-    expect(screen.getByText('Amortization Period')).toBeInTheDocument();
+    expect(screen.getByText('Fixed-Rate Period')).toBeInTheDocument();
+    expect(screen.getByText('Loan Term')).toBeInTheDocument();
     expect(screen.getByLabelText('Mortgage Type')).toBeInTheDocument();
     // Payment-setup fields (create-only) should be hidden
     expect(screen.queryByText('Payment Frequency')).not.toBeInTheDocument();
@@ -927,7 +935,7 @@ describe('MortgageFields', () => {
 
   it('shows term length help text', () => {
     render(<MortgageFields {...defaultProps} />);
-    expect(screen.getByText(/Leave at 0 years and 0 months for no term\./)).toBeInTheDocument();
+    expect(screen.getByText(/Leave at 0 years and 0 months for a variable rate\./)).toBeInTheDocument();
   });
 
   it('does not ask for a preview while the type is unknown', async () => {
@@ -945,9 +953,9 @@ describe('MortgageFields', () => {
     'shows the Term Length field for a %s mortgage',
     (mortgageType) => {
       render(<MortgageFields {...defaultProps} mortgageType={mortgageType} termMonths={60} />);
-      expect(screen.getByText('Rate-Fixed Term')).toBeInTheDocument();
+      expect(screen.getByText('Fixed-Rate Period')).toBeInTheDocument();
       expect(periodInputs()[0]).toHaveValue('5');
-      expect(screen.getByText('Amortization Period')).toBeInTheDocument();
+      expect(screen.getByText('Loan Term')).toBeInTheDocument();
     },
   );
 

@@ -26,7 +26,7 @@ Monize supports 11 account types:
 
 **Credit Card** accounts include a credit limit and optional statement dates (the payment due day and the settlement day of the billing cycle). The available credit is the credit limit minus the current balance.
 
-**Loan and Mortgage** accounts are debt accounts with a dedicated payment setup, so Monize can split each payment into principal and interest, show an amortization schedule, and project your payoff. Mortgages add a mortgage type, a rate-fixed term, and an amortization period. See [Loan and Mortgage Setup](#loan-and-mortgage-setup).
+**Loan and Mortgage** accounts are debt accounts with a dedicated payment setup, so Monize can split each payment into principal and interest, show an amortization schedule, and project your payoff. Mortgages add a mortgage type, a fixed-rate period, and a loan term. See [Loan and Mortgage Setup](#loan-and-mortgage-setup).
 
 **Line of Credit** accounts are revolving debt accounts with an optional credit limit and interest rate; their [detail page](#line-of-credit) shows a revolving-balance view.
 
@@ -107,10 +107,10 @@ As you fill in the loan amount, interest rate, payment, frequency, and first pay
 
 | Field | Description |
 |-------|-------------|
-| **Mortgage Type** | **Annuity (Level Payment)** -- the total payment is the same every period, including most variable-rate mortgages; **Canadian Fixed Rate** -- interest compounds twice a year; **Linear (Constant Principal)** -- the principal part is the same every period and the total falls; **Interest Only** -- you pay only interest and the balance is repaid at the end |
-| **Rate-Fixed Term** | How long the interest rate or contract term runs, entered as years plus months; Monize can remind you before it ends |
-| **Amortization Period** | The full amortization, entered as years plus months |
-| **Payment Frequency** | Monthly, Semi-Monthly (15th and month end), Bi-Weekly, Accelerated Bi-Weekly, Weekly, or Accelerated Weekly. The accelerated frequencies are for annuity mortgages only |
+| **Mortgage Type** | **Principal and Interest** -- the repayment is the same every period while the rate is, for both variable and fixed rate home loans; **Fixed Principal (Reducing Repayments)** -- the principal part is the same every period and the total falls; **Interest Only** -- you pay only interest and the balance is repaid at the end. A mortgage already set to **Canadian Fixed Rate** (interest compounds twice a year) keeps it |
+| **Fixed-Rate Period** | How long the interest rate is fixed, entered as years plus months; Monize can remind you before it ends |
+| **Loan Term** | The full life of the loan, entered as years plus months |
+| **Payment Frequency** | Monthly, Twice a Month (15th and month end), Fortnightly, Accelerated Fortnightly, Weekly, or Accelerated Weekly. The accelerated frequencies are for principal and interest mortgages only |
 | **First Payment Date**, **Payment From Account**, **Interest Category** | Same as for loans |
 | **What an Extra Repayment Does** | Linear mortgages only: whether an extra repayment shortens the term or lowers the installment |
 

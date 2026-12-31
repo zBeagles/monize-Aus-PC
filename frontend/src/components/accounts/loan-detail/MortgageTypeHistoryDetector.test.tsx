@@ -57,7 +57,7 @@ describe('MortgageTypeHistoryDetector', () => {
 
     expect(detect).toHaveBeenCalledWith('mortgage-1');
     const dialog = screen.getByRole('dialog', { name: 'Mortgage type from your payments' });
-    expect(dialog).toHaveTextContent('Current type: Annuity (Level Payment)');
+    expect(dialog).toHaveTextContent('Current type: Principal and Interest');
     expect(dialog).toHaveTextContent('Suggested type: Canadian Fixed Rate');
     expect(dialog).toHaveTextContent(
       'The total is the same every time, and the interest matches the quoted rate compounded twice a year.',

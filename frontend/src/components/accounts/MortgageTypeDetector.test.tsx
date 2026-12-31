@@ -87,7 +87,7 @@ describe('MortgageTypeDetector', () => {
       interestRate: 2,
       paymentFrequency: 'MONTHLY',
     });
-    expect(screen.getByText('Suggested type: Linear (Constant Principal)')).toBeInTheDocument();
+    expect(screen.getByText('Suggested type: Fixed Principal (Reducing Repayments)')).toBeInTheDocument();
     expect(
       screen.getByText('The principal part is the same every time and the total falls.'),
     ).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe('MortgageTypeDetector', () => {
         ],
       }),
     );
-    expect(screen.getByText('Suggested type: Annuity (Level Payment)')).toBeInTheDocument();
+    expect(screen.getByText('Suggested type: Principal and Interest')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Use This Type' })).toBeInTheDocument();
   });
 

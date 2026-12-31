@@ -17,7 +17,7 @@ Monize Aus is a personal finance application that runs on your own Windows PC, w
 - **Attachments and Document Scanning** -- Attach receipts and statements to transactions, scan a paper receipt with your phone's camera, and preview files without downloading them
 - **Transaction Rules** -- Fill in the category, payee, description and tags automatically as transactions arrive, split a row or turn it into a transfer, or send it to the AI review inbox
 - **Recurring Transactions** -- Schedule bills, deposits, and transfers with flexible recurrence options and a cash flow forecast. See [Bills and Deposits](bills-and-deposits.md)
-- **Loans and Mortgages** -- Annuity, Canadian fixed-rate, linear and interest-only mortgages, rate history, amortization schedules, overpayment scenarios, and bank debits that settle an installment directly
+- **Loans and Mortgages** -- Principal and interest, fixed principal and interest-only mortgages, rate history, amortization schedules, overpayment scenarios, and bank debits that settle an installment directly
 - **Categories, Payees and Tags** -- A category hierarchy, payees with contact details and an optional lookup, and flexible cross-category tags (e.g., "Vacation 2026", "Tax Deductible"). See [Categories and Payees](categories-and-payees.md) and [Tags](tags.md)
 
 **Getting data in**

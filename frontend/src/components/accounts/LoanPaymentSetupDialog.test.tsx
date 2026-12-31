@@ -196,14 +196,14 @@ describe('LoanPaymentSetupDialog', () => {
     expect(screen.getByText('Set Up Mortgage Payments')).toBeInTheDocument();
     const type = screen.getByLabelText('Mortgage Type') as HTMLSelectElement;
     expect(Array.from(type.options).map((o) => [o.value, o.textContent])).toEqual([
-      ['ANNUITY', 'Annuity (Level Payment)'],
+      ['ANNUITY', 'Principal and Interest'],
       ['CANADIAN_FIXED', 'Canadian Fixed Rate'],
-      ['LINEAR', 'Linear (Constant Principal)'],
+      ['LINEAR', 'Fixed Principal (Reducing Repayments)'],
       ['INTEREST_ONLY', 'Interest Only'],
     ]);
     expect(screen.queryByRole('checkbox', { name: /Canadian Mortgage/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /Variable Rate/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Rate-Fixed Term (months)')).toBeInTheDocument();
+    expect(screen.getByText('Fixed-Rate Period (months)')).toBeInTheDocument();
   });
 
   it('does not show mortgage section for LOAN type', async () => {
@@ -302,7 +302,7 @@ describe('LoanPaymentSetupDialog', () => {
     const type = screen.getByLabelText('Mortgage Type') as HTMLSelectElement;
     expect(type.value).toBe('ANNUITY');
     expect(
-      screen.getByText('Your total payment is the same every month. Choose this for a variable-rate mortgage too.'),
+      screen.getByText('Each repayment covers the interest and part of the principal, and stays the same while the rate does. Choose this for variable and fixed rate home loans.'),
     ).toBeInTheDocument();
 
     await act(async () => fireEvent.change(type, { target: { value: 'CANADIAN_FIXED' } }));

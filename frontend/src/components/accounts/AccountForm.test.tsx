@@ -936,8 +936,8 @@ describe('AccountForm', () => {
     await waitFor(() => {
       expect(screen.getByText('Mortgage Details')).toBeInTheDocument();
     });
-    expect(screen.getByText('Rate-Fixed Term')).toBeInTheDocument();
-    expect(screen.getByText('Amortization Period')).toBeInTheDocument();
+    expect(screen.getByText('Fixed-Rate Period')).toBeInTheDocument();
+    expect(screen.getByText('Loan Term')).toBeInTheDocument();
     expect(screen.getByLabelText('Mortgage Type')).toBeInTheDocument();
     // Payment fields should be hidden during editing
     expect(screen.queryByText('Payment Frequency')).not.toBeInTheDocument();
@@ -1113,7 +1113,7 @@ describe('AccountForm', () => {
     it('edits an ANNUITY mortgage and keeps its term editable', async () => {
       const select = await submitEdit(mortgage({ mortgageType: 'ANNUITY' }));
       expect(select.value).toBe('ANNUITY');
-      expect(screen.getByText('Rate-Fixed Term')).toBeInTheDocument();
+      expect(screen.getByText('Fixed-Rate Period')).toBeInTheDocument();
       const termYears = screen.getAllByLabelText('Years')[0];
       expect(termYears).toHaveValue('5');
 
@@ -1131,12 +1131,12 @@ describe('AccountForm', () => {
     it('sends the chosen type', async () => {
       const select = await submitEdit(mortgage({ mortgageType: 'ANNUITY' }));
       await act(async () => {
-        fireEvent.change(select, { target: { value: 'CANADIAN_FIXED' } });
+        fireEvent.change(select, { target: { value: 'LINEAR' } });
       });
 
       const payload = await clickUpdate();
       expect(payload).toMatchObject({
-        mortgageType: 'CANADIAN_FIXED',
+        mortgageType: 'LINEAR',
       });
     });
 
@@ -1289,7 +1289,7 @@ describe('AccountForm', () => {
         expect(screen.getByText('Mortgage Details')).toBeInTheDocument();
       });
       expect((screen.getByLabelText('Mortgage Type') as HTMLSelectElement).value).toBe('ANNUITY');
-      expect(screen.getByText('Rate-Fixed Term')).toBeInTheDocument();
+      expect(screen.getByText('Fixed-Rate Period')).toBeInTheDocument();
     });
   });
 

@@ -265,7 +265,7 @@
     "frequencyOptions": {
       "weekly": "Weekly",
       "biweekly": "Every 2 Weeks",
-      "semiMonthly": "Semi-Monthly",
+      "semiMonthly": "Twice a Month",
       "monthly": "Monthly",
       "quarterly": "Quarterly",
       "yearly": "Yearly"
@@ -301,8 +301,8 @@
     "payeeLender": "Payee / Lender",
     "selectOrCreatePayee": "Select or create payee...",
     "mortgageDetails": "Mortgage Details",
-    "amortizationMonths": "Amortization (months)",
-    "termMonths": "Rate-Fixed Term (months)",
+    "amortizationMonths": "Loan term (months)",
+    "termMonths": "Fixed-Rate Period (months)",
     "autoPost": "Automatically post transactions when due",
     "skip": "Skip",
     "setUpPayments": "Set Up Payments",
@@ -311,7 +311,7 @@
     "frequencyOptions": {
       "weekly": "Weekly",
       "biweekly": "Every 2 Weeks",
-      "semiMonthly": "Semi-Monthly",
+      "semiMonthly": "Twice a Month",
       "monthly": "Monthly",
       "quarterly": "Quarterly",
       "yearly": "Yearly"
@@ -320,7 +320,7 @@
       "setupComplete": "Scheduled payments set up for {account}"
     },
     "firstInstallment": "First Installment",
-    "firstInstallmentHelp": "This mortgage has no fixed payment: each installment is worked out from the balance, the rate and the amortization period. This is the one due {date}, including any extra principal.",
+    "firstInstallmentHelp": "This mortgage has no fixed payment: each installment is worked out from the balance, the rate and the loan term. This is the one due {date}, including any extra principal.",
     "firstInstallmentPending": "Enter the next payment date to work out the first installment.",
     "firstInstallmentCalculating": "Working out the first installment...",
     "firstInstallmentFailed": "The first installment could not be worked out. Check the values below and try again.",
@@ -333,21 +333,21 @@
     "title": "Mortgage Details",
     "type": {
       "label": "Mortgage Type",
-      "ANNUITY": "Annuity (Level Payment)",
+      "ANNUITY": "Principal and Interest",
       "CANADIAN_FIXED": "Canadian Fixed Rate",
-      "LINEAR": "Linear (Constant Principal)",
+      "LINEAR": "Fixed Principal (Reducing Repayments)",
       "INTEREST_ONLY": "Interest Only",
       "help": {
-        "ANNUITY": "Your total payment is the same every month. Choose this for a variable-rate mortgage too.",
+        "ANNUITY": "Each repayment covers the interest and part of the principal, and stays the same while the rate does. Choose this for variable and fixed rate home loans.",
         "CANADIAN_FIXED": "A Canadian fixed-rate contract; interest compounds twice a year.",
-        "LINEAR": "The principal part is the same every month and the total falls.",
-        "INTEREST_ONLY": "You pay only interest and the balance does not move."
+        "LINEAR": "The principal part is the same every time, so repayments fall.",
+        "INTEREST_ONLY": "Repayments cover the interest only, so the balance does not fall."
       }
     },
     "rateChangesLoanDetailsLink": "Record rate changes in <link>Loan Details</link>.",
-    "termLength": "Rate-Fixed Term",
-    "termLengthHelp": "How long your interest rate or contract term runs, for example a 5-year fixed rate. Monize can remind you before it ends. Leave at 0 years and 0 months for no term.",
-    "amortizationPeriod": "Amortization Period",
+    "termLength": "Fixed-Rate Period",
+    "termLengthHelp": "How long your interest rate is fixed, for example 3 years. Monize can remind you before it ends. Leave at 0 years and 0 months for a variable rate.",
+    "amortizationPeriod": "Loan Term",
     "years": "Years",
     "months": "Months",
     "paymentFrequency": "Payment Frequency",
@@ -409,9 +409,9 @@
     "calculatingPreview": "Calculating preview...",
     "frequencyOptions": {
       "monthly": "Monthly",
-      "semiMonthly": "Semi-Monthly (15th & month end)",
-      "biweekly": "Bi-Weekly",
-      "acceleratedBiweekly": "Accelerated Bi-Weekly",
+      "semiMonthly": "Twice a Month (15th & month end)",
+      "biweekly": "Fortnightly",
+      "acceleratedBiweekly": "Accelerated Fortnightly",
       "weekly": "Weekly",
       "acceleratedWeekly": "Accelerated Weekly"
     },
@@ -445,7 +445,7 @@
         "TOO_FEW_SAMPLES": "At least two consecutive installments are needed to compare.",
         "INVALID_SAMPLE": "An installment has a negative or unreadable amount.",
         "NO_PAYMENT": "The installments repay no principal and charge no interest.",
-        "AMBIGUOUS_CONSTANT_PRINCIPAL_AND_INSTALLMENT": "The principal and the total are the same on every installment, which fits a linear and an annuity mortgage alike. Try installments further apart, or check your contract.",
+        "AMBIGUOUS_CONSTANT_PRINCIPAL_AND_INSTALLMENT": "The principal and the total are the same on every installment, which fits a fixed principal and a principal and interest mortgage alike. Try installments further apart, or check your contract.",
         "ACCELERATED_FREQUENCY": "These installments look linear or interest-only, which an accelerated payment frequency cannot be. Check the payment frequency.",
         "NO_RULE_FITS": "Neither the principal nor the total stays the same across these installments. If the rate changed between them, use installments from one rate period.",
         "ZERO_PRINCIPAL": "No principal is repaid, so the balance does not move.",
@@ -505,9 +505,9 @@
     "paymentFrequencyRequired": "Payment frequency is required",
     "paymentStartDateRequired": "First payment date is required",
     "paymentAccountRequired": "Payment account is required",
-    "amortizationRequired": "Amortization period is required",
+    "amortizationRequired": "Loan term is required",
     "interestCategoryRequired": "Choose the category this loan's interest is booked to",
-    "acceleratedNeedsAnnuity": "This mortgage is paid on an accelerated schedule, which only an annuity mortgage has. A linear or interest-only mortgage needs a regular payment frequency, so keep an annuity type.",
+    "acceleratedNeedsAnnuity": "This mortgage is paid on an accelerated schedule, which only a principal and interest mortgage has. A fixed principal or interest-only mortgage needs a regular payment frequency, so keep Principal and Interest.",
     "paymentMatchingPayeePatternRequired": "Enter a payee pattern to match the bank's debit",
     "paymentMatchingPayeePatternWildcard": "The payee pattern must include a * wildcard",
     "paymentMatchingDescriptionPatternWildcard": "The description pattern must include a * wildcard"
@@ -519,13 +519,13 @@
     "loadFailed": "Failed to load account details",
     "frequency": {
       "WEEKLY": "Weekly",
-      "BIWEEKLY": "Bi-Weekly",
-      "SEMI_MONTHLY": "Semi-Monthly",
-      "SEMIMONTHLY": "Semi-Monthly",
+      "BIWEEKLY": "Fortnightly",
+      "SEMI_MONTHLY": "Twice a Month",
+      "SEMIMONTHLY": "Twice a Month",
       "MONTHLY": "Monthly",
       "QUARTERLY": "Quarterly",
       "YEARLY": "Yearly",
-      "ACCELERATED_BIWEEKLY": "Accelerated Bi-Weekly",
+      "ACCELERATED_BIWEEKLY": "Accelerated Fortnightly",
       "ACCELERATED_WEEKLY": "Accelerated Weekly"
     },
     "summary": {
@@ -662,7 +662,7 @@
         "reasonNoFrequency": "This loan has no payment frequency set. Add it in the account settings.",
         "reasonNoRate": "This loan has no saved interest rate. Set the interest rate in the account settings, or record a rate change dated today or earlier. A rate shown per row in the schedule below is reconstructed from the interest charged and is not a saved rate.",
         "reasonNoPayment": "The installment amount cannot be determined. Record the regular installments as transfers to the loan account (principal, with interest as a split line or a separate categorized expense), or set the payment amount in the account settings. Payments booked as ordinary expenses on the source account never reach the loan account, so the schedule cannot see them.",
-        "reasonNoAmortization": "This mortgage has no amortization period, so its installments and its term end cannot be worked out. Set the amortization period in the account settings.",
+        "reasonNoAmortization": "This mortgage has no loan term, so its installments and end date cannot be worked out. Set the loan term in the account settings.",
         "reasonNoPaymentStart": "This mortgage has no first payment date, so the payments left to its term end cannot be counted. Set up its scheduled payment from the account settings; the first due date you enter becomes payment 1.",
         "reasonNoPrincipal": "This mortgage has no original amount, so its constant principal cannot be worked out. Set the mortgage amount in the account settings."
       },
@@ -683,7 +683,7 @@
       "frequencyLabel": "Frequency",
       "frequencyOneOff": "One-off",
       "frequencyWeekly": "Weekly",
-      "frequencyBiweekly": "Biweekly",
+      "frequencyBiweekly": "Fortnightly",
       "frequencyMonthly": "Monthly",
       "frequencyQuarterly": "Quarterly",
       "frequencyAnnually": "Annually",
