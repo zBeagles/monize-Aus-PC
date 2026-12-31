@@ -28,6 +28,10 @@ interface FireAssumptionsSectionProps {
 
 const isHomeLoan = (type: AccountType): boolean => type === 'LOAN' || type === 'MORTGAGE';
 
+/** An interest-only or linear mortgage has no level repayment to run. */
+const isLevelRepayment = (account: Account): boolean =>
+  account.mortgageType !== 'INTEREST_ONLY' && account.mortgageType !== 'LINEAR';
+
 const EMPTY_MORTGAGE: FireMortgageInputs = {
   balance: 0,
   interestRate: 0.06,
@@ -46,7 +50,13 @@ export function FireAssumptionsSection({
   const { formatCurrency, formatPercent } = useNumberFormat();
   const picked = inputs.homeLoanAccountIds ?? [];
   const taken = accountsInUse(inputs);
-  const loanOptions = accountOptions(accounts ?? [], picked, t('accountMissing'), isHomeLoan).filter(
+  const loanOptions = accountOptions(
+    accounts ?? [],
+    picked,
+    t('accountMissing'),
+    isHomeLoan,
+    isLevelRepayment,
+  ).filter(
     (o) => picked.includes(o.value) || !taken.has(o.value),
   );
   const set = (changes: Partial<FireInputs>) => onChange({ ...inputs, ...changes });

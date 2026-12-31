@@ -71,6 +71,28 @@ describe("resolveHomeLoans", () => {
     expect(loan.interestRate).toBe(0.05);
   });
 
+  it("repays what a later rate change states, plus the standing extra", async () => {
+    const [loan] = await resolve(
+      loanRow(-400000),
+      loanAccount({ extraPaymentAmount: 200 }),
+      [
+        {
+          effectiveDate: "2020-01-01",
+          annualRate: 7,
+          newPaymentAmount: 3500,
+          source: "manual",
+        },
+      ],
+    );
+    expect(loan.repayment).toBe(3700);
+  });
+
+  it("refuses an interest-only mortgage", async () => {
+    await expect(
+      resolve(loanRow(-1000), loanAccount({ mortgageType: "INTEREST_ONLY" })),
+    ).rejects.toThrow(/does not model/);
+  });
+
   it("converts a foreign loan at its balance's rate", async () => {
     const [loan] = await resolve(loanRow(-1000, -1500), loanAccount());
     expect(loan).toMatchObject({

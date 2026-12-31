@@ -9,6 +9,8 @@ import type { AccountsService } from "../accounts/accounts.service";
 import { datedOffsetBalance } from "../accounts/dated-offset-balance.util";
 import { effectiveAnnualRateOn } from "../accounts/effective-loan-rate.util";
 import { periodsPerYearForStoredFrequency } from "../accounts/payment-frequency.util";
+import { amortizationMethodFor } from "../accounts/mortgage-type.util";
+import { datedAnnuityPayment } from "../loan-installments/price-installment";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
 import { FireHomeLoan } from "./fire-types";
 
@@ -75,7 +77,27 @@ export async function resolveHomeLoans(
       const periodsPerYear = periodsPerYearForStoredFrequency(
         account.paymentFrequency,
       );
-      const payment = Number(account.paymentAmount ?? 0);
+      // Only a level repayment is modelled; the other methods set their own.
+      if (
+        account.accountType === AccountType.MORTGAGE &&
+        account.mortgageType &&
+        amortizationMethodFor(account.mortgageType) !== "ANNUITY"
+      ) {
+        throw new BadRequestException(
+          tr(
+            "errors.fire.homeLoanMethod",
+            `${row.name} is interest-only or has a falling repayment, which the FIRE planner does not model. Remove it from the home loans.`,
+            { name: row.name },
+          ),
+        );
+      }
+      // A recorded rate change states its repayment on its own row, without
+      // the standing extra that the account's figure includes (INV-LOAN-009).
+      const dated = datedAnnuityPayment(rateRows, today, account.paymentAmount);
+      const payment = dated
+        ? dated.amount +
+          (dated.statesBase ? Number(account.extraPaymentAmount ?? 0) : 0)
+        : 0;
       if (rate === null || periodsPerYear === null || !(payment > 0)) {
         throw new BadRequestException(
           tr(
