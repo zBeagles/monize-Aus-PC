@@ -8,7 +8,8 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { accountsInUse } from '@/lib/fire';
 import { isLiabilityAccountType, type Account, type AccountType } from '@/types/account';
 import { MoneyField } from './FireFields';
-import { accountOptions } from './FirePeopleSection';
+import { accountOptions, boxFilter, fundAccountIds } from './FirePeopleSection';
+import type { SuperannuationFund } from '@/types/superannuation';
 import { MAX_FIRE_LINKED_ACCOUNTS, type FireAgePensionInputs, type FireInputs } from '@/types/fire';
 
 interface FirePensionAssetsProps {
@@ -19,9 +20,12 @@ interface FirePensionAssetsProps {
   accounts: Account[] | null;
   /** What the accounts picked as other assets come to; null while unknown. */
   linkedOtherAssets: number | null;
+  superFunds: SuperannuationFund[];
 }
 
 const isProperty = (type: AccountType): boolean => type === 'ASSET' || type === 'OTHER';
+const isMoney = (type: AccountType): boolean =>
+  type === 'CHEQUING' || type === 'SAVINGS' || type === 'CASH' || type === 'INVESTMENT' || type === 'CRYPTO';
 const isOwing = (type: AccountType): boolean => type === 'LOAN' || type === 'MORTGAGE' || type === 'LINE_OF_CREDIT';
 /** More names than this and the note says how many others there are. */
 const NAMES_SHOWN = 8;
@@ -30,7 +34,7 @@ const NAMES_SHOWN = 8;
  * What the household owns, for the Age Pension's assets test: the main home and
  * anything else it leaves out, and what it counts beyond the plan's own money.
  */
-export function FirePensionAssets({ inputs, pension, onChange, accounts, linkedOtherAssets }: FirePensionAssetsProps) {
+export function FirePensionAssets({ inputs, pension, onChange, accounts, linkedOtherAssets, superFunds }: FirePensionAssetsProps) {
   const t = useTranslations('fire.agePension.assets');
   const { formatCurrency } = useNumberFormat();
   const taken = accountsInUse(inputs);
@@ -38,8 +42,15 @@ export function FirePensionAssets({ inputs, pension, onChange, accounts, linkedO
   const exempt = pension.exemptAccountIds ?? [];
   const counted = pension.otherAssetAccountIds ?? [];
   // What another box holds is not offered here: an account counts once.
-  const optionsFor = (picked: string[], offered?: (type: AccountType) => boolean) =>
-    accountOptions(accounts ?? [], picked, t('accountMissing'), offered).filter(
+  const { fundIds, cashIds } = fundAccountIds(superFunds);
+  // A super fund is assessed by its owner's age, so it is picked under People.
+  const outsideSuper = boxFilter('nonSuper', fundIds, cashIds);
+  const optionsFor = (
+    picked: string[],
+    offered?: (type: AccountType) => boolean,
+    inBox?: (account: Account) => boolean,
+  ) =>
+    accountOptions(accounts ?? [], picked, t('accountMissing'), offered, inBox).filter(
       (o) => picked.includes(o.value) || !taken.has(o.value),
     );
   const unpicked = (accounts ?? []).filter((a) => !a.isClosed && !taken.has(a.id));
@@ -78,7 +89,7 @@ export function FirePensionAssets({ inputs, pension, onChange, accounts, linkedO
           <MultiSelect
             label={t('counted')}
             placeholder={placeholder}
-            options={optionsFor(counted, (type) => isProperty(type) || isOwing(type))}
+            options={optionsFor(counted, (type) => isProperty(type) || isMoney(type) || isOwing(type), outsideSuper)}
             value={counted}
             disabled={!accounts}
             showSearch

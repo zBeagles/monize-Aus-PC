@@ -9,6 +9,7 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { FirePensionAssets } from './FirePensionAssets';
 import { MoneyField, PercentField, WholeField } from './FireFields';
 import type { Account } from '@/types/account';
+import type { SuperannuationFund } from '@/types/superannuation';
 import type { FireAgePensionInputs, FireAgePensionLimits, FireInputs } from '@/types/fire';
 
 interface FireAgePensionSectionProps {
@@ -20,6 +21,8 @@ interface FireAgePensionSectionProps {
   accounts: Account[] | null;
   /** What the accounts picked as other assets come to, from the last projection; null while unknown. */
   linkedOtherAssets: number | null;
+  /** Super funds, whose accounts are picked under People instead. */
+  superFunds: SuperannuationFund[];
 }
 
 const LIMIT_KEYS: ReadonlyArray<keyof FireAgePensionLimits> = [
@@ -40,6 +43,7 @@ export function FireAgePensionSection({
   defaults,
   accounts,
   linkedOtherAssets,
+  superFunds,
 }: FireAgePensionSectionProps) {
   const t = useTranslations('fire.agePension');
   const [open, setOpen] = useState(false);
@@ -75,6 +79,7 @@ export function FireAgePensionSection({
             onChange={set}
             accounts={accounts}
             linkedOtherAssets={linkedOtherAssets}
+            superFunds={superFunds}
           />
 
           <button

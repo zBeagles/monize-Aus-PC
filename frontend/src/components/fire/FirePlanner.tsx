@@ -270,6 +270,7 @@ export function FirePlanner() {
                   defaults={defaults}
                   accounts={accounts}
                   linkedOtherAssets={projection && !stale ? projection.linkedOtherAssets : null}
+                  superFunds={superFunds}
                 />
                 <FireTaxSection inputs={draft} onChange={setDraft} defaults={defaults} />
                 {projection && result && (

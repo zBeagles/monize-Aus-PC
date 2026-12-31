@@ -178,6 +178,30 @@ describe("FireService", () => {
       expect(result.years[0].agePension).toBeCloseTo(28280.2, 2);
     });
 
+    it("counts and deems picked money, netting no loan or overdraft against it", async () => {
+      getLlmAccounts.mockResolvedValue({
+        defaultCurrency: "AUD",
+        accounts: [
+          { id: "cash", type: "SAVINGS", balanceInDefaultCurrency: 200000 },
+          { id: "over", type: "CHEQUING", balanceInDefaultCurrency: -5000 },
+          { id: "car", type: "ASSET", balanceInDefaultCurrency: 20000 },
+          { id: "loan", type: "LOAN", balanceInDefaultCurrency: -450000 },
+        ],
+      });
+      const result = await service.project(
+        userId,
+        retiree({ otherAssetAccountIds: ["cash", "over", "car", "loan"] }),
+        now,
+      );
+      // 300,000 of super and 200,000 in the bank; the loan takes the car only.
+      expect(result.linkedOtherAssets).toBe(200000);
+      expect(result.years[0].agePensionAssets).toBe(500000);
+      // Income test: deemed on 500,000 of money, 1.75% to 66,800 and 3.75%
+      // above, is 17,414, so half of 11,538 over 5,876 comes off 32,180.20.
+      // The assets test takes 13,026, so it is the lower.
+      expect(result.years[0].agePension).toBeCloseTo(19154.2, 1);
+    });
+
     it("treats a household that picked its home as homeowners without reading it", async () => {
       const [picked, renting] = await Promise.all(
         [{ homeAccountId: "home" }, {}].map((home) =>

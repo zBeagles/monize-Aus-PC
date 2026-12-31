@@ -8,7 +8,7 @@ import type { FireInputs } from '@/types/fire';
 
 const defaults = fireInputsFixture();
 const pension = defaults.agePension!;
-const unlinked = { accounts: null, linkedOtherAssets: null };
+const unlinked = { accounts: null, linkedOtherAssets: null, superFunds: [] };
 
 function older(): FireInputs {
   const inputs = fireInputsFixture();
