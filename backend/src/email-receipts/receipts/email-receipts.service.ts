@@ -6,6 +6,7 @@ import type { EditEmailReceiptProposalDto } from "./dto/email-receipts.dto";
 import { returnedRows } from "../../common/db/query-result";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { CategoriesService } from "../../categories/categories.service";
+import { Category } from "../../categories/entities/category.entity";
 import { loadQualifiedCategoryNames } from "../../categories/category-name.util";
 import { EmailReceipt } from "../entities/email-receipt.entity";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
@@ -853,14 +854,24 @@ export class EmailReceiptsService {
   private async ensureCategory(userId: string, name: string): Promise<void> {
     const path = name.trim();
     if (path === "") return;
-    const known = await withScopedDb(this.dataSource, async (m) => [
-      ...(await loadQualifiedCategoryNames(m, userId)).values(),
-    ]);
-    if (
-      known.some((existing) => existing.toLowerCase() === path.toLowerCase())
-    ) {
-      return;
+    const match = await withScopedDb(this.dataSource, async (m) => {
+      const names = await loadQualifiedCategoryNames(m, userId);
+      const id = [...names].find(
+        ([, existing]) => existing.toLowerCase() === path.toLowerCase(),
+      )?.[0];
+      if (id === undefined) return null;
+      return m.getRepository(Category).findOne({ where: { id, userId } });
+    });
+    if (match?.isHidden) {
+      throw new BadRequestException(
+        tr(
+          "errors.categories.hidden",
+          `${match.name} is hidden. Unhide it first.`,
+          { name: match.name },
+        ),
+      );
     }
+    if (match) return;
     if (path.includes(":")) {
       throw new BadRequestException(
         tr(

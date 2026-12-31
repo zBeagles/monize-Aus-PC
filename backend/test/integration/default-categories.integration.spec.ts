@@ -144,7 +144,7 @@ describe("default categories (integration)", () => {
         (c) => c.id === target.id,
       );
 
-    await as(() => service.remove(user.id, target.id));
+    await as(() => service.hide(user.id, target.id));
     expect(await listed()).toBe(false);
     expect(
       (
