@@ -10511,8 +10511,8 @@ Statement           Nothing a receipt carries is written to a transaction except
                     sender of a forward is a claim of its text; only the
                     owner's own forward is read as the shop's at all,
                     A26-H02); the daily AI write limit
-                    is exempted for a profile's proposal only by the user's own
-                    stored mailbox switch, decided on the server.
+                    never counts a profile's proposal, which is decided on the
+                    server from the stored request's claimant.
 Source of truth     ai_review_requests (kind email_receipt), transactions
 Enforcement         The proposal is AiReviewProposalInput (splits, category,
                     payee, description, tagNames); AiReviewWorkService.submit validates it

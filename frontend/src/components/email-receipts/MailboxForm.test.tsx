@@ -62,7 +62,6 @@ describe('MailboxForm', () => {
         folder: 'INBOX',
         aiMode: 'off',
         autoApply: false,
-        profileProposalsCountTowardAiLimit: true,
       });
       expect(onSaved).toHaveBeenCalledWith(makeMailbox());
       expect(toast.success).toHaveBeenCalledWith('Mailbox saved');
@@ -149,23 +148,6 @@ describe('MailboxForm', () => {
       await click(screen.getByRole('switch', { name: 'Apply proposals automatically' }));
       await click(screen.getByRole('button', { name: 'Save mailbox' }));
       expect(api.upsert.mock.calls[0][0]).toMatchObject({ aiMode: 'on_demand', autoApply: true });
-    });
-
-    it('saves the switch that exempts profile proposals from the daily AI limit, on by default', async () => {
-      api.upsert.mockResolvedValue(makeMailbox({ profileProposalsCountTowardAiLimit: false }));
-      await renderForm(makeMailbox());
-      const toggle = screen.getByRole('switch', { name: 'Count profile proposals toward the daily AI limit' });
-      expect(toggle).toBeChecked();
-      await click(toggle);
-      await click(screen.getByRole('button', { name: 'Save mailbox' }));
-      expect(api.upsert.mock.calls[0][0]).toMatchObject({ profileProposalsCountTowardAiLimit: false });
-    });
-
-    it('explains the limit switch in its tooltip, and that every proposal still waits for approval', async () => {
-      await renderForm(makeMailbox());
-      const help = screen.getByRole('button', { name: /^On by default: an edit a profile proposes/ });
-      expect(help).toHaveAccessibleName(/daily limit of AI-proposed changes/);
-      expect(help).toHaveAccessibleName(/every proposal still waits for your approval/);
     });
 
     it('describes the chosen AI mode under the picker', async () => {

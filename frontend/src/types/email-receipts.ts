@@ -171,11 +171,6 @@ export interface EmailReceiptMailbox {
   enabled: boolean;
   aiMode: EmailReceiptAiMode;
   autoApply: boolean;
-  /**
-   * Whether a proposal a saved profile built counts toward the daily AI write
-   * limit when it is confirmed. The user's own switch; an AI-built proposal always counts.
-   */
-  profileProposalsCountTowardAiLimit: boolean;
   passwordSet: boolean;
   encryptionConfigured: boolean;
   authMethod: EmailReceiptAuthMethod;
@@ -201,8 +196,6 @@ export interface UpsertEmailReceiptMailboxPayload {
   enabled?: boolean;
   aiMode: EmailReceiptAiMode;
   autoApply: boolean;
-  /** Omit to keep the stored value. */
-  profileProposalsCountTowardAiLimit?: boolean;
 }
 
 /** `PATCH /email-receipts/mailbox/settings`: the settings an OAuth mailbox has. */
@@ -211,7 +204,6 @@ export interface UpdateEmailReceiptMailboxSettingsPayload {
   enabled?: boolean;
   aiMode?: EmailReceiptAiMode;
   autoApply?: boolean;
-  profileProposalsCountTowardAiLimit?: boolean;
 }
 
 /** `POST /email-receipts/mailbox/test`: a draft; a field left out is read from the stored mailbox. */

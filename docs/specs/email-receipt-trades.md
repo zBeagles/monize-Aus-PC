@@ -301,9 +301,8 @@ was built (account and security resolved, preview valid); no trade of that
 description exists, accounted for or not; the email is no forward
 (`isForwardedReceipt`: the broker of a forward is what its text claims, and only
 the owner's own forward is read as the broker's at all, A26-H02). It then calls the same `/ai/actions/confirm` a person's
-approval calls. Anything else waits in the inbox. The daily AI write limit counts
-a trade (the exemption of a profile's proposal applies to `update_transaction`
-only).
+approval calls. Anything else waits in the inbox. The daily AI write limit neither
+counts nor refuses a profile's trade, since no AI built it.
 
 ## 6. Invariants
 

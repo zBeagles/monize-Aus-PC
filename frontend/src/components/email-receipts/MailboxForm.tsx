@@ -54,7 +54,6 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
     folder: mailbox?.folder ?? 'INBOX',
     aiMode: mailbox?.aiMode ?? 'off',
     autoApply: mailbox?.autoApply ?? false,
-    profileProposalsCountTowardAiLimit: mailbox?.profileProposalsCountTowardAiLimit ?? true,
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -77,8 +76,7 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
     username.trim() !== view.username ||
     settings.folder.trim() !== view.folder ||
     settings.aiMode !== view.aiMode ||
-    settings.autoApply !== view.autoApply ||
-    settings.profileProposalsCountTowardAiLimit !== view.profileProposalsCountTowardAiLimit;
+    settings.autoApply !== view.autoApply;
   const canSave = hasLogin && isDirty && !(passwordRequired && !hasPassword);
 
   const applyView = (next: EmailReceiptMailbox) => {
@@ -94,7 +92,6 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
       folder: next.folder,
       aiMode: next.aiMode,
       autoApply: next.autoApply,
-      profileProposalsCountTowardAiLimit: next.profileProposalsCountTowardAiLimit,
     });
   };
 
@@ -109,7 +106,6 @@ export function MailboxForm({ mailbox, onSaved }: MailboxFormProps) {
       ...(settings.folder.trim() !== '' ? { folder: settings.folder.trim() } : {}),
       aiMode: settings.aiMode,
       autoApply: settings.autoApply,
-      profileProposalsCountTowardAiLimit: settings.profileProposalsCountTowardAiLimit,
     };
     setIsSaving(true);
     setSaveError(null);

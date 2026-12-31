@@ -65,7 +65,7 @@ describe("AiActionsService", () => {
   let aiReviewRequests: {
     markApplied: jest.Mock;
     markTradeApplied: jest.Mock;
-    isExemptFromWriteLimit: jest.Mock;
+    isProfileProposal: jest.Mock;
   };
 
   beforeEach(() => {
@@ -126,7 +126,7 @@ describe("AiActionsService", () => {
     aiReviewRequests = {
       markApplied: jest.fn().mockResolvedValue(undefined),
       markTradeApplied: jest.fn().mockResolvedValue(undefined),
-      isExemptFromWriteLimit: jest.fn().mockResolvedValue(false),
+      isProfileProposal: jest.fn().mockResolvedValue(false),
     };
     service = new AiActionsService(
       transactions as never,
@@ -1749,9 +1749,9 @@ describe("AiActionsService", () => {
         }
       };
 
-      it("asks the stored request and the stored switch, with the profile's claim key", async () => {
+      it("asks the stored request, with the profile's claim key", async () => {
         await service.confirm(USER, dtoFor(reviewDescriptor()));
-        expect(aiReviewRequests.isExemptFromWriteLimit).toHaveBeenCalledWith(
+        expect(aiReviewRequests.isProfileProposal).toHaveBeenCalledWith(
           USER,
           REVIEW,
           "email-receipts",
@@ -1772,7 +1772,7 @@ describe("AiActionsService", () => {
       });
 
       it("neither checks nor records the limit for an exempt profile proposal", async () => {
-        aiReviewRequests.isExemptFromWriteLimit.mockResolvedValue(true);
+        aiReviewRequests.isProfileProposal.mockResolvedValue(true);
         await fillLimit();
 
         const result = await service.confirm(USER, dtoFor(reviewDescriptor()));
@@ -1786,7 +1786,7 @@ describe("AiActionsService", () => {
       });
 
       it("counts an ordinary confirm right after an exempt one: the exemption belongs to that request alone", async () => {
-        aiReviewRequests.isExemptFromWriteLimit.mockResolvedValue(true);
+        aiReviewRequests.isProfileProposal.mockResolvedValue(true);
         await service.confirm(USER, dtoFor(reviewDescriptor()));
         // A plain create right after counts as usual.
         await service.confirm(USER, dtoFor(createTxDescriptor()));
@@ -1799,13 +1799,13 @@ describe("AiActionsService", () => {
           dtoFor(reviewDescriptor({ aiReviewRequestId: undefined })),
         );
         await service.confirm(USER, dtoFor(createTxDescriptor()));
-        expect(aiReviewRequests.isExemptFromWriteLimit).not.toHaveBeenCalled();
+        expect(aiReviewRequests.isProfileProposal).not.toHaveBeenCalled();
       });
 
       it("does not take the exemption from the client: only the signed request id is read", async () => {
         // A descriptor field the client could add (and the signature would refuse)
         // is not what decides: the stored request is.
-        aiReviewRequests.isExemptFromWriteLimit.mockResolvedValue(false);
+        aiReviewRequests.isProfileProposal.mockResolvedValue(false);
         await fillLimit();
         await expect(
           service.confirm(
@@ -1820,7 +1820,7 @@ describe("AiActionsService", () => {
       });
 
       it("releases an exempt confirm's claim like any other when the write fails", async () => {
-        aiReviewRequests.isExemptFromWriteLimit.mockResolvedValue(true);
+        aiReviewRequests.isProfileProposal.mockResolvedValue(true);
         transactions.update.mockRejectedValueOnce(new Error("db down"));
         const descriptor = reviewDescriptor();
         await expect(service.confirm(USER, dtoFor(descriptor))).rejects.toThrow(

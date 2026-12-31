@@ -66,8 +66,8 @@ class TestEventBusModule {}
  * PostgreSQL enforcing RLS (email-receipts design 5.5, 5.6, 7.1, 8 and 9):
  * matching by the profile's own `match` section and `reference` field, the tag a
  * confirmed proposal adds, the AI's categories (and the queued request when it
- * cannot answer), "process in bulk" and the overview, the daily AI write limit and
- * the user's switch for profile proposals, and "approve selected" through the same
+ * cannot answer), "process in bulk" and the overview, the daily AI write limit,
+ * which a profile's proposals never count toward, and "approve selected" through the same
  * `confirm` a single approval uses.
  *
  * Synthetic data only: example.com addresses and invented names.
@@ -1184,33 +1184,14 @@ describe("email receipts: what a profile configures (integration)", () => {
       const [request] = await requestRows();
       return { tx, request };
     };
-    const setSwitch = (counts: boolean) =>
-      db.query(
-        `UPDATE email_receipt_mailboxes SET profile_proposals_count_toward_ai_limit = $1`,
-        [counts],
-      );
+    /** The same proposal as if an agent had submitted it: another claim key. */
+    const asAgentProposal = () =>
+      db.query(`UPDATE ai_review_requests SET claimed_by = 'agent-1'`);
     const counted = async () =>
       (await asAlice(() => limiter.checkLimit(aliceId))).currentCount;
 
-    it("with the switch on (the default) a profile proposal counts, and is refused at the limit", async () => {
-      const { request } = await profileProposal();
-      await fillDailyLimit();
-
-      await expect(confirmCard(request.proposal.action)).rejects.toMatchObject({
-        status: 400,
-      });
-      expect((await requestRows())[0].status).toBe("proposed");
-    });
-
-    it("with the switch on, the confirm is recorded", async () => {
-      const { request } = await profileProposal();
-      await confirmCard(request.proposal.action);
-      expect(await counted()).toBe(1);
-    });
-
-    it("with the switch off, a profile proposal is neither refused at the limit nor recorded", async () => {
+    it("neither refuses a profile proposal at the limit nor records it", async () => {
       const { tx, request } = await profileProposal();
-      await setSwitch(false);
       await fillDailyLimit();
 
       await confirmCard(request.proposal.action);
@@ -1220,21 +1201,19 @@ describe("email receipts: what a profile configures (integration)", () => {
       expect(await counted()).toBe(AI_DAILY_WRITE_LIMIT);
     });
 
-    it("with the switch off, a proposal an agent built (not the profile's key) still counts and is refused at the limit", async () => {
+    it("counts a proposal an agent built and refuses it at the limit", async () => {
       const { request } = await profileProposal();
-      await setSwitch(false);
+      await asAgentProposal();
       await fillDailyLimit();
-      // The same proposal, but submitted by an agent: another claim key.
-      await db.query(`UPDATE ai_review_requests SET claimed_by = 'agent-1'`);
 
       await expect(confirmCard(request.proposal.action)).rejects.toMatchObject({
         status: 400,
       });
+      expect((await requestRows())[0].status).toBe("proposed");
     });
 
-    it("with the switch off, the AI-keyed automatic path still counts", async () => {
+    it("still counts the AI-keyed automatic path", async () => {
       const { request } = await profileProposal();
-      await setSwitch(false);
       await db.query(
         `UPDATE ai_review_requests SET claimed_by = 'email-receipts-ai'`,
       );
@@ -1242,9 +1221,9 @@ describe("email receipts: what a profile configures (integration)", () => {
       expect(await counted()).toBe(1);
     });
 
-    it("the exemption is the stored request's and the stored switch's: a client cannot ask for it", async () => {
+    it("the exemption is the stored request's: a client cannot ask for it", async () => {
       const { request } = await profileProposal();
-      await setSwitch(true);
+      await asAgentProposal();
       await fillDailyLimit();
       const card = request.proposal.action;
       await expect(
@@ -1256,32 +1235,23 @@ describe("email receipts: what a profile configures (integration)", () => {
       await expect(confirmCard(card)).rejects.toMatchObject({ status: 400 });
     });
 
-    it("answers by the real query: only a proposed request of the user's own mailbox is exempt", async () => {
+    it("answers by the real query: only the user's own proposed profile request is exempt", async () => {
       const { request } = await profileProposal();
       const requests = module.get(AiReviewRequestsService);
-      await setSwitch(false);
       expect(
         await asAlice(() =>
-          requests.isExemptFromWriteLimit(
-            aliceId,
-            request.id,
-            "email-receipts",
-          ),
+          requests.isProfileProposal(aliceId, request.id, "email-receipts"),
         ),
       ).toBe(true);
       expect(
         await asBob(() =>
-          requests.isExemptFromWriteLimit(bobId, request.id, "email-receipts"),
+          requests.isProfileProposal(bobId, request.id, "email-receipts"),
         ),
       ).toBe(false);
-      await setSwitch(true);
+      await asAgentProposal();
       expect(
         await asAlice(() =>
-          requests.isExemptFromWriteLimit(
-            aliceId,
-            request.id,
-            "email-receipts",
-          ),
+          requests.isProfileProposal(aliceId, request.id, "email-receipts"),
         ),
       ).toBe(false);
     });
@@ -1385,6 +1355,7 @@ describe("email receipts: what a profile configures (integration)", () => {
 
     it("counts each approval against the daily limit and refuses the ones past it, one by one", async () => {
       const { requests } = await proposeThree();
+      await db.query(`UPDATE ai_review_requests SET claimed_by = 'agent-1'`);
       await asAlice(() =>
         limiter.record(aliceId, "update_transaction", AI_DAILY_WRITE_LIMIT - 1),
       );
@@ -1405,11 +1376,8 @@ describe("email receipts: what a profile configures (integration)", () => {
       ]);
     });
 
-    it("with the switch off the profile's approvals are not counted, so a whole page goes through at the limit", async () => {
+    it("does not count the profile's approvals, so a whole page goes through at the limit", async () => {
       const { requests } = await proposeThree();
-      await db.query(
-        `UPDATE email_receipt_mailboxes SET profile_proposals_count_toward_ai_limit = false`,
-      );
       await fillDailyLimit();
 
       const result = await asAlice(() =>
