@@ -120,6 +120,30 @@ describe('TaxEstimatePage', () => {
     expect(screen.getByText(/5,000\.00/)).toBeInTheDocument();
   });
 
+  it('sorts and filters the listed transactions', async () => {
+    const row = (id: string, kind: 'income' | 'deduction', payee: string, amount: number) => ({
+      id, kind, date: `2026-07-0${id}`, payee, description: null, categoryName: kind, amount,
+    });
+    get.mockResolvedValue(
+      answer({
+        incomeTransactions: [row('1', 'income', 'Zed', 50), row('2', 'deduction', 'Amy', -10)],
+      }),
+    );
+    render(<TaxEstimatePage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Transactions behind/ }));
+    const payees = () =>
+      screen.getAllByRole('row').slice(1).map((r) => r.children[1].textContent);
+    expect(payees()).toEqual(['Zed', 'Amy']);
+    fireEvent.click(screen.getByRole('button', { name: /^Payee/ }));
+    expect(payees()).toEqual(['Amy', 'Zed']);
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'ze' } });
+    expect(payees()).toEqual(['Zed']);
+    expect(screen.getByText('Showing 1 of 2')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'deduction' } });
+    expect(payees()).toEqual(['Amy']);
+  });
+
   it('shows the reason instead of a figure when there is none', async () => {
     get.mockResolvedValue(
       answer({ estimate: null, unavailable: { status: 'missingRates', currencies: ['USD'] } }),

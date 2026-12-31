@@ -245,6 +245,7 @@
     "homeLoansPaid": "[XX-Nothing is owing on the loans picked.-XX]",
     "homeLoanLine": "[XX-{name}: owes {balance} at {rate}, repaying {repayment} a year, with {offset} in offset.-XX]",
     "homeLoansTyped": "[XX-For a loan that is not in Monize, add it below.-XX]",
+    "homeLoansMissing": "[XX-A loan in Monize needs its payment schedule set up (interest rate, repayment and how often it is paid): edit the loan on the Accounts page and select Set Up Recurring Payments. Closed loans, interest-only and linear mortgages, and loans already picked elsewhere in this plan are not listed.-XX]",
     "mortgageTitle": "[XX-Home loan-XX]",
     "noMortgage": "[XX-No home loan. If you rent, include rent in your yearly spending.-XX]",
     "addMortgage": "[XX-Add a home loan-XX]",

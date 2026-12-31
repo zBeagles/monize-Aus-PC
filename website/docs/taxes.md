@@ -165,6 +165,8 @@ It starts from the same figures as the Tax Summary (recorded income, deductible 
 
 Under the **Taxable income** section, press **Show transactions** to list every recorded transaction, investment distribution and charge counted as income or as a deduction, oldest first. Deductions, refunds and reversals show their effect on taxable income, so a deduction is negative. The amounts are as recorded, so they do not include the full-year projection. Investment tax statements, the amounts you type in and the standard work deduction have their own lines above and are not listed.
 
+Click a column heading to sort by it, and click it again to reverse the order. **Search** matches the payee, description and category, and you can also narrow the list by category and by type (income or deduction). The sort is remembered; the filters are not.
+
 ### Years and tax brackets
 
 You can pick any financial year back to your first recorded transaction, no earlier than FY2000 (1999-00). The **Tax brackets** section shows that year's resident brackets and Medicare levy rate. Change them and press **Save brackets** to use your own for that year, or **Use the standard brackets** to go back.

@@ -453,7 +453,12 @@
         "type": "[XX-Type-XX]",
         "amount": "[XX-Amount-XX]",
         "income": "[XX-Income-XX]",
-        "deduction": "[XX-Deduction-XX]"
+        "deduction": "[XX-Deduction-XX]",
+        "search": "[XX-Search-XX]",
+        "allCategories": "[XX-All categories-XX]",
+        "allTypes": "[XX-All types-XX]",
+        "showing": "[XX-Showing {shown, number} of {total, number}-XX]",
+        "noMatch": "[XX-No transactions match the filters.-XX]"
       },
       "sections": {
         "income": "[XX-Taxable income-XX]",

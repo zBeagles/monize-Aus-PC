@@ -1,16 +1,26 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { CollapsibleSummary } from '@/components/ui/CollapsibleSummary';
+import { Input } from '@/components/ui/Input';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
-import { TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
+import { MultiSelect } from '@/components/ui/MultiSelect';
+import { Select } from '@/components/ui/Select';
+import { SortableTh, TABLE_BODY_CLASS, TABLE_CLASS, Td } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { compareValues, useSortableTable } from '@/hooks/useSortableTable';
+import { searchIncludes } from '@/lib/helpers/search-match';
 import type { TaxIncomeTransaction } from '@/types/tax-estimate';
 
 const COLLAPSED_KEY = 'taxes.estimate.transactionsCollapsed';
+const SORT_KEY = 'taxes.estimate.transactions.sort';
+
+type SortField = 'date' | 'payee' | 'category' | 'type' | 'amount';
+type KindFilter = 'all' | TaxIncomeTransaction['kind'];
 
 /** Every row behind the taxable income, folded until the reader opens it. */
 export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[] }) {
@@ -18,6 +28,69 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
   const { formatCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
   const [collapsed, setCollapsed] = useLocalStorage<boolean>(COLLAPSED_KEY, true);
+  const { sortField, sortDirection, handleSort } = useSortableTable<SortField>(SORT_KEY, {
+    field: 'date',
+    direction: 'asc',
+  });
+  const [search, setSearch] = useState('');
+  const [kind, setKind] = useState<KindFilter>('all');
+  const [categories, setCategories] = useState<string[]>([]);
+
+  const categoryOptions = useMemo(
+    () =>
+      [...new Set(rows.map((row) => row.categoryName))]
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => ({ value: name, label: name })),
+    [rows],
+  );
+  // A category picked in another year's rows must not hide this year's.
+  const picked = categories.filter((name) => categoryOptions.some((o) => o.value === name));
+
+  const shown = useMemo(() => {
+    const key = (row: TaxIncomeTransaction): string | number | null => {
+      switch (sortField) {
+        case 'payee':
+          return row.payee;
+        case 'category':
+          return row.categoryName;
+        case 'type':
+          return t(row.kind);
+        case 'amount':
+          return row.amount;
+        default:
+          return row.date;
+      }
+    };
+    const sign = sortDirection === 'asc' ? 1 : -1;
+    const text = search.trim();
+    return rows
+      .filter(
+        (row) =>
+          (kind === 'all' || row.kind === kind) &&
+          (picked.length === 0 || picked.includes(row.categoryName)) &&
+          (text === '' ||
+            searchIncludes(`${row.payee ?? ''} ${row.description ?? ''} ${row.categoryName}`, text)),
+      )
+      .sort((a, b) => {
+        const ka = key(a);
+        const kb = key(b);
+        // A row with no payee stays last in both directions.
+        if (ka === null || kb === null) return compareValues(ka, kb);
+        return compareValues(ka, kb) * sign || a.date.localeCompare(b.date);
+      });
+  }, [rows, sortField, sortDirection, search, kind, picked, t]);
+
+  const header = (field: SortField, align?: 'right') => (
+    <SortableTh<SortField>
+      field={field}
+      sortField={sortField}
+      sortDirection={sortDirection}
+      onSort={handleSort}
+      align={align}
+    >
+      {t(field)}
+    </SortableTh>
+  );
 
   return (
     <CollapsibleSummary
@@ -32,39 +105,73 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
           {rows.length === 0 ? t('empty') : t('note')}
         </p>
         {rows.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className={TABLE_CLASS}>
-              <thead>
-                <tr>
-                  <Th>{t('date')}</Th>
-                  <Th>{t('payee')}</Th>
-                  <Th>{t('category')}</Th>
-                  <Th>{t('type')}</Th>
-                  <Th align="right">{t('amount')}</Th>
-                </tr>
-              </thead>
-              <tbody className={TABLE_BODY_CLASS}>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <Td className="whitespace-nowrap">{formatDate(row.date)}</Td>
-                    <Td>
-                      {row.payee}
-                      {row.description && (
-                        <span className="block text-xs text-gray-500 dark:text-gray-400">
-                          <LinkifiedText text={row.description} />
-                        </span>
-                      )}
-                    </Td>
-                    <Td>{row.categoryName}</Td>
-                    <Td>{t(row.kind)}</Td>
-                    <Td align="right" className="tabular-nums whitespace-nowrap">
-                      {formatCurrency(row.amount, 'AUD')}
-                    </Td>
+          <>
+            <div className="grid gap-3 px-4 pb-3 sm:grid-cols-3">
+              <Input
+                id="tax-transactions-search"
+                type="search"
+                label={t('search')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <MultiSelect
+                label={t('category')}
+                placeholder={t('allCategories')}
+                options={categoryOptions}
+                value={picked}
+                onChange={setCategories}
+              />
+              <Select
+                id="tax-transactions-type"
+                label={t('type')}
+                value={kind}
+                onChange={(e) => setKind(e.target.value as KindFilter)}
+                options={[
+                  { value: 'all', label: t('allTypes') },
+                  { value: 'income', label: t('income') },
+                  { value: 'deduction', label: t('deduction') },
+                ]}
+              />
+            </div>
+            <p className="px-4 pb-2 text-sm text-gray-600 dark:text-gray-400" role="status">
+              {shown.length === 0
+                ? t('noMatch')
+                : t('showing', { shown: shown.length, total: rows.length })}
+            </p>
+            <div className="overflow-x-auto">
+              <table className={TABLE_CLASS}>
+                <thead>
+                  <tr>
+                    {header('date')}
+                    {header('payee')}
+                    {header('category')}
+                    {header('type')}
+                    {header('amount', 'right')}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className={TABLE_BODY_CLASS}>
+                  {shown.map((row) => (
+                    <tr key={row.id}>
+                      <Td className="whitespace-nowrap">{formatDate(row.date)}</Td>
+                      <Td>
+                        {row.payee}
+                        {row.description && (
+                          <span className="block text-xs text-gray-500 dark:text-gray-400">
+                            <LinkifiedText text={row.description} />
+                          </span>
+                        )}
+                      </Td>
+                      <Td>{row.categoryName}</Td>
+                      <Td>{t(row.kind)}</Td>
+                      <Td align="right" className="tabular-nums whitespace-nowrap">
+                        {formatCurrency(row.amount, 'AUD')}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </CollapsibleSummary>
