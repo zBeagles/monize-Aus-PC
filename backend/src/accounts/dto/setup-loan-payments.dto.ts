@@ -102,7 +102,7 @@ export class SetupLoanPaymentsDto {
 
   @ApiPropertyOptional({
     description:
-      "For mortgages: the mortgage type, ANNUITY (nominal rate divided by the payments per year), CANADIAN_FIXED (semi-annual compounding), LINEAR (constant principal) or INTEREST_ONLY (no principal until the final payment). For LINEAR and INTEREST_ONLY the server prices the first installment and paymentAmount must equal it plus extraPrincipal. The account's stored type when absent.",
+      "For mortgages: the mortgage type, ANNUITY (nominal rate divided by the payments per year), LINEAR (constant principal) or INTEREST_ONLY (no principal until the final payment). For LINEAR and INTEREST_ONLY the server prices the first installment and paymentAmount must equal it plus extraPrincipal. The account's stored type when absent.",
     enum: MORTGAGE_TYPES,
   })
   @IsOptional()

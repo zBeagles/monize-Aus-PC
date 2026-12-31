@@ -544,7 +544,7 @@ describe("LoanMortgageAccountService", () => {
         interestRate: 5.0,
         institution: "RBC",
         amortizationMonths: 300,
-        mortgageType: "CANADIAN_FIXED",
+        mortgageType: "ANNUITY",
         termMonths: 60,
         interestCategoryId: "cat-interest",
       }) as any;
@@ -580,7 +580,7 @@ describe("LoanMortgageAccountService", () => {
           currentBalance: -500000,
           interestRate: 5.0,
           institution: "RBC",
-          mortgageType: "CANADIAN_FIXED",
+          mortgageType: "ANNUITY",
           amortizationMonths: 300,
           originalPrincipal: 500000,
         }),
@@ -1165,7 +1165,7 @@ describe("LoanMortgageAccountService", () => {
         300,
         "MONTHLY" as any,
         new Date("2025-01-01"),
-        "CANADIAN_FIXED",
+        "ANNUITY",
       );
 
       expect(result).toBeDefined();
@@ -1249,7 +1249,7 @@ describe("LoanMortgageAccountService", () => {
         paymentFrequency: "MONTHLY",
         paymentStartDate: new Date("2024-01-01"),
         amortizationMonths: 300,
-        mortgageType: "CANADIAN_FIXED",
+        mortgageType: "ANNUITY",
         isClosed: false,
         scheduledTransactionId: "sched-tx-1",
         interestCategoryId: "cat-interest",
@@ -1428,32 +1428,6 @@ describe("LoanMortgageAccountService", () => {
       );
       // ANNUITY divides the nominal rate: 450,000 x 0.06 / 12.
       expect(storedAnnuity.interestPayment).toBe(2250);
-    });
-
-    it("prices CANADIAN_FIXED and ANNUITY by their own compounding", async () => {
-      const fixedAccount = makeMortgageAccount({
-        mortgageType: "CANADIAN_FIXED",
-      });
-      const variableAccount = makeMortgageAccount({ mortgageType: "ANNUITY" });
-
-      const fixedResult = await service.updateMortgageRate(
-        fixedAccount,
-        userId,
-        5.0,
-        new Date("2025-06-01"),
-      );
-      const variableResult = await service.updateMortgageRate(
-        variableAccount,
-        userId,
-        5.0,
-        new Date("2025-06-01"),
-      );
-
-      // Canadian fixed compounds semi-annually; ANNUITY divides the nominal
-      // rate, so the results differ.
-      expect(fixedResult.interestPayment).not.toBe(
-        variableResult.interestPayment,
-      );
     });
   });
 });

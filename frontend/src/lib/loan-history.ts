@@ -23,7 +23,6 @@ import {
 } from '@/lib/loan-schedule';
 import {
   amortizationMethodFor,
-  annualizationFor,
   mortgageTypeOf,
 } from '@/lib/mortgage-type';
 import {
@@ -632,7 +631,6 @@ function resolveSeedPayment(
   today: string,
 ): SeedPayment {
   const frequency = (account.paymentFrequency as ScheduleFrequency) || 'MONTHLY';
-  const mortgageType = mortgageTypeOf(account);
   // `Number(null)` is 0, and 0 is a rate. Pass the absence through so a loan
   // with no rate anywhere reads as "Not set" rather than as a measured 0%.
   const effective = resolveEffectiveLoanTerms(
@@ -688,9 +686,7 @@ function resolveSeedPayment(
   const periodInterest = firstPeriodInterest(
     usableAnchor ? usableAnchor.debt : history.currentBalance,
     firstRowAnnualRate,
-    frequency,
-    mortgageType,
-  );
+    frequency);
   const amortizes = (payment: number) => payment > 0 && payment > periodInterest;
 
   // Whether the observed installment is COMPLETE decides whether the contractual
@@ -1482,7 +1478,6 @@ function assignObservedRates(
   }
 
   const periodDays = 365 / periodsPerYear;
-  const mortgageType = mortgageTypeOf(account);
   // No rate history here (this branch only runs when rateChanges is empty), so
   // the account's scalar rate is the only reference available -- both to
   // sanity-check a reconstructed figure against and, for a fixed-rate loan, as
@@ -1518,23 +1513,15 @@ function assignObservedRates(
     // clock for the following installment.
     if (event.type === 'REGULAR' && event.interest > 0 && balanceBefore > 0 && days > 0) {
       const periodicRate = event.interest / balanceBefore;
-      // By the type's annualization trait, mirroring the backend's
-      // `annualizeRate` (docs/specs/mortgage-types.md table 4.1): `SEMI_ANNUAL`
-      // (Canadian fixed-rate) inverts the semi-annual compounding over the
-      // nominal periods per year -- the convention the lender quotes.
-      // `DAY_COUNT` annualizes over the actual accrual window (days since
-      // interest was last settled), which self-corrects for overpayments and
-      // payment gaps.
-      const observed =
-        annualizationFor(mortgageType) === 'SEMI_ANNUAL'
-          ? (Math.pow(1 + periodicRate, periodsPerYear / 2) - 1) * 2 * 100
-          : periodicRate * (365 / days) * 100;
+      // Annualized over the actual accrual window (days since interest was last
+      // settled), which self-corrects for overpayments and payment gaps.
+      const observed = periodicRate * (365 / days) * 100;
       // A 0% loan expects no interest, so it has nothing to check the
       // observation against -- same as an unconfigured rate, and reached here
       // only by a row whose interest contradicts the loan's own rate.
       const expectedFullPeriodInterest =
         configuredRate != null && configuredRate > 0
-          ? balanceBefore * getPeriodicRate(configuredRate, periodsPerYear, mortgageType)
+          ? balanceBefore * getPeriodicRate(configuredRate, periodsPerYear)
           : 0;
       // A partial period falls back to the configured rate, which this branch
       // can only reach when there is one: `expectedFullPeriodInterest > 0`

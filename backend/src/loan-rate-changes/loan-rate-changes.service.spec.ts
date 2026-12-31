@@ -306,7 +306,7 @@ describe("LoanRateChangesService", () => {
         recalculatePayment: true,
       });
 
-      // 30 payments (through the effective date) reflected of 300; Canadian variable-rate is ANNUITY
+      // 30 payments (through the effective date) reflected of 300; the account is ANNUITY
       const expected = recalculateMortgageAfterRateChange(
         400000,
         4.9,
@@ -362,7 +362,7 @@ describe("LoanRateChangesService", () => {
     });
 
     it("recalculates by the stored type", async () => {
-      const account = makeAccount({ mortgageType: "CANADIAN_FIXED" });
+      const account = makeAccount({ mortgageType: "ANNUITY" });
       accountsRepository.findOne.mockResolvedValue(account);
 
       const result = await service.create(userId, accountId, {
@@ -377,7 +377,7 @@ describe("LoanRateChangesService", () => {
           4.9,
           300 - 30,
           "MONTHLY",
-          "CANADIAN_FIXED",
+          "ANNUITY",
         ).paymentAmount,
       );
     });

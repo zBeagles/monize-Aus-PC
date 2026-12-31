@@ -197,7 +197,6 @@ describe('LoanPaymentSetupDialog', () => {
     const type = screen.getByLabelText('Mortgage Type') as HTMLSelectElement;
     expect(Array.from(type.options).map((o) => [o.value, o.textContent])).toEqual([
       ['ANNUITY', 'Principal and Interest'],
-      ['CANADIAN_FIXED', 'Canadian Fixed Rate'],
       ['LINEAR', 'Fixed Principal (Reducing Repayments)'],
       ['INTEREST_ONLY', 'Interest Only'],
     ]);
@@ -305,10 +304,10 @@ describe('LoanPaymentSetupDialog', () => {
       screen.getByText('Each repayment covers the interest and part of the principal, and stays the same while the rate does. Choose this for variable and fixed rate home loans.'),
     ).toBeInTheDocument();
 
-    await act(async () => fireEvent.change(type, { target: { value: 'CANADIAN_FIXED' } }));
-    expect(type.value).toBe('CANADIAN_FIXED');
+    await act(async () => fireEvent.change(type, { target: { value: 'LINEAR' } }));
+    expect(type.value).toBe('LINEAR');
     expect(
-      screen.getByText('A Canadian fixed-rate contract; interest compounds twice a year.'),
+      screen.getByText('The principal part is the same every time, so repayments fall.'),
     ).toBeInTheDocument();
   });
 
@@ -319,15 +318,15 @@ describe('LoanPaymentSetupDialog', () => {
       ...defaultProps,
       loanAccount: {
         accountId: 'm-1', accountName: 'M', accountType: 'MORTGAGE', currencyCode: 'USD',
-        mortgageType: 'CANADIAN_FIXED',
+        mortgageType: 'ANNUITY',
       },
     });
 
-    expect((screen.getByLabelText('Mortgage Type') as HTMLSelectElement).value).toBe('CANADIAN_FIXED');
+    expect((screen.getByLabelText('Mortgage Type') as HTMLSelectElement).value).toBe('ANNUITY');
     const buttons = screen.getAllByRole('button', { name: /Set Up Payments/i });
     await act(async () => fireEvent.click(buttons[buttons.length - 1]));
     expect(mockSetupLoanPayments).toHaveBeenCalledWith('m-1', expect.objectContaining({
-      mortgageType: 'CANADIAN_FIXED',
+      mortgageType: 'ANNUITY',
     }));
   });
 
@@ -537,67 +536,7 @@ describe('LoanPaymentSetupDialog', () => {
     expect(data).not.toHaveProperty('mortgageType');
   });
 
-  it('stops offering quarterly and yearly once the mortgage compounds semi-annually', async () => {
-    // The mortgage helpers have no quarterly or yearly cadence, so the server
-    // answers 400 rather than split the payment at a monthly rate. Offering the
-    // choice made a working flow fail with nothing on the form to explain it.
-    mockDetectLoanPayments.mockResolvedValue(defaultDetected);
-    await renderDialog({
-      ...defaultProps,
-      loanAccount: { accountId: 'm-1', accountName: 'M', accountType: 'MORTGAGE', currencyCode: 'USD' },
-    });
-
-    const frequency = screen.getByLabelText(/Payment Frequency/i) as HTMLSelectElement;
-    const optionsOf = () => Array.from(frequency.options).map((o) => o.value);
-    expect(optionsOf()).toContain('QUARTERLY');
-    expect(optionsOf()).toContain('YEARLY');
-
-    await act(async () =>
-      fireEvent.change(screen.getByLabelText('Mortgage Type'), { target: { value: 'CANADIAN_FIXED' } }),
-    );
-    expect(optionsOf()).not.toContain('QUARTERLY');
-    expect(optionsOf()).not.toContain('YEARLY');
-    // The cadences a Canadian mortgage genuinely has stay.
-    expect(optionsOf()).toEqual(
-      expect.arrayContaining(['WEEKLY', 'BIWEEKLY', 'SEMIMONTHLY', 'MONTHLY']),
-    );
-  });
-
-  it('does not submit a cadence the semi-annual restriction removed', async () => {
-    // Selecting quarterly first and choosing the type after is the order that
-    // matters: the value has to be corrected, not merely hidden from the list.
-    // And choosing ANNUITY again restores the choice rather than silently
-    // keeping monthly.
-    mockDetectLoanPayments.mockResolvedValue(defaultDetected);
-    mockSetupLoanPayments.mockResolvedValue({} as any);
-    await renderDialog({
-      ...defaultProps,
-      loanAccount: { accountId: 'm-1', accountName: 'M', accountType: 'MORTGAGE', currencyCode: 'USD' },
-    });
-
-    const frequency = screen.getByLabelText(/Payment Frequency/i) as HTMLSelectElement;
-    await act(async () => fireEvent.change(frequency, { target: { value: 'QUARTERLY' } }));
-    expect(frequency.value).toBe('QUARTERLY');
-
-    const type = screen.getByLabelText('Mortgage Type');
-    await act(async () => fireEvent.change(type, { target: { value: 'CANADIAN_FIXED' } }));
-    expect(frequency.value).toBe('MONTHLY');
-
-    const submit = screen.getAllByRole('button', { name: /Set Up Payments/i });
-    await act(async () => fireEvent.click(submit[submit.length - 1]));
-    expect(mockSetupLoanPayments).toHaveBeenCalledWith(
-      'm-1',
-      expect.objectContaining({ paymentFrequency: 'MONTHLY' }),
-    );
-
-    await act(async () => fireEvent.change(type, { target: { value: 'ANNUITY' } }));
-    expect(frequency.value).toBe('QUARTERLY');
-  });
-
-  it('keeps every cadence for an ordinary loan and a nominally compounded mortgage', () => {
-    // The restriction is the semi-annual convention's, not the account type's:
-    // a nominally compounded mortgage is split by calculatePaymentSplit, which
-    // handles quarterly and yearly perfectly well.
+  it('keeps every cadence for an ordinary loan and a mortgage', () => {
     return (async () => {
       mockDetectLoanPayments.mockResolvedValue(defaultDetected);
       for (const accountType of ['LOAN', 'MORTGAGE']) {

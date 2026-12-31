@@ -30,8 +30,7 @@ Two mortgage checkboxes ("Canadian Mortgage", "Variable Rate") become one
 exist and are reused unchanged.
 
 Out of scope: per-country profiles (#787 chose flexible basics instead), escrow
-or insurance lines in a managed template (INV-LOAN-006 "Scope"), a
-`CANADIAN_VARIABLE` type, linear or interest-only plain loans (`LOAN`
+or insurance lines in a managed template (INV-LOAN-006 "Scope"), linear or interest-only plain loans (`LOAN`
 accounts keep the annuity engine in `backend/src/accounts/loan-amortization.util.ts`),
 and accelerated frequencies for the new methods (section 6.4).
 
@@ -42,7 +41,7 @@ and accelerated frequencies for the new methods (section 6.4).
 | `P` | `accounts.original_principal`; for SHORTEN_TERM, null falls back to `abs(accounts.opening_balance)` (section 8). |
 | `ppy` | Payments per year, `periodsPerYearForStoredFrequency(accounts.payment_frequency)`. |
 | `N` | Scheduled payment count, `round(amortization_months * ppy / 12)`. |
-| `r(d)` | Periodic rate on date `d`: `effectiveAnnualRateOn(d)` (INV-LOAN-006) turned into a per-period rate by the type's compounding trait (section 4.1). |
+| `r(d)` | Periodic rate on date `d`: `effectiveAnnualRateOn(d)` (INV-LOAN-006) divided by `ppy` (section 4.1). |
 | `debt(d)` | The ledger debt through `d`, inclusive: `datedLoanDebt`, the canonical as-of sum INV-LOAN-006 already prices from. |
 | `k(d)` | The number of calendar due dates on or before `d`: the calendar starts at `payment_start_date` (payment 1, INV-LOAN-005) and steps with `calculateNextDueDate` at `payment_frequency`. Defined for any `d`, including one off the calendar (a template whose next due date the user moved): 2025-07-10 on a calendar of firsts of the month has `k` 19, the same as 2025-07-01. |
 | `remaining(d)` | `N - k(d) + 1`: the scheduled payments from `d` to the term end, `d` included. Derived from the calendar: the formula takes no count of postings as input, so a missed or extra posting does not move the term end. |
@@ -58,23 +57,16 @@ explains why.
 
 Decisions 1 to 6 were agreed in #1486; 7 to 11 are made here.
 
-1. **Four types**, stored in `accounts.mortgage_type`: `ANNUITY` (default),
-   `CANADIAN_FIXED`, `LINEAR`, `INTEREST_ONLY`. There is no
-   `CANADIAN_VARIABLE`: a Canadian variable-rate mortgage computes identically
-   to a plain annuity mortgage, so it is `ANNUITY`. The column's CHECK
+1. **Three types**, stored in `accounts.mortgage_type`: `ANNUITY` (default),
+   `LINEAR`, `INTEREST_ONLY`. The `CANADIAN_FIXED` type (semi-annual
+   compounding) was removed: it has no Australian product. Its rows became
+   `ANNUITY` (`*_remove_canadian_mortgage_type.sql`), with no backwards
+   compatibility. The column's CHECK
    constraint is the only list the database accepts, and a contract spec
    reconciles it with `MORTGAGE_TYPES` in both directions (the
    `backend/src/common/db/rls-exempt-tables.spec.ts` pattern).
-2. **Backfill**: a mortgage that was Canadian and not variable-rate under the
-   two legacy flags became `CANADIAN_FIXED`; every other MORTGAGE row became
-   `ANNUITY` (table 4.2); P3-B1's migration gave every non-mortgage row
-   the column default, `ANNUITY`. No existing mortgage's payment, split or EAR
-   changed, because the pre-type periodic rate took the semi-annual branch for
-   exactly the `CANADIAN_FIXED` population. The one deliberate exception is a
-   non-mortgage row that still carried a Canadian, not variable-rate flag pair
-   (a mortgage edited into a `LOAN` kept its flags and lost its type): it was read as
-   `CANADIAN_FIXED` and compounded semi-annually, and from P3-B1 it is
-   `ANNUITY`, the engine every other loan uses.
+2. **Backfill**: every MORTGAGE row under the two legacy flags was given a
+   type (table 4.2), and every non-mortgage row the column default, `ANNUITY`.
 3. **Term Length is shown for every type**, as the rate-fixed period (a UK fixed
    deal, a Dutch rentevaste periode, a German Zinsbindung). The renewal
    reminder (`backend/src/accounts/mortgage-reminder.service.ts`) reads
@@ -92,8 +84,7 @@ Decisions 1 to 6 were agreed in #1486; 7 to 11 are made here.
    and the mortgage rate update in
    `backend/src/accounts/loan-mortgage-account.service.ts`
    (`UpdateMortgageRateDto`), read `account.currentBalance` today, a
-   through-today read model that is stale for a future-dated change. Fixed in P1-B3 for ANNUITY and
-   CANADIAN_FIXED, before the new methods depend on it.
+   through-today read model that is stale for a future-dated change. Fixed in P1-B3 for ANNUITY, before the new methods depend on it.
 6. **Expand now, contract later** (`database/CLAUDE.md`): the column was
    nullable in Phases 1 and 2 and read through the legacy flags when null; in
    Phase 3, P3-B1 (1.20.0, one release after Phase 1 shipped) gave every null
@@ -188,70 +179,47 @@ every type when editing) is a copy decision owned by P1-F2, not by this spec.
 
 ### 4.1 Traits per type
 
-One record per layer, `MORTGAGE_TYPE_TRAITS`, read through `compoundingFor`,
-`amortizationMethodFor` and `annualizationFor`. A consumer is written against
-a trait rather than a type literal, so adding a type is one row plus the
-compiler's exhaustiveness errors (`Record<MortgageType, ...>`).
+One record per layer, `MORTGAGE_TYPE_TRAITS`, read through
+`amortizationMethodFor`. A consumer is written against the trait rather than a
+type literal, so adding a type is one row plus the compiler's exhaustiveness
+errors (`Record<MortgageType, ...>`). Every type prices a period at
+`annualRate / 100 / ppy`, has the EAR `(1 + annualRate / 100 / ppy)^ppy - 1`,
+and rate inference annualizes it by day count (`periodicRate * 365 / days`).
 
-| Type | Compounding | Method | Annualization (rate inference) |
-| --- | --- | --- | --- |
-| `ANNUITY` | `NOMINAL`: `annualRate / 100 / ppy` | `ANNUITY` | `DAY_COUNT`: `periodicRate * 365 / days` |
-| `CANADIAN_FIXED` | `SEMI_ANNUAL`: `(1 + annualRate / 200)^(2 / ppy) - 1` | `ANNUITY` | `SEMI_ANNUAL`: `((1 + periodicRate)^(ppy / 2) - 1) * 2` |
-| `LINEAR` | `NOMINAL` | `LINEAR` | `DAY_COUNT` |
-| `INTEREST_ONLY` | `NOMINAL` | `INTEREST_ONLY` | `DAY_COUNT` |
+| Type | Method |
+| --- | --- |
+| `ANNUITY` | `ANNUITY` |
+| `LINEAR` | `LINEAR` |
+| `INTEREST_ONLY` | `INTEREST_ONLY` |
 
-Asserted by: every row, `mortgage-type.util.spec.ts` ("MORTGAGE_TYPE_TRAITS",
-one case per type) and the shared truth table `mortgage-type-cases.json`, read
-on both layers by `mortgage-type.contract.spec.ts` and
-`mortgage-type.contract.test.ts` (traits, periodic rate, first interest, first
-principal per method and EAR per type); the frontend record alone by
-`mortgage-type.test.ts`. The compounding formulas by
-`mortgage-amortization.util.spec.ts` ("periodic-rate convention"); the
-annualization column by `rate-change-inference.service.spec.ts`.
+Asserted by `mortgage-type.util.spec.ts` ("MORTGAGE_TYPE_TRAITS") and the
+shared truth table `mortgage-type-cases.json`, read on both layers by
+`mortgage-type.contract.spec.ts` and `mortgage-type.contract.test.ts`; the rate
+convention by `mortgage-amortization.util.spec.ts` ("periodic-rate
+convention").
 
-The effective annual rate follows the compounding trait exactly as
-`calculateEffectiveAnnualRate` does today: `(1 + annualRate / 200)^2 - 1` for
-`SEMI_ANNUAL`, `(1 + annualRate / 100 / ppy)^ppy - 1` for `NOMINAL`.
+### 4.2 Legacy flags to type
 
-### 4.2 Legacy flags to type, and what changed
-
-| `is_canadian_mortgage` | `is_variable_rate` | Pre-type periodic rate | Pre-type inference | Type | Rate change | Inference change |
-| --- | --- | --- | --- | --- | --- | --- |
-| false | false | nominal | day count | `ANNUITY` | none | none |
-| false | true | nominal | day count | `ANNUITY` | none | none |
-| true | false | semi-annual | semi-annual inversion | `CANADIAN_FIXED` | none | none |
-| true | true | nominal | `periodicRate * ppy` | `ANNUITY` | none | day count |
-
-A NULL flag reads as false. Asserted by: the three migrations landing each row
-on its type, a NULL flag included, and every non-mortgage row on `ANNUITY`, by
-`mortgage-type-backfill.integration.spec.ts`; the same rule on a replayed
-snapshot by `legacy-mortgage-type.util.spec.ts`,
+Every combination of `is_canadian_mortgage` and `is_variable_rate`, and the
+removed `CANADIAN_FIXED` type, resolves to `ANNUITY` today. Stored rows are
+converted by migration (asserted by `mortgage-type-backfill.integration.spec.ts`
+for the three historical migrations and
+`mortgage-method-checks.integration.spec.ts` for the removal); replayed
+snapshots by `legacy-mortgage-type.util.spec.ts`,
 `legacy-mortgage-type-restore.spec.ts`, `action-history.service.spec.ts` and
-`backup-restore.integration.spec.ts` ("restores every mortgage of a backup
-taken before the type was required with its type"); the last row's inference
-change by `rate-change-inference.service.spec.ts` ("annualizes an ANNUITY
-mortgage by day count").
-
-The last row was the only behaviour change of Phase 1, and it touched detected
-rate changes only: a Canadian variable-rate account's inferred rate moved from
-`periodicRate * ppy` to the day-count annualization every other nominal
-mortgage uses (`annualizeRate` in
-`backend/src/loan-rate-changes/rate-change-inference.service.ts` and its mirror
-in `frontend/src/lib/loan-history.ts`). The release note of P1-Q names it.
+`backup-restore.integration.spec.ts`.
 
 Since P3-B1 no application code reads the flags; they decide a type only in
 what was written before it: a backup's `accounts` rows and an action-history
 account snapshot. The backup restore and the undo resolve such a row through
-`backend/src/accounts/legacy-mortgage-type.util.ts` (a stored type stands, a
-missing or null one on a MORTGAGE is this table's type, and any other account
-takes `ANNUITY`), then strip the flag keys, so the restored row takes the
-columns' default `false`.
+`backend/src/accounts/legacy-mortgage-type.util.ts` (a stored type stands; a
+missing one, or `CANADIAN_FIXED`, is `ANNUITY`; the flags are dropped).
 
 ### 4.3 `prepayment_mode`
 
 | Type | Mode | Principal at `d` | After an extra repayment | After a rate change | Term end | Asserted by |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ANNUITY`, `CANADIAN_FIXED` | null | installment - interest | installment unchanged, loan ends earlier | installment re-derived only by the user-confirmed sync | moves earlier with repayments | `scheduled-transaction-loan.service.spec.ts` (INV-LOAN-006's waterfall); `loan-rate-changes.service.spec.ts` (the sync); `mortgage-type.util.spec.ts` (no mode off LINEAR) |
+| `ANNUITY` | null | installment - interest | installment unchanged, loan ends earlier | installment re-derived only by the user-confirmed sync | moves earlier with repayments | `scheduled-transaction-loan.service.spec.ts` (INV-LOAN-006's waterfall); `loan-rate-changes.service.spec.ts` (the sync); `mortgage-type.util.spec.ts` (no mode off LINEAR) |
 | `LINEAR` | `SHORTEN_TERM` or null | `min(c, debt(d))`; the whole `debt(d)` on the final installment (decision 8) | `c` unchanged, loan ends earlier | principal unchanged, interest moves | moves earlier with repayments | `mortgage-installment.util.spec.ts` ("methodPrincipal", the leftover within and above the bound); `scheduled-transaction-loan.mortgage-methods.spec.ts` (table 7.1); `loan-schedule-methods.test.ts` (table 7.1, a null mode); `mortgage-type.util.spec.ts` (a null mode reads as SHORTEN_TERM) |
 | `LINEAR` | `LOWER_INSTALLMENT` | `roundMoney(debt(d) / remaining(d))`; the whole `debt(d)` when `remaining(d) <= 1` | principal falls from the next due date | principal unchanged, interest moves | fixed at payment `N` | `mortgage-installment.util.spec.ts`; `scheduled-transaction-loan.mortgage-methods.spec.ts` (table 7.3, a due date moved off the calendar, payment `N`); `scheduled-loan-dated-balance.integration.spec.ts`; `loan-schedule-methods.test.ts` (table 7.3) |
 | `INTEREST_ONLY` | null | 0; the whole `debt(d)` when `remaining(d) <= 1` (the bullet) | interest falls, bullet falls | interest moves | fixed at payment `N` | `mortgage-installment.util.spec.ts`; `scheduled-transaction-loan.mortgage-methods.spec.ts` (table 7.4, the bullet written before payment `N`); `loan-schedule-methods.test.ts` (table 7.4) |
@@ -344,7 +312,7 @@ What a rate change writes:
 
 | Method | Template (through the user-confirmed sync) | `accounts.payment_amount` | `loan_rate_changes.new_payment_amount` | Asserted by |
 | --- | --- | --- | --- | --- |
-| ANNUITY, CANADIAN_FIXED | the installment at the template's own `next_due_date`, never at the effective date: the payment dated there (`docs/specs/scheduled-loan-installment-pricing.md` 7.1) on `debt(next_due_date)` at `rate(next_due_date)`, through `resolveInstallmentCore` (purpose `sync`), and applied through `applyLoanTemplateRewrite`; a change dated after `next_due_date` leaves that installment as it is, and the preview names the first due date it changes (pricing spec 7.5) | not written by any rate-change path: the sync applies through the loan core's template rewrite, which writes only the template (pricing spec 7.5), never through `ScheduledTransactionsService.update`, whose template-amount edit writes it | as today: stated by the user, recalculated, or inferred | `loan-rate-changes.service.spec.ts` ("the scheduled-payment sync (spec 7.5)": every row of the pricing spec's table 7.5, the account row untouched on every path, and the source scan refusing the scheduled-transactions service); `loan-rate-changes.mortgage-methods.spec.ts` ("still accepts a stated payment on an annuity mortgage"); `dated-loan-payment.integration.spec.ts` ("the rate-change sync at the template's own due date") |
+| ANNUITY | the installment at the template's own `next_due_date`, never at the effective date: the payment dated there (`docs/specs/scheduled-loan-installment-pricing.md` 7.1) on `debt(next_due_date)` at `rate(next_due_date)`, through `resolveInstallmentCore` (purpose `sync`), and applied through `applyLoanTemplateRewrite`; a change dated after `next_due_date` leaves that installment as it is, and the preview names the first due date it changes (pricing spec 7.5) | not written by any rate-change path: the sync applies through the loan core's template rewrite, which writes only the template (pricing spec 7.5), never through `ScheduledTransactionsService.update`, whose template-amount edit writes it | as today: stated by the user, recalculated, or inferred | `loan-rate-changes.service.spec.ts` ("the scheduled-payment sync (spec 7.5)": every row of the pricing spec's table 7.5, the account row untouched on every path, and the source scan refusing the scheduled-transactions service); `loan-rate-changes.mortgage-methods.spec.ts` ("still accepts a stated payment on an annuity mortgage"); `dated-loan-payment.integration.spec.ts` ("the rate-change sync at the template's own due date") |
 | LINEAR, INTEREST_ONLY | the method's installment at the template's own `next_due_date` (`debt` and `rate` dated there), split per table 4.3, applied through the loan core's template rewrite; a change dated after `next_due_date` leaves that installment's interest at the rate in force there | stays null (decision 11) | null: the method states every installment, so a stated payment would be a second, conflicting answer. The mortgage rate update refuses a non-null `paymentAmount` for these methods with a 400 naming the method; rate inference writes null for them. | `loan-rate-changes.mortgage-methods.spec.ts` ("applies the confirmed sync with the method's split, through the template rewrite", "a change dated after the template's due date leaves the next installment's interest at the old rate", "records no payment when asked to recalculate one", the stated-payment refusal); `loan-mortgage-account.mortgage-methods.spec.ts` ("refuses a stated payment for a LINEAR mortgage before recording anything", "applies the sync through the rate-change service's apply and writes nothing on the account"); `rate-change-inference.service.spec.ts` ("records no payment for a %s mortgage, cutting segments on the rate alone") |
 
 A declined sync leaves the template at the old installment for one posting
@@ -381,7 +349,7 @@ before writing, the zero INTEREST_ONLY principal line, and
 
 ### 5.6 The stored payment (`accounts.payment_amount`)
 
-For ANNUITY and CANADIAN_FIXED the column keeps its meaning: the contractual
+For ANNUITY the column keeps its meaning: the contractual
 installment, user-owned, as today. For LINEAR and INTEREST_ONLY it is null
 (decision 11), for three reasons:
 
@@ -401,7 +369,7 @@ installment, user-owned, as today. For LINEAR and INTEREST_ONLY it is null
   that fallback.
 
 Mechanism: a table CHECK added by P2-B1,
-`payment_amount IS NULL OR mortgage_type IS NULL OR mortgage_type IN ('ANNUITY', 'CANADIAN_FIXED')`,
+`payment_amount IS NULL OR mortgage_type IS NULL OR mortgage_type = 'ANNUITY'`,
 so a writer that was missed fails at the constraint instead of storing a
 figure. A type change rewrites the column in the same transaction as the type:
 to null when the new method is not ANNUITY, and to the annuity installment of
@@ -492,10 +460,8 @@ INV-LOAN-006 entry's Statement says so from P2-Q.
 
 ### 6.3 INV-LOAN-003 (mechanism moves): one compounding convention, named
 
-The convention does not change. Its mechanism moved from a two-flag test in
-`getPeriodicRate` and `calculateEffectiveAnnualRate` to `compoundingFor(type)`;
-the two-flag overloads delegated to the type-keyed functions during Phases 1
-and 2 (P1-B2) and were deleted in Phase 3 (P3-B1). P1-Q updates the entry and `docs/financial-semantics.md` section 9.
+Every type uses the nominal rate over the payments per year
+(`getPeriodicRate`, `calculateEffectiveAnnualRate`), with no type argument.
 The wrong "uses monthly compounding" copy goes with the task that owns each
 file: the schema comment in P1-B1, `create-account.dto.ts` and
 `mortgage-preview.dto.ts` in P1-B3, `mortgageFields.variableRateDesc` in
@@ -647,10 +613,10 @@ tables, not their own results.
 | Missing | Type | Answer | Asserted by |
 | --- | --- | --- | --- |
 | `amortization_months` | LINEAR, INTEREST_ONLY | Refused. Create and update answer 400 with a `tr(...)` message naming the field; the preview answers 400; `resolveInstallment` declines (persisted amounts post, as for any unmanaged shape) and the projection is withheld with a reason naming the field. There is no `N` to divide by and no term end for the bullet. | `mortgage-installment.util.spec.ts` ("missing terms (spec section 8)"); `mortgage-amortization.util.spec.ts` (the preview's 400); `accounts.service.spec.ts` (create and update refuse, writing nothing); `mortgage-method-columns.util.spec.ts`; `scheduled-transaction-loan.mortgage-methods.spec.ts` ("missing terms (spec section 8)": declines, the persisted amounts post); `loan-rate-changes.mortgage-methods.spec.ts` (no sync); `loan-schedule-methods.test.ts` and `loan-history.mortgage-methods.test.ts` (the projection withheld, naming the field) |
-| `amortization_months` | ANNUITY, CANADIAN_FIXED | As today. | `mortgage-installment.util.spec.ts` ("names nothing for an annuity type") |
+| `amortization_months` | ANNUITY | As today. | `mortgage-installment.util.spec.ts` ("names nothing for an annuity type") |
 | `payment_start_date` | LINEAR, INTEREST_ONLY | Refused and declined exactly as a missing `amortization_months`: `k(d)` has no calendar to count, so there is no `remaining(d)` for LOWER_INSTALLMENT and no term end for the bullet. SHORTEN_TERM needs neither for its principal (`min(c, debt(d))`), but is refused on create and preview too, so the one rule covers the type. | `mortgage-installment.util.spec.ts` ("names every missing term of a non-annuity type", "has no calendar without a start date"); `scheduled-transaction-loan.mortgage-methods.spec.ts` (declines without `paymentStartDate`); `loan-history.mortgage-methods.test.ts` |
 | `payment_frequency` | LINEAR, INTEREST_ONLY | Refused and declined as above: there is no `ppy`, so no `N`, no `c` and no periodic rate. `periodsPerYearForStoredFrequency` answers null for an unknown cadence, and that null is the refusal, never a default of 12. | `mortgage-installment.util.spec.ts` ("has no N without the amortization or a known cadence"); `scheduled-transaction-loan.mortgage-methods.spec.ts` (declines without `paymentFrequency`); `loan-schedule-methods.test.ts` |
-| `payment_start_date`, `payment_frequency` | ANNUITY, CANADIAN_FIXED | As today. | `mortgage-installment.util.spec.ts` ("names nothing for an annuity type") |
+| `payment_start_date`, `payment_frequency` | ANNUITY | As today. | `mortgage-installment.util.spec.ts` ("names nothing for an annuity type") |
 | `original_principal` | LINEAR, SHORTEN_TERM | `abs(opening_balance)`, the amount borrowed when the account was opened. Stated here because it is a substitution, not a guess: a mortgage account's opening balance is the advance. | `mortgage-installment.util.spec.ts` ("falls back to the opening balance when original_principal is null"); `scheduled-transaction-loan.mortgage-methods.spec.ts` ("reads a mortgage whose original_principal is null from its opening balance"); `loan-schedule-methods.test.ts` ("reads abs(opening balance) when the original principal is unset") |
 | `original_principal` and `opening_balance` 0 | LINEAR, SHORTEN_TERM | Refused as above: `c` would be 0 and the loan would not amortize. | `mortgage-installment.util.spec.ts` ("needs a principal only for SHORTEN_TERM"); `mortgage-amortization.util.spec.ts` ("LINEAR refuses a zero principal: c would be 0"); `loan-schedule-methods.test.ts` (c unknown, not 0) |
 | `prepayment_mode` | LINEAR | `SHORTEN_TERM` (decision 10). | `mortgage-type.util.spec.ts` ("reads a null mode as SHORTEN_TERM"); `mortgage-type.test.ts` ("prepaymentModeOf") |
@@ -713,8 +679,7 @@ the quoted rate:
 | --- | --- | --- |
 | Principal 0 on every sample | `INTEREST_ONLY` | `mortgage-type-detection-cases.json`: "interest only, worked example terms" |
 | Principal constant (within a cent), installment falling | `LINEAR` (mode not inferable from samples without a repayment between them) | `mortgage-type-detection-cases.json`: the linear worked-example cases |
-| Installment constant, interest matches `SEMI_ANNUAL` compounding of the quoted rate and not `NOMINAL` | `CANADIAN_FIXED` | `mortgage-type-detection-cases.json`: "Canadian fixed at 6%", the demo seed's Scotiabank terms |
-| Installment constant otherwise | `ANNUITY` | `mortgage-type-detection-cases.json`: the annuity cases |
+| Installment constant | `ANNUITY` | `mortgage-type-detection-cases.json`: the annuity cases |
 | Fewer than two samples, or none of the above | no suggestion, with the reason | `mortgage-type-detection-cases.json`: "one sample", "no samples", "neither principal nor installment constant" |
 
 The tolerances and the ledger-history variant are fixed by P2-B2's fixtures,
@@ -726,8 +691,8 @@ in `backend/src/accounts/mortgage-type-detection-cases.json`. Samples are
 consecutive installments, oldest first, each with its principal, its interest
 and, when known, the debt it was charged on. The tolerance is one cent per
 sample: principals or installments are constant when each is within a cent of
-the first, and an interest matches a convention when it is within a cent of
-the debt times that convention's `getPeriodicRate`. The rows the fixtures add:
+the first, and an interest matches the rate when it is within a cent of
+the debt times `getPeriodicRate`. The rows the fixtures add:
 
 | Observation | Suggested type | Confidence | Asserted by |
 | --- | --- | --- | --- |
@@ -738,10 +703,9 @@ the debt times that convention's `getPeriodicRate`. The rows the fixtures add:
 | Principal constant, installment rising (a rate rise between the samples) | none | -- | "linear across the 2027-01-01 rate rise" |
 | Principal and installment both constant (0%, or interest too small to move a cent) | none: both `LINEAR` and `ANNUITY` fit | -- | "ambiguous pair at 0%" |
 | A `LINEAR` or `INTEREST_ONLY` shape at an accelerated frequency, which those methods refuse | none | -- | "linear shape at an accelerated frequency" |
-| Installment constant, interest matches `SEMI_ANNUAL` and not `NOMINAL` (at 6% monthly, 0.4939% against 0.5000%) | `CANADIAN_FIXED` | high | "Canadian fixed at 6%", "Canadian fixed, the demo seed's Scotiabank terms" |
-| Installment constant, interest matches `NOMINAL` and not `SEMI_ANNUAL` | `ANNUITY` | high | "annuity at 6%", "annuity at an accelerated frequency" |
+| Installment constant, interest at the quoted rate | `ANNUITY` | high | "annuity at 6%", "annuity at an accelerated frequency", "annuity on the demo seed's Scotiabank terms" |
 | Installment constant, no balance, no rate or no mortgage frequency to check against | `ANNUITY` | low | "annuity without balances", "annuity without a quoted rate"; `mortgage-type-detection.util.spec.ts` ("cannot check the compounding without a frequency") |
-| Installment constant, interest matches both conventions within a cent (a small debt) or neither (day-count interest) | `ANNUITY` | low | "annuity on a debt too small", "annuity whose interest is charged by day count" |
+| Installment constant, interest not at the quoted rate (day-count interest) | `ANNUITY` | low | "annuity whose interest is charged by day count" |
 | Installment constant, principal falling (a rate rise between the samples) | none | -- | "level installment with a falling principal" |
 | No principal and no interest; a negative or non-numeric figure | none | -- | "nothing paid on either sample"; `mortgage-type-detection.util.spec.ts` ("refuses %s as an invalid sample") |
 
@@ -773,8 +737,8 @@ The demo seed's Scotiabank mortgage posts its installments in the shape a
 scheduled split payment does (a chequing split whose principal is a transfer
 leg into the mortgage and whose interest is a `Housing > Mortgage Interest`
 leg, the mortgage's interest category), its interest charged on the ledger
-debt before each payment at the `CANADIAN_FIXED` periodic rate, so the
-history route reads it back as `CANADIAN_FIXED` with high confidence.
+debt before each payment at the nominal periodic rate, so the
+history route reads it back as `ANNUITY` with high confidence.
 
 The routes are asserted by `loan-mortgage-account.mortgage-type-detection.spec.ts`
 (the history read: interest-only 0.00 legs, voided and future-dated
@@ -798,9 +762,9 @@ the E2E one, which has no spec to hold it and says why.
 | Layer | Suite | What it asserts | Task |
 | --- | --- | --- | --- |
 | Database | `mortgage-type-backfill.integration.spec.ts`, `scripts/verify-schema.sh` | the three migrations per table 4.2, re-applied as no-ops, including on a schema without the flags; the column `NOT NULL` with the default and both flags dropped; CHECK refuses an unknown type; `schema.sql` and the migrations agree | P1-B1, P3-B1, P3-B2 |
-| Backup and undo | `legacy-mortgage-type.util.spec.ts`, `legacy-mortgage-type-restore.spec.ts`, `action-history.service.spec.ts`, `backup-restore.integration.spec.ts` | a pre-contract snapshot replays with its table 4.2 type and without the flags, which `schema.sql` no longer has | P3-B1, P3-B2 |
+| Backup and undo | `legacy-mortgage-type.util.spec.ts`, `legacy-mortgage-type-restore.spec.ts`, `action-history.service.spec.ts`, `backup-restore.integration.spec.ts` | a pre-contract snapshot replays as `ANNUITY` and without the flags, which `schema.sql` no longer has | P3-B1, P3-B2 |
 | Backend unit | `mortgage-type.util.spec.ts` | traits per 4.1; prepayment mode per decisions 4 and 10 | P1-B2, P2-B1 |
-| Backend unit | `mortgage-amortization.util.spec.ts` ("periodic-rate convention") | rate and EAR per type follow its compounding trait | P1-B2 |
+| Backend unit | `mortgage-amortization.util.spec.ts` ("periodic-rate convention") | rate and EAR follow the nominal convention | P1-B2 |
 | Backend contract | `mortgage-type.contract.spec.ts` (reads `database/schema.sql`) | the `mortgage_type` and `prepayment_mode` CHECK lists equal `MORTGAGE_TYPES` and `PREPAYMENT_MODES`, both directions | P1-B2, P2-B1 |
 | Parity | `mortgage-type-cases.json`, read by `mortgage-type.contract.spec.ts` and `mortgage-type.contract.test.ts` | traits, rate, first installment and EAR per type agree | P1-B2, P1-F1 |
 | Backend unit | `loan-rate-changes.service.spec.ts` | the rate-change paths read `debt(effectiveDate)`, not `currentBalance`, with a future-dated change | P1-B3 |
@@ -809,7 +773,7 @@ the E2E one, which has no spec to hold it and says why.
 | Backend unit | `price-installment.spec.ts` (`backend/src/loan-installments/`) | tables 7.1 to 7.4 through the pure `priceInstallment`, including the 7.2 cents ledger and the final installment; the settlement purpose | P2-B1 |
 | Backend unit | `scheduled-transaction-loan.mortgage-methods.spec.ts` | what the service writes from the resolved installment: the absent 2050-07-01 payment (deactivation); section 9's posting obligation; the stale-template-after-rate-rise sequence (5.2); a method change repricing the template (5.6); the missing-term decline (section 8) | P2-B1 |
 | Backend unit | `split-amount.util.spec.ts` | an INTEREST_ONLY template's zero principal line passes the split validator (section 9) | P2-B1 |
-| Backend unit | `rate-change-inference.service.spec.ts` | the 4.2 row 4 annualization change; LINEAR and INTEREST_ONLY record no payment and annualize by day count | P1-B3, P2-B1 |
+| Backend unit | `rate-change-inference.service.spec.ts` | day-count annualization; LINEAR and INTEREST_ONLY record no payment and annualize by day count | P1-B3, P2-B1 |
 | Backend integration | `scheduled-loan-dated-balance.integration.spec.ts` | `remaining(d)` and the dated debt on a real ledger for a LOWER_INSTALLMENT account, including a next due date moved off the calendar (`k(d)` per section 2) | P2-B1 |
 | Backend integration | `mortgage-method-checks.integration.spec.ts` | the `payment_amount` and `prepayment_mode` CHECKs refuse a non-null value on a type they do not apply to; a type change that clears the payment is taken (5.6) | P2-B1 |
 | Backend unit | `loan-mortgage-account.mortgage-methods.spec.ts`, `loan-payment-setup.mortgage-methods.spec.ts`, `loan-rate-changes.mortgage-methods.spec.ts`, `mortgage-method-columns.util.spec.ts`, `mortgage-installment-facts.spec.ts`, `accounts.service.spec.ts`, `scheduled-transactions.service.spec.ts`, `write-loans.spec.ts` | the backend rows of table 5.6: null stored, stated payments refused, inference writes null, the LLM row carries the next occurrence (and the bullet for INTEREST_ONLY); the missing-data refusals of section 8 | P2-B1 |

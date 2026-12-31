@@ -68,7 +68,6 @@
     "interestCategoryBreaksTemplate": "[XX-This loan's scheduled payment could not be moved to the new interest category. Edit the scheduled payment's interest line first.-XX]",
     "mortgageRequiredFields": "[XX-Mortgage accounts require mortgagePaymentFrequency, paymentStartDate, sourceAccountId, and amortizationMonths-XX]",
     "mortgageRequiresInterestRate": "[XX-Mortgage accounts require an interest rate-XX]",
-    "mortgageFrequencyUnsupported": "[XX-Canadian mortgages cannot be scheduled at a {frequency} payment frequency-XX]",
     "mortgageMethodAccelerated": "[XX-Accelerated payment frequencies apply only to principal and interest mortgages; a {{ type }} mortgage cannot be paid {{ frequency }}-XX]",
     "mortgageMethodRequiresTerms": "[XX-A {{ type }} mortgage requires {{ fields }}-XX]",
     "mortgageMethodPaymentMismatch": "[XX-The payment amount must be this {{ type }} mortgage's first installment plus any extra principal, which the server derives from the debt, the rate and the amortization; preview it again-XX]",

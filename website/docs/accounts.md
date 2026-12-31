@@ -107,7 +107,7 @@ As you fill in the loan amount, interest rate, payment, frequency, and first pay
 
 | Field | Description |
 |-------|-------------|
-| **Mortgage Type** | **Principal and Interest** -- the repayment is the same every period while the rate is, for both variable and fixed rate home loans; **Fixed Principal (Reducing Repayments)** -- the principal part is the same every period and the total falls; **Interest Only** -- you pay only interest and the balance is repaid at the end. A mortgage already set to **Canadian Fixed Rate** (interest compounds twice a year) keeps it |
+| **Mortgage Type** | **Principal and Interest** -- the repayment is the same every period while the rate is, for both variable and fixed rate home loans; **Fixed Principal (Reducing Repayments)** -- the principal part is the same every period and the total falls; **Interest Only** -- you pay only interest and the balance is repaid at the end |
 | **Fixed-Rate Period** | How long the interest rate is fixed, entered as years plus months; Monize can remind you before it ends |
 | **Loan Term** | The full life of the loan, entered as years plus months |
 | **Payment Frequency** | Monthly, Twice a Month (15th and month end), Fortnightly, Accelerated Fortnightly, Weekly, or Accelerated Weekly. The accelerated frequencies are for principal and interest mortgages only |
@@ -347,7 +347,7 @@ For loans and mortgages, the top of the page shows a row of summary cards:
 |------|---------|
 | **Current Balance** | The amount still owed |
 | **Original Amount** | The opening balance (or the amount derived from history) |
-| **Interest Rate** | The annual rate; Canadian fixed-rate mortgages also show the effective rate |
+| **Interest Rate** | The annual rate |
 | **Payment** | The regular payment amount and its frequency (for a linear mortgage, the **Next Installment** and its due date) |
 | **Est. Payoff** | When the loan is projected to be fully repaid |
 | **Est. Remaining Interest** | The interest still to be paid over the remaining schedule |

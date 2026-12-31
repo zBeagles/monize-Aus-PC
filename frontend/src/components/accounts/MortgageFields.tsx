@@ -314,17 +314,12 @@ export function MortgageFields({
         <Select
           id="mortgageType"
           label={t('mortgageFields.type.label')}
-          // The Canadian convention is not an Australian product, so it is
-          // listed only while it is the selected one (an existing mortgage, or
-          // a type detected from statement figures).
           options={MORTGAGE_TYPES.map((type) => ({
             value: type,
             label: t(`mortgageFields.type.${type}`),
-            hidden: type === 'CANADIAN_FIXED',
           }))}
           error={errors.mortgageType?.message as string | undefined}
           {...mortgageTypeField}
-          value={mortgageType}
           onChange={handleMortgageTypeChange}
         />
         {mortgageType && (
@@ -384,7 +379,7 @@ export function MortgageFields({
       <input type="hidden" {...register('amortizationMonths', { valueAsNumber: true })} />
 
       {/* Term Length - years + months inputs. The rate-fixed period (a
-          Canadian term, a UK fixed deal, a Dutch rentevaste periode), shown for
+          UK fixed deal, a Dutch rentevaste periode), shown for
           every type; its end drives the renewal reminder. */}
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

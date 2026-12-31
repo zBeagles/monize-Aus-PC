@@ -38,7 +38,7 @@ table 4.3, INV-LOAN-007); a `LOAN` account is an annuity:
 
 | Method | `principal` | `payment` |
 | --- | --- | --- |
-| ANNUITY (`LOAN`, `ANNUITY`, `CANADIAN_FIXED`) | `payment - interest` | the template's amount, grown back toward `accounts.payment_amount` when a template is advanced; from B1 of the dated-payment plan, toward the payment dated at `d` and stepped into exactly when it newly applies (section 7) |
+| ANNUITY (`LOAN`, `ANNUITY`) | `payment - interest` | the template's amount, grown back toward `accounts.payment_amount` when a template is advanced; from B1 of the dated-payment plan, toward the payment dated at `d` and stepped into exactly when it newly applies (section 7) |
 | LINEAR, `SHORTEN_TERM` | `min(c, debt(d))`, `c = roundMoney(P / N)`; the whole `debt(d)` on the final installment when `debt(d) - c <= roundMoney(N * 0.005)` | derived: principal + interest + any extra principal line |
 | LINEAR, `LOWER_INSTALLMENT` | `roundMoney(debt(d) / remaining(d))`; the whole `debt(d)` when `remaining(d) <= 1` | derived, as above |
 | INTEREST_ONLY | 0; the whole `debt(d)` (the bullet) when `remaining(d) <= 1` | derived, as above |
@@ -58,11 +58,10 @@ The ledger expression is the canonical as-of balance
 (`docs/specs/account-balances-as-of.md` section 3, INV-BALANCE-001's source),
 with the installment's due date in place of today. The periodic-rate rules are
 unchanged: nominal annual rate over periods per year for loans and every
-mortgage type but one, the semi-annual-compounding effective rate for a
-`CANADIAN_FIXED` mortgage, `periodsPerYearForStoredFrequency` for the count in
+mortgage type, `periodsPerYearForStoredFrequency` for the count in
 both spellings of the frequency column. A mortgage's rate is
-`getPeriodicRate(annualRate, periodsPerYear, mortgageTypeOf(account))`, keyed on
-the type's compounding trait (`docs/specs/mortgage-types.md` table 4.1).
+`getPeriodicRate(annualRate, periodsPerYear)`
+(`docs/specs/mortgage-types.md` table 4.1).
 
 Both inputs are dated at `d`, for the same reason: a payment or a rate change
 recorded for next month belongs to next month's installment.
@@ -396,7 +395,7 @@ advanced after it (section 7.3).
   (stale template repriced, idempotence, decline on unmanaged shape, a
   `retired` decision on retired debt -- `LoanPostingDecision` keeps it apart
   from `not-applicable`, which posts the persisted amounts, so the two are
-  asserted separately -- extra-principal line); `CANADIAN_FIXED` and `ANNUITY` mortgage
+  asserted separately -- extra-principal line); `ANNUITY` mortgage
   rates unchanged; LINE_OF_CREDIT still supported; final-payment and
   extra-principal clamps unchanged; anchor endpoint shapes.
 - Unit (`scheduled-transactions.service.spec.ts`): `post()` writes the
@@ -442,7 +441,7 @@ earlier. This section dates the payment the way section 1 dates the rate.
 
 ### 7.1 The rule
 
-For an annuity installment (`LOAN`, and the `ANNUITY` and `CANADIAN_FIXED`
+For an annuity installment (`LOAN`, and the `ANNUITY`
 mortgage types) due on `D`:
 
 ```text

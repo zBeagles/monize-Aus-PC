@@ -4134,25 +4134,18 @@ Statement           The mortgage creation preview, the persisted paymentAmount,
                     projection and the displayed effective annual rate all use
                     one explicitly chosen compounding convention.
 Source of truth     docs/financial-semantics.md section 9;
-                    accounts.mortgage_type for which convention a mortgage uses.
+                    the loan's rate and payment frequency.
 Enforcement         The convention is the nominal annual rate divided by the
-                    payments per year (calculateStandardPeriodicRate), with the
-                    CANADIAN_FIXED mortgage type's semi-annual compounding as the
-                    one legal exception (calculateCanadianPeriodicRate). Which
-                    of the two a mortgage uses is a trait of its type, decided
-                    once per layer by the type helper: MORTGAGE_TYPE_TRAITS and
-                    compoundingFor in backend/src/accounts/mortgage-type.util.ts
-                    and frontend/src/lib/mortgage-type.ts, Records over the type
-                    so a type without a row is a compile error, read through
-                    mortgageTypeOf from accounts.mortgage_type, NOT NULL
-                    DEFAULT 'ANNUITY'. getPeriodicRate and
+                    payments per year (calculateStandardPeriodicRate) for
+                    every mortgage type and loan. getPeriodicRate and
                     calculateEffectiveAnnualRate on the backend, and
                     getPeriodicRate and effectiveAnnualRate in
-                    frontend/src/lib/loan-frequency.ts, take only the type.
+                    frontend/src/lib/loan-frequency.ts, take no type.
                     The EAR takes periodsPerYear and compounds at the payment
                     frequency, so the displayed EAR describes the rate the
                     schedule charges rather than a monthly one nothing used.
-                    The two contract specs hold the type list and the traits:
+                    The two contract specs hold the type list, the method and
+                    the rate:
                     backend/src/accounts/mortgage-type.contract.spec.ts
                     reconciles MORTGAGE_TYPES with the accounts_mortgage_type_check
                     CHECK in database/schema.sql both ways and asserts the parity
@@ -4391,7 +4384,7 @@ Statement           The interest of a scheduled loan installment is
                     does not move the term end, and a due date moved off the
                     calendar counts the calendar dates before it
                     (docs/specs/mortgage-types.md sections 2 and 6.2). The
-                    ANNUITY and CANADIAN_FIXED payment beside this rate is
+                    ANNUITY payment beside this rate is
                     dated the same way: INV-LOAN-009.
                     An installment below that interest does not drop the rest:
                     a scheduled bill (every purpose but a rule's settlement)
@@ -4415,8 +4408,8 @@ Enforcement         resolveInstallmentCore and the pure priceInstallment
                     the one pricing path, and
                     ScheduledTransactionLoanService.resolveInstallment delegates
                     to them: datedLoanDebt runs the canonical as-of
-                    ledger sum, the periodic-rate rules (the mortgage type's
-                    compounding, CANADIAN_FIXED's semi-annual included) are
+                    ledger sum, the periodic-rate rules (the nominal
+                    rate over periods per year) are
                     unchanged, and allocateLoanPayment stays the shared
                     waterfall. recalculateLoanPaymentSplits
                     (template advancement after a posting) and
@@ -4570,8 +4563,7 @@ Enforcement         amortizationMethodFor over MORTGAGE_TYPE_TRAITS
                     (backend/src/accounts/mortgage-type.util.ts and
                     frontend/src/lib/mortgage-type.ts, a Record over the type so
                     a missing type is a compile error), through which every
-                    surface reads the method, the compounding (INV-LOAN-003) and
-                    the annualization rate inference uses. The method branch:
+                    surface reads the method. The method branch:
                     calculateMortgageAmortization (the preview),
                     ScheduledTransactionLoanService.resolveInstallment (the
                     template and the posting) and the rate-change paths
@@ -4724,7 +4716,7 @@ Status              enforced
 
 ```text
 Statement           The configured payment of an annuity installment (LOAN,
-                    and the ANNUITY and CANADIAN_FIXED mortgage types) due on
+                    and the ANNUITY mortgage type) due on
                     D is the new_payment_amount of the latest loan_rate_changes
                     row effective on or before D that states one, else
                     accounts.payment_amount; a manual or inferred row states
@@ -5037,8 +5029,7 @@ Known gaps          The first projected row, and the loan setup and rate-update
                     previews, use the monthly-equivalent figure (no previous
                     installment date). Projections hold the balance over a
                     period, so mid-period offset movements are not seen until
-                    the installment is priced from the ledger. Canadian
-                    semi-annual compounding is not applied to a DAILY loan.
+                    the installment is priced from the ledger.
 Status              partial
 ```
 
@@ -5126,7 +5117,7 @@ Required tests      Present: the principal-only matrix in
                     was a separate door into the estimate), the
                     configured-rate Rate-column cases, the
                     reconstruction paths re-pinned against RECORDED interest so
-                    the Canadian semi-annual and day-count annualizations stay
+                    the day-count annualization stays
                     covered, the split-provenance group (escrow before interest
                     and interest before escrow yielding the same figure, the
                     refusal to guess between two uncategorized lines, a transfer

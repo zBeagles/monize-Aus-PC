@@ -300,7 +300,7 @@ describe('DebtPayoffTimelineReport', () => {
         interestRate: 4.0,
         paymentAmount: 1500,
         paymentFrequency: 'MONTHLY',
-        mortgageType: 'CANADIAN_FIXED',
+        mortgageType: 'ANNUITY',
         isClosed: false,
       },
     ]);
@@ -1046,7 +1046,7 @@ describe('DebtPayoffTimelineReport', () => {
         id: 'mortgage-1', name: 'Home Mortgage', accountType: 'MORTGAGE',
         currentBalance: -200000, openingBalance: -300000, interestRate: 4.0,
         paymentAmount: 1500, paymentFrequency: 'MONTHLY',
-        mortgageType: 'CANADIAN_FIXED', isClosed: false,
+        mortgageType: 'ANNUITY', isClosed: false,
       },
     ]);
     mockGetAllTransactions.mockResolvedValue({ data: [], pagination: { hasMore: false } });

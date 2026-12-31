@@ -33,7 +33,6 @@ interface SyntheticSegment {
 function generateHistory(
   startingBalance: number,
   segments: SyntheticSegment[],
-  options: { isCanadianFixed?: boolean } = {},
 ): { records: PaymentRecord[]; balanceMap: Map<string, number> } {
   const records: PaymentRecord[] = [];
   const balanceMap = new Map<string, number>();
@@ -53,20 +52,13 @@ function generateHistory(
   for (const segment of segments) {
     for (let i = 0; i < segment.payments; i++) {
       const date = `${year}-${String(month).padStart(2, "0")}-01`;
-      // Non-Canadian detection annualizes by day count, so book interest by day
-      // count too (balance x rate x days/365); a Canadian fixed mortgage
-      // compounds semi-annually. Either way the detector recovers the quoted
+      // Detection annualizes by day count, so book interest by day count too
+      // (balance x rate x days/365); the detector then recovers the quoted
       // rate exactly.
       const days = prevDate === null ? periodDays : daysBetween(prevDate, date);
-      const interest = options.isCanadianFixed
-        ? Math.round(
-            balance *
-              (Math.pow(1 + segment.annualRate / 100 / 2, 2 / 12) - 1) *
-              100,
-          ) / 100
-        : Math.round(
-            balance * (segment.annualRate / 100) * (days / 365) * 100,
-          ) / 100;
+      const interest =
+        Math.round(balance * (segment.annualRate / 100) * (days / 365) * 100) /
+        100;
       const principal =
         Math.round((segment.paymentAmount - interest) * 100) / 100;
 
@@ -282,27 +274,8 @@ describe("RateChangeInferenceService", () => {
     expect(Math.abs(rows[2].annualRate - 5.7)).toBeLessThanOrEqual(0.05);
   });
 
-  it("recovers the quoted rate for Canadian semi-annual compounding", async () => {
-    rateChangesService.verifyLoanAccount.mockResolvedValue(
-      makeAccount({ mortgageType: "CANADIAN_FIXED" }),
-    );
-    const { records, balanceMap } = generateHistory(
-      400000,
-      [{ annualRate: 5.5, payments: 24, paymentAmount: 2500 }],
-      { isCanadianFixed: true },
-    );
-    setHistory(records, balanceMap);
-
-    await service.detectAndPersist(userId, accountId);
-
-    const initial = createdRows()[0];
-    expect(Math.abs(initial.annualRate - 5.5)).toBeLessThanOrEqual(0.05);
-  });
-
   it("annualizes an ANNUITY mortgage by day count", async () => {
-    // docs/specs/mortgage-types.md table 4.2, last row: a Canadian
-    // variable-rate account is ANNUITY, so its observed rate is scaled by the
-    // days the period spans, like every other nominal mortgage.
+    // The observed rate is scaled by the days the period spans.
     rateChangesService.verifyLoanAccount.mockResolvedValue(
       makeAccount({ mortgageType: "ANNUITY" }),
     );
@@ -316,27 +289,6 @@ describe("RateChangeInferenceService", () => {
     const rows = createdRows();
     expect(rows).toHaveLength(1);
     expect(Math.abs(rows[0].annualRate - 5.5)).toBeLessThanOrEqual(0.01);
-  });
-
-  it("annualizes a non-mortgage as ANNUITY, ignoring a stale stored type", async () => {
-    // Only a mortgage has a type; a CANADIAN_FIXED left on a LOAN by an older
-    // edit must not switch its inference to the semi-annual inversion.
-    rateChangesService.verifyLoanAccount.mockResolvedValue(
-      makeAccount({
-        accountType: AccountType.LOAN,
-        mortgageType: "CANADIAN_FIXED",
-      }),
-    );
-    const { records, balanceMap } = generateHistory(400000, [
-      { annualRate: 5.5, payments: 24, paymentAmount: 2500 },
-    ]);
-    setHistory(records, balanceMap);
-
-    await service.detectAndPersist(userId, accountId);
-
-    expect(Math.abs(createdRows()[0].annualRate - 5.5)).toBeLessThanOrEqual(
-      0.01,
-    );
   });
 
   it("records the new payment when it steps together with the rate", async () => {

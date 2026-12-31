@@ -141,7 +141,6 @@ describe('methodScheduleTerms', () => {
 
   it('is null for the annuity types', () => {
     expect(methodScheduleTerms('ANNUITY', TERMS, '2024-01-01')).toBeNull();
-    expect(methodScheduleTerms('CANADIAN_FIXED', TERMS, '2024-01-01')).toBeNull();
   });
 });
 

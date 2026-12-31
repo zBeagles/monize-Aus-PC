@@ -334,12 +334,10 @@
     "type": {
       "label": "[XX-Mortgage Type-XX]",
       "ANNUITY": "[XX-Principal and Interest-XX]",
-      "CANADIAN_FIXED": "[XX-Canadian Fixed Rate-XX]",
       "LINEAR": "[XX-Fixed Principal (Reducing Repayments)-XX]",
       "INTEREST_ONLY": "[XX-Interest Only-XX]",
       "help": {
         "ANNUITY": "[XX-Each repayment covers the interest and part of the principal, and stays the same while the rate does. Choose this for variable and fixed rate home loans.-XX]",
-        "CANADIAN_FIXED": "[XX-A Canadian fixed-rate contract; interest compounds twice a year.-XX]",
         "LINEAR": "[XX-The principal part is the same every time, so repayments fall.-XX]",
         "INTEREST_ONLY": "[XX-Repayments cover the interest only, so the balance does not fall.-XX]"
       }
@@ -425,14 +423,14 @@
     "detect": {
       "toggle": "[XX-Not sure? Enter a few installments-XX]",
       "title": "[XX-Find your mortgage type-XX]",
-      "intro": "[XX-Copy two or three consecutive installments from a statement, oldest first. The balance is optional: with it and the interest rate, Monize can tell whether interest compounds twice a year.-XX]",
+      "intro": "[XX-Copy two or three consecutive installments from a statement, oldest first. The balance is optional: with it and the interest rate, Monize can check the interest against the rate.-XX]",
       "installment": "[XX-Installment {number}-XX]",
       "principal": "[XX-Principal-XX]",
       "interest": "[XX-Interest-XX]",
       "balance": "[XX-Balance before (optional)-XX]",
       "rowIncomplete": "[XX-Enter both the principal and the interest, or leave the row empty.-XX]",
       "rate": "[XX-Checked against the interest rate entered above, {rate}.-XX]",
-      "noRate": "[XX-No interest rate is entered above, so the compounding cannot be checked.-XX]",
+      "noRate": "[XX-No interest rate is entered above, so the interest cannot be checked against it.-XX]",
       "needsFrequency": "[XX-Choose the payment frequency below first: the installments are read at that cadence.-XX]",
       "submit": "[XX-Suggest a Type-XX]",
       "close": "[XX-Close-XX]",
@@ -452,11 +450,9 @@
         "ZERO_PRINCIPAL_RATE_MISMATCH": "[XX-No principal is repaid, but the interest is not the quoted rate on the balance. Check the rate.-XX]",
         "CONSTANT_PRINCIPAL": "[XX-The principal part is the same every time and the total falls.-XX]",
         "CONSTANT_PRINCIPAL_RATE_MISMATCH": "[XX-The principal part is the same every time, but the interest is not the quoted rate on the balance. Check the rate.-XX]",
-        "CONSTANT_INSTALLMENT_SEMI_ANNUAL": "[XX-The total is the same every time, and the interest matches the quoted rate compounded twice a year.-XX]",
-        "CONSTANT_INSTALLMENT_NOMINAL": "[XX-The total is the same every time, and the interest matches the quoted rate without twice-yearly compounding.-XX]",
-        "CONSTANT_INSTALLMENT_RATE_UNCHECKED": "[XX-The total is the same every time. Without the balance before each installment and the interest rate, twice-yearly compounding could not be checked.-XX]",
-        "CONSTANT_INSTALLMENT_COMPOUNDING_AMBIGUOUS": "[XX-The total is the same every time, but the balance is too small to tell twice-yearly compounding apart. A Canadian fixed-rate contract says so in its terms.-XX]",
-        "CONSTANT_INSTALLMENT_RATE_MISMATCH": "[XX-The total is the same every time, but the interest matches neither convention at the quoted rate. Interest may be charged by the day; check the rate.-XX]"
+        "CONSTANT_INSTALLMENT_NOMINAL": "[XX-The total is the same every time, and the interest matches the quoted rate.-XX]",
+        "CONSTANT_INSTALLMENT_RATE_UNCHECKED": "[XX-The total is the same every time. Without the balance before each installment and the interest rate, the interest could not be checked.-XX]",
+        "CONSTANT_INSTALLMENT_RATE_MISMATCH": "[XX-The total is the same every time, but the interest does not match the quoted rate. Interest may be charged by the day; check the rate.-XX]"
       },
       "history": {
         "action": "[XX-Detect Mortgage Type-XX]",
@@ -465,7 +461,7 @@
         "current": "[XX-Current type: {type}-XX]",
         "alreadySet": "[XX-This mortgage already has the suggested type.-XX]",
         "rate": "[XX-Interest rate in effect: {rate}-XX]",
-        "noRate": "[XX-No interest rate is recorded for these dates, so the compounding was not checked.-XX]",
+        "noRate": "[XX-No interest rate is recorded for these dates, so the interest was not checked against it.-XX]",
         "noSamples": "[XX-No posted installment with both a principal and an interest part was found. Record your payments as a split of principal and interest to use this.-XX]",
         "colDate": "[XX-Date-XX]",
         "colPrincipal": "[XX-Principal-XX]",
@@ -532,7 +528,6 @@
       "currentBalance": "[XX-Current Balance-XX]",
       "originalAmount": "[XX-Original Amount-XX]",
       "interestRate": "[XX-Interest Rate-XX]",
-      "effectiveRate": "[XX-{rate}% effective-XX]",
       "payment": "[XX-Payment-XX]",
       "estPayoff": "[XX-Est. Payoff-XX]",
       "estRemainingInterest": "[XX-Est. Remaining Interest-XX]",

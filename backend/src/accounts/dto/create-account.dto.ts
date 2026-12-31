@@ -348,9 +348,9 @@ export class CreateAccountDto {
 
   // Mortgage-specific fields
   @ApiPropertyOptional({
-    example: "CANADIAN_FIXED",
+    example: "ANNUITY",
     description:
-      "Mortgage type: ANNUITY (nominal rate divided by the payments per year), CANADIAN_FIXED (semi-annual compounding), LINEAR (constant principal) or INTEREST_ONLY (no principal until the final payment). LINEAR and INTEREST_ONLY require amortizationMonths, paymentStartDate and a non-accelerated payment frequency, and store no paymentAmount. ANNUITY when absent.",
+      "Mortgage type: ANNUITY (nominal rate divided by the payments per year), LINEAR (constant principal) or INTEREST_ONLY (no principal until the final payment). LINEAR and INTEREST_ONLY require amortizationMonths, paymentStartDate and a non-accelerated payment frequency, and store no paymentAmount. ANNUITY when absent.",
     enum: MORTGAGE_TYPES,
   })
   @IsOptional()

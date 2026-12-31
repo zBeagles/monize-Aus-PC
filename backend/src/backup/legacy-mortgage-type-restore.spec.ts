@@ -54,12 +54,12 @@ describe("restoring accounts from before the mortgage-type contract", () => {
   });
 
   it.each([
-    [true, false, "CANADIAN_FIXED"],
-    [true, true, "ANNUITY"],
-    [false, false, "ANNUITY"],
+    [true, false],
+    [true, true],
+    [false, false],
   ])(
-    "inserts a pre-Phase-1 mortgage with flags (%s, %s) as %s",
-    async (isCanadian, isVariable, type) => {
+    "inserts a pre-Phase-1 mortgage with flags (%s, %s) as ANNUITY",
+    async (isCanadian, isVariable) => {
       const row = {
         id: "m-1",
         user_id: "old-user",
@@ -73,7 +73,7 @@ describe("restoring accounts from before the mortgage-type contract", () => {
         user_id: "recipient",
         account_type: "MORTGAGE",
         name: "Home",
-        mortgage_type: type,
+        mortgage_type: "ANNUITY",
       });
       // The backup's own row is not rewritten.
       expect(row).not.toHaveProperty("mortgage_type");
@@ -92,6 +92,18 @@ describe("restoring accounts from before the mortgage-type contract", () => {
         is_variable_rate: false,
       }),
     ).toMatchObject({ account_type: "CHEQUING", mortgage_type: "ANNUITY" });
+  });
+
+  it("inserts a CANADIAN_FIXED row as ANNUITY", async () => {
+    expect(
+      await restoreOne({
+        id: "m-3",
+        user_id: "old-user",
+        account_type: "MORTGAGE",
+        name: "Home",
+        mortgage_type: "CANADIAN_FIXED",
+      }),
+    ).toMatchObject({ mortgage_type: "ANNUITY" });
   });
 
   it("keeps a stored type", async () => {

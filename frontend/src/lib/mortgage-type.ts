@@ -11,27 +11,11 @@
 
 import type { MortgageType } from "@/types/account";
 
-/**
- * How the quoted annual rate becomes a per-period rate: `NOMINAL` divides it
- * by the payments per year, `SEMI_ANNUAL` compounds it twice a year and
- * converts that to the payment period.
- */
-export type MortgageCompounding = "NOMINAL" | "SEMI_ANNUAL";
-
 /** How each installment's principal is derived (spec table 4.3). */
 export type MortgageAmortizationMethod = "ANNUITY" | "LINEAR" | "INTEREST_ONLY";
 
-/**
- * How rate inference turns an observed periodic rate back into an annual one:
- * `DAY_COUNT` scales by the days the period spans, `SEMI_ANNUAL` inverts the
- * semi-annual conversion.
- */
-export type MortgageAnnualization = "DAY_COUNT" | "SEMI_ANNUAL";
-
 export interface MortgageTypeTraits {
-  readonly compounding: MortgageCompounding;
   readonly method: MortgageAmortizationMethod;
-  readonly annualization: MortgageAnnualization;
 }
 
 /**
@@ -42,39 +26,20 @@ export const MORTGAGE_TYPE_TRAITS: Readonly<
   Record<MortgageType, MortgageTypeTraits>
 > = Object.freeze({
   ANNUITY: Object.freeze({
-    compounding: "NOMINAL",
     method: "ANNUITY",
-    annualization: "DAY_COUNT",
-  }),
-  CANADIAN_FIXED: Object.freeze({
-    compounding: "SEMI_ANNUAL",
-    method: "ANNUITY",
-    annualization: "SEMI_ANNUAL",
   }),
   LINEAR: Object.freeze({
-    compounding: "NOMINAL",
     method: "LINEAR",
-    annualization: "DAY_COUNT",
   }),
   INTEREST_ONLY: Object.freeze({
-    compounding: "NOMINAL",
     method: "INTEREST_ONLY",
-    annualization: "DAY_COUNT",
   }),
 });
-
-export function compoundingFor(type: MortgageType): MortgageCompounding {
-  return MORTGAGE_TYPE_TRAITS[type].compounding;
-}
 
 export function amortizationMethodFor(
   type: MortgageType,
 ): MortgageAmortizationMethod {
   return MORTGAGE_TYPE_TRAITS[type].method;
-}
-
-export function annualizationFor(type: MortgageType): MortgageAnnualization {
-  return MORTGAGE_TYPE_TRAITS[type].annualization;
 }
 
 /**

@@ -1017,41 +1017,35 @@ here. Decide which the source column actually means before choosing a default.
 
 ### The periodic rate is the nominal annual rate divided by the payments per year
 
-Outside one legal exception, a loan or mortgage rate is quoted as a **nominal
+A loan or mortgage rate is quoted as a **nominal
 annual rate compounded at the payment frequency**, so the rate charged per
 period is `annualRate / periodsPerYear` -- `0.06 / 26` for a biweekly mortgage,
 not `(1 + 0.06/12)^(12/26) - 1`.
 
-The exception is the `CANADIAN_FIXED` mortgage type: a Canadian fixed-rate
-mortgage must compound semi-annually by law, `(1 + r/2)^(2/n) - 1`. Every other
-type uses the nominal convention, including a Canadian variable-rate mortgage,
-which is an `ANNUITY` mortgage (`docs/specs/mortgage-types.md`, table 4.2).
+Every mortgage type uses this convention. The removed `CANADIAN_FIXED` type
+(semi-annual compounding) is converted to `ANNUITY` by migration, and a backup
+or undo snapshot that names it restores as `ANNUITY`.
 
-The convention is a trait of the mortgage type (`accounts.mortgage_type`,
-`NOT NULL DEFAULT 'ANNUITY'`): `MORTGAGE_TYPE_TRAITS` decides it once per layer
-and every consumer asks `compoundingFor(type)` of the type `mortgageTypeOf`
-reads.
-Every non-mortgage account carries the default, so a plain `LOAN` prices
-as `ANNUITY`.
+The amortization method is a trait of the mortgage type
+(`accounts.mortgage_type`, `NOT NULL DEFAULT 'ANNUITY'`):
+`MORTGAGE_TYPE_TRAITS` decides it once per layer. Every non-mortgage account
+carries the default.
 
-Both conventions are defensible and they disagree -- on 300k at 6% over 25
+The nominal and monthly-equivalent conventions are both defensible and disagree -- on 300k at 6% over 25
 biweekly-paid years the difference is 0.68 on the installment and about 443 in
 lifetime interest -- so the choice is a named contract, not a formula detail:
 
 | Where | What implements it |
 | --- | --- |
-| Which convention a mortgage uses | `MORTGAGE_TYPE_TRAITS` / `compoundingFor` / `mortgageTypeOf` in `backend/src/accounts/mortgage-type.util.ts` and `frontend/src/lib/mortgage-type.ts`, held equal by the parity fixture `backend/src/accounts/mortgage-type-cases.json` |
-| Backend rate | `getPeriodicRate(annualRate, periodsPerYear, type)` over `calculateStandardPeriodicRate` / `calculateCanadianPeriodicRate` in `backend/src/accounts/mortgage-amortization.util.ts` |
+| Backend rate | `getPeriodicRate(annualRate, periodsPerYear)` over `calculateStandardPeriodicRate` in `backend/src/accounts/mortgage-amortization.util.ts` |
 | Backend generic loan | `calculatePaymentSplit` / `calculateTotalPayments` in `backend/src/accounts/loan-amortization.util.ts` |
 | Frontend projections | `getPeriodicRate` in `frontend/src/lib/loan-frequency.ts`, used by `frontend/src/lib/loan-schedule.ts` |
-| Displayed EAR | `calculateEffectiveAnnualRate` (backend) / `effectiveAnnualRate` (frontend), keyed on the type and compounding at the **payment** frequency |
+| Displayed EAR | `calculateEffectiveAnnualRate` (backend) / `effectiveAnnualRate` (frontend), compounding at the **payment** frequency |
 
 The displayed effective annual rate has to describe the rate the schedule
 actually charges. Compounding at 12 regardless of the payment frequency named a
 rate nothing in the app used: a biweekly mortgage charges `r/26` twenty-six
-times, so its EAR is `(1 + r/26)^26 - 1`. `CANADIAN_FIXED` keeps
-`(1 + r/2)^2 - 1` whatever its payment frequency, because that is the rate the
-law defines.
+times, so its EAR is `(1 + r/26)^26 - 1`.
 
 Backend and frontend agreeing is **not** evidence for either convention -- they
 deliberately mirror one formula, so parity can only detect drift, never a wrong
@@ -1075,13 +1069,12 @@ constant principal `roundMoney(P / N)`, and `remaining(d)` the scheduled
 payments left counted from the calendar, never from the postings
 (`docs/specs/mortgage-types.md` section 2):
 
-| Type | Compounding | Method | Principal on due date `d` | `accounts.payment_amount` |
-| --- | --- | --- | --- | --- |
-| `ANNUITY` | nominal | annuity | the level installment minus the interest | the contractual installment |
-| `CANADIAN_FIXED` | semi-annual | annuity | the level installment minus the interest | the contractual installment |
-| `LINEAR`, `prepayment_mode` `SHORTEN_TERM` (or null) | nominal | linear | `min(c, debt(d))`; the whole debt on the final installment when the leftover is within `roundMoney(N * 0.005)` | null |
-| `LINEAR`, `prepayment_mode` `LOWER_INSTALLMENT` | nominal | linear | `roundMoney(debt(d) / remaining(d))`; the whole debt on payment `N` | null |
-| `INTEREST_ONLY` | nominal | interest only | 0; the whole debt (the bullet) on payment `N` | null |
+| Type | Method | Principal on due date `d` | `accounts.payment_amount` |
+| --- | --- | --- | --- |
+| `ANNUITY` | annuity | the level installment minus the interest | the contractual installment |
+| `LINEAR`, `prepayment_mode` `SHORTEN_TERM` (or null) | linear | `min(c, debt(d))`; the whole debt on the final installment when the leftover is within `roundMoney(N * 0.005)` | null |
+| `LINEAR`, `prepayment_mode` `LOWER_INSTALLMENT` | linear | `roundMoney(debt(d) / remaining(d))`; the whole debt on payment `N` | null |
+| `INTEREST_ONLY` | interest only | 0; the whole debt (the bullet) on payment `N` | null |
 
 A LINEAR or INTEREST_ONLY mortgage has no constant payment, so the column a
 constant payment would occupy is null, held by a table CHECK, and every surface
@@ -1153,7 +1146,7 @@ the one service that receives both, and `toMortgagePaymentFrequency` converts a
 recurrence spelling into the mortgage domain -- returning `null` for `QUARTERLY`
 and `YEARLY`, which a mortgage in this model has no cadence for, so the caller
 refuses rather than computing a confident wrong split. A cast in place of that
-conversion split a semi-monthly Canadian mortgage at twice the correct interest
+conversion split a semi-monthly mortgage at twice the correct interest
 for the life of the loan.
 
 **A module-level merge of two tables must not be able to run before both exist.**

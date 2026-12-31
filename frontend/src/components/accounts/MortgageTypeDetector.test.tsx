@@ -151,7 +151,7 @@ describe('MortgageTypeDetector', () => {
     renderDetector({ interestRate: undefined });
     open();
     expect(
-      screen.getByText('No interest rate is entered above, so the compounding cannot be checked.'),
+      screen.getByText('No interest rate is entered above, so the interest cannot be checked against it.'),
     ).toBeInTheDocument();
     enterRow(0, '608.86', '500.00');
     enterRow(1, '609.87', '498.99');

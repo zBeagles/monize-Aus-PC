@@ -1394,55 +1394,8 @@ describe("ScheduledTransactionLoanService", () => {
       expect(principalSave[0].amount).toBe(-90.9);
     });
 
-    it("should use mortgage-specific rate calculation for MORTGAGE accounts", async () => {
-      // Canadian fixed-rate mortgage uses semi-annual compounding
-      // periodicRate = ((1 + 0.03)^(2/12)) - 1 = ~0.0049386
-      // The prior $512.35 principal payment left a $199,487.65 balance:
-      // next_interest = 199487.65 * periodicRate = 985.1941
-      const mortgageAccount = makeLoanAccount({
-        accountType: "MORTGAGE" as any,
-        currentBalance: -199487.65,
-        interestRate: 6,
-        paymentFrequency: "MONTHLY",
-        mortgageType: "CANADIAN_FIXED",
-      });
-      accountsRepository.findOne.mockResolvedValue(mortgageAccount);
-
-      const scheduledTx = makeScheduledTransaction({
-        amount: -1500,
-        splits: [
-          {
-            id: "split-principal",
-            transferAccountId: loanAccountId,
-            categoryId: null,
-            amount: -512.35,
-            memo: "Principal",
-          },
-          {
-            id: "split-interest",
-            transferAccountId: null,
-            categoryId: "cat-interest",
-            amount: -987.65,
-            memo: "Interest",
-          },
-        ] as any,
-      });
-      scheduledTransactionsRepository.findOne.mockResolvedValue(scheduledTx);
-
-      await service.recalculateLoanPaymentSplits(scheduledTransactionId);
-
-      expect(splitsRepository.save).toHaveBeenCalledTimes(2);
-
-      const interestSave = splitsRepository.save.mock.calls.find(
-        (call: any) => call[0].categoryId === "cat-interest",
-      );
-      // Canadian semi-annual compounding gives different result than simple monthly
-      expect(interestSave[0].amount).not.toBe(-1000);
-      expect(interestSave[0].amount).toBe(-985.1941);
-    });
-
-    it("should use standard rate calculation for non-Canadian MORTGAGE accounts", async () => {
-      // Non-Canadian mortgage: standard monthly compounding, same as loans
+    it("should use standard rate calculation for MORTGAGE accounts", async () => {
+      // Standard monthly compounding, same as loans
       // periodicRate = 0.06/12 = 0.005
       // The prior $500 principal payment left a $199,500 balance:
       // next_interest = 199500 * 0.005 = 997.50

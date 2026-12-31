@@ -2008,9 +2008,8 @@ describe("Backup export/restore round-trip (integration)", () => {
     // carries is_canadian_mortgage / is_variable_rate and no mortgage_type; one
     // taken in Phases 1 and 2 carries a mortgage_type that is null on every
     // non-mortgage row and on a mortgage a pre-Phase-1 pod wrote. No code
-    // reads the flags now, so the restore resolves the type the default
-    // migration would have given each row: the column default, or a null read
-    // as it, would turn a Canadian fixed-rate mortgage into ANNUITY.
+    // reads the flags now, and the removed CANADIAN_FIXED type restores as
+    // ANNUITY, as the removal migration converts a stored row.
     const userA = await createTestUserDirect(dataSource, {
       email: "legacy-type-a@example.com",
     });
@@ -2027,6 +2026,7 @@ describe("Backup export/restore round-trip (integration)", () => {
       "Pre-Phase-1 Canadian variable",
       "Phase 1 untyped Canadian fixed",
       "Stored interest-only",
+      "Stored Canadian fixed",
     ];
     for (const name of names) {
       await dataSource.query(
@@ -2068,6 +2068,7 @@ describe("Backup export/restore round-trip (integration)", () => {
         is_canadian_mortgage: true,
         is_variable_rate: false,
       },
+      "Stored Canadian fixed": { mortgage_type: "CANADIAN_FIXED" },
       "Phase 1 chequing": {
         mortgage_type: null,
         is_canadian_mortgage: false,
@@ -2097,10 +2098,11 @@ describe("Backup export/restore round-trip (integration)", () => {
     expect(
       Object.fromEntries(restored.map((r) => [r.name, r.mortgage_type])),
     ).toEqual({
-      "Pre-Phase-1 Canadian fixed": "CANADIAN_FIXED",
+      "Pre-Phase-1 Canadian fixed": "ANNUITY",
       "Pre-Phase-1 Canadian variable": "ANNUITY",
-      "Phase 1 untyped Canadian fixed": "CANADIAN_FIXED",
+      "Phase 1 untyped Canadian fixed": "ANNUITY",
       "Stored interest-only": "INTEREST_ONLY",
+      "Stored Canadian fixed": "ANNUITY",
       "Phase 1 chequing": "ANNUITY",
     });
   });

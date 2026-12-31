@@ -4,12 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Account } from '@/types/account';
 import {
   LoanScheduleResult,
-  ScheduleFrequency,
-  effectiveAnnualRate,
-  getPeriodsPerYear,
 } from '@/lib/loan-schedule';
 import { deriveLoanFigures } from '@/lib/loan-figures';
-import { compoundingFor, mortgageTypeOf } from '@/lib/mortgage-type';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useChartDateFormat } from '@/hooks/useChartDateFormat';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -76,35 +72,6 @@ export function LoanSummaryCards({
   const { formatDate } = useDateFormat();
   const currency = account.currencyCode;
 
-  // The card is shown only for a semi-annually compounded mortgage
-  // (`CANADIAN_FIXED`), where the compounding the law requires makes the
-  // effective rate differ visibly from the quoted one -- and that branch is
-  // frequency-independent by law, so calling the shared `effectiveAnnualRate`
-  // changes no displayed number. It removes a third inline copy of the
-  // compounding convention (INV-LOAN-003) and nothing else. The frequency and
-  // the type are passed rather than hardcoded, because they are the correct
-  // arguments if this card ever shows a mortgage of another compounding.
-  const mortgageType = mortgageTypeOf(account);
-  const isSemiAnnual = compoundingFor(mortgageType) === 'SEMI_ANNUAL';
-  // Both halves of this line were changed independently and both are needed.
-  // From upstream: derive through the shared `effectiveAnnualRate` rather than a
-  // third inline copy of the compounding convention (INV-LOAN-003), and test
-  // `!= null` rather than truthiness so a known 0.000% is not reported as
-  // "could not be worked out". From this branch: the rate is the RESOLVED one,
-  // not `account.interestRate` -- the scalar a rate-change mutation deliberately
-  // never writes, so on any loan whose rate was changed through the rate-history
-  // UI it is the old rate, and the note would compound a rate nobody pays. The
-  // card's own value directly below reads `currentAnnualRate`, so taking the
-  // scalar here would also make the headline and its note disagree.
-  const effectiveRate =
-    isSemiAnnual && currentAnnualRate != null
-      ? effectiveAnnualRate(
-          currentAnnualRate,
-          getPeriodsPerYear((account.paymentFrequency ?? 'MONTHLY') as ScheduleFrequency),
-          mortgageType,
-        )
-      : null;
-
   const frequencyLabel = account.paymentFrequency
     ? t(`loanDetail.frequency.${account.paymentFrequency}` as Parameters<typeof t>[0])
     : null;
@@ -148,10 +115,6 @@ export function LoanSummaryCards({
         currentAnnualRate != null
           ? `${formatPercentTrimmed(currentAnnualRate)}`
           : t('loanDetail.summary.notSet'),
-      note:
-        effectiveRate != null
-          ? t('loanDetail.summary.effectiveRate', { rate: effectiveRate.toFixed(3) })
-          : undefined,
     },
     // A LINEAR or INTEREST_ONLY installment changes from one due date to the
     // next, so it is captioned as the next one and dated rather than shown as

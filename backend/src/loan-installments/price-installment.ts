@@ -576,8 +576,7 @@ export function paymentNewlyApplies(
  * a MORTGAGE row can hold the recurrence spelling SEMIMONTHLY -- cast into
  * getMortgagePeriodsPerYear it fell through to that function's monthly
  * default, and every posted split booked twice the interest for the life of
- * the loan. Account type still decides the COMPOUNDING (Canadian
- * semi-annual); it never decided the count.
+ * the loan.
  */
 export function periodicRateFor(
   loanAccount: Account,
@@ -589,7 +588,7 @@ export function periodicRateFor(
     periodsPerYearForStoredFrequency(frequency) ?? DEFAULT_PERIODS_PER_YEAR;
 
   return loanAccount.accountType === "MORTGAGE"
-    ? getPeriodicRate(interestRate, periodsPerYear, mortgageTypeOf(loanAccount))
+    ? getPeriodicRate(interestRate, periodsPerYear)
     : interestRate / 100 / periodsPerYear;
 }
 

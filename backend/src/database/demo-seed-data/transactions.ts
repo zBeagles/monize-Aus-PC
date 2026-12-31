@@ -85,7 +85,6 @@ export function generateTransactions(referenceDate: Date): DemoTransaction[] {
     mortgage.interestRate!,
     periodsPerYearForStoredFrequency(mortgage.paymentFrequency!) ??
       DEFAULT_PERIODS_PER_YEAR,
-    mortgage.mortgageType!,
   );
   let mortgageDebt = Math.abs(mortgage.openingBalance);
   // Payroll deductions collected so far in each calendar year.

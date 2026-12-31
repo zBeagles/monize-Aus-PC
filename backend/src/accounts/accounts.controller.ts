@@ -585,7 +585,7 @@ export class AccountsController {
   @ApiOperation({
     summary: "Preview mortgage amortization calculation",
     description:
-      "Calculate and preview mortgage payment details including principal/interest split, total payments, estimated end date, and effective annual rate. Supports Canadian mortgages with semi-annual compounding.",
+      "Calculate and preview mortgage payment details including principal/interest split, total payments, estimated end date, and effective annual rate.",
   })
   @ApiResponse({
     status: 200,
@@ -621,7 +621,7 @@ export class AccountsController {
   @ApiOperation({
     summary: "Suggest a mortgage type from sample installments",
     description:
-      "Suggests ANNUITY, CANADIAN_FIXED, LINEAR or INTEREST_ONLY from two or three consecutive installments (principal and interest, optionally the balance each was charged on), the quoted rate and the payment frequency. A suggestion only: nothing is read or written. Fewer than two samples, or samples that fit no rule, answer type null with a reason.",
+      "Suggests ANNUITY, LINEAR or INTEREST_ONLY from two or three consecutive installments (principal and interest, optionally the balance each was charged on), the quoted rate and the payment frequency. A suggestion only: nothing is read or written. Fewer than two samples, or samples that fit no rule, answer type null with a reason.",
   })
   @ApiResponse({
     status: 201,

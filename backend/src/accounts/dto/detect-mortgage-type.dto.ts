@@ -47,7 +47,7 @@ export class MortgageTypeSampleDto {
   @ApiPropertyOptional({
     example: 300000,
     description:
-      "The debt the installment was charged on, when the statement shows it. Lets the interest-to-balance ratio decide the compounding.",
+      "The debt the installment was charged on, when the statement shows it. Lets the interest-to-balance ratio check the rate.",
   })
   @IsOptional()
   @IsMoneyAmount(4)
@@ -71,7 +71,7 @@ export class DetectMortgageTypeDto {
   @ApiPropertyOptional({
     example: 6,
     description:
-      "The quoted annual rate as a percentage. Without it the compounding cannot be checked.",
+      "The quoted annual rate as a percentage. Without it the rate cannot be checked.",
   })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 4 })
@@ -90,7 +90,7 @@ export class DetectMortgageTypeDto {
 
 export class MortgageTypeDetectionResponseDto {
   @ApiProperty({
-    example: "CANADIAN_FIXED",
+    example: "ANNUITY",
     nullable: true,
     enum: MORTGAGE_TYPES,
     description:
@@ -102,7 +102,7 @@ export class MortgageTypeDetectionResponseDto {
   confidence: "high" | "low";
 
   @ApiProperty({
-    example: "CONSTANT_INSTALLMENT_SEMI_ANNUAL",
+    example: "CONSTANT_INSTALLMENT_NOMINAL",
     enum: MORTGAGE_TYPE_DETECTION_REASONS,
     description: "Why the detector answered as it did; always present",
   })

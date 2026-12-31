@@ -65,7 +65,7 @@ function simulate(type: MortgageType, mode: PrepaymentMode | null): Row[] {
       terms,
       due,
       debt,
-      getPeriodicRate(annualRateOn(due), 12, type),
+      getPeriodicRate(annualRateOn(due), 12),
     );
     if (!installment) throw new Error(`unpriced on ${due}`);
     rows.push({ due, debt, ...installment });
@@ -340,7 +340,7 @@ describe("the worked example, row by row (spec section 7)", () => {
       TERMS,
       "2025-07-01",
       debt,
-      getPeriodicRate(2, 12, "LINEAR"),
+      getPeriodicRate(2, 12),
     );
     expect(installment).toEqual({ principal: 833.3333, interest: 441.6668 });
   });
@@ -381,7 +381,6 @@ describe("the worked example, row by row (spec section 7)", () => {
 describe("missing terms (spec section 8)", () => {
   it("names nothing for an annuity type", () => {
     expect(missingMethodTerms("ANNUITY", {})).toEqual([]);
-    expect(missingMethodTerms("CANADIAN_FIXED", {})).toEqual([]);
     expect(() => assertMortgageMethodTerms("ANNUITY", {})).not.toThrow();
   });
 

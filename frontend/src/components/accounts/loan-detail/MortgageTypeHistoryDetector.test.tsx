@@ -28,10 +28,10 @@ const account = {
   mortgageType: 'ANNUITY',
 } as Account;
 
-const canadian: MortgageTypeHistoryDetection = {
-  type: 'CANADIAN_FIXED',
+const suggestion: MortgageTypeHistoryDetection = {
+  type: 'LINEAR',
   confidence: 'high',
-  reason: 'CONSTANT_INSTALLMENT_SEMI_ANNUAL',
+  reason: 'CONSTANT_PRINCIPAL',
   quotedAnnualRate: 5.24,
   paymentFrequency: 'MONTHLY',
   samples: [
@@ -51,16 +51,16 @@ describe('MortgageTypeHistoryDetector', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('shows the suggestion, its reason and the installments it was read from', async () => {
-    detect.mockResolvedValue(canadian);
+    detect.mockResolvedValue(suggestion);
     render(<MortgageTypeHistoryDetector account={account} onUseMortgageType={vi.fn()} />);
     await runDetect();
 
     expect(detect).toHaveBeenCalledWith('mortgage-1');
     const dialog = screen.getByRole('dialog', { name: 'Mortgage type from your payments' });
     expect(dialog).toHaveTextContent('Current type: Principal and Interest');
-    expect(dialog).toHaveTextContent('Suggested type: Canadian Fixed Rate');
+    expect(dialog).toHaveTextContent('Suggested type: Fixed Principal (Reducing Repayments)');
     expect(dialog).toHaveTextContent(
-      'The total is the same every time, and the interest matches the quoted rate compounded twice a year.',
+      'The principal part is the same every time and the total falls.',
     );
     expect(dialog).toHaveTextContent('Interest rate in effect: 5.24%');
     expect(screen.getAllByRole('row')).toHaveLength(4);
@@ -69,18 +69,18 @@ describe('MortgageTypeHistoryDetector', () => {
   });
 
   it('hands the confirmed type to the edit form and saves nothing itself', async () => {
-    detect.mockResolvedValue(canadian);
+    detect.mockResolvedValue(suggestion);
     const onUse = vi.fn();
     render(<MortgageTypeHistoryDetector account={account} onUseMortgageType={onUse} />);
     await runDetect();
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit Account With This Type' }));
-    expect(onUse).toHaveBeenCalledWith('CANADIAN_FIXED');
+    expect(onUse).toHaveBeenCalledWith('LINEAR');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('cancelling leaves the account alone', async () => {
-    detect.mockResolvedValue(canadian);
+    detect.mockResolvedValue(suggestion);
     const onUse = vi.fn();
     render(<MortgageTypeHistoryDetector account={account} onUseMortgageType={onUse} />);
     await runDetect();
@@ -92,7 +92,7 @@ describe('MortgageTypeHistoryDetector', () => {
 
   it('offers no change when the suggestion is the type the mortgage already has', async () => {
     detect.mockResolvedValue({
-      ...canadian,
+      ...suggestion,
       type: 'ANNUITY',
       reason: 'CONSTANT_INSTALLMENT_NOMINAL',
     });

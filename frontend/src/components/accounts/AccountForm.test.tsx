@@ -921,7 +921,7 @@ describe('AccountForm', () => {
       interestRate: 3.5,
       termMonths: 60,
       amortizationMonths: 300,
-      mortgageType: 'CANADIAN_FIXED',
+      mortgageType: 'ANNUITY',
     });
 
     render(
@@ -1093,18 +1093,18 @@ describe('AccountForm', () => {
         ...overrides,
       });
 
-    it('edits a Canadian fixed-rate mortgage as CANADIAN_FIXED and saves the row unchanged', async () => {
+    it('edits an interest-only mortgage as INTEREST_ONLY and saves the row unchanged', async () => {
       const select = await submitEdit(
-        mortgage({ mortgageType: 'CANADIAN_FIXED' }),
+        mortgage({ mortgageType: 'INTEREST_ONLY' }),
       );
-      expect(select.value).toBe('CANADIAN_FIXED');
+      expect(select.value).toBe('INTEREST_ONLY');
       expect(
-        screen.getByText('A Canadian fixed-rate contract; interest compounds twice a year.'),
+        screen.getByText('Repayments cover the interest only, so the balance does not fall.'),
       ).toBeInTheDocument();
 
       const payload = await clickUpdate();
       expect(payload).toMatchObject({
-        mortgageType: 'CANADIAN_FIXED',
+        mortgageType: 'INTEREST_ONLY',
         termMonths: 60,
         amortizationMonths: 300,
       });
@@ -1148,12 +1148,12 @@ describe('AccountForm', () => {
           onSubmit={mockOnSubmit}
           onCancel={mockOnCancel}
           onDirtyChange={onDirtyChange}
-          preselectedMortgageType="CANADIAN_FIXED"
+          preselectedMortgageType="INTEREST_ONLY"
         />,
       );
       await waitFor(() => {
         expect((screen.getByLabelText('Mortgage Type') as HTMLSelectElement).value).toBe(
-          'CANADIAN_FIXED',
+          'INTEREST_ONLY',
         );
       });
       // An unsaved change, so the unsaved-changes prompt guards it.
@@ -1164,7 +1164,7 @@ describe('AccountForm', () => {
 
       const payload = await clickUpdate();
       expect(payload).toMatchObject({
-        mortgageType: 'CANADIAN_FIXED',
+        mortgageType: 'INTEREST_ONLY',
       });
     });
 
@@ -2187,7 +2187,7 @@ describe('AccountForm', () => {
     it('seeds the dialog with the mortgage type the account carries', async () => {
       const mortgageAccount = createExistingAccount({
         accountType: 'MORTGAGE',
-        mortgageType: 'CANADIAN_FIXED',
+        mortgageType: 'LINEAR',
         scheduledTransactionId: null,
       });
       render(<AccountForm account={mortgageAccount} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
@@ -2200,7 +2200,7 @@ describe('AccountForm', () => {
         expect(screen.getByTestId('loan-setup-dialog')).toBeInTheDocument();
       });
 
-      expect(capturedLoanAccount?.mortgageType).toBe('CANADIAN_FIXED');
+      expect(capturedLoanAccount?.mortgageType).toBe('LINEAR');
     });
 
     it('onClose callback closes the dialog', async () => {

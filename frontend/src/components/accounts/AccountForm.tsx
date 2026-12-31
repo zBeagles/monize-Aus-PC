@@ -1584,9 +1584,8 @@ export function AccountForm({
             accountType: account.accountType,
             currencyCode: account.currencyCode,
             // The type travels: the dialog submits its own select, so
-            // starting it at ANNUITY on a Canadian fixed-rate mortgage turned
-            // the convention off on save and offered cadences the server
-            // refuses.
+            // starting it at ANNUITY on a LINEAR or INTEREST_ONLY mortgage
+            // would change its repayment method on save.
             mortgageType: mortgageTypeOf(account),
             prepaymentMode: account.prepaymentMode ?? null,
           }}

@@ -2,8 +2,6 @@ import {
   MORTGAGE_TYPES,
   MORTGAGE_TYPE_TRAITS,
   amortizationMethodFor,
-  annualizationFor,
-  compoundingFor,
   PREPAYMENT_MODES,
   mortgageTypeOf,
   prepaymentModeColumn,
@@ -48,7 +46,7 @@ describe("prepayment mode (spec decisions 4 and 10)", () => {
     expect(prepaymentModeColumn("LINEAR", undefined)).toBe(null);
   });
 
-  it.each(["ANNUITY", "CANADIAN_FIXED", "INTEREST_ONLY", null] as const)(
+  it.each(["ANNUITY", "INTEREST_ONLY", null] as const)(
     "writes null for %s whatever the request carries",
     (type) => {
       expect(
@@ -61,7 +59,6 @@ describe("prepayment mode (spec decisions 4 and 10)", () => {
 describe("storesConstantPayment (spec decision 11)", () => {
   it.each([
     ["ANNUITY", true],
-    ["CANADIAN_FIXED", true],
     ["LINEAR", false],
     ["INTEREST_ONLY", false],
   ] as const)("%s: %s", (type, stores) => {
@@ -72,18 +69,12 @@ describe("storesConstantPayment (spec decision 11)", () => {
 describe("MORTGAGE_TYPE_TRAITS", () => {
   // Spec table 4.1.
   it.each([
-    ["ANNUITY", "NOMINAL", "ANNUITY", "DAY_COUNT"],
-    ["CANADIAN_FIXED", "SEMI_ANNUAL", "ANNUITY", "SEMI_ANNUAL"],
-    ["LINEAR", "NOMINAL", "LINEAR", "DAY_COUNT"],
-    ["INTEREST_ONLY", "NOMINAL", "INTEREST_ONLY", "DAY_COUNT"],
-  ] as const)(
-    "%s compounds %s, amortizes %s, annualizes %s",
-    (type, compounding, method, annualization) => {
-      expect(compoundingFor(type)).toBe(compounding);
-      expect(amortizationMethodFor(type)).toBe(method);
-      expect(annualizationFor(type)).toBe(annualization);
-    },
-  );
+    ["ANNUITY", "ANNUITY"],
+    ["LINEAR", "LINEAR"],
+    ["INTEREST_ONLY", "INTEREST_ONLY"],
+  ] as const)("%s amortizes %s", (type, method) => {
+    expect(amortizationMethodFor(type)).toBe(method);
+  });
 
   it("has a row for every type and no other", () => {
     expect(Object.keys(MORTGAGE_TYPE_TRAITS).sort()).toEqual(

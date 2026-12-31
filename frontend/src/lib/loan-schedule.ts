@@ -7,7 +7,7 @@
  * loan detail view's simulator.
  *
  * The rate math mirrors backend/src/accounts/mortgage-amortization.util.ts
- * (including Canadian fixed-rate semi-annual compounding); parity is pinned by
+ * (nominal rate over the payments per year); parity is pinned by
  * fixtures in loan-schedule.test.ts. Backend/frontend agreement is drift
  * detection, not evidence for the convention itself -- that is named in
  * docs/financial-semantics.md section 9 and held by independently derived
@@ -49,7 +49,6 @@ import { roundMoney, roundToCents, roundToDecimals } from "@/lib/format";
 import { periodInterest } from "@/lib/loan-interest";
 import { generateMethodSchedule } from "@/lib/loan-schedule-methods";
 import { amortizationMethodFor } from "@/lib/mortgage-type";
-import type { MortgageType } from "@/types/account";
 
 /**
  * Contractual payment for a mortgage amortized over a given period.
@@ -62,7 +61,6 @@ export function calculateMortgagePaymentAmount(
   annualRate: number,
   amortizationMonths: number,
   frequency: ScheduleFrequency,
-  type: MortgageType,
 ): number {
   if (principal <= 0 || amortizationMonths <= 0) return 0;
 
@@ -70,7 +68,7 @@ export function calculateMortgagePaymentAmount(
     frequency === "ACCELERATED_BIWEEKLY" ||
     frequency === "ACCELERATED_WEEKLY"
   ) {
-    const monthlyRate = getPeriodicRate(annualRate, 12, type);
+    const monthlyRate = getPeriodicRate(annualRate, 12);
     // Accelerated payments derive from the monthly payment, rounded to
     // storage precision first as the backend does
     const monthlyPayment = roundMoney(
@@ -82,7 +80,7 @@ export function calculateMortgagePaymentAmount(
 
   const periodsPerYear = getPeriodsPerYear(frequency);
   const totalPayments = Math.round((amortizationMonths * periodsPerYear) / 12);
-  const periodicRate = getPeriodicRate(annualRate, periodsPerYear, type);
+  const periodicRate = getPeriodicRate(annualRate, periodsPerYear);
   return roundMoney(solvePayment(principal, periodicRate, totalPayments));
 }
 
@@ -97,14 +95,11 @@ export function calculatePaymentForTerm(
   annualRate: number,
   periods: number,
   frequency: ScheduleFrequency,
-  type: MortgageType,
 ): number {
   if (balance <= 0 || periods <= 0) return 0;
   const periodicRate = getPeriodicRate(
     annualRate,
-    getPeriodsPerYear(frequency),
-    type,
-  );
+    getPeriodsPerYear(frequency));
   if (periodicRate === 0) return roundMoney(balance / periods);
   return roundMoney(
     (balance * periodicRate) / (1 - Math.pow(1 + periodicRate, -periods)),
@@ -146,7 +141,6 @@ export function generateBudgetSchedule(
     annualRate,
     paymentAmount,
     frequency,
-    mortgageType = "ANNUITY",
     firstPaymentDate,
     maxPayments,
     initialCumulativePrincipal = 0,
@@ -188,9 +182,7 @@ export function generateBudgetSchedule(
   let currentAnnualRate = annualRate;
   let currentPeriodicRate = getPeriodicRate(
     currentAnnualRate,
-    periodsPerYear,
-    mortgageType,
-  );
+    periodsPerYear);
   let rateChangeIndex = 0;
   let lastInstallment = 0;
   // The recorded installment in force, stepped by a rate change's own payment
@@ -211,9 +203,7 @@ export function generateBudgetSchedule(
       currentAnnualRate = rateChanges[rateChangeIndex].annualRate;
       currentPeriodicRate = getPeriodicRate(
         currentAnnualRate,
-        periodsPerYear,
-        mortgageType,
-      );
+        periodsPerYear);
       const change = rateChanges[rateChangeIndex];
       if (change.paymentAmount != null && change.paymentAmount > 0) {
         currentPayment = change.paymentAmount;
@@ -246,7 +236,6 @@ export function generateBudgetSchedule(
         currentAnnualRate,
         Math.max(1, contractualPeriods - paymentNumber),
         frequency,
-        mortgageType,
       );
     }
     const installment = currentPayment;
@@ -342,7 +331,6 @@ export function generateLoanSchedule(
     annualRate,
     paymentAmount,
     frequency,
-    mortgageType = "ANNUITY",
     firstPaymentDate,
     overpayments,
     initialCumulativePrincipal = 0,
@@ -392,9 +380,7 @@ export function generateLoanSchedule(
   let currentPayment = paymentAmount;
   let currentPeriodicRate = getPeriodicRate(
     currentAnnualRate,
-    periodsPerYear,
-    mortgageType,
-  );
+    periodsPerYear);
   let rateChangeIndex = 0;
 
   const recurringExtra = overpayments?.recurringExtra;
@@ -438,9 +424,7 @@ export function generateLoanSchedule(
       currentAnnualRate = change.annualRate;
       currentPeriodicRate = getPeriodicRate(
         currentAnnualRate,
-        periodsPerYear,
-        mortgageType,
-      );
+        periodsPerYear);
       if (change.paymentAmount != null && change.paymentAmount > 0) {
         currentPayment = change.paymentAmount;
       }
@@ -471,7 +455,6 @@ export function generateLoanSchedule(
           currentAnnualRate,
           remaining,
           frequency,
-          mortgageType,
         );
         principal = currentPayment - interest;
       }
@@ -544,7 +527,6 @@ export function generateLoanSchedule(
           currentAnnualRate,
           remaining,
           frequency,
-          mortgageType,
         );
       }
     }

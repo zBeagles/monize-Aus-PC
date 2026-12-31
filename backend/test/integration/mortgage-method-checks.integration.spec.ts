@@ -74,6 +74,7 @@ describe("mortgage method CHECKs (integration)", () => {
         "accounts_prepayment_mode_check",
         "accounts_prepayment_mode_linear_only",
         "accounts_payment_amount_method_check",
+        "accounts_mortgage_type_check",
       ]) {
         await dataSource.query(
           `ALTER TABLE accounts DROP CONSTRAINT IF EXISTS ${constraint}`,
@@ -110,7 +111,7 @@ describe("mortgage method CHECKs (integration)", () => {
     });
   });
 
-  it.each(["ANNUITY", "CANADIAN_FIXED", "INTEREST_ONLY"])(
+  it.each(["ANNUITY", "INTEREST_ONLY"])(
     "refuses a prepayment mode on %s",
     async (mortgageType) => {
       await expect(
@@ -168,5 +169,32 @@ describe("mortgage method CHECKs (integration)", () => {
       [id],
     )) as { mortgage_type: string; payment_amount: string | null }[];
     expect(row).toEqual({ mortgage_type: "LINEAR", payment_amount: null });
+  });
+
+  it("converts CANADIAN_FIXED rows to ANNUITY and then refuses the type", async () => {
+    const id = "60000000-0000-4000-8000-000000000001";
+    await dataSource.query(
+      `ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_mortgage_type_check`,
+    );
+    await dataSource.query(
+      `ALTER TABLE accounts DROP CONSTRAINT IF EXISTS accounts_payment_amount_method_check`,
+    );
+    await insertMortgage(id, {
+      mortgageType: "CANADIAN_FIXED",
+      paymentAmount: 1108.86,
+    });
+
+    await dataSource.query(migration("remove_canadian_mortgage_type"));
+
+    const [row] = (await dataSource.query(
+      `SELECT mortgage_type FROM accounts WHERE id = $1`,
+      [id],
+    )) as { mortgage_type: string }[];
+    expect(row.mortgage_type).toBe("ANNUITY");
+    await expect(
+      insertMortgage("60000000-0000-4000-8000-000000000002", {
+        mortgageType: "CANADIAN_FIXED",
+      }),
+    ).rejects.toThrow(/accounts_mortgage_type_check/);
   });
 });

@@ -33,7 +33,7 @@ import { demoAccounts } from "../database/demo-seed-data/accounts";
 import { generateTransactions } from "../database/demo-seed-data/transactions";
 import { roundMoney } from "../common/round.util";
 import { ledgerMovementPredicate } from "../common/ledger-balance.sql";
-import { calculateCanadianPeriodicRate } from "./mortgage-amortization.util";
+import { calculateStandardPeriodicRate } from "./mortgage-amortization.util";
 
 const userId = "user-1";
 const mortgageId = "mortgage-1";
@@ -177,7 +177,7 @@ describe("LoanMortgageAccountService: mortgage type from history", () => {
       id: mortgageId,
       userId,
       accountType: AccountType.MORTGAGE,
-      mortgageType: "CANADIAN_FIXED",
+      mortgageType: "ANNUITY",
       interestRate: 5.24,
       paymentFrequency: "MONTHLY",
       interestBookingMode: "SPLIT",
@@ -259,7 +259,7 @@ describe("LoanMortgageAccountService: mortgage type from history", () => {
     service = module.get(LoanMortgageAccountService);
   });
 
-  it("reads CANADIAN_FIXED with high confidence off the demo seed's Scotiabank mortgage", async () => {
+  it("reads ANNUITY with high confidence off the demo seed's Scotiabank mortgage", async () => {
     // The seed's own payments: each a chequing split whose transfer leg is the
     // principal into the mortgage and whose category leg is the interest.
     const seeded = demoAccounts.find((a) => a.key === "mortgage")!;
@@ -291,9 +291,9 @@ describe("LoanMortgageAccountService: mortgage type from history", () => {
 
     expect(result).toEqual(
       expect.objectContaining({
-        type: "CANADIAN_FIXED",
+        type: "ANNUITY",
         confidence: "high",
-        reason: "CONSTANT_INSTALLMENT_SEMI_ANNUAL",
+        reason: "CONSTANT_INSTALLMENT_NOMINAL",
         quotedAnnualRate: 5.24,
         paymentFrequency: "MONTHLY",
       }),
@@ -362,7 +362,7 @@ describe("LoanMortgageAccountService: mortgage type from history", () => {
       priceInstallments(
         385000,
         ["2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01"],
-        () => calculateCanadianPeriodicRate(5.24, 12),
+        () => calculateStandardPeriodicRate(5.24, 12),
         (interest) => roundMoney(2370 - interest),
       );
 
@@ -384,7 +384,7 @@ describe("LoanMortgageAccountService: mortgage type from history", () => {
 
       expect(result).toEqual(
         expect.objectContaining({
-          type: "CANADIAN_FIXED",
+          type: "ANNUITY",
           confidence: "high",
         }),
       );
@@ -414,7 +414,7 @@ describe("LoanMortgageAccountService: mortgage type from history", () => {
 
       expect(result).toEqual(
         expect.objectContaining({
-          type: "CANADIAN_FIXED",
+          type: "ANNUITY",
           confidence: "high",
           quotedAnnualRate: 5.24,
         }),
@@ -623,7 +623,7 @@ describe("LoanMortgageAccountService: mortgage type from history", () => {
       ]);
     });
 
-    it("cannot check the compounding of a mortgage with no rate or no mortgage frequency", async () => {
+    it("cannot check the interest of a mortgage with no rate or no mortgage frequency", async () => {
       const history: InstallmentHistory = {
         payments: [
           record("2024-01-01", 2370, 706.9, 1663.1),
@@ -677,22 +677,22 @@ describe("LoanMortgageAccountService.detectMortgageTypeFromSamples", () => {
     expect(
       service.detectMortgageTypeFromSamples({
         samples: [
-          { principal: 437.83, interest: 1481.59, balanceBefore: 300000 },
-          { principal: 440, interest: 1479.42, balanceBefore: 299562.17 },
+          { principal: 432.9, interest: 1500, balanceBefore: 300000 },
+          { principal: 435.06, interest: 1497.84, balanceBefore: 299567.1 },
         ],
         interestRate: 6,
         paymentFrequency: "MONTHLY",
       }),
     ).toEqual({
-      type: "CANADIAN_FIXED",
+      type: "ANNUITY",
       confidence: "high",
-      reason: "CONSTANT_INSTALLMENT_SEMI_ANNUAL",
+      reason: "CONSTANT_INSTALLMENT_NOMINAL",
     });
     expect(
       service.detectMortgageTypeFromSamples({
         samples: [
-          { principal: 437.83, interest: 1481.59 },
-          { principal: 440, interest: 1479.42 },
+          { principal: 432.9, interest: 1500 },
+          { principal: 435.06, interest: 1497.84 },
         ],
         paymentFrequency: "MONTHLY",
       }).reason,

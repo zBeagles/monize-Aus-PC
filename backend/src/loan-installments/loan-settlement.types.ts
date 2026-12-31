@@ -54,7 +54,7 @@ export interface LoanSettlementAction extends LoanSettlementPolicy {
 
 /**
  * How the installment was priced: the mortgage type for a `MORTGAGE`
- * (`mortgageTypeOf(account)`, which fixes both the compounding and the
+ * (`mortgageTypeOf(account)`, which fixes the
  * amortization method) and `LOAN` for a `LOAN` account (an annuity at the
  * nominal rate).
  */

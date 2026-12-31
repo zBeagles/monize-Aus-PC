@@ -125,7 +125,7 @@ describe("applyMortgageMethodColumns", () => {
 
   it("leaves the payment of a save between two annuity types as the request set it", async () => {
     const account = makeMortgage({
-      mortgageType: "CANADIAN_FIXED",
+      mortgageType: "ANNUITY",
       paymentAmount: 1200,
     });
     const result = await apply(account, "ANNUITY");

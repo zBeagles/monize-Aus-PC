@@ -10,8 +10,6 @@
  */
 
 import { advanceByFrequency } from "@/lib/frequency";
-import { compoundingFor } from "@/lib/mortgage-type";
-import type { MortgageType } from "@/types/account";
 import type { FrequencyType } from "@/types/scheduled-transaction";
 
 /**
@@ -168,12 +166,9 @@ export function periodsPerYearOf(frequency: string): number | null {
 
 /**
  * Periodic rate, on the convention named in docs/financial-semantics.md
- * section 9, by the mortgage type's compounding trait (`compoundingFor`): the
- * quoted rate is a nominal annual rate compounded at the payment frequency, so
- * a `NOMINAL` type's periodic rate is `annualRate / periodsPerYear` -- NOT
- * monthly compounding converted to the period. `SEMI_ANNUAL` (Canadian
- * fixed-rate, required by law) converts the semi-annual rate to the payment
- * period. A plain `LOAN` account reads as `ANNUITY` (`mortgageTypeOf`).
+ * section 9: the quoted rate is a nominal annual rate compounded at the payment
+ * frequency, so the periodic rate is `annualRate / periodsPerYear` -- NOT
+ * monthly compounding converted to the period.
  *
  * Mirrors `getPeriodicRate` in
  * backend/src/accounts/mortgage-amortization.util.ts, which carries the full
@@ -182,42 +177,25 @@ export function periodsPerYearOf(frequency: string): number | null {
 export function getPeriodicRate(
   annualRate: number,
   periodsPerYear: number,
-  type: MortgageType,
 ): number {
-  if (annualRate === 0) return 0;
-  if (compoundingFor(type) === "SEMI_ANNUAL") {
-    const semiAnnualRate = annualRate / 100 / 2;
-    return Math.pow(1 + semiAnnualRate, 2 / periodsPerYear) - 1;
-  }
   return annualRate / 100 / periodsPerYear;
 }
 
 /**
  * Effective annual rate as a percentage, unrounded -- the rate the loan actually
- * costs over a year, compounded the way its own periodic rate is derived, by
- * the type's compounding trait.
+ * costs over a year, compounded the way its own periodic rate is derived.
  *
  * The one frontend implementation of the "Displayed EAR" row of
  * docs/financial-semantics.md section 9, mirroring the backend's
  * `calculateEffectiveAnnualRate` (which rounds to 2dp for its API contract; this
- * returns the raw percentage so each surface chooses its own precision). The
- * loan detail summary card previously computed the Canadian formula inline,
- * which made it a third copy of the compounding convention that the
- * frequency-aware fix never reached.
+ * returns the raw percentage so each surface chooses its own precision).
  *
  * @param periodsPerYear - Payments per year, from getPeriodsPerYear
  */
 export function effectiveAnnualRate(
   annualRate: number,
   periodsPerYear: number,
-  type: MortgageType,
 ): number {
-  if (compoundingFor(type) === "SEMI_ANNUAL") {
-    // Semi-annual compounding, required by law and independent of how often the
-    // mortgage is paid.
-    return (Math.pow(1 + annualRate / 100 / 2, 2) - 1) * 100;
-  }
-  // Nominal rate compounded at the payment frequency.
   return (
     (Math.pow(1 + annualRate / 100 / periodsPerYear, periodsPerYear) - 1) * 100
   );
@@ -233,11 +211,8 @@ export function firstPeriodInterest(
   balance: number,
   annualRate: number,
   frequency: ScheduleFrequency,
-  type: MortgageType,
 ): number {
-  return (
-    balance * getPeriodicRate(annualRate, getPeriodsPerYear(frequency), type)
-  );
+  return balance * getPeriodicRate(annualRate, getPeriodsPerYear(frequency));
 }
 
 /**

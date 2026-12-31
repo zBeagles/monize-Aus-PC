@@ -159,7 +159,6 @@ describe("mortgage-type-cases.json", () => {
       const periodicRate = getPeriodicRate(
         example.annualRate,
         example.periodsPerYear,
-        type,
       );
       expect(periodicRate).toBeCloseTo(example.periodicRate, 15);
       expect(roundMoney(example.principal * periodicRate)).toBe(
@@ -170,7 +169,6 @@ describe("mortgage-type-cases.json", () => {
         calculateEffectiveAnnualRate(
           example.annualRate,
           example.periodsPerYear,
-          type,
         ),
       ).toBe(example.effectiveAnnualRate);
     },

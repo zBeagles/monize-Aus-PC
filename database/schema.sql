@@ -235,7 +235,7 @@ CREATE TABLE accounts (
     household_member_id UUID,
     -- Mortgage-specific fields
     -- Compounding convention and amortization method (docs/specs/mortgage-types.md):
-    -- 'ANNUITY' | 'CANADIAN_FIXED' | 'LINEAR' | 'INTEREST_ONLY'. Read only on a
+    -- 'ANNUITY' | 'LINEAR' | 'INTEREST_ONLY'. Read only on a
     -- MORTGAGE; every other account carries the default, the annuity engine a
     -- plain LOAN uses.
     mortgage_type VARCHAR(20) NOT NULL DEFAULT 'ANNUITY',
@@ -264,7 +264,7 @@ CREATE TABLE accounts (
     CONSTRAINT chk_statement_settlement_day_cc_only
       CHECK (account_type = 'CREDIT_CARD' OR statement_settlement_day IS NULL),
     CONSTRAINT accounts_mortgage_type_check
-      CHECK (mortgage_type IN ('ANNUITY', 'CANADIAN_FIXED', 'LINEAR', 'INTEREST_ONLY')),
+      CHECK (mortgage_type IN ('ANNUITY', 'LINEAR', 'INTEREST_ONLY')),
     CONSTRAINT accounts_prepayment_mode_check
       CHECK (prepayment_mode IN ('SHORTEN_TERM', 'LOWER_INSTALLMENT')),
     CONSTRAINT accounts_prepayment_mode_linear_only
@@ -275,7 +275,7 @@ CREATE TABLE accounts (
       CHECK (
         payment_amount IS NULL
         OR mortgage_type IS NULL
-        OR mortgage_type IN ('ANNUITY', 'CANADIAN_FIXED')
+        OR mortgage_type = 'ANNUITY'
       ),
     CONSTRAINT chk_accounts_offset_not_self
       CHECK (offset_loan_account_id IS NULL OR offset_loan_account_id <> id)

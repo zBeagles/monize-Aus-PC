@@ -123,7 +123,7 @@ describe('MortgageFields', () => {
   const defaultProps = {
     currencySymbol: '$',
     watchedCurrency: 'CAD',
-    mortgageType: 'CANADIAN_FIXED' as MortgageType | undefined,
+    mortgageType: 'ANNUITY' as MortgageType | undefined,
     interestRate: undefined as number | undefined,
     paymentFrequency: undefined as any,
     mortgagePaymentFrequency: undefined as any,
@@ -317,30 +317,20 @@ describe('MortgageFields', () => {
     expect(screen.queryByRole('checkbox', { name: /Variable Rate/ })).not.toBeInTheDocument();
   });
 
-  it('offers all four types', () => {
+  it('offers all three types', () => {
     render(<MortgageFields {...defaultProps} />);
     const options = Array.from(
       (screen.getByLabelText('Mortgage Type') as HTMLSelectElement).options,
     ).map((o) => [o.value, o.textContent]);
     expect(options).toEqual([
       ['ANNUITY', 'Principal and Interest'],
-      ['CANADIAN_FIXED', 'Canadian Fixed Rate'],
       ['LINEAR', 'Fixed Principal (Reducing Repayments)'],
       ['INTEREST_ONLY', 'Interest Only'],
     ]);
   });
 
-  it('does not offer the Canadian type to a mortgage that does not use it', () => {
-    render(<MortgageFields {...defaultProps} mortgageType="ANNUITY" />);
-    const values = Array.from(
-      (screen.getByLabelText('Mortgage Type') as HTMLSelectElement).options,
-    ).map((o) => o.value);
-    expect(values).toEqual(['ANNUITY', 'LINEAR', 'INTEREST_ONLY']);
-  });
-
   it.each([
     ['ANNUITY', 'Each repayment covers the interest and part of the principal, and stays the same while the rate does. Choose this for variable and fixed rate home loans.'],
-    ['CANADIAN_FIXED', 'A Canadian fixed-rate contract; interest compounds twice a year.'],
     ['LINEAR', 'The principal part is the same every time, so repayments fall.'],
     ['INTEREST_ONLY', 'Repayments cover the interest only, so the balance does not fall.'],
   ] as const)('shows the help line for the selected %s type', (mortgageType, help) => {
@@ -357,7 +347,7 @@ describe('MortgageFields', () => {
     ]);
     expect(mockRegister).toHaveBeenCalledWith('prepaymentMode');
 
-    for (const other of ['ANNUITY', 'CANADIAN_FIXED', 'INTEREST_ONLY'] as const) {
+    for (const other of ['ANNUITY', 'INTEREST_ONLY'] as const) {
       rerender(<MortgageFields {...defaultProps} mortgageType={other} />);
       expect(screen.queryByLabelText('What an Extra Repayment Does')).not.toBeInTheDocument();
     }
@@ -474,7 +464,7 @@ describe('MortgageFields', () => {
       />,
     );
     fireEvent.change(screen.getByLabelText('Mortgage Type'), {
-      target: { value: 'CANADIAN_FIXED' },
+      target: { value: 'ANNUITY' },
     });
     expect(mockSetValue).not.toHaveBeenCalledWith(
       'mortgagePaymentFrequency',
@@ -607,7 +597,7 @@ describe('MortgageFields', () => {
     expect(screen.getByText('Overpayment recognition')).toBeInTheDocument();
   });
 
-  it.each(['ANNUITY', 'CANADIAN_FIXED'] as const)(
+  it.each(['ANNUITY'] as const)(
     'shows the Loan Details link for a %s mortgage when editing and onViewLoanDetails is provided',
     (mortgageType) => {
       const onViewLoanDetails = vi.fn();
@@ -705,7 +695,7 @@ describe('MortgageFields', () => {
     });
   });
 
-  it.each(['CANADIAN_FIXED', 'ANNUITY'] as const)('sends the %s type to the preview API', async (mortgageType) => {
+  it.each(['LINEAR', 'ANNUITY'] as const)('sends the %s type to the preview API', async (mortgageType) => {
     vi.mocked(accountsApi.previewMortgageAmortization).mockResolvedValue({
       paymentAmount: 1500, effectiveAnnualRate: 5.06,
       principalPayment: 1200, interestPayment: 300,
@@ -949,7 +939,7 @@ describe('MortgageFields', () => {
     expect(accountsApi.previewMortgageAmortization).not.toHaveBeenCalled();
   });
 
-  it.each(['ANNUITY', 'CANADIAN_FIXED', 'LINEAR', 'INTEREST_ONLY'] as const)(
+  it.each(['ANNUITY', 'LINEAR', 'INTEREST_ONLY'] as const)(
     'shows the Term Length field for a %s mortgage',
     (mortgageType) => {
       render(<MortgageFields {...defaultProps} mortgageType={mortgageType} termMonths={60} />);
@@ -959,14 +949,14 @@ describe('MortgageFields', () => {
     },
   );
 
-  it('keeps the term of a non-Canadian mortgage rather than clearing it', () => {
+  it('keeps the term of an existing mortgage rather than clearing it', () => {
     // The term was a Canada-only field that an effect zeroed for every other
     // mortgage; it is now the rate-fixed period of every type.
     render(<MortgageFields {...defaultProps} mortgageType="ANNUITY" termMonths={60} />);
     expect(mockSetValue).not.toHaveBeenCalledWith('termMonths', 0, expect.anything());
   });
 
-  it('lets the term of a non-Canadian mortgage be edited', () => {
+  it('lets the term of an existing mortgage be edited', () => {
     render(<MortgageFields {...defaultProps} mortgageType="ANNUITY" termMonths={60} />);
     fireEvent.change(periodInputs()[0], { target: { value: '3' } });
     expect(mockSetValue).toHaveBeenCalledWith('termMonths', 36, { shouldValidate: true, shouldDirty: true });

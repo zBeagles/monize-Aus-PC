@@ -20,7 +20,7 @@ import {
 import { MORTGAGE_TYPES, type MortgageType } from '@/types/account';
 
 /**
- * Each mortgage type's compounding, method and annualization are decided once
+ * Each mortgage type's method is decided once
  * per layer (`MORTGAGE_TYPE_TRAITS` here and in
  * `backend/src/accounts/mortgage-type.util.ts`), and the two layers must agree
  * (INV-LOAN-003, INV-LOAN-007). They cannot import each other, so the truth
@@ -85,9 +85,9 @@ const FIRST_PRINCIPAL: Record<
     type: MortgageType;
   }) => number
 > = {
-  ANNUITY: ({ principal, annualRate, periodicRate, totalPayments, frequency, type }) =>
+  ANNUITY: ({ principal, annualRate, periodicRate, totalPayments, frequency }) =>
     roundMoney(
-      calculatePaymentForTerm(principal, annualRate, totalPayments, frequency, type) -
+      calculatePaymentForTerm(principal, annualRate, totalPayments, frequency) -
         roundMoney(principal * periodicRate),
     ),
   LINEAR: (args) => firstMethodPrincipal(args),
@@ -169,7 +169,7 @@ describe('mortgage-type-cases.json, shared with the backend', () => {
     (type, example) => {
       const frequency = FREQUENCY_BY_PERIODS[example.periodsPerYear];
       expect(frequency).toBeDefined();
-      const periodicRate = getPeriodicRate(example.annualRate, example.periodsPerYear, type);
+      const periodicRate = getPeriodicRate(example.annualRate, example.periodsPerYear);
       expect(periodicRate).toBeCloseTo(example.periodicRate, 15);
       expect(roundMoney(example.principal * periodicRate)).toBe(example.firstInterest);
       expect(
@@ -185,7 +185,7 @@ describe('mortgage-type-cases.json, shared with the backend', () => {
       // The backend rounds the EAR to 2dp for its API; this layer returns the
       // raw percentage and each surface picks its precision.
       expect(
-        Math.round(effectiveAnnualRate(example.annualRate, example.periodsPerYear, type) * 100) /
+        Math.round(effectiveAnnualRate(example.annualRate, example.periodsPerYear) * 100) /
           100,
       ).toBe(example.effectiveAnnualRate);
     },

@@ -821,7 +821,7 @@ describe("DemoSeedService", () => {
       );
 
       expect(mortgages.length).toBe(1);
-      expect(typeOf(mortgages[0])).toBe("CANADIAN_FIXED");
+      expect(typeOf(mortgages[0])).toBe("ANNUITY");
       for (const call of accountCalls) {
         if (call !== mortgages[0]) {
           // The column is NOT NULL; every non-mortgage row carries ANNUITY.

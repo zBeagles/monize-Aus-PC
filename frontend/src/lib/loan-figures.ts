@@ -119,9 +119,7 @@ export function loanNotAmortizingReason(
   const periodInterest = firstPeriodInterest(
     input.startingBalance,
     input.annualRate,
-    input.frequency,
-    input.mortgageType ?? 'ANNUITY',
-  );
+    input.frequency);
   return {
     kind: 'payment-below-interest',
     payment: input.paymentAmount,
