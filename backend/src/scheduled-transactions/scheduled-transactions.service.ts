@@ -1,3 +1,4 @@
+import { lockMatchableTransaction } from "./matchable-transaction";
 import {
   Injectable,
   ConflictException,
@@ -4399,6 +4400,13 @@ export class ScheduledTransactionsService {
        */
       recordOnly?: boolean;
       /**
+       * With `recordOnly`: the ledger transaction that already paid this
+       * occurrence, chosen by the person on its register row. Re-checked under
+       * a row lock and named on the claim, so it pays one occurrence only and
+       * deleting it releases the claim.
+       */
+      matchedTransactionId?: string;
+      /**
        * The executed total and the rate a trade email's approved card showed
        * (INV-TRADE-001: the total is the fact, stored as given). An investment
        * posting then writes exactly what was approved rather than re-deriving
@@ -5402,7 +5410,21 @@ export class ScheduledTransactionsService {
       const claimId = claimed[0].id;
       let postedMoney: ScheduledPostingMoney | null = null;
 
-      if (options.recordOnly) {
+      if (options.matchedTransactionId) {
+        await lockMatchableTransaction(
+          m,
+          userId,
+          options.matchedTransactionId,
+          current.accountId,
+        );
+        await this.recordClaimTransaction(
+          m,
+          claimId,
+          options.matchedTransactionId,
+        );
+      }
+
+      if (options.recordOnly || options.matchedTransactionId) {
         // The payment is already in the ledger: claim and advance only.
       } else if (current.isInvestment) {
         // Post from the locked row, not the pre-lock `scheduled` snapshot: a

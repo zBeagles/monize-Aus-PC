@@ -1,3 +1,4 @@
+import { ScheduledTransactionMatchService } from "./scheduled-transaction-match.service";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ScheduledTransactionsController } from "./scheduled-transactions.controller";
 import { ScheduledTransactionsService } from "./scheduled-transactions.service";
@@ -53,6 +54,7 @@ describe("ScheduledTransactionsController", () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ScheduledTransactionsController],
       providers: [
+        { provide: ScheduledTransactionMatchService, useValue: {} },
         {
           provide: ScheduledTransactionsService,
           useValue: mockService,

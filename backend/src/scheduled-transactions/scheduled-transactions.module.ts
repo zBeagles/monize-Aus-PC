@@ -1,3 +1,4 @@
+import { ScheduledTransactionMatchService } from "./scheduled-transaction-match.service";
 import { Module, forwardRef } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
@@ -43,6 +44,7 @@ import { SystemAlertsModule } from "../system-alerts/system-alerts.module";
   ],
   providers: [
     ScheduledTransactionsService,
+    ScheduledTransactionMatchService,
     ScheduledEffectiveAmountService,
     ScheduledOccurrenceService,
     ScheduledAmountEstimateService,

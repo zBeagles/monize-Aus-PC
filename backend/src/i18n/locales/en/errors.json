@@ -703,6 +703,7 @@
     "overrideAutoPostNeedsAmount": "An occurrence of a scheduled transaction with an estimated amount can be posted automatically only once its own amount is entered",
     "estimateRequiresPayeeAndCategory": "An estimated amount needs a payee and a category to match the payment history on",
     "estimateRequiresTransferAccount": "An estimated transfer needs the account it transfers to, to match the transfer history on",
+    "noLongerAMatch": "This transaction no longer matches that bill or deposit. Reload and try again.",
     "estimateUnknown": "The estimated amount of this occurrence is unknown. Enter the amount to post it.",
     "estimateBasisOwnerOnly": "Only the owner can change what an estimated bill is matched on: its payee and category, or a transfer's accounts",
     "customRecurrenceRequired": "A custom frequency needs a recurrence rule",

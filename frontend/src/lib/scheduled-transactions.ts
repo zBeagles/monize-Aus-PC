@@ -2,6 +2,7 @@ import apiClient from './api';
 import {
   ScheduledTransaction,
   ScheduledOccurrence,
+  ScheduledMatch,
   CreateScheduledTransactionData,
   UpdateScheduledTransactionData,
   ScheduledTransactionOverride,
@@ -159,6 +160,23 @@ export const scheduledTransactionsApi = {
   // Delete scheduled transaction
   delete: async (id: string): Promise<void> => {
     await apiClient.delete(`/scheduled-transactions/${id}`);
+    invalidateCache('scheduled:');
+  },
+
+  // The bill or deposit a register transaction appears to pay, and recording
+  // that it did. Matching writes no money.
+  findMatch: async (transactionId: string): Promise<ScheduledMatch | null> => {
+    const response = await apiClient.get<{ match: ScheduledMatch | null }>(
+      `/scheduled-transactions/match/${transactionId}`,
+    );
+    return response.data.match;
+  },
+
+  match: async (transactionId: string, match: ScheduledMatch): Promise<void> => {
+    await apiClient.post(`/scheduled-transactions/match/${transactionId}`, {
+      scheduledTransactionId: match.scheduledTransactionId,
+      originalDate: match.originalDate,
+    });
     invalidateCache('scheduled:');
   },
 

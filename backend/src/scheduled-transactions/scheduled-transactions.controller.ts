@@ -25,6 +25,8 @@ import {
 } from "@nestjs/swagger";
 import { AuthGuard } from "@nestjs/passport";
 import { ScheduledTransactionsService } from "./scheduled-transactions.service";
+import { ScheduledTransactionMatchService } from "./scheduled-transaction-match.service";
+import { MatchScheduledTransactionDto } from "./dto/match-scheduled-transaction.dto";
 import { CreateScheduledTransactionDto } from "./dto/create-scheduled-transaction.dto";
 import { UpdateScheduledTransactionDto } from "./dto/update-scheduled-transaction.dto";
 import { PostScheduledTransactionDto } from "./dto/post-scheduled-transaction.dto";
@@ -79,6 +81,7 @@ export class ScheduledTransactionsController {
     private readonly scheduledTransactionsService: ScheduledTransactionsService,
     private readonly delegationService: DelegationService,
     private readonly jointAccounts: JointAccountsService,
+    private readonly matches: ScheduledTransactionMatchService,
   ) {}
 
   /**
@@ -328,6 +331,37 @@ export class ScheduledTransactionsController {
       access.ownerUserId,
       accountId,
     );
+  }
+
+  // Before `:id`: "match" is a literal path segment. Owner only: no delegate
+  // annotation, so an acting session is refused.
+  @Get("match/:transactionId")
+  @ApiOperation({
+    summary:
+      "The bill or deposit occurrence a register transaction appears to pay",
+  })
+  async findMatch(
+    @Request() req,
+    @Param("transactionId", ParseUUIDPipe) transactionId: string,
+  ) {
+    return {
+      match: await this.matches.findMatch(req.user.id, transactionId),
+    };
+  }
+
+  @Post("match/:transactionId")
+  @ApiOperation({
+    summary:
+      "Mark a bill or deposit occurrence as paid by an existing transaction",
+  })
+  @ApiResponse({ status: 409, description: "No longer a match" })
+  async confirmMatch(
+    @Request() req,
+    @Param("transactionId", ParseUUIDPipe) transactionId: string,
+    @Body() dto: MatchScheduledTransactionDto,
+  ) {
+    await this.matches.match(req.user.id, transactionId, dto);
+    return { matched: true };
   }
 
   @Get(":id")

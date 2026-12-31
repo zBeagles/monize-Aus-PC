@@ -15,11 +15,15 @@ import { entryDecimalPlaces, moneyDecimalsForCurrency, roundMoney } from '@/lib/
 import { createPayeeFromName } from '@/lib/payee-create';
 import { noteKeepingPayeeName } from './transaction-note-merge';
 import { transactionsApi } from '@/lib/transactions';
+import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+import { useDateFormat } from '@/hooks/useDateFormat';
+import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { getErrorMessage } from '@/lib/errors';
 import { inputBaseClasses, cn } from '@/lib/utils';
 import { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
 import { Transaction, TransactionStatus, UpdateTransactionData } from '@/types/transaction';
+import type { ScheduledMatch } from '@/types/scheduled-transaction';
 
 export interface InlineEditLists {
   payees: Payee[];
@@ -81,6 +85,8 @@ function changesBetween(before: Draft, after: Draft): UpdateTransactionData {
 /**
  * The register row turned into fields (issue #145): date, payee, category,
  * description, ref number and amount, saved with Enter and dropped with Escape.
+ * When the server finds a bill or deposit this transaction pays, it is named
+ * here with a Match button.
  * The list offers it only on an ordinary transaction; a transfer, split,
  * investment, void or joint-account row opens the full form instead.
  */
@@ -128,6 +134,43 @@ export function InlineTransactionRow({
       })),
     [categories],
   );
+
+  const { formatDate } = useDateFormat();
+  const { formatCurrency } = useNumberFormat();
+  const [match, setMatch] = useState<ScheduledMatch | null>(null);
+  useEffect(() => {
+    let stale = false;
+    scheduledTransactionsApi
+      .findMatch(transaction.id)
+      .then((found) => {
+        if (!stale) setMatch(found);
+      })
+      // A suggestion only: without it the row still edits.
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [transaction.id]);
+
+  const confirmMatch = async () => {
+    if (!match || savingRef.current) return;
+    if (Object.keys(changesBetween(original, draftRef.current)).length > 0) {
+      toast.error(t('list.inline.matchUnsaved'));
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await scheduledTransactionsApi.match(transaction.id, match);
+      toast.success(t('list.inline.matched', { name: match.name }));
+      onClose();
+      onSaved();
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('list.inline.matchError')));
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
 
   // A row that leaves the page (filter, pager) takes its edit with it, so it
   // must not go on blocking clicks on the other rows.
@@ -241,7 +284,7 @@ export function InlineTransactionRow({
     <tr onKeyDown={handleKeyDown} className="ui-register-row bg-blue-50 dark:bg-blue-900/20">
       <td colSpan={colSpan} className="px-3 py-2 shadow-[inset_3px_0_0] shadow-blue-500">
         {/* Two lines: date, payee, category and amount, then ref #, description and the buttons. */}
-        <div className="grid grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_10rem] items-center gap-2 [&_input]:py-1! [&_input]:text-xs!">
+        <div className="grid grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_minmax(10rem,max-content)] items-center gap-2 [&_input]:py-1! [&_input]:text-xs!">
           <DateInput
             aria-label={t('list.header.date')}
             value={draft.transactionDate}
@@ -320,6 +363,18 @@ export function InlineTransactionRow({
             className={cn(textFieldClass, 'col-span-2')}
           />
           <div className="flex items-center justify-end gap-1">
+            {match && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="px-2! py-1! text-xs!"
+                onClick={() => void confirmMatch()}
+                disabled={saving}
+                title={t('list.inline.matchTitle')}
+              >
+                {t('list.inline.match')}
+              </Button>
+            )}
             <Button size="sm" className="px-2! py-1! text-xs!" onClick={() => void save()} disabled={saving}>
               {tc('save')}
             </Button>
@@ -337,6 +392,15 @@ export function InlineTransactionRow({
             </Button>
           </div>
         </div>
+        {match && (
+          <p className="mt-1 text-right text-xs text-gray-600 dark:text-gray-300">
+            {t('list.inline.matchFound', {
+              name: match.name,
+              date: formatDate(match.dueDate),
+              amount: formatCurrency(match.amount, match.currencyCode),
+            })}
+          </p>
+        )}
         <ConfirmDialog
           isOpen={confirmReconciled}
           title={t('form.reconciledConfirm.title')}
