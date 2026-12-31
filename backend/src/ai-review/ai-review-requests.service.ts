@@ -951,37 +951,34 @@ export class AiReviewRequestsService {
   }
 
   /**
-   * Whether confirming this request's proposal is left out of the daily AI write
-   * count (email-receipts design 7.1): the user's own switch on their mailbox,
-   * `profile_proposals_count_toward_ai_limit`, is false AND the request is an
-   * `email_receipt` one still `proposed` whose proposal was submitted under
-   * `profileClaimKey` (the deterministic profile's key, never an AI's or an
-   * agent's). ONE read of the server's own rows keyed on the user: a client
-   * cannot claim the exemption, only the stored claim and the stored switch grant
-   * it. A request that is not found, is someone else's, or any other kind or key
-   * is not exempt, and so is a user with no mailbox: the default is to count.
+   * Whether this request's proposal was built by a deterministic email profile,
+   * so confirming it is left out of the daily AI write count (email-receipts
+   * design 7.1): an `email_receipt` or `email_trade` request still `proposed`
+   * whose proposal was submitted under `profileClaimKey` (the profile's key,
+   * never an AI's or an agent's). ONE read of the server's own rows keyed on the
+   * user, so a client cannot claim it. A request that is not found, is someone
+   * else's, or has any other kind or key counts.
    */
-  async isExemptFromWriteLimit(
+  async isProfileProposal(
     userId: string,
     requestId: string,
     profileClaimKey: string,
   ): Promise<boolean> {
     const rows = await withScopedDb(this.dataSource, async (m) =>
-      returnedRows<{ counts: boolean }>(
+      returnedRows<{ id: string }>(
         await m.query(
-          `SELECT mb.profile_proposals_count_toward_ai_limit AS counts
-             FROM ai_review_requests r
-             JOIN email_receipt_mailboxes mb ON mb.user_id = r.user_id
-            WHERE r.id = $1
-              AND r.user_id = $2
-              AND r.kind = 'email_receipt'
-              AND r.status = 'proposed'
-              AND r.claimed_by = $3`,
+          `SELECT id
+             FROM ai_review_requests
+            WHERE id = $1
+              AND user_id = $2
+              AND kind IN ('email_receipt', 'email_trade')
+              AND status = 'proposed'
+              AND claimed_by = $3`,
           [requestId, userId, profileClaimKey],
         ),
       ),
     );
-    return rows.length > 0 && rows[0].counts === false;
+    return rows.length > 0;
   }
 
   /**

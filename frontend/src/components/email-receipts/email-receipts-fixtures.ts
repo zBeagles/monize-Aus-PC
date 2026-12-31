@@ -18,7 +18,6 @@ export function makeMailbox(overrides: Partial<EmailReceiptMailbox> = {}): Email
     enabled: true,
     aiMode: 'off',
     autoApply: false,
-    profileProposalsCountTowardAiLimit: true,
     passwordSet: true,
     encryptionConfigured: true,
     authMethod: 'password',

@@ -127,11 +127,8 @@ export class EmailReceiptMailbox {
   autoApply: boolean;
 
   /**
-   * Whether a confirmed proposal built by a saved parser profile (the
-   * deterministic reading, claimed under `EMAIL_RECEIPTS_CLAIM_KEY`) counts toward
-   * the daily AI write limit. The user's own switch: true (the default) counts
-   * every confirm, false leaves profile proposals out of the count. A proposal an
-   * AI or an agent built always counts (design 7.1).
+   * Unused: profile proposals are never counted toward the daily AI limit
+   * (design 7.1). Kept so the column needs no destructive migration.
    */
   @Column({
     type: "boolean",

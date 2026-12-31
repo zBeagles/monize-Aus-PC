@@ -888,15 +888,14 @@ What a proposal contains:
 
 ### 7.1 The daily limit of AI-proposed writes
 
-Every confirmed AI proposal is counted by `AiWriteLimiter`. A mailbox has the switch
-`profile_proposals_count_toward_ai_limit` (default true): when it is off, a proposal that
-a profile built (`claimed_by = 'email-receipts'`) is neither counted nor refused by the
-limit, so a first run over hundreds of stored emails does not use the day's allowance up
-for the user's other AI edits. The exemption is decided on the server, from the stored
-request's claimant and the stored switch, at confirm; the client sends nothing that could
-claim it, and a proposal an AI or an agent built always counts. Nothing else about the
-card changes: it is still signed, still single-use, still approved by a person (or by the
-auto-apply gate).
+Every confirmed AI proposal is counted by `AiWriteLimiter`. A proposal that a profile
+built (`claimed_by = 'email-receipts'`, request kind `email_receipt` or `email_trade`)
+used no AI, so it is neither counted nor refused by the limit. The exemption is decided
+on the server, from the stored request's claimant, at confirm; the client sends nothing
+that could claim it, and a proposal an AI or an agent built always counts. Nothing else
+about the card changes: it is still signed, still single-use, still approved by a person
+(or by the auto-apply gate). The mailbox column
+`profile_proposals_count_toward_ai_limit`, once a user switch, is unused.
 
 ## 8. Backend
 

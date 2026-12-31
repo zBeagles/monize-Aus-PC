@@ -218,10 +218,10 @@ export class AiActionsService {
     const writeCount = this.proposedWriteCount(
       descriptor as AiActionDescriptor,
     );
-    // A profile's proposal is left out of the count when the user turned that on
-    // (email-receipts design 7.1). Decided here, on the server, from the stored
-    // request and the stored switch, never from anything the client sent but the
-    // signed request id.
+    // An email profile's proposal used no AI, so it is neither counted nor
+    // refused (email-receipts design 7.1). Decided here, on the server, from the
+    // stored request, never from anything the client sent but the signed
+    // request id.
     const exempt = await this.exemptFromWriteLimit(
       userId,
       descriptor as AiActionDescriptor,
@@ -320,22 +320,23 @@ export class AiActionsService {
   }
 
   /**
-   * Whether this confirm is a profile's proposal the user chose not to count
-   * toward the daily AI write limit: an `update_transaction` that answers a
-   * request (`aiReviewRequestId`, signed) whose proposal the deterministic profile
-   * submitted, on a mailbox whose switch is off. Every other descriptor counts.
+   * Whether this confirm approves what an email profile built without any AI: an
+   * edit or an investment transaction answering a request (`aiReviewRequestId`,
+   * signed) whose proposal the deterministic profile submitted. Every other
+   * descriptor counts.
    */
   private async exemptFromWriteLimit(
     userId: string,
     descriptor: AiActionDescriptor,
   ): Promise<boolean> {
     if (
-      descriptor.type !== "update_transaction" ||
+      (descriptor.type !== "update_transaction" &&
+        descriptor.type !== "create_investment_transaction") ||
       typeof descriptor.aiReviewRequestId !== "string"
     ) {
       return false;
     }
-    return this.aiReviewRequests.isExemptFromWriteLimit(
+    return this.aiReviewRequests.isProfileProposal(
       userId,
       descriptor.aiReviewRequestId,
       EMAIL_RECEIPTS_CLAIM_KEY,
