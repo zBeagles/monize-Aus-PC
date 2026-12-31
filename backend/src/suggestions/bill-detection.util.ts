@@ -4,6 +4,8 @@ import {
   FREQUENCY_CYCLE_DAYS,
 } from "../common/recurrence";
 import { parseYMD } from "../common/ymd-calendar";
+import { expandOccurrenceSlots } from "../common/scheduled-occurrences";
+import { addDaysYMD } from "../common/date-utils";
 import { billKey } from "./keys.util";
 import {
   groupBy,
@@ -87,11 +89,27 @@ export function detectBills(
     if (frequency === "SEMIMONTHLY" && !isMidAndEndOfMonth(dates)) continue;
     // A short month pulls a payment early, so the day the series keeps is the
     // latest one it has recently reached.
-    const anchor = Math.max(...dates.slice(-6).map((d) => parseYMD(d).d));
-    let next = calculateNextDueDate(last.date, frequency, anchor);
-    while (next < today) {
-      next = calculateNextDueDate(next, frequency, anchor);
-    }
+    const recent = dates.slice(-6);
+    const anchor = Math.max(...recent.map((d) => parseYMD(d).d));
+    const anchorDate = recent.find((d) => parseYMD(d).d === anchor) as string;
+    // The shared expander walks a series that is already overdue up to today.
+    const [next] = expandOccurrenceSlots(
+      {
+        frequency,
+        nextDueDate: calculateNextDueDate(last.date, frequency, anchor),
+        startDate: anchorDate,
+      },
+      [],
+      {
+        from: today,
+        through: addDaysYMD(
+          today,
+          Math.ceil(FREQUENCY_CYCLE_DAYS[frequency] * 2),
+        ),
+        maxOccurrences: 1,
+      },
+    );
+    if (!next) continue;
     const categoryId =
       mostCommon(ordered.map((r) => r.categoryId))?.value ?? null;
     const fields = {
@@ -113,7 +131,7 @@ export function detectBills(
       amount: last.amount,
       amountVaries: ordered.some((r) => r.amount !== last.amount),
       frequency,
-      nextDueDate: next,
+      nextDueDate: next.dueDate,
       occurrences: dates.length,
       lastDate: last.date,
       samples: ordered
