@@ -4,7 +4,7 @@ import { SimulatorUnavailableNotice } from './SimulatorUnavailableNotice';
 
 describe('SimulatorUnavailableNotice', () => {
   it.each([
-    ['no-amortization', /no amortization period/],
+    ['no-amortization', /no loan term/],
     ['no-payment-start', /no first payment date/],
     ['no-principal', /no original amount/],
     ['no-payment', /installment amount cannot be determined/],
