@@ -21,9 +21,9 @@ export class AiActionsController {
 
   @Post("confirm")
   @DemoRestricted()
-  // 120 a minute: approving a review inbox one item at a time must not hit 429
+  // 60 a minute: approving a review inbox one item at a time must not hit 429
   // after about 20. The daily AI write limit is what bounds the writes.
-  @Throttle({ default: { ttl: 60000, limit: 120 } })
+  @Throttle({ default: { ttl: 60000, limit: 60 } })
   @ApiOperation({ summary: "Confirm a proposed AI Assistant write action" })
   async confirm(
     @Request() req: { user: { id: string } },
