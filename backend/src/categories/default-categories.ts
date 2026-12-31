@@ -336,6 +336,14 @@ export const DEFAULT_EXPENSE_CATEGORIES: DefaultCategoryDefinition[] = [
   {
     name: "Professional Services",
     subcategories: ["Accounting", "Financial Advice", "Legal"],
+    // Tax excluded is set on the advice and legal subcategories, not the parent:
+    // an ancestor's Tax excluded flag drops every row under it from the summary,
+    // so Accounting (Tax deductible) can only be counted if the parent is included.
+    subFlags: {
+      Accounting: { taxExcluded: false, taxDeductible: true },
+      "Financial Advice": { taxExcluded: true, taxDeductible: false },
+      Legal: { taxExcluded: true, taxDeductible: false },
+    },
   },
   {
     name: SUPER_PARENT_NAMES.expense,
@@ -410,6 +418,7 @@ export const DEFAULT_TAX_DEDUCTIBLE_EXPENSE: ReadonlySet<string> = new Set([
 export const DEFAULT_TAX_INCLUDED_EXPENSE: ReadonlySet<string> = new Set([
   ...DEFAULT_TAX_DEDUCTIBLE_EXPENSE,
   SUPER_PARENT_NAMES.expense,
+  "Professional Services",
   "Taxes",
 ]);
 

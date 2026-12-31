@@ -2770,6 +2770,7 @@ describe("CategoriesService", () => {
         "Charitable Donations",
         "Investment Property Expenses",
         "Other Tax Deductions",
+        "Professional Services",
         "Superannuation (expenses)",
         "Taxes",
       ]);
@@ -2783,12 +2784,11 @@ describe("CategoriesService", () => {
         "Investment Property Expenses",
         "Other Tax Deductions",
       ]);
-      // The super subcategories carry their own flags, since a parent's would reach them all.
-      const superDeductible = created
+      // Accounting is the one subcategory that is deductible on its own.
+      const deductibleSubs = created
         .filter((c) => c.parentId && c.taxDeductible === true)
-        .map((c) => c.name)
-        .sort();
-      expect(superDeductible).toEqual([]);
+        .map((c) => c.name);
+      expect(deductibleSubs).toEqual(["Accounting"]);
       expect(
         created.filter(
           (c) => c.categoryType !== "expense" && c.taxDeductible === true,
@@ -2826,7 +2826,7 @@ describe("CategoriesService", () => {
           (c) => c.categoryType === "transfer" && c.taxExcluded !== false,
         ),
       ).toEqual([]);
-      // A subcategory carries a flag only where its catalog entry sets one: the super ones.
+      // A subcategory carries a flag only where its catalog entry sets one.
       expect(
         created
           .filter((c) => c.parentId && c.taxExcluded === true)
@@ -2834,7 +2834,9 @@ describe("CategoriesService", () => {
           .sort(),
       ).toEqual([
         "Contribution Tax",
+        "Financial Advice",
         "Government Co-contribution",
+        "Legal",
         "Super Contributions (Concessional)",
         "Super Contributions (Non-concessional)",
         "Super Contributions (SG)",

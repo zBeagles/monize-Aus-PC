@@ -361,7 +361,7 @@ describe("defaultTaxExcluded", () => {
     expect(defaultTaxExcluded("expense", "Automobile")).toBe(true);
     expect(defaultTaxExcluded("expense", "Taxes")).toBe(false);
     expect(defaultTaxExcluded("expense", "Charitable Donations")).toBe(false);
-    expect(defaultTaxExcluded("expense", "Professional Services")).toBe(true);
+    expect(defaultTaxExcluded("expense", "Professional Services")).toBe(false);
     expect(defaultTaxExcluded("expense", "Business")).toBe(false);
     expect(defaultTaxExcluded("expense", "Other Tax Deductions")).toBe(false);
     expect(defaultTaxExcluded("expense", "Investment Property Expenses")).toBe(
@@ -422,6 +422,24 @@ describe("defaultTaxDeductible", () => {
       expect(defaultTaxDeductible("income", category.name)).toBe(false);
     }
     expect(defaultTaxDeductible("transfer", "Transfers")).toBe(false);
+  });
+
+  it("makes Accounting deductible and keeps advice and legal out of the summary", () => {
+    const professional = DEFAULT_EXPENSE_CATEGORIES.find(
+      (c) => c.name === "Professional Services",
+    )!;
+    expect(professional.subFlags?.["Accounting"]).toEqual({
+      taxExcluded: false,
+      taxDeductible: true,
+    });
+    expect(professional.subFlags?.["Financial Advice"]).toEqual({
+      taxExcluded: true,
+      taxDeductible: false,
+    });
+    expect(professional.subFlags?.["Legal"]).toEqual({
+      taxExcluded: true,
+      taxDeductible: false,
+    });
   });
 
   it("keeps every deductible parent in the Tax Summary", () => {
