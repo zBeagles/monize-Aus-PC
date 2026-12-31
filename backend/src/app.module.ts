@@ -63,6 +63,7 @@ import { PayrollDeductionsModule } from "./payroll-deductions/payroll-deductions
 import { LoanFeesModule } from "./loan-fees/loan-fees.module";
 import { SuperannuationModule } from "./superannuation/superannuation.module";
 import { HouseholdMembersModule } from "./household-members/household-members.module";
+import { SuggestionsModule } from "./suggestions/suggestions.module";
 import { InvestmentTaxStatementsModule } from "./investment-tax-statements/investment-tax-statements.module";
 import { TagsModule } from "./tags/tags.module";
 import { TransactionRulesModule } from "./transaction-rules/transaction-rules.module";
@@ -227,6 +228,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     LoanFeesModule,
     SuperannuationModule,
     HouseholdMembersModule,
+    SuggestionsModule,
     InvestmentTaxStatementsModule,
     TagsModule,
     TransactionRulesModule,

@@ -7005,3 +7005,22 @@ BEGIN
        AND (p_user_id IS NULL OR t.user_id = p_user_id);
 END;
 $fn$;
+
+-- Dismissed suggestions (migration 20261231073000_suggestion_dismissals.sql).
+CREATE TABLE suggestion_dismissals (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind VARCHAR(10) NOT NULL,
+    signature VARCHAR(500) NOT NULL,
+    snapshot JSONB NOT NULL,
+    dismissed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    CONSTRAINT ck_suggestion_dismissals_kind CHECK (kind IN ('bill', 'rule')),
+    CONSTRAINT uq_suggestion_dismissals_user_signature UNIQUE (user_id, signature)
+);
+
+ALTER TABLE suggestion_dismissals ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY suggestion_dismissals_isolation ON suggestion_dismissals
+    USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()))
+    WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
