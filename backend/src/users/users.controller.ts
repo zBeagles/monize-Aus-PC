@@ -65,8 +65,17 @@ export class UsersController {
   @Get("preferences")
   @AllowDelegate()
   @ApiOperation({ summary: "Get current user preferences" })
-  getPreferences(@Request() req) {
-    return this.usersService.getPreferences(req.user.id);
+  async getPreferences(@Request() req) {
+    const preferences = await this.usersService.getPreferences(req.user.id);
+    if (!req.user.isActing) return preferences;
+    // The Frollo matches name the owner's bank accounts, including ones the
+    // delegate has no grant on. The prototype is kept so that the serializer
+    // still applies the entity's `@Exclude()`s.
+    return Object.assign(
+      Object.create(Object.getPrototypeOf(preferences)),
+      preferences,
+      { frolloAccountMappings: {} },
+    );
   }
 
   @Patch("preferences")

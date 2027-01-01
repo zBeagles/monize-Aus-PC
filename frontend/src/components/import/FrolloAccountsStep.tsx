@@ -20,21 +20,30 @@ interface FrolloAccountsStepProps {
   onContinue: (choices: Record<string, string>) => void;
 }
 
+/** A shared (joint) account is left out: the import refuses it. */
+const usableFor = (currency: string) => (a: Account) =>
+  a.currencyCode === currency && !isInvestmentBrokerageAccount(a) && !a.isJoint;
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /**
- * The account saved for this Frollo account, else one of the same name, else
- * none: a guess could post rows to the wrong account. A saved account that is
- * gone, or no longer in this currency, is not used.
+ * The account saved for this Frollo account, else the one of the same name,
+ * else none: a guess could post rows to the wrong account. A name only counts
+ * when one account on each side has it.
  */
-function initialChoice(frollo: FrolloAccount, accounts: Account[], saved: Record<string, string>): string {
+function initialChoice(
+  frollo: FrolloAccount,
+  all: FrolloAccount[],
+  accounts: Account[],
+  saved: Record<string, string>,
+): string {
+  const usable = usableFor(frollo.currency);
   const remembered = saved[frollo.key];
-  const usable = (a: Account) => a.currencyCode === frollo.currency && !isInvestmentBrokerageAccount(a);
   if (remembered === '') return '';
   if (accounts.some((a) => a.id === remembered && usable(a))) return remembered;
-  const name = frollo.name.trim().toLowerCase();
-  const match = accounts.find(
-    (a) => a.name.trim().toLowerCase() === name && usable(a),
-  );
-  return match?.id ?? '';
+  const namesakes = all.filter((f) => f.currency === frollo.currency && sameName(f.name, frollo.name));
+  const matches = accounts.filter((a) => usable(a) && sameName(a.name, frollo.name));
+  return namesakes.length === 1 && matches.length === 1 ? matches[0].id : '';
 }
 
 export function FrolloAccountsStep({
@@ -50,7 +59,7 @@ export function FrolloAccountsStep({
   const [picked, setPicked] = useState<Record<string, string>>({});
 
   const choices = Object.fromEntries(
-    frolloAccounts.map((f) => [f.key, picked[f.key] ?? initialChoice(f, accounts, saved)]),
+    frolloAccounts.map((f) => [f.key, picked[f.key] ?? initialChoice(f, frolloAccounts, accounts, saved)]),
   );
   const chosenCount = Object.values(choices).filter(Boolean).length;
 
@@ -58,7 +67,7 @@ export function FrolloAccountsStep({
     { value: '', label: t('frollo.skip') },
     ...buildAccountDropdownOptions(
       accounts,
-      (a) => a.currencyCode === currency && !isInvestmentBrokerageAccount(a),
+      usableFor(currency),
       (a) => `${a.name} (${formatAccountType(a.accountType, tc)})`,
     ),
   ];
@@ -103,7 +112,15 @@ export function FrolloAccountsStep({
         <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">{t('frollo.missingAccount')}</p>
         <div className="mt-6 flex justify-between">
           <Button variant="outline" onClick={onBack}>{t('navigation.back')}</Button>
-          <Button onClick={() => onContinue(choices)} disabled={chosenCount === 0 || isLoading} isLoading={isLoading}>
+          <Button onClick={() =>
+              // Only a choice made, or already saved, is remembered: an account
+              // with no match yet must be matched again once it exists.
+              onContinue(
+                Object.fromEntries(
+                  Object.entries(choices).filter(([key, id]) => id !== '' || picked[key] === '' || saved[key] === ''),
+                ),
+              )
+            } disabled={chosenCount === 0 || isLoading} isLoading={isLoading}>
             {t('navigation.next')}
           </Button>
         </div>

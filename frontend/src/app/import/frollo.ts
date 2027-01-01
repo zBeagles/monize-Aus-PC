@@ -120,20 +120,26 @@ export function readFrolloExports(contents: readonly string[]): FrolloExport {
   return { headerLine, accounts: [...accounts.values()] };
 }
 
-/** One import file per account that has a chosen account; the others are skipped. */
+/**
+ * One import file per chosen account. Frollo accounts sent to the same account
+ * share a file: as separate files, the later one's duplicate check would pair
+ * its rows with the earlier one's and leave them out.
+ */
 export function buildFrolloImportFiles(
   frolloAccounts: readonly FrolloAccount[],
   headerLine: string,
   choices: Readonly<Record<string, string>>,
 ): ImportFileData[] {
-  return frolloAccounts
-    .filter((account) => choices[account.key])
-    .map((account) => ({
-      fileName: account.name || account.number,
-      fileContent: [headerLine, ...account.rows].join('\n'),
+  const targets = [...new Set(frolloAccounts.map((a) => choices[a.key]).filter(Boolean))];
+  return targets.map((accountId) => {
+    const sources = frolloAccounts.filter((a) => choices[a.key] === accountId);
+    return {
+      fileName: sources.map((a) => a.name || a.number).join(', '),
+      fileContent: [headerLine, ...sources.flatMap((a) => a.rows)].join('\n'),
       fileType: 'csv' as const,
       parsedData: null as unknown as ParsedQifResponse,
-      selectedAccountId: choices[account.key],
+      selectedAccountId: accountId,
       matchConfidence: 'exact' as const,
-    }));
+    };
+  });
 }

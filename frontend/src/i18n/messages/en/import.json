@@ -36,7 +36,8 @@
     "unrecognizedXml": "{count, plural, one {This XML file is} other {These XML files are}} neither a KMyMoney file nor an OFX file, so nothing was imported: {names}. Choose the .kmy or .xml file KMyMoney saves, or an OFX or QFX bank statement.",
     "duplicateCheckFailed": "Could not check the file for possible duplicates. Nothing was imported; try again.",
     "frolloNoRows": "This Frollo export has no transactions in it.",
-    "frolloMappingNotSaved": "Your account choices could not be saved for next time."
+    "frolloMappingNotSaved": "Your account choices could not be saved for next time.",
+    "frolloMixedFiles": "Upload Frollo exports on their own. These files are not Frollo exports: {names}."
   },
   "page": {
     "title": "Import Transactions",

@@ -39,6 +39,22 @@ describe('FrolloAccountsStep', () => {
     expect(onContinue).toHaveBeenCalledWith({ [frollo.key]: 'a1' });
   });
 
+  it('does not remember an unmatched account as skipped', () => {
+    const onContinue = vi.fn();
+    render(
+      <FrolloAccountsStep
+        frolloAccounts={[frollo, { ...frollo, key: 'other', name: 'Card' }]}
+        accounts={[account('a1', 'Everyday')]}
+        saved={{}}
+        isLoading={false}
+        onBack={vi.fn()}
+        onContinue={onContinue}
+      />,
+    );
+    proceed();
+    expect(onContinue).toHaveBeenCalledWith({ [frollo.key]: 'a1' });
+  });
+
   it('keeps a saved skip, and lets it be changed', () => {
     const onContinue = setup({ [frollo.key]: '' });
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();

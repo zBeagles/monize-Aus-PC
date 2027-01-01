@@ -57,6 +57,7 @@ import {
   buildFrolloImportFiles,
   isFrolloCsv,
   readFrolloExports,
+  splitCsvRecords,
 } from '@/app/import/frollo';
 import { userSettingsApi } from '@/lib/user-settings';
 import { useMnyImport } from '@/hooks/useMnyImport';
@@ -544,6 +545,12 @@ export function useImportWizard() {
           });
         }
         if (isFrolloCsv(headersResponse.headers)) {
+          const others = fileDataArray.filter((f) => !isFrolloCsv(splitCsvRecords(f.fileContent)[0]?.fields ?? []));
+          if (others.length > 0) {
+            toast.error(t('toasts.frolloMixedFiles', { names: others.map((f) => f.fileName).join(', ') }));
+            setIsLoading(false);
+            return;
+          }
           const export_ = readFrolloExports(fileDataArray.map((f) => f.fileContent));
           if (export_.accounts.length === 0) {
             toast.error(t('toasts.frolloNoRows'));

@@ -34,6 +34,17 @@ describe('frollo', () => {
     expect(accounts[0].rows[0]).toContain('"Two\nlines, quoted"');
   });
 
+  it('puts Frollo accounts that share a target in one file', () => {
+    const { accounts, headerLine } = readFrolloExports([
+      [header, row('1', 'x1', 'Everyday'), row('2', 'x2', 'Saver')].join('\n'),
+    ]);
+
+    const files = buildFrolloImportFiles(accounts, headerLine, { [accounts[0].key]: 'a', [accounts[1].key]: 'a' });
+
+    expect(files).toHaveLength(1);
+    expect(files[0].fileContent.split('\n')).toHaveLength(3);
+  });
+
   it('builds one file for each account that has a chosen account', () => {
     const { accounts, headerLine } = readFrolloExports([
       [header, row('1', 'x1', 'Everyday'), row('2', 'x2', 'Saver')].join('\n'),
