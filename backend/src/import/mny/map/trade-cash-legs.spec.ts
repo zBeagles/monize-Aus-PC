@@ -770,7 +770,8 @@ describe("a redemption whose interest Money put in a sibling split leg", () => {
     );
 
     const parent = banking.transactions.find((row) => row.handle === 20);
-    expect(parent?.splits).toHaveLength(2);
+    // Two legs of Money's, and the line for what they leave unaccounted for.
+    expect(parent?.splits).toHaveLength(3);
     expect(parent?.collapsedTradeHandle).toBeNull();
     expect(
       investments.transactions.find(
@@ -799,7 +800,8 @@ describe("a redemption whose interest Money put in a sibling split leg", () => {
     );
 
     const parent = banking.transactions.find((row) => row.handle === 20);
-    expect(parent?.splits).toHaveLength(3);
+    // Three legs of Money's, and the line for what they leave unaccounted for.
+    expect(parent?.splits).toHaveLength(4);
     expect(parent?.collapsedTradeHandle).toBeNull();
     expect(
       investments.transactions.find(

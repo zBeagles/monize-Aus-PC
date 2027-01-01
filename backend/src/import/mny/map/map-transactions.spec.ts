@@ -966,6 +966,12 @@ describe("mapTransactions", () => {
           row: expect.objectContaining({ handle: 1 }),
         },
       ]);
+      // The difference gets its own uncategorised line, so the stored lines
+      // add up to the total.
+      expect(result.transactions[0].splits.map((x) => x.amount)).toEqual([
+        -70, -30,
+      ]);
+      expect(result.transactions[0].splits[1].categoryHandle).toBeNull();
     });
 
     it("carries the flagged transaction, not only its handle", () => {

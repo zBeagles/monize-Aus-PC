@@ -2287,7 +2287,7 @@ describe('TransactionList', () => {
 
     it('shows filtered amount with partial indicator when splits sum differs from transaction amount', async () => {
       const splitTx = createTransaction({
-        isSplit: true,
+        isSplit: true, splitsFiltered: true,
         categoryId: null,
         category: null,
         amount: -200,
@@ -2312,6 +2312,27 @@ describe('TransactionList', () => {
         // The full amount is written out beside the marker, not in a title
         expect(screen.getByText(/^Filtered amount \(full transaction: .*200/)).toBeInTheDocument();
       });
+    });
+
+    it('walks the balance by the amount when unfiltered lines do not add up', async () => {
+      const line = (id: string, amount: number) =>
+        ({ id, transactionId: 'tx-1', categoryId: 'cat-1', category: { id: 'cat-1', name: 'Groceries' } as any, transferAccountId: null, transferAccount: null, linkedTransactionId: null, amount, memo: null, createdAt: '' });
+      render(
+        <TransactionList
+          transactions={[
+            createTransaction({ id: 'tx-1', isSplit: true, categoryId: null, category: null, amount: 200, splits: [line('s1', 7000), line('s2', -1500)] }),
+            createTransaction({ id: 'tx-2', amount: -100 }),
+          ]}
+          onEdit={mockOnEdit}
+          onRefresh={mockOnRefresh}
+          isSingleAccountView={true}
+          startingBalance={500}
+        />
+      );
+
+      // The row below the mismatched one: 500 less the 200 the account moved.
+      await waitFor(() => expect(screen.getByText('$300.00')).toBeInTheDocument());
+      expect(screen.queryByText('*')).not.toBeInTheDocument();
     });
 
     it('shows full amount when all splits are present', async () => {
@@ -2345,7 +2366,7 @@ describe('TransactionList', () => {
       const transactions = [
         createTransaction({
           id: 'tx-1',
-          isSplit: true,
+          isSplit: true, splitsFiltered: true,
           categoryId: null,
           category: null,
           amount: -200,

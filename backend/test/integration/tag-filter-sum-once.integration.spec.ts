@@ -205,6 +205,33 @@ describe("a tag filter sums a line once (integration)", () => {
     expect(await registerTotal([t2])).toBe(-60);
   });
 
+  it("flags split rows as filtered only when a filter can leave lines out", async () => {
+    const splitFlag = async (tagIds?: string[]) =>
+      (
+        await asUser(() =>
+          transactions.findAll(
+            userId,
+            [accountId],
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            1,
+            50,
+            false,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            tagIds,
+          ),
+        )
+      ).data.find((row) => row.isSplit)?.splitsFiltered;
+
+    expect(await splitFlag([t2])).toBe(true);
+    expect(await splitFlag()).toBeUndefined();
+  });
+
   it("sums monthly totals once", async () => {
     const rows = await asUser(() =>
       analytics.getMonthlyTotals(

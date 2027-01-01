@@ -152,6 +152,8 @@ export interface Transaction {
    */
   externalId?: string | null;
   splits?: TransactionSplit[];
+  /** The server may have sent only the split lines a filter matched. */
+  splitsFiltered?: boolean;
   tags?: Tag[];
   createdAt: string;
   updatedAt: string;
@@ -464,6 +466,7 @@ export interface TransactionExportRow {
   description: string | null;
   payeeName: string | null;
   isSplit: boolean;
+  splitsFiltered?: boolean;
   isTransfer: boolean;
   account: ExportNamedRef | null;
   payee: ExportNamedRef | null;

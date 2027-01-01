@@ -28,6 +28,8 @@ export interface TransactionExportRow {
   description: string | null;
   payeeName: string | null;
   isSplit: boolean;
+  /** As on the register row: the lines may be only those a filter matched. */
+  splitsFiltered?: boolean;
   isTransfer: boolean;
   account: NamedRef | null;
   payee: NamedRef | null;
@@ -57,6 +59,7 @@ export function toTransactionExportRow(tx: Transaction): TransactionExportRow {
     description: tx.description ?? null,
     payeeName: tx.payeeName ?? null,
     isSplit: tx.isSplit,
+    ...(tx.splitsFiltered && { splitsFiltered: true }),
     isTransfer: tx.isTransfer,
     account: namedRef(tx.account),
     payee: namedRef(tx.payee),
