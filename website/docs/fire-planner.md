@@ -164,7 +164,7 @@ At your expected returns, stopping in your FIRE year always lasts here, because 
 
 Three stress tests then show whether the money lasts until the age you set under **Super must last until age**:
 
-- **If markets crash**: everything invested falls by the amount you set in the year you stop, or 5 or 10 years later. Other years earn your expected returns. The same table has an **Inflation shock**: 2022 to 2024 repeated from the year you stop, when world shares (US dollar figures) fell 24% after inflation and were back in the third year.
+- **If markets crash**: everything invested falls by the amount you set in the year you stop, or 5 or 10 years later. Other years earn your expected returns. The same table has an **Inflation shock**: 2022 to 2024 repeated from the year you stop, when world shares (US dollar figures) fell 24% after US inflation and were back in the third year. **Part held in shares** sets how much follows it; the rest only keeps up with inflation for those years.
 - **If past Australian markets repeat**: replays every run of years since 1950 that is long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. **Part held in shares** sets how much follows the market; the rest only keeps up with inflation. The share figures before 1980 are less certain.
 - **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer. **Safe withdrawal rate by chance of lasting** lists the most you could spend a year for a 99%, 95%, 90% and 80% chance, from the same runs.
 

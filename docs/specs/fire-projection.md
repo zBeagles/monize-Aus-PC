@@ -173,7 +173,7 @@ Fills yearly spending from the owner's records. The window is whole months only:
 | Answer | How |
 |---|---|
 | Crash | everything invested falls by `crashFall` before inflation in the retirement year, or 5 or 10 years later; other years as expected |
-| Inflation shock | from the retirement year, `shareOfShares` earns MSCI World (gross, US dollars) after US CPI for 2022, 2023 and 2024, then the expected rate; the rest keeps pace with inflation for those years (`INFLATION_SHOCK`) |
+| Inflation shock | from the retirement year, `shareOfShares` earns MSCI World (gross, US dollars) after US CPI for 2022, 2023 and 2024, then the expected rate; the rest keeps pace with inflation for those years (`INFLATION_SHOCK`). Tax still works from the scenario's `inflationRate`, not the shock's, and the part not in shares is not marked down |
 | Past markets | each run of consecutive years since 1950 long enough for the plan: `shareOfShares` earns that year's Australian share return after that year's inflation, the rest keeps pace with inflation. Runs are never wrapped or shortened; with none long enough the page says so |
 | Random | 1,000 runs, each year (1 + the phase's real rate) times exp(`volatility` x z), so the median year is the owner's rate. Fixed seed: the same question repeats its answer |
 | Extra savings, extra today, FIRE number | the smallest whole dollar that lasts, by bisection up to 10 million; `null` beyond it |
