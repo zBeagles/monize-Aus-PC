@@ -253,6 +253,9 @@ export class UserPreference {
   @Column({ name: "lock_reconciled_transactions", default: false })
   lockReconciledTransactions: boolean;
 
+  @Column({ name: "automatic_sign_warning_enabled", default: true })
+  automaticSignWarningEnabled: boolean;
+
   // Opt-in: look up a new payee's website, address, email and phone through
   // the user's configured AI provider. Off by default because every lookup is
   // a call the user pays for, and the answer is written into their data.

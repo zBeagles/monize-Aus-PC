@@ -108,6 +108,7 @@ export const RULES: Record<string, TableRules> = {
     ai_bubble_enabled: keep,
     ai_trivia_enabled: keep,
     lock_reconciled_transactions: keep,
+    automatic_sign_warning_enabled: keep,
     payee_contact_lookup_enabled: keep,
     investment_description_as_cash_payee: keep,
     payee_ignored_terms: konst([]), // free text the user typed

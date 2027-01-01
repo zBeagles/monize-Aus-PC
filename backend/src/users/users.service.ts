@@ -332,6 +332,9 @@ export class UsersService {
     if (dto.lockReconciledTransactions !== undefined) {
       patch.lockReconciledTransactions = dto.lockReconciledTransactions;
     }
+    if (dto.automaticSignWarningEnabled !== undefined) {
+      patch.automaticSignWarningEnabled = dto.automaticSignWarningEnabled;
+    }
     if (dto.investmentDescriptionAsCashPayee !== undefined) {
       patch.investmentDescriptionAsCashPayee =
         dto.investmentDescriptionAsCashPayee;

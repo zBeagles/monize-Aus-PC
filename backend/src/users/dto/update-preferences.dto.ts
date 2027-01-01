@@ -182,6 +182,14 @@ export class UpdatePreferencesDto {
 
   @ApiPropertyOptional({
     description:
+      "Show a notice when a category's Automatic sign converts the sign of an amount in the transaction form",
+  })
+  @IsOptional()
+  @IsBoolean()
+  automaticSignWarningEnabled?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       "Show an investment transaction's description as the payee of its linked cash row (applies to rows written afterwards)",
   })
   @IsOptional()
