@@ -51,6 +51,14 @@ import {
   SECURITY_TYPE_OPTIONS,
   getCurrencyFromExchange,
 } from '@/app/import/import-utils';
+import {
+  FROLLO_COLUMN_MAPPING,
+  FrolloAccount,
+  buildFrolloImportFiles,
+  isFrolloCsv,
+  readFrolloExports,
+} from '@/app/import/frollo';
+import { userSettingsApi } from '@/lib/user-settings';
 import { useMnyImport } from '@/hooks/useMnyImport';
 import {
   BinaryImportFormat,
@@ -228,6 +236,12 @@ export function useImportWizard() {
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isBulkImport = importFiles.length > 1;
+
+  // A Frollo export holds several accounts, matched on their own step.
+  const [frolloAccounts, setFrolloAccounts] = useState<FrolloAccount[]>([]);
+  const [frolloHeaderLine, setFrolloHeaderLine] = useState('');
+  /** The account chosen for each Frollo account on an earlier import. */
+  const [frolloSaved, setFrolloSaved] = useState<Record<string, string>>({});
 
   // Determine the next step after account selection, based on what mappings exist
   const getStepAfterAccountSelection = (
@@ -477,6 +491,7 @@ export function useImportWizard() {
 
       const detectedFileType = uniqueTypes[0];
       setFileType(detectedFileType);
+      setFrolloAccounts([]);
       // A new file starts the wizard's binary state over, whatever its type: a
       // refused .kmy must not leave its error on the upload step of a later
       // .mny or CSV, and a previous file's staged upload is discarded rather
@@ -527,6 +542,27 @@ export function useImportWizard() {
             selectedAccountId: preselectedAccountId || '',
             matchConfidence: preselectedAccountId ? 'exact' : 'none',
           });
+        }
+        if (isFrolloCsv(headersResponse.headers)) {
+          const export_ = readFrolloExports(fileDataArray.map((f) => f.fileContent));
+          if (export_.accounts.length === 0) {
+            toast.error(t('toasts.frolloNoRows'));
+            setIsLoading(false);
+            return;
+          }
+          setFrolloAccounts(export_.accounts);
+          setFrolloHeaderLine(export_.headerLine);
+          try {
+            const preferences = await userSettingsApi.getPreferences();
+            setFrolloSaved(preferences.frolloAccountMappings ?? {});
+          } catch (error) {
+            logger.error('Failed to load the saved Frollo accounts:', error);
+            setFrolloSaved({});
+          }
+          setImportFiles(fileDataArray);
+          setStep('frolloAccounts');
+          setIsLoading(false);
+          return;
         }
         setImportFiles(fileDataArray);
         const autoMatched = autoMatchCsvColumns(headersResponse.headers);
@@ -749,8 +785,15 @@ export function useImportWizard() {
     }
   }, [importFiles, csvColumnMapping.delimiter, t]);
 
-  const handleCsvMappingComplete = useCallback(async () => {
-    if (importFiles.length === 0) return;
+  const parseCsvFiles = useCallback(async (
+    files: ImportFileData[],
+    mapping: CsvColumnMappingConfig,
+    rules: CsvTransferRule[],
+    headers_: string[],
+    /** The files' accounts are already chosen (`selectedAccountId`), so skip that step. */
+    accountsChosen: boolean,
+  ) => {
+    if (files.length === 0) return;
 
     setIsLoading(true);
     try {
@@ -762,23 +805,23 @@ export function useImportWizard() {
       let detectedFormat: DateFormat | null = null;
 
       // For bulk CSV, check if subsequent files have matching headers
-      let currentMapping = csvColumnMapping;
-      let currentRules = csvTransferRules;
+      const currentMapping = mapping;
+      const currentRules = rules;
 
-      for (let i = 0; i < importFiles.length; i++) {
-        const fileData = importFiles[i];
+      for (let i = 0; i < files.length; i++) {
+        const fileData = files[i];
         let fileMapping: CsvColumnMappingConfig | null = currentMapping;
         let remapped = false;
 
         // For bulk CSV (file index > 0), check if headers match the first file
         if (i > 0) {
           const headersResponse = await importApi.parseCsvHeaders(fileData.fileContent, currentMapping.delimiter);
-          const headersMatch = headersResponse.headers.length === csvHeaders.length &&
-            headersResponse.headers.every((h, idx) => h === csvHeaders[idx]);
+          const headersMatch = headersResponse.headers.length === headers_.length &&
+            headersResponse.headers.every((h, idx) => h === headers_[idx]);
 
           if (!headersMatch) {
             // Follow the columns by name; a file whose columns cannot be matched is imported on its own.
-            fileMapping = remapCsvMappingByHeaders(currentMapping, csvHeaders, headersResponse.headers);
+            fileMapping = remapCsvMappingByHeaders(currentMapping, headers_, headersResponse.headers);
             if (!fileMapping) {
               toast.error(t('toasts.csvHeadersDiffer', { fileName: fileData.fileName }));
               return;
@@ -805,8 +848,8 @@ export function useImportWizard() {
           fileContent: fileData.fileContent,
           fileType: 'csv',
           parsedData: parsed,
-          selectedAccountId: match.id,
-          matchConfidence: match.confidence,
+          selectedAccountId: accountsChosen ? fileData.selectedAccountId : match.id,
+          matchConfidence: accountsChosen ? 'exact' : match.confidence,
           ...(remapped && fileMapping ? { columnMapping: fileMapping } : {}),
         });
       }
@@ -836,7 +879,9 @@ export function useImportWizard() {
       const preselected = accounts.find((a) => a.id === preselectedAccountId);
       const preselectionMatchesMode =
         !!preselected && isInvestmentBrokerageAccount(preselected) === isInvestment;
-      if (preselectedAccountId && fileDataArray.length === 1 && preselectionMatchesMode) {
+      if (accountsChosen) {
+        setStep(getStepAfterAccountSelection(newCatMappings, newSecMappings, newAccMappings, isInvestment));
+      } else if (preselectedAccountId && fileDataArray.length === 1 && preselectionMatchesMode) {
         setFileAccountId(0, preselectedAccountId);
         setStep(getStepAfterAccountSelection(newCatMappings, newSecMappings, newAccMappings, isInvestment));
       } else {
@@ -847,7 +892,32 @@ export function useImportWizard() {
     } finally {
       setIsLoading(false);
     }
-  }, [importFiles, csvColumnMapping, csvTransferRules, csvHeaders, accounts, categories, securities, defaultCurrency, preselectedAccountId, setFileAccountId, t]);
+  }, [accounts, categories, securities, defaultCurrency, preselectedAccountId, setFileAccountId, t]);
+
+  const handleCsvMappingComplete = useCallback(
+    () => parseCsvFiles(importFiles, csvColumnMapping, csvTransferRules, csvHeaders, false),
+    [parseCsvFiles, importFiles, csvColumnMapping, csvTransferRules, csvHeaders],
+  );
+
+  /** The Frollo table's Continue: one file per account that was matched. */
+  const handleFrolloAccountsChosen = useCallback(
+    async (choices: Record<string, string>) => {
+      const files = buildFrolloImportFiles(frolloAccounts, frolloHeaderLine, choices);
+      if (files.length === 0) return;
+      setCsvColumnMapping(FROLLO_COLUMN_MAPPING);
+      setCsvTransferRules([]);
+      setImportFiles(files);
+      setFrolloSaved((prev) => ({ ...prev, ...choices }));
+      try {
+        await userSettingsApi.updatePreferences({ frolloAccountMappings: choices });
+      } catch (error) {
+        // The import itself does not depend on it; the table is just asked again.
+        toast.error(getErrorMessage(error, t('toasts.frolloMappingNotSaved')));
+      }
+      await parseCsvFiles(files, FROLLO_COLUMN_MAPPING, [], csvHeaders, true);
+    },
+    [parseCsvFiles, frolloAccounts, frolloHeaderLine, csvHeaders, t],
+  );
 
   const handleSaveColumnMapping = useCallback(async (name: string) => {
     try {
@@ -1391,6 +1461,7 @@ export function useImportWizard() {
 
   const handleImportMore = () => {
     setStep('upload');
+    setFrolloAccounts([]);
     setImportFiles([]);
     setImportResult(null);
     setBulkImportResult(null);
@@ -1469,13 +1540,22 @@ export function useImportWizard() {
     setStep('upload');
   }, [resetMny, resetKmy]);
 
+  /** A Frollo file has no column or account step: both lead back to its account table. */
+  const goToStep = useCallback(
+    (next: ImportStep) => {
+      const replaced = frolloAccounts.length > 0 && (next === 'selectAccount' || next === 'csvColumnMapping');
+      setStep(replaced ? 'frolloAccounts' : next);
+    },
+    [frolloAccounts],
+  );
+
   return {
-    step, setStep,
+    step, setStep: goToStep,
     importFiles, isBulkImport, fileName, parsedData, selectedAccountId, setSelectedAccountId, setFileAccountId, fileContent,
     accounts, categories, securities,
     categoryMappings, setCategoryMappings, accountMappings, securityMappings,
     handleAccountMappingChange, handleSecurityMappingChange, handleSecurityLookup,
-    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, handleFiles, handleImportMore,
+    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, frolloAccounts, frolloSaved, handleFrolloAccountsChosen, handleFiles, handleImportMore,
     duplicateReview, handleImportWithDuplicates,
     lookupLoadingIndex, bulkLookupInProgress,
     lookupPickerQuery, lookupPickerCandidates, handleLookupPickerPick, handleLookupPickerCancel,

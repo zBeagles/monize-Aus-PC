@@ -257,6 +257,18 @@ Click **View Transactions** (or **View Investments** after an investment import)
 
 ---
 
+## Importing a Frollo Export
+
+The Frollo app can email you a CSV of your transactions that covers every account linked to it. Upload that file and Monize recognises its headings, so there is no column mapping step. Instead a table lists each Frollo account with its number of transactions.
+
+![Matching Frollo accounts to Monize accounts](images/import-frollo-accounts.png)
+
+- Choose the account each Frollo account is imported into, or **Don't import**. Only accounts in the same currency are listed; add a missing account on the **Accounts** page first.
+- Your choices are remembered, so a later export is matched already. Change any of them in the table before you continue, and the new choice is remembered instead. Changing a choice does not move transactions you have already imported.
+- The description becomes the payee, Frollo's category name is matched on the category mapping step, notes become the memo and tags are kept. Dates are read as day/month/year.
+- A transaction you imported from an earlier export is skipped, using Frollo's transaction id, so you can upload an export that overlaps the last one.
+- A transfer between two of your accounts arrives as two ordinary transactions. Link them afterwards with the transfer suggestions on the Transactions page.
+
 ## Importing Investment CSV Files
 
 A brokerage's activity export can be imported as investment transactions. When the file's headers include an action, a security and a quantity column, the mapping step switches **File contains** to **Investment transactions** by itself; you can change it either way.

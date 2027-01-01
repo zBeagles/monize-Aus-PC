@@ -1802,6 +1802,7 @@ CREATE TABLE user_preferences (
     tax_estimate_inputs JSONB NOT NULL DEFAULT '{}', -- tax estimate answers, keyed "<year>:<member id or self>", and replaced brackets keyed "rates:<year>"
     capital_gains_settings JSONB NOT NULL DEFAULT '{}', -- opening capital losses and how each sale is matched to parcels
     super_carry_forward JSONB NOT NULL DEFAULT '{}', -- total super balances and unused concessional caps the owner typed
+    frollo_account_mappings JSONB NOT NULL DEFAULT '{}', -- Frollo CSV account to account id ('' = not imported)
     default_quote_provider VARCHAR(20) NOT NULL DEFAULT 'yahoo',
     recent_transactions_limit SMALLINT NOT NULL DEFAULT 5,
     ai_bubble_enabled BOOLEAN DEFAULT false, -- opt-in app-wide floating AI chat bubble

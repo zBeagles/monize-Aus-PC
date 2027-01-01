@@ -1100,6 +1100,16 @@ export class CsvColumnMappingConfigDto {
 
   @ApiPropertyOptional({
     description:
+      "Column index for the bank's own row id; a row already imported with the same id, date and amount is skipped",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  bankIdColumn?: number;
+
+  @ApiPropertyOptional({
+    description:
       "Column index for tags field (multi-tag values auto-split on the detected separator: |, ;, or ,)",
   })
   @IsOptional()

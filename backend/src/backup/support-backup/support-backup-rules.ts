@@ -111,6 +111,7 @@ export const RULES: Record<string, TableRules> = {
     payee_contact_lookup_enabled: keep,
     investment_description_as_cash_payee: keep,
     payee_ignored_terms: konst([]), // free text the user typed
+    frollo_account_mappings: konst({}), // bank account names and numbers
     language: keep,
     last_client_timezone: drop, // location hint
     default_map_provider: keep,

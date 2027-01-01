@@ -407,6 +407,7 @@ export class UsersService {
         const merges =
           dto.viewDefaults !== undefined ||
           dto.hiddenTableColumns !== undefined ||
+          dto.frolloAccountMappings !== undefined ||
           dto.dashboardWidgetConfig !== undefined ||
           dto.internetAccessEnabled !== undefined;
         const before = await repo.findOne({
@@ -415,6 +416,12 @@ export class UsersService {
             lock: { mode: "pessimistic_write" as const },
           }),
         });
+        if (dto.frolloAccountMappings !== undefined) {
+          patch.frolloAccountMappings = {
+            ...before?.frolloAccountMappings,
+            ...dto.frolloAccountMappings,
+          };
+        }
         if (dto.dashboardWidgetConfig !== undefined) {
           // Merged by widget id: each slice sent replaces that widget's whole
           // slice, a null slice removes it, and a slice not sent is kept. A

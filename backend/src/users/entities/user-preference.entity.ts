@@ -117,6 +117,11 @@ export class UserPreference {
   })
   hiddenTableColumns: Record<string, any>;
 
+  // Where each account of a Frollo CSV export is imported, keyed by the Frollo
+  // account; '' leaves it out. Merged by key on update.
+  @Column({ name: "frollo_account_mappings", type: "jsonb", default: {} })
+  frolloAccountMappings: Record<string, string>;
+
   // Account-level defaults for the browser-local view settings (density,
   // hideRegisterYear, widgetsCollapsed, chartCollapsed) and accountOpenTarget;
   // `src/users/view-defaults.ts` declares the keys and values. A browser that
