@@ -1,5 +1,7 @@
 # SimpleFIN bank-sync implementation plan
 
+> **Removed.** The bank sync feature described here was deleted from the code because it cannot work in Australia. Kept as a record; its paths no longer exist.
+
 Approved scope: [discussion #1796](https://github.com/kenlasko/monize/discussions/1796). Follow `docs/specs/simplefin-bank-sync.md` and the existing bank-sync provider, preview, planner and writer framework.
 
 Add setup-token credentials, bounded HTTPS transport, account discovery, reviewed transaction import and opt-in daily synchronization. Preserve Enable Banking routes and behavior. Keep investment holdings, trades, pending imports and automatic opening-balance adjustments outside this contribution.

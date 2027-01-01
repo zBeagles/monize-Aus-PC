@@ -51,6 +51,14 @@ const nextConfig = {
   },
   // API proxying and CSP are handled by proxy.ts at runtime
   // This allows INTERNAL_API_URL to be set at container start, not build time
+  // Bank sync was removed; stored notifications still target its page, so send
+  // them to the Settings card that says how to get bank transactions in.
+  async redirects() {
+    return [
+      { source: '/settings/bank-sync', destination: '/settings#bank-sync', permanent: false },
+      { source: '/settings/bank-sync/:path*', destination: '/settings#bank-sync', permanent: false },
+    ];
+  },
   async headers() {
     const disableHttpsHeaders = process.env.DISABLE_HTTPS_HEADERS === 'true';
     const securityHeaders = [

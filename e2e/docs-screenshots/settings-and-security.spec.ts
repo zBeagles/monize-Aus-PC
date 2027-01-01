@@ -252,44 +252,6 @@ test("settings-guided-tours", async () => {
   await docShot(page, "settings-guided-tours");
 });
 
-test.describe("bank sync", () => {
-  test("bank-sync-settings", async () => {
-    await open(page, "/settings/bank-sync");
-    await expect(
-      page.getByRole("heading", { name: "Bank Sync", level: 1 }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", {
-        name: "Enable Banking application",
-        level: 2,
-      }),
-    ).toBeVisible();
-    await docShot(page, "bank-sync-settings");
-  });
-
-  test("bank-sync-credentials-dialog", async () => {
-    await open(page, "/settings/bank-sync");
-    await page.getByRole("button", { name: "Set up credentials" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByLabel("Application ID")).toBeVisible();
-    await docShot(page, "bank-sync-credentials-dialog", dialog);
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toBeHidden();
-  });
-
-  test("bank-sync-simplefin", async () => {
-    await open(page, "/settings/bank-sync");
-    // The provider picker is a view filter; choosing one saves nothing.
-    await page.getByLabel("Data provider").selectOption("simplefin");
-    const card = cardOf(
-      page.getByRole("button", { name: "Connect SimpleFIN" }),
-    );
-    await expect(card).toBeVisible();
-    await waitForReady(page);
-    await docShot(page, "bank-sync-simplefin", card);
-  });
-});
-
 test.describe("two-factor authentication", () => {
   test.describe.configure({ mode: "serial", timeout: 300_000 });
 

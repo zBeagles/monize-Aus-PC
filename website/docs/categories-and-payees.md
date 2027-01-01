@@ -267,7 +267,7 @@ For example, if you set "Loblaws" with a default category of "Groceries," every 
 
 #### A default destination account
 
-The same **Default Category** list ends with **Transfer to:** each of your open accounts. Choose one for a payee you pay by moving money, such as a credit card you pay off from a transaction account. Then picking that payee on a new transaction opens the **Transfer** tab with the payee and the **To Account** filled in; the money comes from the account you are entering it in. A new scheduled transaction works the same way, and picking the payee on the Transfer tab fills an empty **To Account**. A payee has either a category or a destination account, not both. Imports and bank sync do not turn their rows into transfers.
+The same **Default Category** list ends with **Transfer to:** each of your open accounts. Choose one for a payee you pay by moving money, such as a credit card you pay off from a transaction account. Then picking that payee on a new transaction opens the **Transfer** tab with the payee and the **To Account** filled in; the money comes from the account you are entering it in. A new scheduled transaction works the same way, and picking the payee on the Transfer tab fills an empty **To Account**. A payee has either a category or a destination account, not both. Imports do not turn their rows into transfers.
 
 A payee without a default category is not left blank: a new transaction for it starts with the category of the payee's most recent transaction, which you can change before saving. A default category, once set, always takes precedence.
 
@@ -333,7 +333,7 @@ When a transaction is imported (via CSV, OFX/QFX, or QIF), Monize resolves the p
 2. **Alias match** -- If a payee alias pattern matches the imported name, use the canonical payee
 3. **Create new** -- If no match is found, create a new payee
 
-When an alias matches, the transaction is assigned to the alias's parent payee, and that payee's default category is applied. When a file import or bank sync replaces a name this way, the original name is added to the transaction's description, after any text already there (a description too long to take it is left as it is).
+When an alias matches, the transaction is assigned to the alias's parent payee, and that payee's default category is applied. When a file import replaces a name this way, the original name is added to the transaction's description, after any text already there (a description too long to take it is left as it is).
 
 #### Creating Aliases
 

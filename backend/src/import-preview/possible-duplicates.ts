@@ -7,8 +7,8 @@ import { TransactionStatus } from "../transactions/entities/transaction.entity";
 /**
  * Possible duplicates: an incoming row of an import that looks like a
  * transaction already in the destination account
- * (docs/specs/import-duplicate-review.md section 2). Source-neutral: bank sync
- * and the file import both pair through `matchPossibleDuplicates`, over the
+ * (docs/specs/import-duplicate-review.md section 2). Source-neutral: every
+ * importer pairs through `matchPossibleDuplicates`, over the
  * rows `loadDuplicateCandidates` reads, in the preview and again in the write.
  */
 
@@ -26,7 +26,7 @@ export type DuplicateAction = (typeof DUPLICATE_ACTIONS)[number];
 
 /** An incoming row, as the matcher needs it. */
 export interface DuplicateIncomingRow<K> {
-  /** The row's identity in its source: a bank row's key, a file row's position. */
+  /** The row's identity in its source: such as a file row's position. */
   ref: K;
   /** `YYYY-MM-DD`. */
   date: string;
@@ -204,14 +204,6 @@ export async function mergeIntoExisting(
   );
 }
 
-export interface LoadDuplicateCandidatesOptions {
-  /**
-   * Leave out a transaction bank sync wrote or linked (a ledger row names
-   * it): bank sync compares its rows only with what it did not bring in itself.
-   */
-  excludeBankSynced: boolean;
-}
-
 /**
  * The existing transactions of `accountId` that `incoming` could pair with:
  * the same amounts, dated within the window of the incoming dates, not VOID,
@@ -224,7 +216,6 @@ export async function loadDuplicateCandidates(
   userId: string,
   accountId: string,
   incoming: readonly Pick<DuplicateIncomingRow<unknown>, "date" | "amount">[],
-  options: LoadDuplicateCandidatesOptions,
   windowDays: number = DUPLICATE_WINDOW_DAYS,
 ): Promise<DuplicateCandidate[]> {
   if (incoming.length === 0) return [];
@@ -279,11 +270,8 @@ export async function loadDuplicateCandidates(
           AND NOT EXISTS (
                 SELECT 1 FROM investment_transactions it
                  WHERE it.transaction_id = t.id)
-          AND (NOT $6::boolean OR NOT EXISTS (
-                SELECT 1 FROM bank_sync_imported_transactions b
-                 WHERE b.transaction_id = t.id))
         ORDER BY t.transaction_date, t.created_at, t.id`,
-      [userId, accountId, from, to, amounts, options.excludeBankSynced],
+      [userId, accountId, from, to, amounts],
     ),
   );
   return rows.map((row) => ({
@@ -311,7 +299,6 @@ export async function findPossibleDuplicates<K>(
   userId: string,
   accountId: string,
   incoming: readonly DuplicateIncomingRow<K>[],
-  options: LoadDuplicateCandidatesOptions,
 ): Promise<Map<K, DuplicateCandidate>> {
   if (incoming.length === 0) return new Map();
   const candidates = await loadDuplicateCandidates(
@@ -319,7 +306,6 @@ export async function findPossibleDuplicates<K>(
     userId,
     accountId,
     incoming,
-    options,
   );
   return matchPossibleDuplicates(incoming, candidates);
 }

@@ -1,5 +1,7 @@
 # Bank sync: agent task list
 
+> **Removed.** The bank sync feature described here was deleted from the code because it cannot work in Australia. Kept as a record; its paths no longer exist.
+
 > Companion to [`bank-sync.md`](./bank-sync.md) and
 > [`docs/specs/bank-sync.md`](../specs/bank-sync.md). Tasks in dependency
 > order.

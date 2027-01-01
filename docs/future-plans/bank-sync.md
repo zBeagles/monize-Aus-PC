@@ -1,5 +1,7 @@
 # Bank sync (Open Banking / PSD2)
 
+> **Removed.** The bank sync feature described here was deleted from the code because it cannot work in Australia. Kept as a record; its paths no longer exist.
+
 Plan for importing bank transactions automatically through a regulated
 aggregator. The first provider is Enable Banking. The specification is
 [`docs/specs/bank-sync.md`](../specs/bank-sync.md); the task list is

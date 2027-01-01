@@ -60,16 +60,12 @@ export enum NotificationType {
   // category). `data.kind` is "risk" (RISK_ON<->RISK_OFF) or "allocation".
   // See `docs/specs/gem-signal-change-notifications.md`.
   GEM_SIGNAL_CHANGED = "GEM_SIGNAL_CHANGED",
-  // Bank sync (BANK_SYNC and BANK_SYNC_ACTIVITY categories): consent reminders
-  // and the daily sync's outcomes. Each carries a dedupe_key (`bsc:...`) so a
-  // replica that loses the insert sends nothing. See
-  // `docs/specs/bank-sync-notifications.md`.
+  // Bank sync was removed; nothing raises these. Kept, with their two
+  // categories, so the rows already in the database still read and render.
   BANK_SYNC_CONSENT_EXPIRING = "BANK_SYNC_CONSENT_EXPIRING",
   BANK_SYNC_CONSENT_EXPIRED = "BANK_SYNC_CONSENT_EXPIRED",
   BANK_SYNC_FAILED = "BANK_SYNC_FAILED",
   BANK_SYNC_IMPORTED = "BANK_SYNC_IMPORTED",
-  // The daily sync held possible duplicates back for the person to decide
-  // (docs/specs/import-duplicate-review.md section 4).
   BANK_SYNC_DUPLICATES_HELD = "BANK_SYNC_DUPLICATES_HELD",
   // The email-receipts inbox holds messages that need the owner (EMAIL_RECEIPTS
   // category): some have no profile (`no_parser`), some have a profile that did
@@ -164,10 +160,7 @@ export enum NotificationCategory {
   BALANCES = "BALANCES",
   INVESTMENTS = "INVESTMENTS",
   STRATEGIES = "STRATEGIES",
-  // What needs the user's action at a bank connection (consent ending or ended,
-  // a failed sync) versus what only reports (rows imported): two categories so
-  // the matrix can give them different default channels
-  // (`docs/specs/bank-sync-notifications.md` section 2).
+  // Historic only (bank sync was removed).
   BANK_SYNC = "BANK_SYNC",
   BANK_SYNC_ACTIVITY = "BANK_SYNC_ACTIVITY",
   EMAIL_RECEIPTS = "EMAIL_RECEIPTS",
