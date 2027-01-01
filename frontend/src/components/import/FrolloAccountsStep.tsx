@@ -1,5 +1,6 @@
 'use client';
 
+import { sameName } from '@/lib/helpers/same-name';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
@@ -26,8 +27,6 @@ interface FrolloAccountsStepProps {
 /** A shared (joint) account is left out: the import refuses it. */
 const usableFor = (currency: string) => (a: Account) =>
   a.currencyCode === currency && !isInvestmentBrokerageAccount(a) && !a.isJoint;
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
  * The account saved for this Frollo account, else the one of the same name,
