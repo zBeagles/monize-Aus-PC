@@ -106,6 +106,7 @@ const customReportSchema = z.object({
   direction: z.nativeEnum(DirectionFilter),
   categoryType: z.nativeEnum(ReportCategoryType),
   includeTransfers: z.boolean(),
+  splitIncomeExpense: z.boolean(),
   /** '' is no measure: the report reads as it always has. */
   transferMeasure: z.union([z.nativeEnum(TransferMeasure), z.literal('')]),
   customStartDate: z.string().optional(),
@@ -182,6 +183,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
           direction: report.config.direction,
           categoryType: report.config.categoryType ?? ReportCategoryType.ALL,
           includeTransfers: report.config.includeTransfers,
+          splitIncomeExpense: report.config.splitIncomeExpense ?? false,
           transferMeasure: report.config.transferMeasure ?? '',
           customStartDate: report.config.customStartDate || '',
           customEndDate: report.config.customEndDate || '',
@@ -202,6 +204,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
           direction: DirectionFilter.BOTH,
           categoryType: ReportCategoryType.EXPENSE,
           includeTransfers: false,
+          splitIncomeExpense: false,
           transferMeasure: '',
           customStartDate: '',
           customEndDate: '',
@@ -219,6 +222,15 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   const watchTransferMeasure = useWatch({ control, name: 'transferMeasure' });
   const watchMetric = useWatch({ control, name: 'metric' });
   const watchName = useWatch({ control, name: 'name' });
+  const watchGroupBy = useWatch({ control, name: 'groupBy' });
+  const watchSplit = useWatch({ control, name: 'splitIncomeExpense' });
+  // Income above and expenses below is a bar chart of totals over groups.
+  const canSplit =
+    watchViewType === ReportViewType.BAR_CHART &&
+    watchGroupBy !== GroupByType.NONE &&
+    watchMetric === MetricType.TOTAL_AMOUNT &&
+    !watchTransferMeasure;
+  const isSplit = canSplit && watchSplit;
 
   // A Transfer category holds transfer legs only, so a filter naming one
   // matches nothing without them: choosing one turns Include transfers on
@@ -261,6 +273,12 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
   }, []);
 
   const handleFormSubmit = async (data: FormData) => {
+    const split =
+      data.splitIncomeExpense &&
+      data.viewType === ReportViewType.BAR_CHART &&
+      data.groupBy !== GroupByType.NONE &&
+      data.metric === MetricType.TOTAL_AMOUNT &&
+      !data.transferMeasure;
     const submitData: CreateCustomReportData = {
       name: data.name,
       description: data.description || undefined,
@@ -274,8 +292,11 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
       },
       config: {
         metric: data.metric,
-        direction: data.direction,
-        categoryType: data.categoryType,
+        // Showing both sides reads both directions and every category type.
+        direction: split ? DirectionFilter.BOTH : data.direction,
+        categoryType: split ? ReportCategoryType.ALL : data.categoryType,
+        // False clears it on a report that had it; others never send it.
+        ...(split || report?.config.splitIncomeExpense ? { splitIncomeExpense: split } : {}),
         includeTransfers: data.includeTransfers,
         // null clears a measure the report held; a report without one never
         // sends it, so it saves as it always has.
@@ -416,6 +437,20 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
             {...register('groupBy')}
             error={errors.groupBy?.message}
           />
+          {canSplit && (
+            <div className="md:col-span-2">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  {...register('splitIncomeExpense')}
+                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span className="text-sm text-gray-700 dark:text-gray-300">
+                  {t('customReport.checkboxSplitIncomeExpense')}
+                </span>
+              </label>
+            </div>
+          )}
         </div>
       </div>
 
@@ -534,6 +569,8 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
               apply to it (docs/specs/transfer-categories.md section 8.2). */}
           {!watchTransferMeasure && (
             <>
+              {!isSplit && (
+                <>
               <Select
                 label={t('customReport.labelDirection')}
                 options={directionOptions}
@@ -549,6 +586,8 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
                 {...register('categoryType')}
                 error={errors.categoryType?.message}
               />
+                </>
+              )}
               <div className="md:col-span-2">
                 <label className="flex items-center gap-2">
                   <input

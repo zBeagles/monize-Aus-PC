@@ -1,4 +1,8 @@
-import { aggregationConfig, resolveReportConfig } from "./report-config";
+import {
+  aggregationConfig,
+  resolveReportConfig,
+  splitsIncomeExpense,
+} from "./report-config";
 import {
   DirectionFilter,
   GroupByType,
@@ -26,6 +30,27 @@ describe("resolveReportConfig and the transfer measure", () => {
 });
 
 // docs/specs/transfer-categories.md section 8.2.
+describe("splitsIncomeExpense", () => {
+  const config = resolveReportConfig(GroupByType.MONTH, {
+    direction: DirectionFilter.BOTH,
+    splitIncomeExpense: true,
+  });
+
+  it("applies to a total in both directions over groups", () => {
+    expect(splitsIncomeExpense(GroupByType.MONTH, config)).toBe(true);
+  });
+
+  it.each([
+    [GroupByType.NONE, {}],
+    [GroupByType.MONTH, { metric: MetricType.COUNT }],
+    [GroupByType.MONTH, { direction: DirectionFilter.OUTGOING }],
+    [GroupByType.MONTH, { transferMeasure: TransferMeasure.NET }],
+    [GroupByType.MONTH, { splitIncomeExpense: false }],
+  ])("does not apply to %s %o", (groupBy, changes) => {
+    expect(splitsIncomeExpense(groupBy, { ...config, ...changes })).toBe(false);
+  });
+});
+
 describe("aggregationConfig", () => {
   const base = resolveReportConfig(GroupByType.CATEGORY, {
     metric: MetricType.TOTAL_AMOUNT,

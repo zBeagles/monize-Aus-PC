@@ -973,3 +973,26 @@ describe('CustomReportForm', () => {
     expect(submitData.config.tableColumns).toBeUndefined();
   });
 });
+
+describe('CustomReportForm income and expenses option', () => {
+  it('reads both directions and every category type when ticked', async () => {
+    mockGetAllAccounts.mockResolvedValue([]);
+    mockGetAllCategories.mockResolvedValue([]);
+    mockGetAllPayees.mockResolvedValue([]);
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const report = {
+      id: 'rpt-1', name: 'Cash', viewType: 'BAR_CHART', timeframeType: 'LAST_3_MONTHS', groupBy: 'MONTH',
+      filters: {},
+      config: { metric: 'TOTAL_AMOUNT', direction: 'OUTGOING', categoryType: 'EXPENSE', includeTransfers: false },
+    } as any;
+    render(<CustomReportForm report={report} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    const checkbox = await screen.findByLabelText('Show income above (green) and expenses below (red)');
+    await act(async () => { fireEvent.click(checkbox); });
+    expect(screen.queryByLabelText('Direction')).not.toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByText('Update Report')); });
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].config).toMatchObject({
+      splitIncomeExpense: true, direction: 'BOTH', categoryType: 'ALL',
+    });
+  });
+});

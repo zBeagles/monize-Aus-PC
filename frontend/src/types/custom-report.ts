@@ -114,6 +114,8 @@ export interface ReportConfig {
   includeTransfers: boolean;
   direction: DirectionFilter;
   categoryType?: ReportCategoryType;
+  /** Draw each group's income above the line and its expenses below it. */
+  splitIncomeExpense?: boolean;
   /** Absent: the report reads as it always has. `null` on a save clears it. */
   transferMeasure?: TransferMeasure | null;
   customStartDate?: string;
@@ -167,6 +169,9 @@ export interface AggregatedDataPoint {
    * total (`excludedCount` counts it).
    */
   value: number | null;
+  /** Under `splitIncomeExpense`: income, and expenses (zero or below). */
+  income?: number;
+  expenses?: number;
   /**
    * A budget variance is withheld when its plan cannot be valued.
    * Under a transfer measure, a part of the group had no rate: the figure is
@@ -246,6 +251,8 @@ export interface ReportResult {
   summary: ReportSummary;
   /** Present for aggregates computed from signed postings, including average numerators. */
   signedTotal?: true;
+  /** Rows carry `income` and `expenses` beside their net `value`. */
+  splitIncomeExpense?: true;
   /** Reporting currency every money figure is expressed in. */
   currency: string;
   /** Source currencies with no rate into `currency`; their rows are in no figure. */

@@ -148,6 +148,15 @@ export class ReportConfigDto {
 
   @ApiPropertyOptional({
     description:
+      "Also return each group's income and expenses apart. Applies to a " +
+      "total amount over groups with direction BOTH and no transfer measure.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  splitIncomeExpense?: boolean;
+
+  @ApiPropertyOptional({
+    description:
       "Measure transfer legs only: OUTGOING (what left, a magnitude), " +
       "INCOMING (what arrived) or NET (their signed sum), a category's legs " +
       "netted within it. Direction and includeTransfers do not apply under " +
