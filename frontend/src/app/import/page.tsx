@@ -147,6 +147,8 @@ function ImportContent() {
             frolloAccounts={wizard.frolloAccounts}
             accounts={wizard.accounts}
             saved={wizard.frolloSaved}
+            matchIds={wizard.frolloMatchIds}
+            onMatchIdsChange={wizard.setFrolloMatchIds}
             isLoading={wizard.isLoading}
             onBack={() => wizard.setStep('upload')}
             onContinue={wizard.handleFrolloAccountsChosen}

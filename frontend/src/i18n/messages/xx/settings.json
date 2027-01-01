@@ -1108,8 +1108,8 @@
     "dangerZone": "[XX-Danger Zone-XX]",
     "about": "[XX-About-XX]",
     "payeeLookup": "[XX-Payee Lookup-XX]",
-    "bankSync": "[XX-Bank Sync-XX]",
-    "household": "[XX-Household-XX]"
+    "household": "[XX-Household-XX]",
+    "australianBanking": "[XX-Australian banking-XX]"
   },
   "page": {
     "title": "[XX-Settings-XX]",
@@ -1137,14 +1137,15 @@
       "title": "[XX-Email Receipts-XX]",
       "description": "[XX-Connect a mailbox for order confirmations and manage the profiles that read them.-XX]"
     },
-    "bankSyncCard": {
-      "title": "[XX-Bank Sync-XX]",
-      "description": "[XX-Connect your bank through Open Banking and import its booked transactions into your accounts.-XX]"
-    },
     "delegateSecurityError": "[XX-Unable to load your security settings.-XX]",
     "toasts": {
       "securityLoadFailed": "[XX-Failed to load security settings-XX]",
       "loadFailed": "[XX-Failed to load settings-XX]"
+    },
+    "australianBanking": {
+      "title": "[XX-Australian banking-XX]",
+      "description": "[XX-To get transactions from an Australian bank, you can pay for a third-party MCP service that connects to Open Banking, or sign up to Frollo for free and import its CSV files. Monize Aus is set up to handle Frollo files.-XX]",
+      "importLink": "[XX-Import a Frollo file-XX]"
     }
   },
   "aiSettings": {
@@ -1981,7 +1982,6 @@
     "bankSync": {
       "title": "[XX-Automatic bank sync-XX]",
       "toggleLabel": "[XX-Sync {bank} automatically once a day-XX]",
-      "none": "[XX-No bank is connected.-XX]",
       "loadFailed": "[XX-Could not load your bank connections.-XX]",
       "manage": "[XX-Open Bank Sync-XX]"
     },

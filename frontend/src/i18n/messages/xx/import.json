@@ -921,6 +921,8 @@
     "importInto": "[XX-Import into-XX]",
     "importIntoFor": "[XX-Account to import {name} into-XX]",
     "skip": "[XX-Don't import-XX]",
-    "missingAccount": "[XX-Only accounts in the same currency are listed. If one is missing, add it on the Accounts page and upload the file again.-XX]"
+    "missingAccount": "[XX-Only accounts in the same currency are listed. If one is missing, add it on the Accounts page and upload the file again.-XX]",
+    "matchIds": "[XX-Automatically match transactions already imported-XX]",
+    "matchIdsHelp": "[XX-Skips a transaction with the same Frollo ID, date and amount. Untick it to review repeats yourself; those imports do not keep the ID.-XX]"
   }
 }

@@ -13,7 +13,7 @@ export const SETTINGS_SECTION_IDS = [
   { id: 'emergency-access', navKey: 'emergencyAccess', href: '/settings/emergency-access', demoVisible: false },
   { id: 'api-access', navKey: 'apiAccess', demoVisible: false },
   { id: 'ai-settings', navKey: 'aiSettings', href: '/settings/ai', demoVisible: false },
-  { id: 'bank-sync', navKey: 'bankSync', href: '/settings/bank-sync', demoVisible: false },
+  { id: 'bank-sync', navKey: 'australianBanking', demoVisible: false },
   { id: 'email-receipts', navKey: 'emailReceipts', href: '/email-receipts', demoVisible: false },
   { id: 'payee-lookup', navKey: 'payeeLookup', demoVisible: false },
   // Manual export/restore for the current user's own data. Automatic-backup

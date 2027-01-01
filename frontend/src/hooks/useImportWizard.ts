@@ -241,6 +241,8 @@ export function useImportWizard() {
   // A Frollo export holds several accounts, matched on their own step.
   const [frolloAccounts, setFrolloAccounts] = useState<FrolloAccount[]>([]);
   const [frolloHeaderLine, setFrolloHeaderLine] = useState('');
+  /** Skip rows whose Frollo transaction id an earlier import stored. */
+  const [frolloMatchIds, setFrolloMatchIds] = useState(true);
   /** The account chosen for each Frollo account on an earlier import. */
   const [frolloSaved, setFrolloSaved] = useState<Record<string, string>>({});
 
@@ -493,6 +495,7 @@ export function useImportWizard() {
       const detectedFileType = uniqueTypes[0];
       setFileType(detectedFileType);
       setFrolloAccounts([]);
+      setFrolloMatchIds(true);
       // A new file starts the wizard's binary state over, whatever its type: a
       // refused .kmy must not leave its error on the upload step of a later
       // .mny or CSV, and a previous file's staged upload is discarded rather
@@ -911,7 +914,10 @@ export function useImportWizard() {
     async (choices: Record<string, string>) => {
       const files = buildFrolloImportFiles(frolloAccounts, frolloHeaderLine, choices);
       if (files.length === 0) return;
-      setCsvColumnMapping(FROLLO_COLUMN_MAPPING);
+      const mapping = frolloMatchIds
+        ? FROLLO_COLUMN_MAPPING
+        : { ...FROLLO_COLUMN_MAPPING, bankIdColumn: undefined };
+      setCsvColumnMapping(mapping);
       setCsvTransferRules([]);
       setImportFiles(files);
       setFrolloSaved((prev) => ({ ...prev, ...choices }));
@@ -921,9 +927,9 @@ export function useImportWizard() {
         // The import itself does not depend on it; the table is just asked again.
         toast.error(getErrorMessage(error, t('toasts.frolloMappingNotSaved')));
       }
-      await parseCsvFiles(files, FROLLO_COLUMN_MAPPING, [], csvHeaders, true);
+      await parseCsvFiles(files, mapping, [], csvHeaders, true);
     },
-    [parseCsvFiles, frolloAccounts, frolloHeaderLine, csvHeaders, t],
+    [parseCsvFiles, frolloAccounts, frolloHeaderLine, frolloMatchIds, csvHeaders, t],
   );
 
   const handleSaveColumnMapping = useCallback(async (name: string) => {
@@ -1562,7 +1568,7 @@ export function useImportWizard() {
     accounts, categories, securities,
     categoryMappings, setCategoryMappings, accountMappings, securityMappings,
     handleAccountMappingChange, handleSecurityMappingChange, handleSecurityLookup,
-    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, frolloAccounts, frolloSaved, handleFrolloAccountsChosen, handleFiles, handleImportMore,
+    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, frolloAccounts, frolloSaved, frolloMatchIds, setFrolloMatchIds, handleFrolloAccountsChosen, handleFiles, handleImportMore,
     duplicateReview, handleImportWithDuplicates,
     lookupLoadingIndex, bulkLookupInProgress,
     lookupPickerQuery, lookupPickerCandidates, handleLookupPickerPick, handleLookupPickerCancel,

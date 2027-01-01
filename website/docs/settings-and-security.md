@@ -23,7 +23,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 | **Emergency Access** | Dead-man's switch for trusted contacts (see [Emergency Access](emergency-access.md)) |
 | **API Access** | Personal access tokens and the MCP server URL (see [Personal Access Tokens](#personal-access-tokens-pats)) |
 | **AI Settings** | AI providers, the floating chat bubble, AI trivia, and usage (see [AI](ai.md)) |
-| **Bank Sync** | Import booked transactions straight from your bank (see [Bank Sync](#bank-sync)) |
+| **Australian banking** | How to get your bank's transactions in (see [Bank Sync](#bank-sync)) |
 | **Email Receipts** | A mailbox for order confirmations and the profiles that read them (see [Email Receipts](email-receipts.md)) |
 | **Payee Lookup** | Where a payee's contact details come from (see [Payee Lookup](#payee-lookup)) |
 | **Backup & Restore** | Your own manual export and restore (see [Backup and Restore](backup-and-restore.md)). Scheduled backups are configured by an administrator on [Admin > Backups](#automatic-backups-admin) |
@@ -337,6 +337,10 @@ That number is deliberate. A payee lookup asks Google for `websiteUri` and `inte
 ---
 
 ## Bank Sync
+
+To get transactions from an Australian bank, you can pay for a third-party MCP service that connects to Open Banking, or sign up to [Frollo](https://frollo.com.au) for free and [import its CSV files](importing-transactions.md#importing-a-frollo-export). Monize Aus is set up to handle them.
+
+Settings no longer has a Bank Sync entry. The rest of this section applies only to a bank connection you already have, whose page opens from its notifications or from **Settings > Internet**.
 
 **Settings > Bank Sync** imports the booked transactions of your bank accounts straight from the bank, so you do not have to download and import statement files. Each bank account is linked to one Monize account, and its transactions arrive there with your import [rules](importing-transactions.md#rules) applied. Access is read-only: Monize can never move money.
 

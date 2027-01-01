@@ -14,6 +14,9 @@ interface FrolloAccountsStepProps {
   accounts: Account[];
   /** Earlier choices: account id, or '' for not imported. */
   saved: Record<string, string>;
+  /** Skip rows already imported, by Frollo transaction id. */
+  matchIds: boolean;
+  onMatchIdsChange: (matchIds: boolean) => void;
   isLoading: boolean;
   onBack: () => void;
   /** Frollo account key to account id; an account left out is not imported. */
@@ -50,6 +53,8 @@ export function FrolloAccountsStep({
   frolloAccounts,
   accounts,
   saved,
+  matchIds,
+  onMatchIdsChange,
   isLoading,
   onBack,
   onContinue,
@@ -110,6 +115,18 @@ export function FrolloAccountsStep({
           </table>
         </div>
         <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">{t('frollo.missingAccount')}</p>
+        <label className="mt-4 flex items-start gap-2 text-sm text-gray-900 dark:text-gray-100">
+          <input
+            type="checkbox"
+            className="mt-0.5 rounded border-gray-300 dark:border-gray-600"
+            checked={matchIds}
+            onChange={(e) => onMatchIdsChange(e.target.checked)}
+          />
+          <span>
+            {t('frollo.matchIds')}
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{t('frollo.matchIdsHelp')}</span>
+          </span>
+        </label>
         <div className="mt-6 flex justify-between">
           <Button variant="outline" onClick={onBack}>{t('navigation.back')}</Button>
           <Button onClick={() =>

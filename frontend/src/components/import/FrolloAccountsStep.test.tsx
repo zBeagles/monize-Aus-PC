@@ -15,6 +15,8 @@ function setup(saved: Record<string, string>) {
       frolloAccounts={[frollo]}
       accounts={[account('a1', 'Everyday'), account('a2', 'Joint')]}
       saved={saved}
+      matchIds
+      onMatchIdsChange={vi.fn()}
       isLoading={false}
       onBack={vi.fn()}
       onContinue={onContinue}
@@ -46,7 +48,9 @@ describe('FrolloAccountsStep', () => {
         frolloAccounts={[frollo, { ...frollo, key: 'other', name: 'Card' }]}
         accounts={[account('a1', 'Everyday')]}
         saved={{}}
-        isLoading={false}
+        matchIds
+      onMatchIdsChange={vi.fn()}
+      isLoading={false}
         onBack={vi.fn()}
         onContinue={onContinue}
       />,

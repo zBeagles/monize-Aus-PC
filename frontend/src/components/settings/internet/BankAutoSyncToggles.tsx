@@ -66,14 +66,17 @@ export function BankAutoSyncToggles({ online }: { online: boolean }) {
     }
   };
 
+  // Bank sync is not offered to new users here; only an existing connection
+  // still needs its switch.
+  if (state.status === 'loading' || (state.status === 'ready' && state.connections.length === 0)) {
+    return null;
+  }
+
   return (
     <div className="space-y-3">
       <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">{t('title')}</h3>
       {state.status === 'error' && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t('loadFailed')}</p>
-      )}
-      {state.status === 'ready' && state.connections.length === 0 && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{t('none')}</p>
       )}
       {state.status === 'ready' &&
         state.connections.map((connection) => (
