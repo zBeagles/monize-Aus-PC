@@ -102,6 +102,8 @@ describe('NetWorthReport custom date entry', () => {
 
   it('keeps focus while a partial date is being typed, and completes it on blur', async () => {
     vi.useRealTimers();
+    // A date typed without a year takes the current one, so the day stays fixed.
+    vi.setSystemTime(new Date(2026, 8, 3));
     await renderReport();
 
     const startDate = screen.getByLabelText('Start Date') as HTMLInputElement;
