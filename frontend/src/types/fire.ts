@@ -417,6 +417,8 @@ export interface FireAnalysis {
   endYear: number;
   expected: FireOutcome;
   crashes: (FireOutcome & { crashYear: number })[];
+  /** World shares as from 2022, starting in the retirement year. */
+  inflationShock: FireOutcome;
   history: {
     firstYear: number;
     lastYear: number;

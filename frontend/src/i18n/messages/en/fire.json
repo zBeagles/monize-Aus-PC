@@ -497,10 +497,11 @@
         "spending": "Spending a year"
     },
     "crashTitle": "If markets crash",
-    "crashHelp": "Everything invested, super included, falls by the amount you set in one year. Other years earn your expected returns, with no quick recovery.",
+    "crashHelp": "Everything invested, super included, falls by the amount you set in one year. Other years earn your expected returns, with no quick recovery. The inflation shock instead repeats 2022 to 2024 from the year you stop: world shares, after inflation, fall 24% and are back in the third year (US dollar figures). It moves only the part held in shares, and the rest keeps up with inflation for those years.",
     "noCrash": "No crash",
     "crashFirst": "The year you stop ({year})",
     "crashLater": "{count} years after ({year})",
+    "inflationShock": "Inflation shock from the year you stop ({year})",
     "historyTitle": "If past Australian markets repeat",
     "historyResult": "The money lasted in {lasted} of {total} past periods.",
     "historyHelp": "Replays every run of years from {from} to {to} long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. Money not in shares only keeps up with inflation. Figures before 1980 are less certain.",

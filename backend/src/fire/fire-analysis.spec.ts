@@ -1,4 +1,4 @@
-import { analyseFire, SEARCH_LIMIT } from "./fire-analysis";
+import { analyseFire, INFLATION_SHOCK, SEARCH_LIMIT } from "./fire-analysis";
 import { defaultFireInputs } from "./fire-defaults";
 import {
   MARKET_HISTORY,
@@ -113,6 +113,31 @@ describe("life stages", () => {
 });
 
 describe("analyseFire", () => {
+  it("repeats the inflation shock from the retirement year", () => {
+    // Expected growth well above the shock's three years, so it ends behind.
+    const inputs = plain(
+      { birthDate: "1960-01-01", nonSuperBalance: 2_000_000, superBalance: 0 },
+      { growthRateBridge: 0.08, growthRateRetirement: 0.08 },
+    );
+    const at = (shareOfShares: number) =>
+      analyse(inputs, 2026, { ...OPTIONS, shareOfShares });
+    // No growth expected and nothing in shares: the shock changes nothing.
+    const none = { ...OPTIONS, shareOfShares: 0 };
+    const flat = analyse(plain(), 2026, none);
+    expect(flat.inflationShock).toEqual(flat.expected);
+    const real = INFLATION_SHOCK.map(
+      ([shares, inflation]) => (1 + shares / 100) / (1 + inflation / 100),
+    );
+    // Shares are lower at the end of 2022 and back above the start in 2024.
+    expect(real[0]).toBeCloseTo(0.762, 3);
+    expect(real[0] * real[1]).toBeLessThan(1);
+    expect(real[0] * real[1] * real[2]).toBeGreaterThan(1);
+    const shocked = at(1);
+    expect(shocked.inflationShock.endBalance).toBeLessThan(
+      shocked.expected.endBalance,
+    );
+  });
+
   it("finds the figures a plan that exactly lasts needs", () => {
     const a = analyse(plain());
     expect(a.endYear).toBe(2050);
