@@ -322,7 +322,7 @@ Click **Create Report** to save it. It then appears on the Reports page under **
 
 #### Income and expenses on one chart
 
-For a **Bar Chart** with **Total Amount** and any **Group By** except No Grouping, tick **Show income above (green) and expenses below (red)**. Each bar then rises in green for what came in and drops in red for what went out, and the headline stays the net of the two. The report reads both directions and every category type, so those two settings are hidden. Each category is netted first, so a refund lowers that category's expenses. Uncategorized rows are netted together as one category. The exports add **Income** and **Expenses** columns.
+For a **Bar Chart** with **Total Amount** and any **Group By** except No Grouping, tick **Show income above (green) and expenses below (red)**. Each bar then rises in green for what came in and drops in red for what went out, and the headline stays the net of the two. The report reads both directions and every category type and leaves transfers out, so those settings are hidden. Each category is netted first, so a refund lowers that category's expenses. Uncategorized rows are netted together as one category. The exports add **Income** and **Expenses** columns.
 
 #### Direction and Category Type
 

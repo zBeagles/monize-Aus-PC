@@ -992,7 +992,13 @@ describe('CustomReportForm income and expenses option', () => {
     await act(async () => { fireEvent.click(screen.getByText('Update Report')); });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit.mock.calls[0][0].config).toMatchObject({
-      splitIncomeExpense: true, direction: 'BOTH', categoryType: 'ALL',
+      splitIncomeExpense: true, direction: 'BOTH', categoryType: 'ALL', includeTransfers: false,
     });
+
+    // Unticked again, it is sent as false so the server's merge clears it.
+    await act(async () => { fireEvent.click(checkbox); });
+    await act(async () => { fireEvent.click(screen.getByText('Update Report')); });
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    expect(onSubmit.mock.calls[1][0].config).not.toHaveProperty('splitIncomeExpense');
   });
 });

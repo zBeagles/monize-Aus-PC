@@ -15,6 +15,8 @@ export function splitsIncomeExpense(
   return (
     !!config.splitIncomeExpense &&
     !config.transferMeasure &&
+    // A transfer is not income or spending.
+    !config.includeTransfers &&
     groupBy !== GroupByType.NONE &&
     config.metric === MetricType.TOTAL_AMOUNT &&
     config.direction === DirectionFilter.BOTH

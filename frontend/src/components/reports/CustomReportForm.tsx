@@ -297,7 +297,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
         categoryType: split ? ReportCategoryType.ALL : data.categoryType,
         // False clears it on a report that had it; others never send it.
         ...(split || report?.config.splitIncomeExpense ? { splitIncomeExpense: split } : {}),
-        includeTransfers: data.includeTransfers,
+        includeTransfers: split ? false : data.includeTransfers,
         // null clears a measure the report held; a report without one never
         // sends it, so it saves as it always has.
         ...(data.transferMeasure
@@ -588,6 +588,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
               />
                 </>
               )}
+              {!isSplit && (
               <div className="md:col-span-2">
                 <label className="flex items-center gap-2">
                   <input
@@ -600,6 +601,7 @@ export function CustomReportForm({ report, onSubmit, onCancel, onDirtyChange, su
                   </span>
                 </label>
               </div>
+              )}
             </>
           )}
           <div className="md:col-span-2">

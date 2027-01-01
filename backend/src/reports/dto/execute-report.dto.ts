@@ -35,8 +35,8 @@ export interface AggregatedDataPoint {
   value: number | null;
   /**
    * Present under `splitIncomeExpense`: the group's categories that netted
-   * positive, and those that netted negative (zero or below). Together they
-   * are `value`.
+   * positive, and those that netted negative (zero or below). Each is rounded
+   * once from its own unrounded sum.
    */
   income?: number;
   expenses?: number;

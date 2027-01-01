@@ -46,6 +46,7 @@ describe("splitsIncomeExpense", () => {
     [GroupByType.MONTH, { direction: DirectionFilter.OUTGOING }],
     [GroupByType.MONTH, { transferMeasure: TransferMeasure.NET }],
     [GroupByType.MONTH, { splitIncomeExpense: false }],
+    [GroupByType.MONTH, { includeTransfers: true }],
   ])("does not apply to %s %o", (groupBy, changes) => {
     expect(splitsIncomeExpense(groupBy, { ...config, ...changes })).toBe(false);
   });
