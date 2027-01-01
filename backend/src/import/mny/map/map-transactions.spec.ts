@@ -974,6 +974,23 @@ describe("mapTransactions", () => {
       expect(result.transactions[0].splits[1].categoryHandle).toBeNull();
     });
 
+    it("keeps a void row's lines as Money has them", () => {
+      const result = mapTransactions(
+        input({
+          transactions: transactionData({
+            transactions: [
+              mnyTransaction({ handle: 1, amount: 0, flags: 256 }),
+              mnyTransaction({ handle: 2, amount: -70, category: 51 }),
+            ],
+            splits: [mnySplit({ parent: 1, child: 2 })],
+          }),
+        }),
+      );
+
+      expect(result.transactions[0].status).toBe(TransactionStatus.VOID);
+      expect(result.transactions[0].splits).toHaveLength(1);
+    });
+
     it("carries the flagged transaction, not only its handle", () => {
       // The review step expands this into a list the user takes back to Money
       // to fix. `htrn=1` cannot be searched for there; a date, an account, a

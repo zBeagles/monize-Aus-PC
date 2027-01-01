@@ -365,16 +365,14 @@ function markFilteredSplits(
     reportSide?: IncomeExpenseSide;
     categoryIds?: string[];
     tagIds?: string[];
-    search?: ParsedSearch | string;
+    search?: ParsedSearch;
   },
 ): void {
   const narrows =
     filters.reportSide !== undefined ||
     !!filters.categoryIds?.length ||
     !!filters.tagIds?.length ||
-    (typeof filters.search === "string"
-      ? filters.search.trim() !== ""
-      : searchNarrows(filters.search));
+    searchNarrows(filters.search);
   if (!narrows) return;
   for (const row of rows) {
     if (row.isSplit) row.splitsFiltered = true;
@@ -2573,7 +2571,10 @@ export class TransactionsService {
     return withScopedDb(this.dataSource, async (m) => {
       const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
       const rows = await queryBuilder.getMany();
-      markFilteredSplits(rows, listing);
+      markFilteredSplits(rows, {
+        ...listing,
+        search: await resolveTransactionSearch(m, userId, listing.search),
+      });
       return rows;
     });
   }
@@ -3308,7 +3309,8 @@ export class TransactionsService {
       !hasRegularCategories &&
       !hasTags &&
       !hasUncategorized &&
-      !hasTransferCategory
+      !hasTransferCategory &&
+      !searchNarrows(filters.search)
     ) {
       const result = await onlyBalanceAffecting(
         m
@@ -3337,13 +3339,14 @@ export class TransactionsService {
         registerIncomeExpensePosting("sa", "saSplits", filters.reportSide),
         { incomeExpenseOwner: userId },
       );
-      applyParsedSearch(sumQb, filters.search, {
-        transaction: "sa",
-        splits: "saSplits",
-        grain: "split",
-        paramPrefix: "saReportSearch",
-      });
     }
+    // The listing searches at split grain, so the sum reads the same lines.
+    applyParsedSearch(sumQb, filters.search, {
+      transaction: "sa",
+      splits: "saSplits",
+      grain: "split",
+      paramPrefix: "saSearch",
+    });
 
     // The category filter's arms are alternatives to each other, exactly as
     // they are in the listing and in `buildFilteredIdsSubquery`: a filter of
