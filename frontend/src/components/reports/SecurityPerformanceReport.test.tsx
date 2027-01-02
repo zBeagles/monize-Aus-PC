@@ -735,7 +735,7 @@ describe('SecurityPerformanceReport', () => {
     // BUY from < 1 year ago
     mockGetTransactions.mockResolvedValue({
       data: [
-        { id: 'tx-1', transactionDate: '2026-01-01', action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
+        { id: 'tx-1', transactionDate: new Date().toISOString().slice(0, 10), action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
       ],
       pagination: { hasMore: false },
     });
