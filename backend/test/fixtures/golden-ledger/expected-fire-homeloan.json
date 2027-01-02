@@ -1,0 +1,39 @@
+{
+  "note": "Slice 4f. A Monize home loan inside the FIRE projection (docs/specs/fire-projection.md section 4e). Worked by hand in DERIVATIONS.md.",
+  "loan": {
+    "balance": 400000,
+    "annualRate": 0.06,
+    "repayment": 2500,
+    "periodsPerYear": 12
+  },
+  "startYear": 2026,
+  "withOffsetAndInflation": {
+    "offsetBalance": 40000,
+    "inflationRate": 0.03,
+    "repaidInTodaysDollars": {
+      "2026": 30000,
+      "2027": 29126.2136,
+      "2028": 28277.8773,
+      "2040": 19833.5342,
+      "2048": 9432.5931,
+      "2049": 0
+    }
+  },
+  "noOffsetNoInflation": {
+    "offsetBalance": 0,
+    "inflationRate": 0,
+    "repaid": { "2026": 30000, "2027": 30000, "2052": 26730.4105, "2053": 0 }
+  },
+  "offsetNoInflation": {
+    "offsetBalance": 40000,
+    "inflationRate": 0,
+    "repaid": { "2026": 30000, "2048": 18073.8238, "2049": 0 }
+  },
+  "offsetMoneyInPlan": {
+    "offsetBalance": 50000,
+    "offsetInPlan": 30000,
+    "moneyOutsideSuper": 200000,
+    "growthRate": 0.1,
+    "earningsInFirstYear": 17000
+  }
+}

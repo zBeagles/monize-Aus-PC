@@ -5,6 +5,7 @@ Each `expected*.json` below is a hand-derived answer sheet. `src/common/golden-l
 | Answer sheet | SHA-256 (first 16) |
 | --- | --- |
 | expected-bills.json | 520a57f07054ec56 |
+| expected-fire-homeloan.json | 1deb7a62a9080e6c |
 | expected-fire-couple-late.json | ec389ee0a1e8217a |
 | expected-fire-couple-pension.json | c21f4f2d53f84393 |
 | expected-fire-couple-supertax.json | be646952206eeaad |
@@ -329,3 +330,22 @@ Status: DRAFT, not yet reviewed by Beagle. Source: `expected-fire-couple-pension
 - **The two sums.** With that, 2033 passes: bridgeRequired 471,374.51 against 932,145.69 outside super, superAtPreservation 724,499.15, so `bridgeOk` and `combinedOk` are true and `superOk` is false (`additionalSuperHelps`). 2032 fails `combinedOk`.
 - **Not established.** The FIRE year. The engine reports 2034 because it also runs `lastsOk` (tax on investments outside super, minimum withdrawals and the pension, year by year), and 2033 fails that. This sheet derives only that 2033 is the earliest year the sums allow, and the check holds the engine's year to be no earlier than that. There is no independent figure for `lastsOk`, the retired years or the funds-run-out year; that is the remaining part of task G8.
 - **Settled against the spec and the engine.** In the required sum the household holds `B` as the year opens and the pension tests count `B` as its financial assets (section 3, "a household holding B"; the engine passes `B` as the assets outside super, with no salary in retirement). Nothing else outside super is held, and the super of someone not yet in pension phase is left out, which makes no difference here because nobody is pension age until after both are in pension phase.
+
+# Slice 4f: a Monize home loan inside the FIRE projection
+
+Status: DRAFT. Files: `expected-fire-homeloan.json`, spec `docs/specs/fire-projection.md` section 4e, check `golden-ledger-fire-homeloan.integration.spec.ts`. Worked in Python from the spec's sentence before the engine was run.
+
+## Rule used
+
+Each year makes the loan's own number of instalments. Interest on an instalment is `max(0, owing - offset) * rate / periodsPerYear`; the repayment, or what is left, is then paid. The year's total is divided by `(1 + inflation)^(year - start)`. Loan 400,000 at 6%, 2,500 a month, starting 2026.
+
+## Figures
+
+- Offset 40,000 and 3% inflation: 2026 repaid 30,000.00 (12 x 2,500), debt left 391,365.11. 2027 repaid 30,000 / 1.03 = 29,126.2136. 2028 30,000 / 1.0609 = 28,277.8773. 2040 19,833.5342. The last year is 2048, 9,432.5931 in today's dollars; 2049 repays 0.
+- No offset, no inflation: 30,000 a year until 2052, whose final year repays 26,730.4105; 2053 repays 0.
+- Offset 40,000, no inflation: the loan is cleared in 2048 (18,073.8238 in its last year), four years sooner than with no offset.
+- Offset money: 200,000 outside super, 30,000 of it offsetting the loan, 10% growth, no inflation: 170,000 x 10% = 17,000.00 earned, nothing on the 30,000.
+
+## Not derived
+
+The rate, repayment and offset are held at today's figures in the spec, so no case here changes them. The spec's tax on the offset money, a foreign-currency loan, several loans and the year-by-year run that must also pass are not covered.
