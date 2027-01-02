@@ -591,7 +591,7 @@
     "unusableTransaction": "{count, plural, one {# transaction} other {# transactions}} had no account or no usable date and were skipped.",
     "orphanedTransferSide": "{count, plural, one {# transfer} other {# transfers}} were missing their other side in the file and were skipped.",
     "orphanedSplit": "{count, plural, one {# split leg} other {# split legs}} had no parent transaction and were skipped.",
-    "splitSumMismatch": "{count, plural, one {# split} other {# splits}} had legs that do not add up to the transaction total; Money's own totals were kept.",
+    "splitSumMismatch": "{count, plural, one {# split} other {# splits}} had legs that do not add up to the transaction total; Money's totals were kept and each difference was added as a line without a category.",
     "transferAcrossExcludedAccount": "{count, plural, one {# transfer} other {# transfers}} pointed at an account you left out and were imported as ordinary transactions.",
     "balanceMismatch": "{count, plural, one {# account} other {# accounts}} ended with a balance that differs from the Money file.",
     "duplicateSecuritySymbol": "{count, plural, one {# security shares} other {# securities share}} a symbol with another; the later ones were renamed so they stay separate.",

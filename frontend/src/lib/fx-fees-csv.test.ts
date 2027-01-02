@@ -130,6 +130,7 @@ describe('exportForeignTransactionsCsv', () => {
         exchangeRate: 0.0000098,
         amount: -0.005025,
         isSplit: true,
+        splitsFiltered: true,
         splits: [{ id: 's1', amount: -0.000025 } as TransactionSplit],
       }),
     ]);

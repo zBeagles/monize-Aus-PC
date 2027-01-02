@@ -28,7 +28,7 @@ const FX_CSV_HEADERS = [
  * currency's money precision (four for fiat, a coin's eight).
  */
 function displayAmount(tx: Transaction): number {
-  if (tx.isSplit && tx.splits && tx.splits.length > 0) {
+  if (tx.splitsFiltered && tx.isSplit && tx.splits && tx.splits.length > 0) {
     const decimals = moneyDecimalsForCurrency(tx.currencyCode);
     const splitsSum = sumMoney(tx.splits.map((s) => Number(s.amount)), decimals);
     if (splitsSum !== roundMoney(Number(tx.amount), decimals)) return splitsSum;

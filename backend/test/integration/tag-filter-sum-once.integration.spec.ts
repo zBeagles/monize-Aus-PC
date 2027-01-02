@@ -205,6 +205,77 @@ describe("a tag filter sums a line once (integration)", () => {
     expect(await registerTotal([t2])).toBe(-60);
   });
 
+  it("flags split rows as filtered only when a filter can leave lines out", async () => {
+    const splitFlag = async (tagIds?: string[]) =>
+      (
+        await asUser(() =>
+          transactions.findAll(
+            userId,
+            [accountId],
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            1,
+            50,
+            false,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            tagIds,
+          ),
+        )
+      ).data.find((row) => row.isSplit)?.splitsFiltered;
+
+    expect(await splitFlag([t2])).toBe(true);
+    expect(await splitFlag()).toBeUndefined();
+  });
+
+  it("seeds a searched register from the lines it lists", async () => {
+    const row = await insertRow({ amount: -100, isSplit: true });
+    for (const [amount, memo] of [
+      [-30, "coffee"],
+      [-70, "rent"],
+    ] as const) {
+      await dataSource.manager.save(
+        dataSource.manager.create(TransactionSplit, {
+          transactionId: row.id,
+          amount,
+          memo,
+        }),
+      );
+    }
+    const page = await asUser(() =>
+      transactions.findAll(
+        userId,
+        [accountId],
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+        50,
+        false,
+        "coffee",
+      ),
+    );
+    expect(page.data[0].splitsFiltered).toBe(true);
+    expect(page.startingBalance).toBe(-30);
+
+    const exported = await asUser(() =>
+      transactions.findRegisterExportRows(userId, {
+        accountIds: [accountId],
+        search: "coffee",
+        jointAccountIds: [],
+        includeInvestmentBrokerage: false,
+        sortBy: "date",
+        sortDirection: "DESC",
+      }),
+    );
+    expect(exported[0].splitsFiltered).toBe(true);
+  });
+
   it("sums monthly totals once", async () => {
     const rows = await asUser(() =>
       analytics.getMonthlyTotals(
