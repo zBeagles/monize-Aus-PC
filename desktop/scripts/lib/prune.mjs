@@ -38,6 +38,26 @@ export function isPrunable(baseName) {
   return PRUNED_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
+/**
+ * Packages npm installs for the backend that the desktop app never loads:
+ * the TypeScript compiler (an optional peer of the API docs and ORM packages)
+ * and the canvas pdf.js would draw with (the server only reads PDF text).
+ */
+const UNUSED_PACKAGES = ["typescript", "@napi-rs"];
+
+/** Deletes the unused packages, and their command shims, from a node_modules. */
+export function removeUnusedPackages(root) {
+  const targets = [
+    ...UNUSED_PACKAGES,
+    ...["tsc", "tsserver"].flatMap((name) =>
+      ["", ".cmd", ".ps1"].map((ext) => path.join(".bin", name + ext)),
+    ),
+  ];
+  for (const target of targets) {
+    fs.rmSync(path.join(root, target), { recursive: true, force: true });
+  }
+}
+
 /** Number of non-directory entries under `root` (symlinks counted, not followed). */
 export function countFiles(root) {
   let count = 0;

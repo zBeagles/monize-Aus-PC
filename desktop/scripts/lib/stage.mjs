@@ -5,7 +5,7 @@ import { formatSize, copySource, sizeOf } from "./copy.mjs";
 import { installBackendDeps } from "./backend-deps.mjs";
 import { stageHelpImages } from "./help-images.mjs";
 import { assertEntryPointsIntact } from "./prune-check.mjs";
-import { countFiles, pruneTree } from "./prune.mjs";
+import { countFiles, pruneTree, removeUnusedPackages } from "./prune.mjs";
 import { loadManifest } from "./manifest.mjs";
 import { BACKEND_DEPS_ARCHIVE, packArchive } from "./pack-deps.mjs";
 import { stagePostgres } from "./postgres.mjs";
@@ -206,6 +206,7 @@ export function stage({
  * then fails unless every declared entry point still resolves.
  */
 function pruneBackendDeps(dir, log) {
+  removeUnusedPackages(dir);
   const { removed, before, after } = pruneTree(dir);
   const checked = assertEntryPointsIntact(dir, removed);
   log(
