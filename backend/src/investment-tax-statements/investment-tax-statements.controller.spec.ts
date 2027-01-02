@@ -4,6 +4,7 @@ import { InvestmentTaxStatementsService } from "./investment-tax-statements.serv
 describe("InvestmentTaxStatementsController", () => {
   const service = {
     list: jest.fn().mockResolvedValue([]),
+    holdingPairs: jest.fn().mockResolvedValue([]),
     create: jest.fn().mockResolvedValue({}),
     update: jest.fn().mockResolvedValue({}),
     remove: jest.fn().mockResolvedValue(undefined),
@@ -21,6 +22,8 @@ describe("InvestmentTaxStatementsController", () => {
       frankingCredits: 51.43,
     };
     await controller.list(req, 2026);
+    await controller.holdingPairs(req);
+    expect(service.holdingPairs).toHaveBeenCalledWith("user-1");
     await controller.create(req, dto);
     await controller.update(req, "s-1", { frankingCredits: 10 });
     await controller.remove(req, "s-1");
