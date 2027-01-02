@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@/test/render';
 import { PurchaseReviewList } from './PurchaseReviewList';
+import { SplitPurchaseDialog } from './SplitPurchaseDialog';
 
-const api = vi.hoisted(() => ({ list: vi.fn(), getStatusCounts: vi.fn() }));
+const api = vi.hoisted(() => ({ list: vi.fn(), getStatusCounts: vi.fn(), get: vi.fn(), split: vi.fn() }));
 vi.mock('@/lib/email-receipts-api', () => ({ emailReceiptsApi: { receipts: api } }));
 vi.mock('@/hooks/useReceiptParserLookups', () => ({
   useReceiptParserLookups: () => ({ state: { status: 'loading' }, reload: vi.fn() }),
@@ -50,5 +51,44 @@ describe('PurchaseReviewList', () => {
     });
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText('Nothing to review')).not.toBeInTheDocument();
+  });
+});
+
+describe('SplitPurchaseDialog', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('splits the ticked lines and greys out lines held elsewhere', async () => {
+    api.get.mockResolvedValue({
+      parsed: {
+        currency: 'AUD',
+        items: [
+          { name: 'Cable', qty: 1, amount: 100000, categoryId: null },
+          { name: 'Lamp', qty: 1, amount: 200000, categoryId: null },
+          { name: 'Mug', qty: 1, amount: 50000, categoryId: null },
+        ],
+      },
+      otherPartLines: [
+        { name: 'Desk', amount: 900000, transaction: { date: '2026-01-07', amount: -90, currencyCode: 'AUD' } },
+      ],
+    });
+    api.split.mockResolvedValue({});
+    const onSplit = vi.fn();
+    await act(async () => {
+      render(<SplitPurchaseDialog receiptId="r1" onClose={vi.fn()} onSplit={onSplit} />);
+    });
+
+    expect(screen.getByRole('checkbox', { name: 'Desk' })).toBeDisabled();
+    expect(screen.getByText(/On the transaction of/)).toBeInTheDocument();
+    const confirm = screen.getByRole('button', { name: 'Split' });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Cable/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Mug/ }));
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+
+    expect(api.split).toHaveBeenCalledWith('r1', [0, 2]);
+    expect(onSplit).toHaveBeenCalled();
   });
 });

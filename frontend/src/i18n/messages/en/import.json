@@ -953,6 +953,19 @@
     "detailTitle": "Purchase",
     "unmatch": "Unmatch",
     "unmatched": "Match removed",
-    "unmatchFailed": "The match could not be removed"
+    "unmatchFailed": "The match could not be removed",
+    "split": "Split",
+    "splitTitle": "Split purchase",
+    "splitIntro": "Tick the items paid by one transaction. They become a separate purchase, and each part is matched and approved on its own.",
+    "splitTotal": "Selected: {selected}. Left behind: {rest}.",
+    "splitConfirm": "Split",
+    "splitDone": "Purchase split",
+    "splitFailed": "The purchase could not be split",
+    "splitLoadFailed": "The items could not be loaded",
+    "merge": "Merge",
+    "merged": "Order merged",
+    "mergeFailed": "The order could not be merged",
+    "splitOnTransaction": "On the transaction of {date}, {amount}",
+    "splitInOtherPart": "In another part, not matched yet"
   }
 }
