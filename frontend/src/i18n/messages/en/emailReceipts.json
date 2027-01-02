@@ -1071,6 +1071,8 @@
       "saveFailed": "Could not change the proposal",
       "saved": "Proposal changed",
       "editCategory": "Category to set",
+      "selectOrCreatePayee": "Choose a payee, or type a new one",
+      "editTags": "Tags to add, separated by commas",
       "selectOrCreateCategory": "Choose a category, or type a new one",
       "editPayee": "Payee to set",
       "editDescription": "Description to set",

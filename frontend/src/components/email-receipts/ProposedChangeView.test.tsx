@@ -1,6 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within, fireEvent, waitFor } from "@/test/render";
+import { act, render, screen, within, fireEvent, waitFor } from "@/test/render";
+import { payeesApi } from "@/lib/payees";
 import { ProposedChangeView } from "./ProposedChangeView";
+
+// The payee list loads asynchronously. Keep it pending by default so no other
+// test sees an update outside act(); the payee test resolves it itself.
+vi.mock("@/lib/payees", () => ({
+  payeesApi: { getAll: vi.fn(() => new Promise(() => undefined)) },
+}));
 
 vi.mock("@/lib/categories", () => ({
   categoriesApi: {
@@ -139,35 +146,75 @@ describe("ProposedChangeView", () => {
     expect(within(category).getByText(/Tools/)).toBeInTheDocument();
   });
 
+  it("lets the person edit the tags to add, saved as a list", async () => {
+    const onSave = vi.fn(async () => undefined);
+    await act(async () => {
+      render(
+        <ProposedChangeView
+          current={current}
+          change={{
+            payeeName: null,
+            categoryName: null,
+            description: null,
+            referenceNumber: null,
+            splits: null,
+            tagNames: ["Travel"],
+          }}
+          onSave={onSave}
+        />,
+      );
+    });
+    const tags = screen.getByLabelText("Tags to add, separated by commas");
+    expect(tags).toHaveValue("Travel");
+    const save = screen.getByRole("button", { name: "Save changes" });
+    expect(save).toBeDisabled();
+    fireEvent.change(tags, { target: { value: "Travel, Holiday , " } });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ tagNames: ["Travel", "Holiday"] }),
+      ),
+    );
+  });
+
   it("lets the person change the payee, description and Ref # in If approved, and saves what they typed", async () => {
     const onSave = vi.fn(async () => undefined);
-    render(
-      <ProposedChangeView
-        current={current}
-        change={{
-          payeeName: "Example Shop",
-          categoryName: null,
-          description: null,
-          referenceNumber: null,
-          splits: null,
-          tagNames: [],
-        }}
-        onSave={onSave}
-      />,
-    );
-    const payee = screen.getByRole("textbox", { name: "Payee to set" });
+    vi.mocked(payeesApi.getAll).mockResolvedValueOnce([
+      { id: "p1", name: "Example Shop" },
+      { id: "p2", name: "Another Shop" },
+    ] as never);
+    await act(async () => {
+      render(
+        <ProposedChangeView
+          current={current}
+          change={{
+            payeeName: "Example Shop",
+            categoryName: null,
+            description: null,
+            referenceNumber: null,
+            splits: null,
+            tagNames: [],
+          }}
+          onSave={onSave}
+        />,
+      );
+    });
+    const payee = screen.getByLabelText("Payee to set");
     expect(payee).toHaveValue("Example Shop");
     const save = screen.getByRole("button", { name: "Save changes" });
     expect(save).toBeDisabled();
-    fireEvent.change(payee, { target: { value: "Edited Shop" } });
+    fireEvent.click(payee);
+    fireEvent.click(await screen.findByText("Another Shop"));
     expect(save).toBeEnabled();
     fireEvent.click(save);
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({
         categoryName: "",
-        payeeName: "Edited Shop",
+        payeeName: "Another Shop",
         description: "",
         referenceNumber: "",
+        tagNames: [],
       }),
     );
   });

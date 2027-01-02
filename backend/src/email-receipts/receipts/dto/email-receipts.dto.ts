@@ -24,6 +24,10 @@ import {
   IsCalendarDate,
   isCalendarDate,
 } from "../../../common/validators/is-calendar-date.validator";
+import {
+  AI_REVIEW_MAX_TAG_NAME_LENGTH,
+  AI_REVIEW_MAX_TAG_NAMES,
+} from "../../../ai-review/ai-review-work.types";
 import { IsNoControlCharacters } from "../../mailbox/no-control-characters.validator";
 import {
   IsReceiptDomain,
@@ -236,6 +240,15 @@ export class LinkEmailReceiptDto {
  * value takes that change out of it.
  */
 export class EditEmailReceiptProposalDto {
+  /** The tags the proposal adds, replacing its list; an empty list takes them out. */
+  @ApiPropertyOptional({ type: [String], maxItems: AI_REVIEW_MAX_TAG_NAMES })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(AI_REVIEW_MAX_TAG_NAMES)
+  @IsString({ each: true })
+  @MaxLength(AI_REVIEW_MAX_TAG_NAME_LENGTH, { each: true })
+  tagNames?: string[];
+
   @ApiPropertyOptional({ maxLength: 255 })
   @IsOptional()
   @IsString()
