@@ -14,20 +14,24 @@
   },
   "equity": {
     "title": "[XX-Equity-XX]",
-    "subtitle": "[XX-Asset value minus the linked loan balance-XX]",
+    "subtitle": "[XX-Asset value minus what is owed on the loans secured on it-XX]",
     "assetValue": "[XX-Asset Value-XX]",
-    "loanBalance": "[XX-Loan Balance-XX]",
+    "loanBalance": "[XX-Total Owed-XX]",
     "equity": "[XX-Equity-XX]",
     "chartTitle": "[XX-Equity Over Time-XX]",
     "linkPrompt": "[XX-Link a loan or mortgage to track equity on this asset.-XX]",
     "selectLoan": "[XX-Select a loan-XX]",
     "link": "[XX-Link Loan-XX]",
-    "linkedTo": "[XX-Linked to {name}-XX]",
     "unlink": "[XX-Unlink-XX]",
+    "unlinkNamed": "[XX-Unlink {name}-XX]",
     "noLoans": "[XX-No loan or mortgage accounts are available to link.-XX]",
+    "missingRate": "[XX-Unavailable: there is no exchange rate from {currencies} to {currency}. Add one on the Currencies page.-XX]",
+    "ratesLoading": "[XX-Waiting for exchange rates-XX]",
+    "ratesFailed": "[XX-Unavailable: the exchange rates could not be loaded. Reload the page to try again.-XX]",
+    "chartMixedCurrencies": "[XX-No chart: a loan is in a currency other than {currency}, and past balances are not converted.-XX]",
     "linked": "[XX-Loan linked-XX]",
     "unlinked": "[XX-Loan unlinked-XX]",
-    "actionFailed": "[XX-Failed to update the linked loan-XX]"
+    "actionFailed": "[XX-Failed to update the loan link-XX]"
   },
   "updateValue": {
     "open": "[XX-Update Value-XX]",

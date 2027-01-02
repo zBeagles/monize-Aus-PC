@@ -18,8 +18,6 @@ export const NOTIFICATION_PREFERENCE_CATEGORIES: readonly NotificationCategory[]
     'BALANCES',
     'INVESTMENTS',
     'STRATEGIES',
-    'BANK_SYNC',
-    'BANK_SYNC_ACTIVITY',
     'EMAIL_RECEIPTS',
     'BONDS',
     'AI_REVIEW',
@@ -60,7 +58,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   BALANCES: { email: true, emailNotification: true, desktop: true },
   INVESTMENTS: { email: true, emailNotification: true, desktop: true },
   STRATEGIES: { email: true, emailNotification: true, desktop: true },
-  // No report-mode digest for bank sync, so its report-email cell is not applicable.
+  // Historic rows only: bank sync was removed and the matrix does not list these.
   BANK_SYNC: { email: false, emailNotification: true, desktop: true },
   BANK_SYNC_ACTIVITY: { email: false, emailNotification: true, desktop: true },
   EMAIL_RECEIPTS: { email: true, emailNotification: true, desktop: true },
@@ -68,7 +66,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
   AI_REVIEW: { email: true, emailNotification: true, desktop: true },
   SHARED_EXPENSES: { email: true, emailNotification: true, desktop: true },
   WARRANTIES: { email: true, emailNotification: true, desktop: true },
-  // No report-mode digest for security notices, like bank sync.
+  // No report-mode digest for security notices.
   SECURITY: { email: false, emailNotification: true, desktop: true },
 };
 

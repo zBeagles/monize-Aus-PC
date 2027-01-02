@@ -7,6 +7,7 @@ import { applyRlsPolicies } from "../helpers/rls-setup";
 import {
   productionConstraintsFor,
   readConstraintCatalog,
+  RETIRED_TABLE,
 } from "../helpers/schema-constraints";
 
 /**
@@ -254,7 +255,12 @@ describe("entity/schema unique-key and CHECK parity (integration)", () => {
     );
 
     const missing = production
-      .filter((c) => tables.has(c.table) && !harness.has(c.key))
+      .filter(
+        (c) =>
+          tables.has(c.table) &&
+          !RETIRED_TABLE.test(c.table) &&
+          !harness.has(c.key),
+      )
       .map((c) => `${c.name}: ${c.key}`);
 
     expect(missing).toEqual([]);

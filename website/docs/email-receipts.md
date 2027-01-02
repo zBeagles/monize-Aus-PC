@@ -2,7 +2,7 @@
 
 Monize can read **order confirmations from a mailbox** and turn them into itemized transactions: it finds the bank transaction the email belongs to, fills in the line items, and shows you what it proposes before anything changes.
 
-Connecting a mailbox is optional. You can [upload exported emails](#importing-archived-emails) or [PayPal and Amazon files](#importing-paypal-and-amazon-exports) on the **Mailbox** tab without one.
+Connecting a mailbox is optional. You can [upload exported emails](#importing-archived-emails) on the **Mailbox** tab, or [PayPal and Amazon files](#importing-paypal-and-amazon-exports) in **Import Transactions**, without one.
 
 A bank row says how much and when, not what you bought. An order email says both, so a single Amazon.ca charge can become a split with one line for each thing you bought, each with its own category, and the order number in the description.
 
@@ -159,9 +159,9 @@ The **Mailbox** tab's **Import archived emails** reads exported emails: `.eml`, 
 
 ### Importing PayPal and Amazon Exports
 
-A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. The **Mailbox** tab's **Import PayPal and Amazon exports** card reads what was bought from a PayPal activity download or an Amazon file, both as `.csv` files. An Amazon file can be the order history Amazon provides, or the export from the Amazon Chrome Plugin; Monize recognises which by its columns. Choose **PayPal** or **Amazon**, choose the file, then choose **Import**. **How to download the export** explains where to get each file.
+A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. In **Import Transactions**, choose **PayPal or Amazon**. The **Import PayPal and Amazon exports** card reads what was bought from a PayPal activity download or an Amazon file, both as `.csv` files. An Amazon file can be the order history Amazon provides, or the export from the Amazon Chrome Plugin; Monize recognises which by its columns. Choose **PayPal** or **Amazon**, choose the file, then choose **Import**. **How to download the export** explains where to get each file.
 
-![The Import PayPal and Amazon exports card on the Mailbox tab](images/email-receipts-paypal-amazon.png)
+![The Import PayPal and Amazon exports card in Import Transactions](images/email-receipts-paypal-amazon.png)
 
 Each purchase becomes a receipt in the **Emails** list and goes through the same review as an email:
 

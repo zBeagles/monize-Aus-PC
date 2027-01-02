@@ -382,6 +382,52 @@ describe("AccountsService", () => {
     });
   });
 
+  describe("create - secured property", () => {
+    const common = {
+      name: "Debt",
+      currencyCode: "CAD",
+      openingBalance: 1000,
+      institution: "Bank",
+      securedAssetAccountId: "house-1",
+      paymentStartDate: "2025-01-01",
+      sourceAccountId: "source-1",
+      interestRate: 5,
+      interestCategoryId: "interest-cat-1",
+    };
+
+    it.each([
+      ["a line of credit", { accountType: AccountType.LINE_OF_CREDIT }],
+      [
+        "a loan with a schedule",
+        {
+          accountType: AccountType.LOAN,
+          paymentAmount: 50,
+          paymentFrequency: "MONTHLY",
+        },
+      ],
+      [
+        "a mortgage with a schedule",
+        {
+          accountType: AccountType.MORTGAGE,
+          mortgagePaymentFrequency: "MONTHLY",
+          amortizationMonths: 300,
+        },
+      ],
+    ])("refuses a non-asset for %s before writing", async (_name, extra) => {
+      accountsRepository.findOne.mockImplementation((options: any) =>
+        Promise.resolve({
+          ...mockAccount,
+          currencyCode: "CAD",
+          id: options?.where?.id,
+        }),
+      );
+      await expect(
+        service.create("user-1", { ...common, ...extra } as any),
+      ).rejects.toThrow("secured on");
+      expect(accountsRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe("create", () => {
     it.each([
       ["interestCategoryId", "category"],
@@ -1033,10 +1079,10 @@ describe("AccountsService", () => {
       expect(result.canDelete).toBe(false);
     });
 
-    it("returns canDelete=false for a reference only the delete's finder sees, such as a bank sync link", async () => {
+    it("returns canDelete=false for a reference only the delete's finder sees, such as a shared integration", async () => {
       accountsRepository.findOne.mockResolvedValue(mockAccount);
       mockQueryRunner.query.mockImplementation(async (sql: string) =>
-        String(sql).includes("FROM bank_sync_accounts") ? [{ count: 1 }] : [],
+        String(sql).includes("FROM shared_integrations") ? [{ count: 1 }] : [],
       );
 
       const result = await service.getTransactionCount("user-1", "account-1");
@@ -1277,26 +1323,61 @@ describe("AccountsService", () => {
       expect(mockDataSource.transaction).toHaveBeenCalled();
     });
 
-    it("links and unlinks a loan account for the equity view", async () => {
-      mockQueryRunner.manager.findOne.mockResolvedValue({ ...mockAccount });
-      await service.update("user-1", "account-1", {
-        linkedLoanAccountId: "loan-1",
-      });
-      expect(
-        mockQueryRunner.manager.save.mock.calls[0][0].linkedLoanAccountId,
-      ).toBe("loan-1");
-
-      mockQueryRunner.manager.save.mockClear();
+    it("unlinks the loans secured on an account that stops being a property", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValue({
         ...mockAccount,
-        linkedLoanAccountId: "loan-1",
+        accountType: "ASSET",
       });
       await service.update("user-1", "account-1", {
-        linkedLoanAccountId: null,
+        accountType: AccountType.CASH,
       });
-      expect(
-        mockQueryRunner.manager.save.mock.calls[0][0].linkedLoanAccountId,
-      ).toBeNull();
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Account,
+        { userId: "user-1", securedAssetAccountId: "account-1" },
+        { securedAssetAccountId: null },
+      );
+    });
+
+    describe("secured property", () => {
+      const loan = { ...mockAccount, accountType: AccountType.LOAN };
+      const stored = (asset: unknown) =>
+        mockQueryRunner.manager.findOne.mockImplementation(
+          (_entity: unknown, options: any) =>
+            Promise.resolve(
+              options?.where?.id === "house-1" ? asset : { ...loan },
+            ),
+        );
+
+      it.each([
+        ["another user's", null],
+        ["a closed", { accountType: AccountType.ASSET, isClosed: true }],
+        ["a non-asset", { accountType: AccountType.SAVINGS }],
+      ])("refuses %s account before writing", async (_name, asset) => {
+        stored(asset);
+        await expect(
+          service.update("user-1", "account-1", {
+            securedAssetAccountId: "house-1",
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+      });
+
+      it("does not re-check an unchanged link", async () => {
+        mockQueryRunner.manager.findOne.mockResolvedValue({
+          ...loan,
+          securedAssetAccountId: "house-1",
+        });
+        await service.update("user-1", "account-1", {
+          accountType: AccountType.LINE_OF_CREDIT,
+          securedAssetAccountId: "house-1",
+        });
+        expect(mockQueryRunner.manager.save).toHaveBeenCalled();
+        expect(
+          mockQueryRunner.manager.findOne.mock.calls.filter(
+            ([, o]: any) => o?.where?.id === "house-1",
+          ),
+        ).toHaveLength(0);
+      });
     });
 
     describe("payment source account", () => {

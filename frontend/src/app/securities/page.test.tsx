@@ -842,7 +842,7 @@ describe('SecuritiesPage', () => {
           status: 409,
           data: {
             errorCode: 'RECORD_IN_USE',
-            errors: [{ kind: 'holdings', count: 2 }, { kind: 'bankSyncLinks', count: 1 }],
+            errors: [{ kind: 'holdings', count: 2 }, { kind: 'sharedIntegrations', count: 1 }],
           },
         },
       }),
@@ -855,7 +855,7 @@ describe('SecuritiesPage', () => {
 
     expect(await screen.findByText('Cannot delete "AAPL"')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '2 holdings' })).toHaveAttribute('href', '/securities/s1');
-    expect(screen.getByText('1 bank sync link')).toBeInTheDocument();
+    expect(screen.getByText('1 shared integration')).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
   });
 

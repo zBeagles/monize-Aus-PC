@@ -269,6 +269,8 @@ export interface CsvColumnMappingConfig {
   subcategory?: number;
   memo?: number;
   referenceNumber?: number;
+  /** The bank's own row id; rows already imported are skipped by it. */
+  bankIdColumn?: number;
   tags?: number;
   reconciliationStatus?: number;
   dateFormat: string;
@@ -295,7 +297,7 @@ export interface CsvColumnMappingConfig {
 
 const CSV_INDEX_FIELDS = [
   'date', 'amount', 'debit', 'credit', 'payee', 'category', 'subcategory', 'memo',
-  'referenceNumber', 'tags', 'reconciliationStatus', 'amountTypeColumn',
+  'referenceNumber', 'bankIdColumn', 'tags', 'reconciliationStatus', 'amountTypeColumn',
   'transferAccountColumn', 'actionColumn', 'securityColumn', 'quantityColumn',
   'priceColumn', 'commissionColumn', 'taxColumn',
 ] as const;

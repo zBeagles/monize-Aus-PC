@@ -26,6 +26,7 @@ function analysisFixture(overrides: Partial<FireAnalysis> = {}): FireAnalysis {
       { crashYear: 2035, ...runsOut(2054, 69) },
       { crashYear: 2040, ...lasts(1234) },
     ],
+    inflationShock: runsOut(2060, 75),
     history: {
       firstYear: 1950,
       lastYear: 2024,
@@ -129,6 +130,13 @@ describe('FireAnalysisView', () => {
     expect(screen.getAllByText('No amount up to 10 million is enough').length).toBe(4);
     // The most spending and both of the plan's own rates.
     expect(screen.getAllByText('Not even with no spending').length).toBe(3);
+  });
+
+  it('shows the inflation shock with the crashes', async () => {
+    await run(analysisFixture());
+    expect(screen.getByText('Inflation shock from the year you stop (2035)').closest('tr')).toHaveTextContent(
+      'Runs out in 2060, at 75',
+    );
   });
 
   it('says when no past period is long enough', async () => {

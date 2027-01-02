@@ -684,10 +684,6 @@ A `title` attribute shows only on a mouse hover, so a phone, a keyboard and most
 
 Format a date with `useDateFormat()` (`useChartDateFormat` on a chart axis) and a relative time ("3 hours ago") with `useRelativeTime()`. Never `toLocaleDateString`, `toLocaleString`, `Intl.DateTimeFormat` or a date-fns `format` with a fixed English pattern: each ignores the user's date format preference (`forms-and-formatting.md`).
 
-## Bank Sync provider default
-
-The Bank Sync settings page defaults to SimpleFIN when at least one active connection has an account linked to an open Monize account and every such connection uses SimpleFIN. Pending, expired, revoked, failed, unlinked and closed-account-only connections do not decide the default. Automatic sync selects the cadence and is not an enablement test. Empty, loading and failed reads retain Enable Banking; a manual provider selection wins over subsequent reads for the current visit. Regression coverage is in `frontend/src/app/settings/bank-sync/page.test.tsx`.
-
 ## Shared-expense forms and stacked dialogs
 
 `components/shared-expenses/useSharedEntryPreview.ts` requests a server preview

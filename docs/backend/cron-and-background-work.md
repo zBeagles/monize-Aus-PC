@@ -65,9 +65,3 @@ Three parts, each a separate way to get it wrong:
 The integration suite installs the trigger via `findTriggerMigrations()` in `test/helpers/rls-setup.ts` -- `synchronize` creates no triggers, so without that step a mixed-version test reports the fence as working while nothing enforces it.
 
 ## Persisted job messages use the owner's locale
-
-Bank sync scopes `tr` with `withTranslationLocale` from `src/i18n/translate.ts`
-after reading the owner's stored language. The async-local scope uses the public
-`I18nService.translate` API, keeps concurrent jobs' languages separate, and restores
-the surrounding locale after completion. Do not import formatter internals from
-`nestjs-i18n/dist` to create a request context for a background job.

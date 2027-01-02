@@ -1,5 +1,7 @@
 # Spec: bank sync (Open Banking / PSD2 via Enable Banking)
 
+> **Removed.** The bank sync feature described here was deleted from the code because it cannot work in Australia. Kept as a record; its paths no longer exist.
+
 Status: **approved to build.** Scope from discussion kenlasko/monize#1326
 ("Open Banking / PSD2 Integration via Enable Banking", label
 `approved-to-build`, maintainer reply 2026-09-08: "I'm in favour of adding

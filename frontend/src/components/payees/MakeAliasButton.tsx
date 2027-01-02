@@ -1,5 +1,6 @@
 'use client';
 
+import { sameName } from '@/lib/helpers/same-name';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -26,8 +27,6 @@ interface MakeAliasButtonProps {
   onApplied: (payee: Payee, removedPayeeId?: string) => void;
   className?: string;
 }
-
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
  * Makes the payee name on a transaction an alias of another payee, found by

@@ -1,5 +1,7 @@
 # SimpleFIN bank-sync tasks
 
+> **Removed.** The bank sync feature described here was deleted from the code because it cannot work in Australia. Kept as a record; its paths no longer exist.
+
 - [x] Adapt the existing provider framework for setup tokens without changing Enable Banking setup.
 - [x] Add encrypted credentials, durable request budget and paired schema migrations.
 - [x] Add bounded transport, account discovery and reviewed import through the existing planner/writer.

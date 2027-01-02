@@ -64,15 +64,16 @@ async function renderReport() {
 }
 
 describe('NetWorthReport custom date entry', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
-    // Only the clock is pinned: timers stay real for `waitFor`.
+    // Only the clock is faked, so a partial date completes in a fixed year while
+    // `waitFor`'s timers still run.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 8, 3)); // 2026-09-03
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('keeps focus in the start date field across the reload the date change causes', async () => {
@@ -122,7 +123,8 @@ describe('NetWorthReport custom date entry', () => {
 
     await waitFor(() => {
       expect((screen.getByLabelText('Start Date') as HTMLInputElement).value)
-        .toBe('09/14/2026');
+        // A month and day with no year take the current one (the timers are real).
+        .toBe(`09/14/${new Date().getFullYear()}`);
     });
   });
 

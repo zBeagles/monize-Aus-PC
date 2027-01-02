@@ -191,13 +191,10 @@ describe("ProviderHealthService with the internet lookup gate", () => {
     expect(health.snapshot("yahoo_finance").recentFailures).toBe(0);
   });
 
-  it.each(["google_places", "enable_banking", "simplefin"])(
-    "leaves %s to its own opt-in",
-    (id) => {
-      expect(() => health.assertAvailable(id)).not.toThrow();
-      expect(policy.isAllowed).not.toHaveBeenCalled();
-    },
-  );
+  it.each(["google_places"])("leaves %s to its own opt-in", (id) => {
+    expect(() => health.assertAvailable(id)).not.toThrow();
+    expect(policy.isAllowed).not.toHaveBeenCalled();
+  });
 
   it("admits a value provider once lookups are on", () => {
     policy.isAllowed.mockReturnValue(true);

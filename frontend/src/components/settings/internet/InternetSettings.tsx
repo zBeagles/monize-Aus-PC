@@ -7,11 +7,9 @@ import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { PayeeContactLookupToggle } from '@/components/settings/payee-lookup/PayeeContactLookupToggle';
-import { BankAutoSyncToggles } from '@/components/settings/internet/BankAutoSyncToggles';
 import { MailboxPollingToggle } from '@/components/settings/internet/MailboxPollingToggle';
 import { SettingSwitchRow } from '@/components/settings/internet/SettingSwitchRow';
 import { useContactLookupAvailable } from '@/hooks/useContactLookupAvailable';
-import { invalidateCache } from '@/lib/apiCache';
 import { getErrorMessage } from '@/lib/errors';
 import { internetAccessOn } from '@/lib/internet-access';
 import { userSettingsApi } from '@/lib/user-settings';
@@ -52,7 +50,6 @@ export function InternetSettings({ preferences, onPreferencesUpdated }: Internet
         onPreferencesUpdated(updated);
         updatePreferencesStore(updated);
         if (patch.internetAccessEnabled !== undefined) {
-          invalidateCache('bank-sync:');
           setGeneration((n) => n + 1);
         }
         toast.success(t('toasts.saved'));
@@ -107,10 +104,6 @@ export function InternetSettings({ preferences, onPreferencesUpdated }: Internet
             {tInternet('payeeSourcesLink')}
           </Link>
         </p>
-
-        <Feature>
-          <BankAutoSyncToggles key={generation} online={online} />
-        </Feature>
 
         <Feature>
           <MailboxPollingToggle key={generation} online={online} />

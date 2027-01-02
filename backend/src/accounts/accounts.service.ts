@@ -10,6 +10,11 @@ import {
   assertOffsetLoanAccount,
   OFFSET_ACCOUNT_TYPES,
 } from "./loan-offset-account";
+import {
+  assertSecuredAssetAccount,
+  SECURABLE_LOAN_TYPES,
+  SECURITY_ACCOUNT_TYPES,
+} from "./secured-asset-account";
 import { assertCategoryTakesCategoryRow } from "../categories/category-fit";
 import { DataSource, EntityManager, In } from "typeorm";
 
@@ -515,6 +520,9 @@ export class AccountsService {
     if (!OFFSET_ACCOUNT_TYPES.has(accountData.accountType)) {
       delete accountData.offsetLoanAccountId;
     }
+    if (!SECURABLE_LOAN_TYPES.has(accountData.accountType)) {
+      delete accountData.securedAssetAccountId;
+    }
 
     // Strip credit card statement fields for non-credit-card accounts
     if (accountData.accountType !== AccountType.CREDIT_CARD) {
@@ -592,6 +600,11 @@ export class AccountsService {
           accountData.offsetLoanAccountId,
         );
       }
+      await assertSecuredAssetAccount(
+        m,
+        userId,
+        accountData.securedAssetAccountId,
+      );
       const repo = m.getRepository(Account);
       const account = repo.create({
         ...accountData,
@@ -653,6 +666,8 @@ export class AccountsService {
       // Only a mortgage has a type.
       mortgageType: _mortgageType,
       prepaymentMode: _prepaymentMode,
+      // Only a loan or mortgage is secured on a property.
+      securedAssetAccountId: _securedAssetAccountId,
       ...accountData
     } = createAccountDto;
 
@@ -1585,8 +1600,6 @@ export class AccountsService {
           account.dateAcquired = updateAccountDto.dateAcquired
             ? ensureYMD(updateAccountDto.dateAcquired)
             : null;
-        if (updateAccountDto.linkedLoanAccountId !== undefined)
-          account.linkedLoanAccountId = updateAccountDto.linkedLoanAccountId;
         // The owning household member (docs/specs/household-members.md),
         // checked only when it differs from the stored row (the form resends it).
         const memberChanged =
@@ -1626,6 +1639,33 @@ export class AccountsService {
               currencyCode: account.currencyCode,
             },
             account.offsetLoanAccountId,
+          );
+        }
+        // The property this loan is secured on. Only a loan, mortgage or line of
+        // credit keeps one; checked only when the link differs from the stored
+        // row (the form resends it).
+        if (updateAccountDto.securedAssetAccountId !== undefined)
+          account.securedAssetAccountId =
+            updateAccountDto.securedAssetAccountId;
+        if (!SECURABLE_LOAN_TYPES.has(effectiveType)) {
+          account.securedAssetAccountId = null;
+        }
+        if (account.securedAssetAccountId !== before.securedAssetAccountId) {
+          await assertSecuredAssetAccount(
+            m,
+            userId,
+            account.securedAssetAccountId,
+          );
+        }
+        // A property account re-typed to something else no longer secures any loan.
+        if (
+          SECURITY_ACCOUNT_TYPES.has(before.accountType) &&
+          !SECURITY_ACCOUNT_TYPES.has(effectiveType)
+        ) {
+          await m.update(
+            Account,
+            { userId, securedAssetAccountId: account.id },
+            { securedAssetAccountId: null },
           );
         }
         // Mortgage-specific fields. Only a mortgage takes a requested type;

@@ -192,13 +192,13 @@ export interface Account {
   // Asset-specific fields
   assetCategoryId: string | null;
   dateAcquired: string | null;
-  // Links an asset/other account to its financing loan/mortgage (equity view)
-  linkedLoanAccountId: string | null;
   // The loan or mortgage this transaction or savings account is an offset
   // account for: its positive balance reduces the balance that loan's interest
   // is charged on (docs/specs/loan-offset-accounts.md). Absent from an older
   // server, which reads as unlinked.
   offsetLoanAccountId?: string | null;
+  // The asset or other account (property) a loan or mortgage is secured on.
+  securedAssetAccountId?: string | null;
   // The household member who owns the account (docs/specs/household-members.md);
   // null or absent is joint or not assigned.
   householdMemberId?: string | null;
@@ -338,9 +338,10 @@ export interface CreateAccountData {
   // Asset-specific fields
   assetCategoryId?: string;
   dateAcquired?: string;
-  linkedLoanAccountId?: string | null;
   // The loan this transaction or savings account offsets (null unlinks).
   offsetLoanAccountId?: string | null;
+  // The property a loan or mortgage is secured on (null unlinks).
+  securedAssetAccountId?: string | null;
   // The household member who owns the account (null for joint).
   householdMemberId?: string | null;
   // Mortgage-specific fields. `ANNUITY` when a mortgage is sent without one.

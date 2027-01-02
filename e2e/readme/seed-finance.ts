@@ -54,7 +54,7 @@ export async function seedPayeeContact(api: ApiClient, lookups: Lookups): Promis
 
 interface AccountDetail extends AccountRow {
   fxFeePercent: number | null;
-  linkedLoanAccountId: string | null;
+  securedAssetAccountId: string | null;
   statementDueDay: number | null;
   statementSettlementDay: number | null;
 }
@@ -206,9 +206,9 @@ export async function seedLoans(api: ApiClient): Promise<void> {
   lookups = await loadAccountsAndInstitutions(api);
   const car = need(lookups.accounts, 'Car Loan', 'account');
   const vehicle = need(lookups.accounts, 'Vehicle', 'account');
-  const detail = await api.get<AccountDetail>(`/accounts/${vehicle.id}`);
-  if (detail.linkedLoanAccountId !== car.id) {
-    await api.patch(`/accounts/${vehicle.id}`, { linkedLoanAccountId: car.id });
+  const detail = await api.get<AccountDetail>(`/accounts/${car.id}`);
+  if (detail.securedAssetAccountId !== vehicle.id) {
+    await api.patch(`/accounts/${car.id}`, { securedAssetAccountId: vehicle.id });
   }
 }
 

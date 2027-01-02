@@ -429,6 +429,13 @@
     "transferBadge": "[XX-Transfer-XX]",
     "isLinkedTransfer": "[XX-This is a linked transfer transaction-XX]",
     "autoSignToggle": "[XX-Automatic sign-XX]",
+    "autoSignNotice": {
+      "title": "[XX-Amount sign changed-XX]",
+      "message": "[XX-The category's automatic sign has changed the amount you typed to match the category: an expense is now negative and an income positive. You can change this for the category in its settings.-XX]",
+      "categoryLink": "[XX-Category settings-XX]",
+      "settingLink": "[XX-Turn this notice off-XX]",
+      "okButton": "[XX-OK-XX]"
+    },
     "fields": {
       "account": "[XX-Account-XX]",
       "date": "[XX-Date-XX]",

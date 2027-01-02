@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  bankDuplicateLists,
+  previewAmount,
   duplicateChoiceOf,
   duplicateOptions,
   pruneDuplicateChoices,
@@ -10,8 +10,7 @@ import {
 
 describe('duplicateOptions', () => {
   it('offers the allowed actions and the extras in one stable order', () => {
-    expect(duplicateOptions(['import', 'merge', 'keep', 'replace'], ['later', 'except'])).toEqual([
-      'later',
+    expect(duplicateOptions(['import', 'merge', 'keep', 'replace'], ['except'])).toEqual([
       'keep',
       'merge',
       'replace',
@@ -26,8 +25,8 @@ describe('duplicateChoiceOf', () => {
   const choices: DuplicateChoices = new Map([['a', 'merge']]);
 
   it('answers the decision, else the default', () => {
-    expect(duplicateChoiceOf(choices, 'a', 'later')).toBe('merge');
-    expect(duplicateChoiceOf(choices, 'b', 'later')).toBe('later');
+    expect(duplicateChoiceOf(choices, 'a', 'keep')).toBe('merge');
+    expect(duplicateChoiceOf(choices, 'b', 'keep')).toBe('keep');
   });
 
   it('falls back when the row no longer offers the decision', () => {
@@ -47,32 +46,11 @@ describe('withDuplicateChoice and pruneDuplicateChoices', () => {
   });
 });
 
-describe('bankDuplicateLists', () => {
-  const all = ['later', 'keep', 'merge', 'replace', 'import', 'except'] as const;
-
-  it('sorts every decision into its list, an undecided row left for later', () => {
-    const rows = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((key) => ({ key, options: all }));
-    const choices: DuplicateChoices = new Map([
-      ['a', 'import'],
-      ['b', 'except'],
-      ['c', 'merge'],
-      ['d', 'keep'],
-      ['e', 'replace'],
-      ['f', 'later'],
-    ]);
-    expect(bankDuplicateLists(rows, choices)).toEqual({
-      importKeys: ['a'],
-      excludeKeys: ['b'],
-      mergeKeys: ['c'],
-      keepKeys: ['d'],
-      replaceKeys: ['e'],
-      laterCount: 2,
-    });
-  });
-
-  it('leaves a decision the row does not offer for later', () => {
-    expect(
-      bankDuplicateLists([{ key: 'a', options: ['later', 'keep', 'import'] }], new Map([['a', 'replace']])),
-    ).toMatchObject({ replaceKeys: [], laterCount: 1 });
+describe('previewAmount', () => {
+  it('reads a decimal string, and null for none or unreadable', () => {
+    expect(previewAmount('-42.50')).toBe(-42.5);
+    expect(previewAmount('')).toBeNull();
+    expect(previewAmount('abc')).toBeNull();
+    expect(previewAmount(null)).toBeNull();
   });
 });
