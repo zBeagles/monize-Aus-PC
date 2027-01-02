@@ -57,7 +57,11 @@ import {
   SortDirection,
   TransferMeasure,
 } from "./entities/custom-report.entity";
-import { aggregationConfig, resolveReportConfig } from "./report-config";
+import {
+  aggregationConfig,
+  resolveReportConfig,
+  splitsIncomeExpense,
+} from "./report-config";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { TransactionSplit } from "../transactions/entities/transaction-split.entity";
 import { Category } from "../categories/entities/category.entity";
@@ -455,9 +459,14 @@ export class ReportsService {
     // Under a transfer measure the aggregation reads legs only, the measure in
     // the direction's place (`aggregationConfig`); the SQL reads the measure
     // itself. Without one this is the stored configuration.
+    const aggregated = aggregationConfig(stored.groupBy, stored.config);
+    // Resolved once, so the rows and the result flag cannot disagree.
     const report = {
       ...stored,
-      config: aggregationConfig(stored.groupBy, stored.config),
+      config: {
+        ...aggregated,
+        splitIncomeExpense: splitsIncomeExpense(stored.groupBy, aggregated),
+      },
     };
 
     // Use override timeframe if provided, otherwise use saved report timeframe
@@ -569,6 +578,9 @@ export class ReportsService {
     return {
       reportId: report.id,
       ...(signedMeasure ? { signedTotal: true as const } : {}),
+      ...(report.config.splitIncomeExpense
+        ? { splitIncomeExpense: true as const }
+        : {}),
       name: report.name,
       viewType: report.viewType,
       groupBy: report.groupBy,
@@ -1427,8 +1439,18 @@ export class ReportsService {
     metric: MetricType,
     conv: RowConverter,
     config: ReportConfig,
-  ): Pick<AggregatedDataPoint, "value" | "incomplete" | "knownValue"> {
+  ): Pick<
+    AggregatedDataPoint,
+    "value" | "income" | "expenses" | "incomplete" | "knownValue"
+  > {
     const value = metricValue(data.agg, data.count, metric, conv.places);
+    if (config.splitIncomeExpense) {
+      return {
+        value,
+        income: data.income.knownSubtotalAt(conv.places),
+        expenses: data.expenses.knownSubtotalAt(conv.places),
+      };
+    }
     if (!config.transferMeasure || !data.incomplete) return { value };
     const withheld =
       data.known === false ||
@@ -2093,6 +2115,8 @@ export class ReportsService {
       ? (conv.population.settle().get("total") ?? {
           agg: new FxAggregate(),
           count: 0,
+          income: new FxAggregate(),
+          expenses: new FxAggregate(),
         })
       : undefined;
     // A listed row with no rate counts as listed but adds to no sum; its gap

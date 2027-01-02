@@ -79,6 +79,8 @@ interface ReportChartProps {
   pieRows?: PieRow[];
   onOtherClick?: () => void;
   pieMagnitudeNote?: string;
+  /** Bar chart only: income above the line in green, expenses below in red. */
+  splitIncomeExpense?: boolean;
 }
 
 /** A row's share in percent, or `null` when none can be given for it. */
@@ -128,7 +130,18 @@ function ReportChartTooltip({ active, payload, shareOf, formatCurrency, formatPe
     return (
       <div className={CHART_TOOLTIP_CLASS}>
         <p className="font-medium text-gray-900 dark:text-gray-100">{item.label}</p>
+        {item.income !== undefined && item.expenses !== undefined && (
+          <>
+            <p className="text-gray-600 dark:text-gray-400">
+              {t('customReportViewer.split.incomeAmount', { amount: formatCurrency(item.income) })}
+            </p>
+            <p className="text-gray-600 dark:text-gray-400">
+              {t('customReportViewer.split.expensesAmount', { amount: formatCurrency(Math.abs(item.expenses)) })}
+            </p>
+          </>
+        )}
         <p className="text-gray-600 dark:text-gray-400">
+          {item.income !== undefined && <>{t('customReportViewer.measure.netAmount')}: </>}
           {formatCurrency(item.value)}
           {percentage !== null && <> ({formatPercent(percentage, 1)})</>}
         </p>
@@ -150,7 +163,7 @@ function ReportChartTooltip({ active, payload, shareOf, formatCurrency, formatPe
   return null;
 }
 
-export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableColumns, exportFilename, reportTitle, reportSubtitle, metric, currency, totalRowValue, totalRowCount, partialTotal, totalLabel: caption, signed = false, useSignColours = signed, pieMagnitudeNote, pieRows, onOtherClick }: ReportChartProps) {
+export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableColumns, exportFilename, reportTitle, reportSubtitle, metric, currency, totalRowValue, totalRowCount, partialTotal, totalLabel: caption, signed = false, useSignColours = signed, pieMagnitudeNote, pieRows, onOtherClick, splitIncomeExpense = false }: ReportChartProps) {
   const t = useTranslations('reports');
   const totalLabel = caption ?? t('spendingByCategory.total');
   const { formatCurrency, formatNumber, formatPercent } = useNumberFormat();
@@ -261,7 +274,14 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
       if (col === TableColumn.COUNT) return totalCount ?? '';
       return '';
     });
-    exportToCsv(exportFilename || 'report', headers, [...rows, totalRow]);
+    exportToCsv(
+      exportFilename || 'report',
+      [...headers, ...splitColumns.map((column) => column.header)],
+      [
+        ...rows.map((row, index) => [...row, ...splitColumns.map((column) => column.getValue(chartData[index]) ?? '')]),
+        [...totalRow, ...splitColumns.map(() => '')],
+      ],
+    );
   };
 
   const handleExportPdf = async () => {
@@ -295,10 +315,29 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
       subtitle: reportSubtitle,
       description: pieMagnitudeNote,
       chartContainer: viewType !== ReportViewType.TABLE ? chartContainerRef.current : null,
-      tableData: { headers, rows, totalRow },
+      tableData: {
+        headers: [...headers, ...splitColumns.map((column) => column.header)],
+        rows: rows.map((row, index) => [
+          ...row,
+          ...splitColumns.map((column) => {
+            const value = column.getValue(chartData[index]);
+            return value === undefined ? '' : formatValue(value);
+          }),
+        ]),
+        totalRow: [...totalRow, ...splitColumns.map(() => '')],
+      },
       filename: exportFilename || 'report',
     });
   };
+
+  const isSplit = splitIncomeExpense && viewType === ReportViewType.BAR_CHART;
+  // Beside the net, the two sides it is made of, in the order they are drawn.
+  const splitColumns = isSplit
+    ? [
+        { header: t('customReportViewer.split.income'), getValue: (item: AggregatedDataPoint) => item.income },
+        { header: t('customReportViewer.split.expenses'), getValue: (item: AggregatedDataPoint) => item.expenses },
+      ]
+    : [];
 
   const isTimeBased = groupBy === GroupByType.MONTH || groupBy === GroupByType.WEEK || groupBy === GroupByType.DAY;
 
@@ -350,7 +389,7 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
           {exportBar}
           <div ref={chartContainerRef} className="h-80">
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <BarChart data={plottedData} margin={{ top: 20, right: 10, left: 0, bottom: 60 }}>
+              <BarChart data={plottedData} stackOffset="sign" margin={{ top: 20, right: 10, left: 0, bottom: 60 }}>
                 <CartesianGrid {...CHART_GRID_PROPS} />
                 <XAxis
                   dataKey="label"
@@ -367,18 +406,44 @@ export function ReportChart({ viewType, data, groupBy, onDataPointClick, tableCo
                   className="text-gray-600 dark:text-gray-400"
                 />
                 <Tooltip content={<ReportChartTooltip shareOf={shareOf} formatCurrency={formatValue} formatPercent={formatPercent} signed={signed} />} />
-                <Bar radius={CHART_BAR_RADIUS}
-                  dataKey="value"
-                  cursor={onDataPointClick ? 'pointer' : 'default'}
-                  onClick={(entry) => entry.id && onDataPointClick?.(entry.id)}
-                >
-                  {plottedData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Bar>
+                {isSplit ? (
+                  (['income', 'expenses'] as const).map((side) => (
+                    <Bar
+                      key={side}
+                      dataKey={side}
+                      stackId="split"
+                      fill={side === 'income' ? chartColors.income : chartColors.expense}
+                      cursor={onDataPointClick ? 'pointer' : 'default'}
+                      onClick={(entry) => entry.id && onDataPointClick?.(entry.id)}
+                    />
+                  ))
+                ) : (
+                  <Bar radius={CHART_BAR_RADIUS}
+                    dataKey="value"
+                    cursor={onDataPointClick ? 'pointer' : 'default'}
+                    onClick={(entry) => entry.id && onDataPointClick?.(entry.id)}
+                  >
+                    {plottedData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                )}
               </BarChart>
             </ResponsiveContainer>
           </div>
+          {isSplit && (
+            <div className="flex justify-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+              {(['income', 'expenses'] as const).map((side) => (
+                <span key={side} className="flex items-center gap-2">
+                  <span
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: side === 'income' ? chartColors.income : chartColors.expense }}
+                  />
+                  {t(`customReportViewer.split.${side}`)}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       );
 

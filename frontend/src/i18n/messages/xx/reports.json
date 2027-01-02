@@ -456,7 +456,8 @@
     "submitUpdate": "[XX-Update Report-XX]",
     "submitCreate": "[XX-Create Report-XX]",
     "namePlaceholder": "[XX-e.g., Monthly Food Spending-XX]",
-    "descriptionPlaceholder": "[XX-Brief description of what this report shows-XX]"
+    "descriptionPlaceholder": "[XX-Brief description of what this report shows-XX]",
+    "checkboxSplitIncomeExpense": "[XX-Show income above (green) and expenses below (red)-XX]"
   },
   "customReportViewer": {
     "otherSlices": "[XX-Other ({count})-XX]",
@@ -485,6 +486,12 @@
     "toasts": {
       "loadFailed": "[XX-Failed to load report-XX]",
       "executeFailed": "[XX-Failed to execute report-XX]"
+    },
+    "split": {
+      "income": "[XX-Income-XX]",
+      "expenses": "[XX-Expenses-XX]",
+      "incomeAmount": "[XX-Income: {amount}-XX]",
+      "expensesAmount": "[XX-Expenses: {amount}-XX]"
     }
   },
   "debtPayoff": {

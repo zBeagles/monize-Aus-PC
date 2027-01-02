@@ -324,6 +324,7 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
               totalLabel={measureLabel ?? undefined}
               signed={signed}
               useSignColours={signedPie}
+              splitIncomeExpense={result.splitIncomeExpense}
               pieRows={isPie ? legendRows : undefined}
               onOtherClick={toggleOther}
               pieMagnitudeNote={mixedPie ? t('customReportViewer.pieMagnitudeNote') : undefined}
@@ -337,7 +338,8 @@ export function CustomReportViewer({ reportId }: CustomReportViewerProps) {
           )}
 
           {/* Legend for pie/bar charts */}
-          {(result.viewType === ReportViewType.PIE_CHART || result.viewType === ReportViewType.BAR_CHART) &&
+          {(result.viewType === ReportViewType.PIE_CHART ||
+            (result.viewType === ReportViewType.BAR_CHART && !result.splitIncomeExpense)) &&
             legendRows.length > 0 && (
               <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
