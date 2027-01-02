@@ -171,6 +171,16 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
               </div>
             ))}
           </dl>
+          {section.key === 'tax' && (
+            <p className="px-6 py-3 border-t border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">
+              {result.rates
+                ? t('result.medicareAssessed', {
+                    income: money(estimate.taxableIncome),
+                    threshold: money(result.rates.medicareLowerThreshold),
+                  })
+                : null}
+            </p>
+          )}
         </div>
         {section.key === 'income' && (
           <TaxEstimateTransactions table="income" rows={result.incomeTransactions} />

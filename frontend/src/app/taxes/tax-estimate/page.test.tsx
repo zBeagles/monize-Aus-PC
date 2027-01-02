@@ -69,6 +69,9 @@ describe('TaxEstimatePage', () => {
     render(<TaxEstimatePage />);
     expect(await screen.findByText('Estimated refund')).toBeInTheDocument();
     expect(screen.getByText(/184 of 365 days/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/assessed on a taxable income of \$90,000\.00.*threshold of \$28,011\.00/),
+    ).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(2027, null);
   });
 

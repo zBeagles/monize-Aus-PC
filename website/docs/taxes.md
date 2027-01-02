@@ -186,6 +186,8 @@ For earlier years the estimate also applies that year's low income offsets, Medi
 
 The same section has the **Medicare levy low-income threshold**: no levy is charged on taxable income up to it. The 2026-27 figure starts as the 2025-26 one, so enter the new amount when it is announced, then press **Save brackets**.
 
+A note under the **Tax** section shows the taxable income the Medicare levy is assessed on, and the threshold used.
+
 ### Tax withheld from your pay
 
 Record each pay as a split transaction: the gross salary as income, and the tax withheld as an expense in a category such as "PAYG Withholding". Choose that category under **Categories holding tax withheld from pay**. If you only record take-home pay, enter the tax in **Other tax withheld** and add the same amount to **Other income**.
