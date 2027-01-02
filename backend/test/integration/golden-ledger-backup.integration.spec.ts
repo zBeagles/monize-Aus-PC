@@ -67,6 +67,29 @@ const ROLE_FIELDS: Record<string, string> = {
   tax: "taxCategoryId",
 };
 
+const HOUSEHOLD_TABLES = [
+  "action_history",
+  "investment_tax_statements",
+  "holdings",
+  "investment_transaction_charges",
+  "investment_transactions",
+  "securities",
+  "scheduled_transaction_overrides",
+  "scheduled_transaction_splits",
+  "scheduled_transactions",
+  "superannuation_funds",
+  "superannuation_settings",
+  "exchange_rates",
+  "transaction_splits",
+  "transactions",
+  "accounts",
+  "categories",
+  "household_members",
+  "payees",
+  "monthly_account_balances",
+  "users",
+];
+
 describe("golden ledger: the household as a backup file (integration)", () => {
   jest.setTimeout(240000);
 
@@ -320,28 +343,7 @@ describe("golden ledger: the household as a backup file (integration)", () => {
     });
 
   it("exports the household, and a fresh user restores it with every balance intact", async () => {
-    await cleanTables(db, [
-      "action_history",
-      "investment_tax_statements",
-      "holdings",
-      "investment_transaction_charges",
-      "investment_transactions",
-      "securities",
-      "scheduled_transaction_overrides",
-      "scheduled_transaction_splits",
-      "scheduled_transactions",
-      "superannuation_funds",
-      "superannuation_settings",
-      "exchange_rates",
-      "transaction_splits",
-      "transactions",
-      "accounts",
-      "categories",
-      "household_members",
-      "payees",
-      "monthly_account_balances",
-      "users",
-    ]);
+    await cleanTables(db, HOUSEHOLD_TABLES);
     await buildHousehold();
     const before = await balances(userId);
 
@@ -361,6 +363,39 @@ describe("golden ledger: the household as a backup file (integration)", () => {
     const result = await withUserContext(fresh.id, () =>
       backup.restoreData(fresh.id, {
         compressedData: buffer,
+        password: PASSWORD,
+      }),
+    );
+    expect(result.message).toContain("restored");
+    expect(await balances(fresh.id)).toEqual(before);
+  });
+
+  it("the backup file shipped with the app still restores to the household's balances", async () => {
+    await cleanTables(db, HOUSEHOLD_TABLES);
+    await buildHousehold();
+    const before = await balances(userId);
+
+    // The file the installer carries, for the Backup & Restore page's
+    // "Restore the golden ledger" link. It must be regenerated (with
+    // GOLDEN_LEDGER_BACKUP_OUT on the test above) whenever the ledger or the
+    // backup format changes; a stale file fails here.
+    const shipped = fs.readFileSync(
+      path.join(
+        __dirname,
+        "..",
+        "..",
+        "..",
+        "frontend",
+        "public",
+        "regression",
+        "golden-ledger-backup.json.gz",
+      ),
+    );
+    const backup = module.get(BackupService, { strict: false });
+    const fresh = await createTestUserDirect(db);
+    const result = await withUserContext(fresh.id, () =>
+      backup.restoreData(fresh.id, {
+        compressedData: shipped,
         password: PASSWORD,
       }),
     );
