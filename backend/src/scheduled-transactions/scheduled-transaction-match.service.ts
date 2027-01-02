@@ -13,8 +13,9 @@ import {
   noLongerAMatch,
 } from "./matchable-transaction";
 import {
-  MATCH_WINDOW_DAYS,
+  MERGE_HORIZON_DAYS,
   MatchCandidate,
+  mergeOptions,
   pickMatch,
 } from "./scheduled-transaction-match";
 import { ScheduledTransactionsService } from "./scheduled-transactions.service";
@@ -29,8 +30,8 @@ interface Subject {
 }
 
 /**
- * Finds the bill or deposit a register transaction pays, and records the
- * match. Only a plain schedule (no transfer, split or trade) is offered.
+ * Finds the bill or deposit a register transaction pays (suggested, or chosen
+ * by hand), and records it. Only a plain schedule (no transfer, split or trade) is offered.
  */
 @Injectable()
 export class ScheduledTransactionMatchService {
@@ -42,24 +43,24 @@ export class ScheduledTransactionMatchService {
   async findMatch(
     userId: string,
     transactionId: string,
-  ): Promise<MatchCandidate | null> {
-    return (await this.resolve(userId, transactionId))?.match ?? null;
+  ): Promise<{ match: MatchCandidate | null; options: MatchCandidate[] }> {
+    const found = await this.resolve(userId, transactionId);
+    return { match: found?.match ?? null, options: found?.options ?? [] };
   }
 
-  /** Records the match only if it is still the one the person was shown. */
+  /** Records the occurrence only if it can still take this transaction. */
   async match(
     userId: string,
     transactionId: string,
     expected: MatchScheduledTransactionDto,
   ): Promise<void> {
     const found = await this.resolve(userId, transactionId);
-    if (
-      !found?.match ||
-      found.match.scheduledTransactionId !== expected.scheduledTransactionId ||
-      found.match.originalDate !== expected.originalDate
-    ) {
-      throw noLongerAMatch();
-    }
+    const stillOffered = found?.options.some(
+      (o) =>
+        o.scheduledTransactionId === expected.scheduledTransactionId &&
+        o.originalDate === expected.originalDate,
+    );
+    if (!found || !stillOffered) throw noLongerAMatch();
     await this.scheduled.post(
       userId,
       expected.scheduledTransactionId,
@@ -89,7 +90,7 @@ export class ScheduledTransactionMatchService {
 
     const occurrences = (
       await this.scheduled.findEffectiveOccurrences(userId, {
-        through: addDaysYMD(date, MATCH_WINDOW_DAYS),
+        through: addDaysYMD(date, MERGE_HORIZON_DAYS),
         maxPerSchedule: 1,
       })
     ).filter(
@@ -100,7 +101,8 @@ export class ScheduledTransactionMatchService {
         o.amountComplete &&
         o.currencyCode === row.currency_code,
     );
-    if (occurrences.length === 0) return { date, amount, match: null };
+    if (occurrences.length === 0)
+      return { date, amount, match: null, options: [] };
 
     const schedules = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(ScheduledTransaction).find({
@@ -131,13 +133,14 @@ export class ScheduledTransactionMatchService {
         },
       ];
     });
+    const subject = {
+      date,
+      amount,
+      payeeId: row.payee_id,
+      payeeName: row.payee_name,
+    };
     const match = pickMatch(
-      {
-        date,
-        amount,
-        payeeId: row.payee_id,
-        payeeName: row.payee_name,
-      },
+      subject,
       candidates,
       moneyDecimalsForCode(
         await withScopedDb(this.dataSource, (m) =>
@@ -146,6 +149,6 @@ export class ScheduledTransactionMatchService {
         row.currency_code,
       ),
     );
-    return { date, amount, match };
+    return { date, amount, match, options: mergeOptions(subject, candidates) };
   }
 }

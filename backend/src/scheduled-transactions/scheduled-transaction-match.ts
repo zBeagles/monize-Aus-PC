@@ -3,6 +3,8 @@ import { moneyUnits } from "../common/round.util";
 
 /** How far the transaction's date may sit from the occurrence's due date. */
 export const MATCH_WINDOW_DAYS = 10;
+/** How far ahead a bill can be chosen by hand: over a year, for annual ones. */
+export const MERGE_HORIZON_DAYS = 400;
 /** How far the amount may differ when the payee is the same (a variable bill). */
 export const MATCH_AMOUNT_TOLERANCE = 0.1;
 
@@ -32,6 +34,21 @@ function samePayee(subject: MatchSubject, candidate: MatchCandidate): boolean {
   }
   const name = normalise(subject.payeeName);
   return name !== null && name === normalise(candidate.payeeName);
+}
+
+/**
+ * Every occurrence the person may merge the transaction into by hand: any that
+ * runs the same way (money in or out), nearest due date first.
+ */
+export function mergeOptions(
+  subject: MatchSubject,
+  candidates: readonly MatchCandidate[],
+): MatchCandidate[] {
+  const distance = (c: MatchCandidate) =>
+    Math.abs(daysBetweenYMD(subject.date, c.dueDate));
+  return candidates
+    .filter((c) => Math.sign(c.amount) === Math.sign(subject.amount))
+    .sort((a, b) => distance(a) - distance(b));
 }
 
 /**

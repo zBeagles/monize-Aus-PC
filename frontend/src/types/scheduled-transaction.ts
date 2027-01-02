@@ -587,7 +587,13 @@ export interface PostScheduledTransactionData {
   investmentTotalAmount?: number;
 }
 
-/** The occurrence a register transaction appears to pay. */
+/** The suggested occurrence, and those a transaction can be merged into. */
+export interface ScheduledMatches {
+  match: ScheduledMatch | null;
+  options: ScheduledMatch[];
+}
+
+/** An occurrence a register transaction can pay. */
 export interface ScheduledMatch {
   scheduledTransactionId: string;
   name: string;

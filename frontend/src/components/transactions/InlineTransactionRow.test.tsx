@@ -45,7 +45,7 @@ describe('editing a register row in place', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(transactionsApi.update).mockResolvedValue(base);
-    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue(null);
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match: null, options: [] });
   });
 
   const renderList = async (overrides: Partial<Transaction> = {}) => {
@@ -107,7 +107,7 @@ describe('editing a register row in place', () => {
       amount: -50,
       currencyCode: 'USD',
     };
-    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue(match);
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match, options: [match] });
     await renderList();
     await clickRow();
     expect(screen.getByText(/Matches Power, due/)).toBeInTheDocument();
@@ -119,14 +119,14 @@ describe('editing a register row in place', () => {
   });
 
   it('will not match over unsaved edits', async () => {
-    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ options: [], match: {
       scheduledTransactionId: 'bill-1',
       name: 'Power',
       originalDate: '2026-01-15',
       dueDate: '2026-01-15',
       amount: -50,
       currencyCode: 'USD',
-    });
+    } });
     await renderList();
     await clickRow();
     fireEvent.change(description(), { target: { value: 'Milk' } });
@@ -134,6 +134,34 @@ describe('editing a register row in place', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Match' }));
     });
     expect(scheduledTransactionsApi.match).not.toHaveBeenCalled();
+  });
+
+  it('merges into a bill chosen by hand', async () => {
+    const bill = {
+      scheduledTransactionId: 'bill-2',
+      name: 'Water',
+      originalDate: '2026-03-01',
+      dueDate: '2026-03-01',
+      amount: -80,
+      currencyCode: 'USD',
+    };
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match: null, options: [bill] });
+    await renderList();
+    await clickRow();
+    expect(screen.queryByRole('button', { name: 'Match' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    const box = screen.getByRole('textbox', { name: 'Bill or deposit' });
+    await act(async () => {
+      fireEvent.focus(box);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText(/^Water, due/));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Merge into bill' }));
+    });
+    expect(scheduledTransactionsApi.match).toHaveBeenCalledWith(base.id, bill);
+    expect(onRefresh).toHaveBeenCalled();
   });
 
   it('drops the edit on Escape without writing', async () => {
