@@ -85,6 +85,8 @@ export interface YearFlowArgs {
   otherIncomeFor: (person: number, year: number) => number;
   expenses: number;
   mortgage: number;
+  /** Per person, money outside super offsetting a home loan: it earns nothing. */
+  idleCash: number[];
   /** Untaxed money received this year, such as an inheritance. */
   oneOff: number;
   /** Spend any surplus and make no voluntary super contribution. */
@@ -326,7 +328,9 @@ export function yearFlows(args: YearFlowArgs): YearFlows {
   const taxableInvestment = new Array<number>(count).fill(0);
   for (let i = 0; i < count; i++) {
     const start = balances.nonSuper[i];
-    const earnings = Math.max(0, start + nonSuperFlow[i] / 2) * args.growth;
+    const earnings =
+      Math.max(0, start + nonSuperFlow[i] / 2 - (args.idleCash[i] ?? 0)) *
+      args.growth;
     const withdrawn = Math.max(0, -nonSuperFlow[i]);
     const indexing = inputs.capitalGains.indexationFrom2027;
     let sold: RealisedGain;
