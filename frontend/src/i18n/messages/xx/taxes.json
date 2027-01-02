@@ -463,7 +463,9 @@
         "allTypes": "[XX-All types-XX]",
         "showing": "[XX-Showing {shown, number} of {total, number}-XX]",
         "noMatch": "[XX-No transactions match the filters.-XX]",
-        "subtotal": "[XX-Subtotal shown: {amount}-XX]"
+        "subtotal": "[XX-Subtotal shown: {amount}-XX]",
+        "link": "[XX-Link-XX]",
+        "view": "[XX-View-XX]"
       },
       "paidTransactions": {
         "title": "[XX-Transactions behind tax already paid ({count, number})-XX]",
@@ -484,7 +486,9 @@
         "allTypes": "[XX-All types-XX]",
         "showing": "[XX-Showing {shown, number} of {total, number}-XX]",
         "noMatch": "[XX-No transactions match the filters.-XX]",
-        "subtotal": "[XX-Subtotal shown: {amount}-XX]"
+        "subtotal": "[XX-Subtotal shown: {amount}-XX]",
+        "link": "[XX-Link-XX]",
+        "view": "[XX-View-XX]"
       },
       "sections": {
         "income": "[XX-Taxable income-XX]",

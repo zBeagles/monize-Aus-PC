@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { CollapsibleSummary } from '@/components/ui/CollapsibleSummary';
@@ -8,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Select } from '@/components/ui/Select';
-import { SortableTh, TABLE_BODY_CLASS, TABLE_CLASS, Td } from '@/components/ui/Table';
+import { SortableTh, TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -37,6 +38,16 @@ const TABLES = {
 
 type SortField = 'date' | 'payee' | 'category' | 'type' | 'amount';
 type KindFilter = 'all' | TaxIncomeTransaction['kind'];
+
+/** Where a row is kept: its register transaction, else the page that holds it. */
+function rowLink(row: TaxIncomeTransaction): string {
+  if (row.transactionId) {
+    return `/transactions?targetTransactionId=${encodeURIComponent(row.transactionId)}`;
+  }
+  return row.kind === 'tfn' || row.kind === 'franking'
+    ? '/taxes/investment-tax-statements'
+    : '/investments';
+}
 
 /** Every row behind a figure of the estimate, folded until the reader opens it. */
 export function TaxEstimateTransactions({
@@ -179,6 +190,7 @@ export function TaxEstimateTransactions({
                     {header('category')}
                     {header('type')}
                     {header('amount', 'right')}
+                    <Th align="right">{t('link')}</Th>
                   </tr>
                 </thead>
                 <tbody className={TABLE_BODY_CLASS}>
@@ -197,6 +209,11 @@ export function TaxEstimateTransactions({
                       <Td>{t(row.kind)}</Td>
                       <Td align="right" className="tabular-nums whitespace-nowrap">
                         {formatCurrency(row.amount, 'AUD')}
+                      </Td>
+                      <Td align="right" className="whitespace-nowrap">
+                        <Link href={rowLink(row)} className="text-blue-600 hover:underline dark:text-blue-400">
+                          {t('view')}
+                        </Link>
                       </Td>
                     </tr>
                   ))}

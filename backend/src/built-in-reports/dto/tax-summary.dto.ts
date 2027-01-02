@@ -62,6 +62,8 @@ export class TaxStatementTotals {
 export class TaxIncomeTransaction {
   /** The row's own id, unique within one response. */
   id: string;
+  /** The register transaction to open; `null` where the row has none. */
+  transactionId: string | null;
   kind: "income" | "deduction" | "withheld" | "tfn" | "franking";
   /** `YYYY-MM-DD`. */
   date: string;

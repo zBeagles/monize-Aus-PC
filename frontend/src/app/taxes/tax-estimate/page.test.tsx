@@ -109,8 +109,8 @@ describe('TaxEstimatePage', () => {
     get.mockResolvedValue(
       answer({
         incomeTransactions: [
-          { id: 'r1', kind: 'income', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'Salary', amount: 5000 },
-          { id: 'r2', kind: 'deduction', date: '2026-08-01', payee: 'Union', description: 'Fees', categoryName: 'Dues', amount: -120 },
+          { id: 'r1', transactionId: 'tx1', kind: 'income', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'Salary', amount: 5000 },
+          { id: 'r2', transactionId: null, kind: 'deduction', date: '2026-08-01', payee: 'Union', description: 'Fees', categoryName: 'Dues', amount: -120 },
         ],
       }),
     );
@@ -126,7 +126,7 @@ describe('TaxEstimatePage', () => {
 
   it('sorts and filters the listed transactions', async () => {
     const row = (id: string, kind: 'income' | 'deduction', payee: string, amount: number) => ({
-      id, kind, date: `2026-07-0${id}`, payee, description: null, categoryName: kind, amount,
+      id, transactionId: null, kind, date: `2026-07-0${id}`, payee, description: null, categoryName: kind, amount,
     });
     get.mockResolvedValue(
       answer({
@@ -153,14 +153,18 @@ describe('TaxEstimatePage', () => {
     get.mockResolvedValue(
       answer({
         taxPaidTransactions: [
-          { id: 'p1', kind: 'withheld', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'PAYG', amount: 1200 },
-          { id: 'p2', kind: 'franking', date: '2027-06-30', payee: 'Big Bank', description: null, categoryName: 'Investment tax statement', amount: 30 },
+          { id: 'p1', transactionId: 'tx9', kind: 'withheld', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'PAYG', amount: 1200 },
+          { id: 'p2', transactionId: null, kind: 'franking', date: '2027-06-30', payee: 'Big Bank', description: null, categoryName: 'Investment tax statement', amount: 30 },
         ],
       }),
     );
     render(<TaxEstimatePage />);
     fireEvent.click(await screen.findByRole('button', { name: /behind tax already paid \(2\)/ }));
     expect(screen.getByText('Subtotal shown: $1,230.00')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'View' }).map((a) => a.getAttribute('href'))).toEqual([
+      '/transactions?targetTransactionId=tx9',
+      '/taxes/investment-tax-statements',
+    ]);
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'franking' } });
     expect(screen.queryByText('Acme Payroll')).not.toBeInTheDocument();
     expect(screen.getByText('Big Bank')).toBeInTheDocument();

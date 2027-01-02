@@ -264,7 +264,12 @@ describe("TaxRecurringReportsService", () => {
 
       it("lists withholding rows and statement credits as tax already paid", async () => {
         scopedManager.query.mockResolvedValue([
-          { ...rows[2], row_id: "w1", transaction_date: "2025-07-15" },
+          {
+            ...rows[2],
+            row_id: "w1",
+            link_transaction_id: "tx1",
+            transaction_date: "2025-07-15",
+          },
           {
             category_id: null,
             currency_code: "USD",
@@ -289,6 +294,10 @@ describe("TaxRecurringReportsService", () => {
         ).toEqual([
           ["w1", "withheld", 300],
           ["s1:franking", "franking", 30],
+        ]);
+        expect(result.taxPaidTransactions.map((t) => t.transactionId)).toEqual([
+          "tx1",
+          null,
         ]);
       });
 

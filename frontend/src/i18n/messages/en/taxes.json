@@ -463,7 +463,9 @@
         "allTypes": "All types",
         "showing": "Showing {shown, number} of {total, number}",
         "noMatch": "No transactions match the filters.",
-        "subtotal": "Subtotal shown: {amount}"
+        "subtotal": "Subtotal shown: {amount}",
+        "link": "Link",
+        "view": "View"
       },
       "paidTransactions": {
         "title": "Transactions behind tax already paid ({count, number})",
@@ -484,7 +486,9 @@
         "allTypes": "All types",
         "showing": "Showing {shown, number} of {total, number}",
         "noMatch": "No transactions match the filters.",
-        "subtotal": "Subtotal shown: {amount}"
+        "subtotal": "Subtotal shown: {amount}",
+        "link": "Link",
+        "view": "View"
       },
       "sections": {
         "income": "Taxable income",

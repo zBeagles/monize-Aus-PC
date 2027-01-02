@@ -83,6 +83,8 @@ export interface TaxEstimateDivision293 {
 /** A row behind the recorded income or deductions. */
 export interface TaxIncomeTransaction {
   id: string;
+  /** The register transaction to open; null where the row has none. */
+  transactionId: string | null;
   kind: 'income' | 'deduction' | 'withheld' | 'tfn' | 'franking';
   date: string;
   /** The payee, or the security for an investment row. */

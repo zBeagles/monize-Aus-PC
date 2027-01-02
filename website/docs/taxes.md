@@ -167,6 +167,8 @@ Under the **Taxable income** section, press **Show transactions** to list every 
 
 Click a column heading to sort by it, and click it again to reverse the order. **Search** matches the payee, description and category, and you can also narrow the list by category and by type (income or deduction). **Subtotal shown** adds up the rows currently listed, with deductions taken off. The sort is remembered; the filters are not.
 
+Each line in these lists has a **View** link. It opens that transaction in the register, or the Investments page for an investment row with no cash transaction, or Investment Tax Statements for a statement line.
+
 ### Where tax already paid comes from
 
 Click the **Already paid** heading to fold the section; folded, it still shows the total.

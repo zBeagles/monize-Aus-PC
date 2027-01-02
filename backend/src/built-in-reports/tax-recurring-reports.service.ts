@@ -355,7 +355,8 @@ export class TaxRecurringReportsService {
         COALESCE(ts.id, t.id) AS row_id,
         t.transaction_date::text AS transaction_date,
         t.payee_name AS payee_name,
-        COALESCE(ts.memo, t.description) AS description
+        COALESCE(ts.memo, t.description) AS description,
+        t.id AS link_transaction_id
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -385,10 +386,14 @@ export class TaxRecurringReportsService {
         p.id AS row_id,
         p.transaction_date::text AS transaction_date,
         ps.name::text AS payee_name,
-        p.memo AS description
+        p.memo AS description,
+        -- The posting's cash row in the register, where it moved any.
+        COALESCE(pit.transaction_id, pis.transaction_id) AS link_transaction_id
       FROM ${investmentCategoryPostingsSql()} p
       LEFT JOIN accounts pa ON pa.id = p.investment_account_id
       LEFT JOIN securities ps ON ps.id = p.security_id
+      LEFT JOIN investment_transactions pit ON pit.id = p.investment_transaction_id
+      LEFT JOIN transaction_splits pis ON pis.id = pit.transaction_split_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: lastRow, excludeSuperFunds: true })}
         -- A holding with a tax statement for the year reports the statement,
         -- not its recorded distributions (docs/specs/investment-tax-statements.md
@@ -419,7 +424,8 @@ export class TaxRecurringReportsService {
         s.id AS row_id,
         NULL::text AS transaction_date,
         sec.name::text AS payee_name,
-        NULL::text AS description
+        NULL::text AS description,
+        NULL::uuid AS link_transaction_id
       FROM investment_tax_statements s
       JOIN accounts sa ON sa.id = s.account_id
       LEFT JOIN securities sec ON sec.id = s.security_id
@@ -440,6 +446,7 @@ export class TaxRecurringReportsService {
       transaction_date?: string | null;
       payee_name?: string | null;
       description?: string | null;
+      link_transaction_id?: string | null;
     }
 
     // One person's view (docs/specs/household-members.md section 3): the
@@ -615,6 +622,7 @@ export class TaxRecurringReportsService {
       amount: number,
     ): TaxIncomeTransaction => ({
       id: row.row_id ?? "",
+      transactionId: row.link_transaction_id ?? null,
       kind,
       date: row.transaction_date ?? "",
       payee: row.payee_name ?? null,
