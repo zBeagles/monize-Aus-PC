@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@/test/render';
 import { NetWorthReport } from './NetWorthReport';
 
@@ -66,12 +66,17 @@ async function renderReport() {
 describe('NetWorthReport custom date entry', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers();
+    // Only the clock is faked, so a partial date completes in a fixed year while
+    // `waitFor`'s timers still run.
+    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 8, 3)); // 2026-09-03
   });
 
-  it('keeps focus in the start date field across the reload the date change causes', async () => {
+  afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('keeps focus in the start date field across the reload the date change causes', async () => {
     await renderReport();
 
     const startDate = screen.getByLabelText('Start Date') as HTMLInputElement;
@@ -101,9 +106,6 @@ describe('NetWorthReport custom date entry', () => {
   });
 
   it('keeps focus while a partial date is being typed, and completes it on blur', async () => {
-    vi.useRealTimers();
-    // A date typed without a year takes the current one, so the day stays fixed.
-    vi.setSystemTime(new Date(2026, 8, 3));
     await renderReport();
 
     const startDate = screen.getByLabelText('Start Date') as HTMLInputElement;
@@ -121,12 +123,12 @@ describe('NetWorthReport custom date entry', () => {
 
     await waitFor(() => {
       expect((screen.getByLabelText('Start Date') as HTMLInputElement).value)
-        .toBe('09/14/2026');
+        // A month and day with no year take the current one (the timers are real).
+        .toBe(`09/14/${new Date().getFullYear()}`);
     });
   });
 
   it('shows the report again once the reload lands, with the controls never having gone', async () => {
-    vi.useRealTimers();
     await renderReport();
 
     const startDate = screen.getByLabelText('Start Date') as HTMLInputElement;

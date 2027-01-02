@@ -128,9 +128,8 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
       onMissing: "null",
     },
   ],
-  // The nullable source FK is modeled by the entity and covered by the live-FK
-  // integration guard. A reminder retains its template after source deletion;
-  // the cron stops it when it sees the null reference.
+  // The entity models this nullable source FK. A reminder keeps its template
+  // after source deletion; the cron stops it on the null reference.
   notification_reminders: [
     {
       column: "source_notification_id",
@@ -142,6 +141,7 @@ const REFS: Record<string, RefRule[]> = withSharedSupportRefs({
     { column: "linked_account_id", refTable: "accounts", onMissing: "null" },
     accountLink("linked_loan_account_id"),
     accountLink("offset_loan_account_id"),
+    accountLink("secured_asset_account_id"),
     { column: "source_account_id", refTable: "accounts", onMissing: "null" },
     { column: "institution_id", refTable: "institutions", onMissing: "null" },
     {

@@ -241,7 +241,6 @@ function createExistingAccount(overrides: Partial<Account> = {}): Account {
     scheduledTransactionId: null,
     assetCategoryId: null,
     dateAcquired: null,
-    linkedLoanAccountId: null,
     mortgageType: 'ANNUITY',
     termMonths: null,
     termEndDate: null,
@@ -968,6 +967,60 @@ describe('AccountForm', () => {
     const select = getSelectByLabel(/^Payment From Account/);
     await waitFor(() => {
       expect(select.value).toBe('chq-2');
+    });
+  });
+
+  describe('secured property', () => {
+    const house = createExistingAccount({ id: 'house-1', name: 'House', accountType: 'ASSET', isClosed: false });
+    const assetSelect = () => screen.getByLabelText('Property this loan is secured on') as HTMLSelectElement;
+    const clickUpdate = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Update Account/i }));
+      });
+      await waitFor(() => expect(mockOnSubmit).toHaveBeenCalled());
+      return mockOnSubmit.mock.calls[0][0];
+    };
+    const renderMortgage = (securedAssetAccountId: string | null) =>
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'MORTGAGE', securedAssetAccountId })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+
+    beforeEach(() => {
+      (accountsApi.getAll as ReturnType<typeof vi.fn>).mockResolvedValue([
+        house,
+        createExistingAccount({ id: 'chq-9', name: 'Other cheque' }),
+        { ...house, id: 'joint-1', name: 'Joint house', isJoint: true },
+      ]);
+    });
+
+    it('offers the property on a line of credit', async () => {
+      render(
+        <AccountForm
+          account={createExistingAccount({ accountType: 'LINE_OF_CREDIT', securedAssetAccountId: 'house-1' })}
+          onSubmit={mockOnSubmit}
+          onCancel={mockOnCancel}
+        />,
+      );
+      await waitFor(() => expect(assetSelect().value).toBe('house-1'));
+      expect((await clickUpdate()).securedAssetAccountId).toBe('house-1');
+    });
+
+    it('offers asset accounts only and sends the stored link', async () => {
+      renderMortgage('house-1');
+      await waitFor(() => expect(assetSelect().value).toBe('house-1'));
+      expect(Array.from(assetSelect().options).map((o) => o.text)).toEqual(['None', 'House']);
+      expect((await clickUpdate()).securedAssetAccountId).toBe('house-1');
+    });
+
+    it('sends null when cleared', async () => {
+      renderMortgage('house-1');
+      await waitFor(() => expect(assetSelect().value).toBe('house-1'));
+      fireEvent.change(assetSelect(), { target: { value: '' } });
+      expect((await clickUpdate()).securedAssetAccountId).toBeNull();
     });
   });
 
@@ -1780,7 +1833,6 @@ describe('AccountForm', () => {
     const account = createExistingAccount({
       accountType: 'ASSET',
       dateAcquired: '2022-01-01T00:00:00Z',
-      linkedLoanAccountId: null,
     });
     render(<AccountForm account={account} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
     await waitFor(() => {

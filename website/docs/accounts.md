@@ -160,6 +160,10 @@ For example, a $500,000 mortgage at 6% with a monthly repayment of $3,000 and $5
 > [!NOTE]
 > Moving money between the offset account and anywhere else is an ordinary transfer: it changes the offset balance, not the loan. Only the scheduled repayment changes the loan. Where Monize estimates a loan's rate from interest you have already booked, it divides by the whole amount owing, so on a loan with an offset the estimate reads lower than your real rate; keep the loan's rate set to the one your lender charges.
 
+### Split loans
+
+For a split rate home loan, create two separate loans (for example one fixed, one variable), each with its own balance, rate and repayment. Then connect both to the same property: edit each loan and choose your asset (or Other) account under **Property this loan is secured on**. The property's [Equity panel](#assets) lists both loans with each balance, the total owed and your equity.
+
 ### Payment Matching
 
 If your bank posts one undivided debit for each mortgage or loan installment, turn on **Match imported bank payments** and enter a **Payee pattern** (with a `*` wildcard, for example `*MY BANK*`) and an optional **Description pattern**. When an imported or synced bank row matches, Monize splits it into principal and interest, books it as the installment, and marks the scheduled payment as paid, instead of you ending up with a duplicate. Turning this on turns off auto-posting on the linked bill, because the bank's own row is what gets matched.
@@ -317,7 +321,7 @@ Crypto wallets open this page too, with every figure in the coin (see [Cryptocur
 - **Current Value**, **Purchase Value**, **Total Appreciation**, and the **Annualized** rate
 - A **Value History** chart
 - **Update Value**, to record a new valuation as of a date
-- An **Equity** panel when the asset is linked to its financing loan (for example, a house linked to its mortgage), showing value minus outstanding debt and equity over time. Use **Link Loan** to link one
+- An **Equity** panel for the loans, mortgages and lines of credit secured on the asset: each balance owed, the total, the value minus that total, and equity over time. Use **Link Loan** to add a loan and **Unlink** to remove one. If a loan is in another currency, its balance is converted for the totals and the over-time chart is not shown; if a rate is missing, equity is shown as unavailable.
 
 ![The detail page of an asset linked to its loan](images/account-asset-detail.png)
 
@@ -403,7 +407,7 @@ It works like a bank account everywhere else too:
 - **Reconciliation** -- reconcile the wallet against the balance your wallet software or exchange shows (see [Account Reconciliation](#account-reconciliation))
 - **Net worth and reports** -- the balance is converted to your home currency at the coin's exchange rate for each date, in the Dashboard, net worth, and every report. If the coin has no exchange rate, its value is shown as unknown and the page names the missing rate; it is never counted as zero
 
-A wallet is not a bank account in three ways: it cannot be linked to [bank sync](settings-and-security.md#bank-sync), it is not offered as the funding account of an investment transaction (a trade settles in an ordinary currency), and when it is shared as a [joint account](shared-access.md#which-account-types-can-be-written-to) the other person can read it but not write to it. A QIF export writes it as an asset account (`!Type:Oth A`), because QIF has no wallet type.
+A wallet is not a bank account in two ways: it is not offered as the funding account of an investment transaction (a trade settles in an ordinary currency), and when it is shared as a [joint account](shared-access.md#which-account-types-can-be-written-to) the other person can read it but not write to it. A QIF export writes it as an asset account (`!Type:Oth A`), because QIF has no wallet type.
 
 ### Buying Coin
 
@@ -472,7 +476,7 @@ Closed accounts are hidden from transaction dropdowns and from the account list'
 
 ### Deleting Accounts
 
-Monize refuses to delete an account that anything else still uses. The message gives a count for each kind of item, with a link to where you can see them: transactions, investment transactions, holdings, bills and deposits, budget lines, bank sync links, shared-expense integrations, GEM strategies, linked loan accounts, rules, custom reports, investment reports, email receipt profiles, Monte Carlo scenarios and budgets. The scheduled-transaction check covers a bill or deposit paid from the account, a transfer into it, an investment funded from it, and a split line (or a changed upcoming occurrence's split line) that transfers into it. If an account has transactions, you must either delete the transactions first or close the account instead. If a bill or deposit uses it, delete that schedule or change it to another account first, or close the account instead. A loan or mortgage's own scheduled payment is the exception: it is deleted together with the account. Deleting an investment account deletes both of its ledgers.
+Monize refuses to delete an account that anything else still uses. The message gives a count for each kind of item, with a link to where you can see them: transactions, investment transactions, holdings, bills and deposits, budget lines, shared-expense integrations, GEM strategies, linked loan accounts, rules, custom reports, investment reports, email receipt profiles, Monte Carlo scenarios and budgets. The scheduled-transaction check covers a bill or deposit paid from the account, a transfer into it, an investment funded from it, and a split line (or a changed upcoming occurrence's split line) that transfers into it. If an account has transactions, you must either delete the transactions first or close the account instead. If a bill or deposit uses it, delete that schedule or change it to another account first, or close the account instead. A loan or mortgage's own scheduled payment is the exception: it is deleted together with the account. Deleting an investment account deletes both of its ledgers.
 
 ---
 

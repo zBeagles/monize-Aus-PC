@@ -282,6 +282,13 @@ export async function productionConstraintsFor(
 }
 
 /**
+ * Bank sync was removed: its tables are kept in `schema.sql` so no data is
+ * dropped, but no entity declares them. The harness has them only as far as a
+ * replayed migration builds them, so production's later CHECKs cannot apply.
+ */
+export const RETIRED_TABLE = /^bank_sync_/;
+
+/**
  * Adds to a `synchronize`-built database every production unique key and CHECK
  * it lacks, on the tables it has (schema.sql may legitimately be ahead of the
  * entities by a table). Matched by definition, not name, so a key an entity
@@ -315,7 +322,13 @@ export async function applyProductionConstraints(
   );
 
   for (const constraint of wanted) {
-    if (!tables.has(constraint.table) || have.has(constraint.key)) continue;
+    if (
+      !tables.has(constraint.table) ||
+      have.has(constraint.key) ||
+      RETIRED_TABLE.test(constraint.table)
+    ) {
+      continue;
+    }
     try {
       const stale = indexByName.get(constraint.name);
       if (constraint.kind === "unique-index" && stale) {

@@ -112,7 +112,7 @@ written** -- not your current one.
 
 ### 2. The recovery key (your PC)
 
-Monize keeps a key on your PC that encrypts what the database holds: AI provider and Google Places API keys, mailbox, bank sync and off-site storage credentials, and your backup key. Windows keeps it locked to your account. The tray menu's **Export recovery key...** gives you a copy; see [The Recovery Key](windows.md#the-recovery-key).
+Monize keeps a key on your PC that encrypts what the database holds: AI provider and Google Places API keys, mailbox and off-site storage credentials, and your backup key. Windows keeps it locked to your account. The tray menu's **Export recovery key...** gives you a copy; see [The Recovery Key](windows.md#the-recovery-key).
 
 The recovery key does not unlock a backup file, and having it does not rescue a backup whose password you have forgotten. Restoring a backup onto a new PC needs only the backup file and its password.
 
@@ -349,7 +349,7 @@ A backup includes all of your own data:
 
 API keys are stored encrypted with the key on your PC, which cannot travel with the file, so a backup carries them decrypted and the restoring server encrypts them again under its own key. That is one more reason to keep backups encrypted.
 
-**Not included:** your login itself (password, two-factor secrets, trusted devices, sessions and personal access tokens), the people you [share with](shared-access.md) and your [emergency access](emergency-access.md) settings, connected mailboxes and the emails received from them, bank sync connections, the shared market exchange rates (after a restore, Monize fetches the rate history your restored accounts need in the background; see [Currency Management](currency-management.md)), the undo history, and caches Monize can rebuild. After restoring on a new server, sign in with your existing credentials and set those up again.
+**Not included:** your login itself (password, two-factor secrets, trusted devices, sessions and personal access tokens), the people you [share with](shared-access.md) and your [emergency access](emergency-access.md) settings, connected mailboxes and the emails received from them, the shared market exchange rates (after a restore, Monize fetches the rate history your restored accounts need in the background; see [Currency Management](currency-management.md)), the undo history, and caches Monize can rebuild. After restoring on a new server, sign in with your existing credentials and set those up again.
 
 ---
 

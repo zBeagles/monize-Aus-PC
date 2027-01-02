@@ -141,7 +141,6 @@ export async function pairFileRows(
     userId,
     accountId,
     incoming,
-    { excludeBankSynced: false },
   );
   return matchPossibleDuplicates(
     incoming,

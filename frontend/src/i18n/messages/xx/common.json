@@ -337,7 +337,6 @@
       "gemStrategies": "[XX-{count, plural, one {# GEM strategy} other {# GEM strategies}}-XX]",
       "securityDocuments": "[XX-{count, plural, one {# security document} other {# security documents}}-XX]",
       "superFundOptions": "[XX-{count, plural, one {# super investment option} other {# super investment options}}-XX]",
-      "bankSyncLinks": "[XX-{count, plural, one {# bank sync link} other {# bank sync links}}-XX]",
       "sharedIntegrations": "[XX-{count, plural, one {# shared integration} other {# shared integrations}}-XX]",
       "linkedAccounts": "[XX-{count, plural, one {# linked account} other {# linked accounts}}-XX]",
       "securities": "[XX-{count, plural, one {# security} other {# securities}}-XX]"

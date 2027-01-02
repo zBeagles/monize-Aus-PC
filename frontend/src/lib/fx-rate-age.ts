@@ -1,4 +1,15 @@
-import { daysBetweenYmd } from '@/lib/bank-sync-link-defaults';
+const YMD = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Whole calendar days from `from` to `to` (both `YYYY-MM-DD`), or null when either is not a date. */
+function daysBetweenYmd(from: string, to: string): number | null {
+  const a = YMD.exec(from);
+  const b = YMD.exec(to);
+  if (!a || !b) return null;
+  // Read from the digits through UTC, so no timezone or DST shift moves a day.
+  const start = Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]));
+  const end = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
+  return Math.round((end - start) / 86_400_000);
+}
 
 /**
  * The oldest stored exchange rate the client converts at, in whole days.

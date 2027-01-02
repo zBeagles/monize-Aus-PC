@@ -80,17 +80,6 @@ const WITH_CONTEXT_ALLOWLIST = [
   // the backup's own timestamps. It moved here from `backup.service.ts` when
   // issue #1092 split the restore out; the facade no longer touches the module.
   "src/backup/backup-restore.service.ts",
-  // Daily bank sync: a system-context fan-out over users with an active,
-  // auto-sync connection, then a per-user body (withUserContext) that claims the
-  // day and syncs that user's linked bank accounts. No request behind it
-  // (docs/specs/bank-sync.md section 8).
-  "src/bank-sync/bank-sync-cron.service.ts",
-  // Daily consent reminders: a system-context fan-out over the connections
-  // whose consent ends within the window (and the users' timezones), then a
-  // per-user body (withUserContext) that writes the reminder or expiry notice and
-  // moves an elapsed `active` connection to `expired`. No request behind it
-  // (docs/specs/bank-sync-notifications.md section 4).
-  "src/bank-sync/bank-sync-consent-reminder.service.ts",
   // Warranty expiry reminders: a daily cron with no request behind it, so a
   // system-context fan-out over every user's unarchived warranties near their
   // expiry (and every user's timezone), then a per-user body (withUserContext)

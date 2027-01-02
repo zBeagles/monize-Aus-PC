@@ -314,7 +314,7 @@ test("account-credit-card-detail", async () => {
 
 test("account-asset-detail", async () => {
   await openPage(`/accounts/${ids.vehicle}`);
-  await expect(page.getByText("Linked to Car Loan")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Car Loan" })).toBeVisible();
   await chartDrawn();
   await settled();
   await docShot(page, "account-asset-detail");

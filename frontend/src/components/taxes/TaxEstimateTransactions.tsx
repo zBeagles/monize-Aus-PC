@@ -13,6 +13,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { compareValues, useSortableTable } from '@/hooks/useSortableTable';
+import { sumMoney } from '@/lib/format';
 import { searchIncludes } from '@/lib/helpers/search-match';
 import type { TaxIncomeTransaction } from '@/types/tax-estimate';
 
@@ -133,11 +134,21 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
                 ]}
               />
             </div>
-            <p className="px-4 pb-2 text-sm text-gray-600 dark:text-gray-400" role="status">
-              {shown.length === 0
-                ? t('noMatch')
-                : t('showing', { shown: shown.length, total: rows.length })}
-            </p>
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 px-4 pb-2 text-sm"
+              role="status"
+            >
+              <span className="text-gray-600 dark:text-gray-400">
+                {shown.length === 0
+                  ? t('noMatch')
+                  : t('showing', { shown: shown.length, total: rows.length })}
+              </span>
+              <span className="font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                {t('subtotal', {
+                  amount: formatCurrency(sumMoney(shown.map((row) => row.amount)), 'AUD'),
+                })}
+              </span>
+            </div>
             <div className="overflow-x-auto">
               <table className={TABLE_CLASS}>
                 <thead>

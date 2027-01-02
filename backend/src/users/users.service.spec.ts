@@ -1314,7 +1314,6 @@ describe("UsersService", () => {
           payeeContactLookupEnabled: false,
         });
         for (const statement of [
-          "UPDATE bank_sync_connections SET auto_sync = false",
           "UPDATE email_receipt_mailboxes SET enabled = false",
         ]) {
           expect(mockQueryRunner.query).toHaveBeenCalledWith(
@@ -1340,7 +1339,7 @@ describe("UsersService", () => {
         allowExternalLookups: true,
       });
       expect(mockQueryRunner.query).not.toHaveBeenCalledWith(
-        expect.stringContaining("bank_sync_connections"),
+        expect.stringContaining("email_receipt_mailboxes"),
         expect.anything(),
       );
     });

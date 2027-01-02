@@ -67,6 +67,11 @@ export interface CsvColumnMappingConfig {
   subcategory?: number;
   memo?: number;
   referenceNumber?: number;
+  /**
+   * The bank's own id for the row. It is stored like an OFX `FITID`, so a later
+   * export of the same rows skips them (`ofx-external-id.ts`).
+   */
+  bankIdColumn?: number;
   tags?: number;
   reconciliationStatus?: number;
   dateFormat: string;
@@ -1770,6 +1775,7 @@ export function parseCsv(
       payee,
       memo,
       number: referenceNumber,
+      fitId: getField(row, config.bankIdColumn) || undefined,
       cleared: normalizedStatus === "CLEARED",
       reconciled: normalizedStatus === "RECONCILED",
       void: normalizedStatus === "VOID",

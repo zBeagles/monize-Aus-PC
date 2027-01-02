@@ -498,6 +498,7 @@ export const DEFERRED_FK_COLUMNS: Readonly<Record<string, readonly string[]>> =
       // Self-referential, like the asset link: an offset account can sort
       // before the loan it offsets.
       "offset_loan_account_id",
+      "secured_asset_account_id",
       "scheduled_transaction_id",
       "principal_category_id",
       "interest_category_id",
@@ -562,6 +563,7 @@ export const DEFERRED_FK_REPAIRS: ReadonlyArray<DeferredFkRepair> = [
   { table: "accounts", column: "source_account_id" },
   { table: "accounts", column: "linked_loan_account_id" },
   { table: "accounts", column: "offset_loan_account_id" },
+  { table: "accounts", column: "secured_asset_account_id" },
   { table: "accounts", column: "scheduled_transaction_id" },
   { table: "accounts", column: "principal_category_id" },
   { table: "accounts", column: "interest_category_id" },

@@ -64,6 +64,7 @@ import {
 } from '@/lib/loan-fees';
 import type { LoanFeeInput } from '@/types/loan-fee';
 import { AssetFields } from './AssetFields';
+import { isSecurableAccountType } from '@/lib/asset-equity';
 import { DateInput } from '@/components/ui/DateInput';
 import { AccountOwnerSelect } from './AccountOwnerSelect';
 import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
@@ -199,6 +200,8 @@ const buildAccountSchema = (
   // A transaction or savings account's offset link: the loan or mortgage whose
   // interest its balance reduces. Empty means none.
   offsetLoanAccountId: z.string().optional(),
+  // A loan or mortgage's property; empty means none.
+  securedAssetAccountId: z.string().optional(),
   // The household member who owns the account; empty means joint.
   householdMemberId: z.string().optional(),
   // Payment matching (create only): the rule that settles the bank's own
@@ -316,9 +319,10 @@ export interface AccountFormInitialValues {
  */
 type AccountSubmitData = Omit<
   AccountFormData,
-  'offsetLoanAccountId' | 'householdMemberId' | 'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
+  'offsetLoanAccountId' | 'securedAssetAccountId' | 'householdMemberId' | 'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
 > & {
   offsetLoanAccountId?: string | null;
+  securedAssetAccountId?: string | null;
   householdMemberId?: string | null;
   prepaymentMode?: PrepaymentMode | null;
   paymentMatching?: PaymentMatching;
@@ -417,6 +421,7 @@ export function AccountForm({
   const [currenciesLoaded, setCurrenciesLoaded] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [offsetLoans, setOffsetLoans] = useState<Account[]>([]);
+  const [securityAssets, setSecurityAssets] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedAssetCategoryId, setSelectedAssetCategoryId] = useState<string>(account?.assetCategoryId || '');
   const [assetCategoryName, setAssetCategoryName] = useState<string>('');
@@ -512,6 +517,7 @@ export function AccountForm({
             ? Math.round(Number(account.originalPrincipal) * 100) / 100
             : undefined,
           offsetLoanAccountId: account.offsetLoanAccountId || undefined,
+          securedAssetAccountId: account.securedAssetAccountId || undefined,
           householdMemberId: account.householdMemberId || '',
         }
       : {
@@ -575,6 +581,7 @@ export function AccountForm({
         ...withoutMortgageType
       } = data;
       const isOffsetEligible = data.accountType === 'CHEQUING' || data.accountType === 'SAVINGS';
+      const isSecurable = isSecurableAccountType(data.accountType);
       let payload: AccountSubmitData =
         data.accountType === 'MORTGAGE' && mortgageType
           ? {
@@ -630,10 +637,14 @@ export function AccountForm({
         // Editing: an emptied offset link is sent as null so the server
         // unlinks it; omitting it would leave the stored link in place.
         payload.offsetLoanAccountId = isOffsetEligible ? data.offsetLoanAccountId || null : null;
+        payload.securedAssetAccountId = isSecurable ? data.securedAssetAccountId || null : null;
       } else if (isOffsetEligible && data.offsetLoanAccountId) {
         payload.offsetLoanAccountId = data.offsetLoanAccountId;
       } else {
         delete payload.offsetLoanAccountId;
+      }
+      if (!account && (!isSecurable || !data.securedAssetAccountId)) {
+        delete payload.securedAssetAccountId;
       }
       // The owner: on edit an emptied choice is sent as null (joint), so the
       // server clears it; on create an empty choice is simply omitted.
@@ -991,6 +1002,36 @@ export function AccountForm({
         .map((a) => ({ value: a.id, label: a.name })),
     ],
     [offsetLoans, watchedCurrency, account?.offsetLoanAccountId, t],
+  );
+
+  // The property a loan or mortgage may be secured on. A closed asset is only
+  // offered when it is the saved one, so a save does not silently unlink it.
+  const isSecurableType = isSecurableAccountType(watchedAccountType);
+  useEffect(() => {
+    if (!isSecurableType) return;
+    let cancelled = false;
+    accountsApi
+      .getAll(true)
+      .then((all) => {
+        if (!cancelled) setSecurityAssets((all ?? []).filter((a) => a.accountType === 'ASSET' || a.accountType === 'OTHER'));
+      })
+      .catch((error) => logger.error('Failed to load assets for the security link:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [isSecurableType]);
+  useEffect(() => {
+    if (securityAssets.length === 0) return;
+    setValue('securedAssetAccountId', getValues('securedAssetAccountId') ?? '');
+  }, [securityAssets, setValue, getValues]);
+  const securedAssetOptions = useMemo(
+    () => [
+      { value: '', label: t('form.securedAssetNone') },
+      ...securityAssets
+        .filter((a) => (!a.isClosed && !a.isJoint) || a.id === account?.securedAssetAccountId)
+        .map((a) => ({ value: a.id, label: a.name })),
+    ],
+    [securityAssets, account?.securedAssetAccountId, t],
   );
 
   // The payment-source select is uncontrolled and mounts before its options
@@ -1595,6 +1636,15 @@ export function AccountForm({
             setHasScheduledPayment(true);
             router.refresh();
           }}
+        />
+      )}
+
+      {isSecurableType && (
+        <Select
+          label={t('form.securedAsset')}
+          options={securedAssetOptions}
+          error={errors.securedAssetAccountId?.message}
+          {...register('securedAssetAccountId')}
         />
       )}
 

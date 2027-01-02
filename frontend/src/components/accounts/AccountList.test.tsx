@@ -94,7 +94,6 @@ function createAccount(overrides: Partial<Account> = {}): Account {
     scheduledTransactionId: null,
     assetCategoryId: null,
     dateAcquired: null,
-    linkedLoanAccountId: null,
     mortgageType: 'ANNUITY',
     termMonths: null,
     termEndDate: null,
@@ -1016,7 +1015,7 @@ describe('AccountList', () => {
           errors: [
             { kind: 'transactions', count: 4 },
             { kind: 'loanAccounts', count: 1, ids: ['loan-1'] },
-            { kind: 'bankSyncLinks', count: 1 },
+            { kind: 'sharedIntegrations', count: 1 },
           ],
         },
       },

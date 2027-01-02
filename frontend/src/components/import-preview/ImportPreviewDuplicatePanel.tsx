@@ -6,7 +6,7 @@ import { IMPORT_PREVIEW_HEADING_CLASS } from '@/components/import-preview/Import
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { previewAmount } from '@/lib/bank-sync-preview';
+import { previewAmount } from '@/lib/import-duplicates';
 import type { DuplicateChoice } from '@/lib/import-duplicates';
 import type { ImportDuplicateExisting } from '@/types/import-preview';
 

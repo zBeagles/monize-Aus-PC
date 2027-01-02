@@ -21,7 +21,7 @@ const ACTIVITY_WRITE_INTERVAL_MS = 5 * 60 * 1000;
 
 /**
  * The source of an authenticated request, from what it already carries: a
- * personal access token is `api`, `import` and `bank-sync` are their own, everything else is the app.
+ * personal access token is `api`, `import` is its own, everything else is the app.
  */
 export function requestSourceOf(
   url: string | undefined,
@@ -30,7 +30,6 @@ export function requestSourceOf(
   if (isPat) return "api";
   const path = (url ?? "").split("?")[0];
   if (/^\/api\/v\d+\/import(\/|$)/.test(path)) return "import";
-  if (/^\/api\/v\d+\/bank-sync(\/|$)/.test(path)) return "bank_sync";
   return "app";
 }
 

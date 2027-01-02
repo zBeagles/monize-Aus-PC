@@ -34,7 +34,10 @@
     "mnySingleFileOnly": "Import one Microsoft Money file at a time -- a .mny file holds a whole profile.",
     "kmySingleFileOnly": "Import one KMyMoney file at a time: a .kmy file holds a whole profile.",
     "unrecognizedXml": "{count, plural, one {This XML file is} other {These XML files are}} neither a KMyMoney file nor an OFX file, so nothing was imported: {names}. Choose the .kmy or .xml file KMyMoney saves, or an OFX or QFX bank statement.",
-    "duplicateCheckFailed": "Could not check the file for possible duplicates. Nothing was imported; try again."
+    "duplicateCheckFailed": "Could not check the file for possible duplicates. Nothing was imported; try again.",
+    "frolloNoRows": "This Frollo export has no transactions in it.",
+    "frolloMappingNotSaved": "Your account choices could not be saved for next time.",
+    "frolloMixedFiles": "Upload Frollo exports on their own. These files are not Frollo exports: {names}."
   },
   "page": {
     "title": "Import Transactions",
@@ -769,10 +772,10 @@
     "budgetsNotImported": "{count, plural, one {# budget was} other {# budgets were}} not imported. Monize creates budgets from your history instead.",
     "reportsNotImported": "{count, plural, one {# saved report was} other {# saved reports were}} not imported.",
     "onlineJobsNotImported": "{count, plural, one {# online transfer order was} other {# online transfer orders were}} not imported.",
-    "onlineBankingNotImported": "{count, plural, one {# account has} other {# accounts have}} online banking settings in KMyMoney; {count, plural, one {it was} other {they were}} not read, and you can set up bank sync in Monize.",
+    "onlineBankingNotImported": "{count, plural, one {# account has} other {# accounts have}} online banking settings in KMyMoney; {count, plural, one {it was} other {they were}} not read.",
     "accountNumbersNotImported": "{count, plural, one {# account has} other {# accounts have}} an account number or IBAN, which was not imported.",
     "payeeDetailsNotImported": "{count, plural, one {# payee has} other {# payees have}} details Monize has no place for (a reference number, bank account identifiers, a link pattern), or contact details Monize could not read; those details were not imported.",
-    "payeeMatchingDisabled": "{count, plural, one {# payee has} other {# payees have}} matching turned off in KMyMoney. Monize has no such setting: a later import or bank sync whose payee is exactly {count, plural, one {its name} other {one of these names}} still links to the payee.",
+    "payeeMatchingDisabled": "{count, plural, one {# payee has} other {# payees have}} matching turned off in KMyMoney. Monize has no such setting: a later import whose payee is exactly {count, plural, one {its name} other {one of these names}} still links to the payee.",
     "payeeMatchKeyNotImported": "{count, plural, one {# payee matching rule uses} other {# payee matching rules use}} a pattern Monize cannot reproduce exactly and {count, plural, one {was} other {were}} not imported. Add an alias to the payee in Monize if you still want one.",
     "payeeMatchCaseWidened": "{count, plural, one {# payee matching rule is} other {# payee matching rules are}} case-sensitive in KMyMoney. Monize aliases ignore case, so {count, plural, one {it also matches} other {these also match}} the same name in other capitals.",
     "payeeMatchKeyConflict": "{count, plural, one {# payee matching rule clashes} other {# payee matching rules clash}} with an alias or the name of another payee, which Monize does not allow, and {count, plural, one {was} other {were}} not imported.",
@@ -909,5 +912,30 @@
     "noPayee": "No payee",
     "back": "Back",
     "import": "Import"
+  },
+  "frollo": {
+    "title": "Match your Frollo accounts",
+    "intro": "This Frollo export is split by account. Choose where each one goes, or leave it out. Your choices are remembered, and you can change them here on any later import.",
+    "frolloAccount": "Frollo account",
+    "rows": "Transactions",
+    "importInto": "Import into",
+    "importIntoFor": "Account to import {name} into",
+    "skip": "Don't import",
+    "missingAccount": "Only accounts in the same currency are listed. If one is missing, add it on the Accounts page and upload the file again.",
+    "matchIds": "Automatically match transactions already imported",
+    "matchIdsHelp": "Skips a transaction with the same Frollo ID, date and amount. Untick it to review repeats yourself; those imports do not keep the ID."
+  },
+  "sources": {
+    "label": "What are you importing?",
+    "file": "Bank or money file",
+    "receipts": "PayPal or Amazon",
+    "frollo": "Frollo",
+    "reviewReceipts": "Review matched purchases in Email Receipts",
+    "frolloCard": {
+      "title": "Import a Frollo export",
+      "description": "Choose the CSV file exported from Frollo. Each Frollo account in it is matched to one of your accounts, or skipped, before anything is imported.",
+      "fileLabel": "Frollo export (.csv)",
+      "chooseFile": "Choose file"
+    }
   }
 }

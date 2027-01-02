@@ -94,10 +94,6 @@ const REFERENCE_DATA: ReadonlyArray<[string, string]> = [
     'help:',
     'the user guide bundled into the backend image; it is text from the release and no write the user can make changes it',
   ],
-  [
-    'bank-sync:',
-    "bank sync status, institutions and connections with their bank accounts: the bank's own balance and the sync outcome, none of it summed from Monize transactions. The sync routes drop it themselves and, when a row was written, the balance caches as well",
-  ],
 ];
 
 /** Prefix literals passed to any cache call, e.g. `'accounts:all'` -> `accounts:`. */

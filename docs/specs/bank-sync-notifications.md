@@ -1,5 +1,7 @@
 # Spec: bank sync notifications
 
+> **Removed.** The bank sync feature described here was deleted from the code because it cannot work in Australia. Kept as a record; its paths no longer exist.
+
 Status: **proposed, awaiting maintainer approval** of the two new categories
 and their default channels (`notification-preferences.md` section 12). The
 product decisions were made by the feature's requester on 2026-10-01: consent

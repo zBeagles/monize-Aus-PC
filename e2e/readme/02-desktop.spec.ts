@@ -81,7 +81,7 @@ test('mortgage, with the overpayment scenarios compared', async () => {
 
 test('vehicle, with its equity', async () => {
   await open(page, `/accounts/${ids.vehicle}`);
-  await expect(page.getByText('Linked to Car Loan')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Car Loan' })).toBeVisible();
   await chartDrawn(page);
   await scrollTo(page.getByRole('heading', { name: 'Value History' }));
   await shoot(page, 'account-asset');

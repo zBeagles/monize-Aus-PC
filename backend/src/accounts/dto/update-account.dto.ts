@@ -333,21 +333,21 @@ export class UpdateAccountDto {
 
   @ApiPropertyOptional({
     description:
-      "Linked loan/mortgage account ID for the asset equity view (null to unlink)",
-  })
-  @IsOptional()
-  @ValidateIf((o) => o.linkedLoanAccountId !== null)
-  @IsUUID()
-  linkedLoanAccountId?: string | null;
-
-  @ApiPropertyOptional({
-    description:
       "For a transaction or savings account: the loan or mortgage it is an offset account for (null to unlink). Its positive balance reduces the balance that loan's interest is charged on.",
   })
   @IsOptional()
   @ValidateIf((o) => o.offsetLoanAccountId !== null)
   @IsUUID()
   offsetLoanAccountId?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "For a loan, mortgage or line of credit: the asset or other account (property) it is secured on (null to unlink).",
+  })
+  @IsOptional()
+  @ValidateIf((o) => o.securedAssetAccountId !== null)
+  @IsUUID()
+  securedAssetAccountId?: string | null;
 
   @ApiPropertyOptional({
     description:

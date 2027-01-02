@@ -578,27 +578,6 @@ issuer to undo. A US Treasury security is read the same way (provider id
 other before the one write; a redirect, a non-200, an oversized body or a
 disagreement leaves no row.
 
-### Bank sync
-
-A bank sync reads from the provider and writes only to PostgreSQL, so the
-external call has no effect to undo; what it has to get right is the order
-(`docs/specs/bank-sync.md` section 7). Every provider call runs outside any
-transaction: the fetch first, then one `withScopedDb` write that inserts the
-ledger row (`ON CONFLICT DO NOTHING RETURNING`, INV-BANKSYNC-001) before each
-transaction row. A process that dies between the fetch and the write has
-written nothing, and the next sync fetches again. The per-account lease
-(`JobClaimType.BankSyncAccount`) is released in a `finally`; it saves the
-bank's unattended-read allowance, and the ledger, not the lease, is what keeps
-a race correct.
-
-Two calls do have an effect at the provider. Starting an authorization is
-preceded by durable state (the connection row with the state hash, EXT-001),
-so an authorization that the user never completes is a `pending` row, not an
-orphan. Disconnecting asks the provider to delete the session before the
-local delete, and does not block on the answer: a session the provider kept
-expires with its consent. The previous session after a re-authorization is
-revoked the same way.
-
 ### Payee contact enrichment
 
 `backend/src/payees/lookup/` looks a new payee's website, address, email and
@@ -767,9 +746,3 @@ replica whose INSERT returned a row emails), and the bill reminder (a lease plus
 a delivery record written after the send, keyed on the run's date and the set of
 bills). Section 5's grant-commit-after-delivery belongs in the same category.
 Those are the patterns the rest of this table should be closed by imitating.
-
-## SimpleFIN setup tokens (EXT-001 / EXT-003)
-
-SimplefinSetupService serializes setup/removal with a two-minute per-user JobClaimService lease. Before POSTing a one-time setup token, it commits a SHA-256 attempt marker. This marker means attempted, not connected: ambiguous timeout/crash outcomes are never automatically replayed. Existing job-claim retention applies; a person starts recovery using a fresh Bridge token. The claimed Access URL is encrypted and committed before a separate discovery read. If saving cannot be confirmed after claim, the response instructs the owner to check status and revoke the remote app token if needed. Discovery retries do not consume another setup token, and all reads spend a committed rolling-budget reservation before HTTP.
-
-The persistence transaction locks and verifies the current unexpired lease token before credential writes. Discovery locks the owned credential after HTTP and compares it with the credential used for the request; replacement/removal makes a stale response ineligible to reconcile. Local removal disables sync and preserves history, and makes no claim of remote revocation.

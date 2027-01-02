@@ -33,7 +33,6 @@ logos also need **Look up prices and exchange rates online**.
 | Bond data: NBP, Statistics Poland, obligacjeskarbowe.pl, TreasuryDirect, the US Bureau of Labor Statistics | You hold bonds whose rates Monize looks up | Nothing about you or your holdings: the requests fetch public tables |
 | Google's favicon service (`t2.gstatic.com`) | You enter a website for a payee or a financial institution, to show its logo | That website's address |
 | Google Places | The administrator sets a Google Places key, or you add your own, and you look up a payee's contact details | The payee's name |
-| Your bank, through SimpleFIN or Enable Banking | You link a bank account | What that service needs to sync it, including your access to it |
 | The AI provider you add (Anthropic, OpenAI, Ollama or another compatible service), or the one the administrator sets | You use the AI assistant or its insights | Your questions and the financial data needed to answer them |
 | Your mailbox (IMAP, Google or Microsoft) | You connect a mailbox to Email Receipts | Your mailbox credentials or sign-in, to read receipts from it |
 | The email server the administrator sets | Password resets, invitations and notifications by email | The email and its recipient |

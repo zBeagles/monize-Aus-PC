@@ -20,7 +20,8 @@ export { THROTTLE_MAX_MINUTES };
  * BUDGETS; the SCHEDULED_POST_FAILED alert and bill-due reminders for PAYMENTS).
  * SYSTEM is the admin infra alerts (backup, provider, SMTP): its email stays a
  * severity-driven admin fan-out that is not user-gated -- so SYSTEM exposes the
- * Windows channel only. See `docs/specs/notification-preferences.md`.
+ * Windows channel only. The two BANK_SYNC categories have no producer any more
+ * (the feature was removed), so they are not listed; their history still reads. See `docs/specs/notification-preferences.md`.
  */
 export const NOTIFICATION_PREFERENCE_CATEGORIES: readonly NotificationCategory[] =
   [
@@ -30,8 +31,6 @@ export const NOTIFICATION_PREFERENCE_CATEGORIES: readonly NotificationCategory[]
     NotificationCategory.BALANCES,
     NotificationCategory.INVESTMENTS,
     NotificationCategory.STRATEGIES,
-    NotificationCategory.BANK_SYNC,
-    NotificationCategory.BANK_SYNC_ACTIVITY,
     NotificationCategory.EMAIL_RECEIPTS,
     NotificationCategory.BONDS,
     NotificationCategory.AI_REVIEW,
@@ -120,9 +119,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     desktop: true,
   },
-  // Bank sync has no report-mode digest, so its report-email cell is not
-  // applicable (like SYSTEM's); the immediate email is a live control,
-  // read by the dispatch for every bank sync notification.
+  // Historic rows only: nothing raises these and the matrix does not list them.
   [NotificationCategory.BANK_SYNC]: {
     email: false,
     emailNotification: true,
@@ -167,7 +164,7 @@ export const NOTIFICATION_CATEGORY_CHANNELS: Record<
     emailNotification: true,
     desktop: true,
   },
-  // Security notices have no report-mode digest (like bank sync): the report
+  // Security notices have no report-mode digest: the report
   // email cell is not applicable, the immediate email is live.
   [NotificationCategory.SECURITY]: {
     email: false,
@@ -189,12 +186,10 @@ export interface CategoryChannelDefaults {
  * update did not name): a stored row always wins. Total over the enum, so a new
  * category is a decision made here, never an inherited default.
  *
- * Every category before bank sync defaults to the global rule, report email on
+ * A category defaults to the global rule, report email on
  * and everything interrupting off (`docs/specs/notification-preferences.md`
  * section 3); `notification-preference.service.spec.ts` pins them unchanged.
- * Bank sync is "by importance" (`docs/specs/bank-sync-notifications.md`
- * section 2): what needs the user's action interrupts by immediate email, what
- * only reports stays in the bell.
+ * SECURITY is the exception: it interrupts by immediate email.
  */
 const GLOBAL_DEFAULTS: CategoryChannelDefaults = {
   email: true,
@@ -226,8 +221,8 @@ export const NOTIFICATION_CATEGORY_DEFAULTS: Readonly<
   // Warranty reminders keep the global rule: the bell and the report email,
   // nothing interrupting until the user turns it on.
   [NotificationCategory.WARRANTIES]: GLOBAL_DEFAULTS,
-  // A security notice is important and infrequent, so it interrupts by default
-  // (like bank sync): immediate email on.
+  // A security notice is important and infrequent, so it interrupts by default:
+  // immediate email on.
   [NotificationCategory.SECURITY]: {
     email: true,
     emailNotification: true,

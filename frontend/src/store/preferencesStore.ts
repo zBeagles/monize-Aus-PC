@@ -63,7 +63,11 @@ export const usePreferencesStore = create<PreferencesState>()(
       // start false on every load so PreferencesLoader refetches for the
       // current effective user (e.g. the owner a delegate is acting as),
       // otherwise a delegate keeps their own stale cached preferences.
-      partialize: (state) => ({ preferences: state.preferences }),
+      // The Frollo matches name bank accounts and the import page fetches them
+      // itself, so they are not kept in the browser.
+      partialize: (state) => ({
+        preferences: state.preferences && { ...state.preferences, frolloAccountMappings: undefined },
+      }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

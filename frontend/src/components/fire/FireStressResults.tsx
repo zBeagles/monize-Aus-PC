@@ -30,7 +30,7 @@ function worstFirst(a: FireOutcome, b: FireOutcome): number {
 export function FireStressResults({ analysis, currency }: FireStressResultsProps) {
   const t = useTranslations('fire.stress');
   const { formatCurrency, formatCurrencyAxis, formatPercent, formatNumber } = useNumberFormat();
-  const { expected, crashes, history, random, retireYear } = analysis;
+  const { expected, crashes, inflationShock, history, random, retireYear } = analysis;
   const money = (v: number) => formatCurrency(v, currency);
   const ending = (o: FireOutcome) =>
     o.ranOutYear === null
@@ -81,6 +81,7 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
                   : t('crashLater', { year: String(c.crashYear), count: c.crashYear - retireYear }),
               outcome: c,
             })),
+            { key: 'inflationShock', label: t('inflationShock', { year: String(retireYear) }), outcome: inflationShock },
           ],
           t('columns.crash'),
         )}
