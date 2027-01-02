@@ -549,6 +549,8 @@ export class EmailReceiptPollService {
               AND r.mailbox_id = $2
               AND (
                 (r.status = 'unmatched'
+                  -- A match a person removed is not made again by itself.
+                  AND r.status_reason IS DISTINCT FROM 'unmatched_by_user'
                   AND r.received_at > CURRENT_TIMESTAMP - ($4::int * INTERVAL '1 day'))
                 OR (r.status = 'review'
                   -- A trade email has no bank transaction by design and its

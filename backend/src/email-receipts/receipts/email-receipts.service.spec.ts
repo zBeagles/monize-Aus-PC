@@ -1214,6 +1214,50 @@ describe("EmailReceiptsService.ignore", () => {
   });
 });
 
+describe("EmailReceiptsService.unmatch", () => {
+  const detailRow = {
+    ...row(),
+    body_text: "",
+    parsed: null,
+    candidate_transaction_ids: [],
+  };
+
+  it("takes the email off its transaction and closes its open request", async () => {
+    const { service, manager, receiptRepo } = setup();
+    receiptRepo.findOne.mockResolvedValue(
+      locked({ status: "review", transactionId: "tx-1" }),
+    );
+    manager.query.mockImplementation(async (sql: string) =>
+      sql.includes("FROM email_receipts r") ? [detailRow] : [],
+    );
+    await service.unmatch(USER, ID);
+    expect(receiptRepo.update).toHaveBeenCalledWith(
+      { id: ID, userId: USER },
+      expect.objectContaining({
+        status: "unmatched",
+        statusReason: "unmatched_by_user",
+        transactionId: null,
+        aiReviewRequestId: null,
+      }),
+    );
+    expect(
+      manager.query.mock.calls.some(([sql]) =>
+        String(sql).includes("SET status = 'rejected'"),
+      ),
+    ).toBe(true);
+  });
+
+  it("writes nothing for an email with no transaction", async () => {
+    const { service, manager, receiptRepo } = setup();
+    receiptRepo.findOne.mockResolvedValue(
+      locked({ status: "unmatched", transactionId: null }),
+    );
+    manager.query.mockResolvedValueOnce([detailRow]).mockResolvedValue([]);
+    await service.unmatch(USER, ID);
+    expect(receiptRepo.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("EmailReceiptsService.remove", () => {
   it("dismisses the open request and deletes the email in one transaction", async () => {
     const { service, manager, receiptRepo } = setup();

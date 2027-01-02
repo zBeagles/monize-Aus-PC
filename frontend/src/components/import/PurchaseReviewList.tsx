@@ -139,6 +139,14 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
     const disabled = busyId === receipt.id || locked;
     return [
       {
+        key: 'view',
+        label: tr('actions.view'),
+        icon: 'view',
+        tone: 'view',
+        disabled,
+        onClick: () => setDetailId(receipt.id),
+      },
+      {
         key: 'approve',
         label: tr('actions.approve'),
         icon: 'post',
@@ -157,12 +165,19 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
           ),
       },
       {
-        key: 'view',
-        label: tr('actions.view'),
-        icon: 'view',
-        tone: 'view',
+        key: 'unmatch',
+        label: t('unmatch'),
+        icon: 'close',
+        tone: 'warning',
         disabled,
-        onClick: () => setDetailId(receipt.id),
+        hidden: !receipt.transaction || receipt.displayState === 'applied',
+        onClick: () =>
+          void run(
+            receipt,
+            () => emailReceiptsApi.receipts.unmatch(receipt.id),
+            t('unmatched'),
+            t('unmatchFailed'),
+          ),
       },
       {
         key: 'link',
@@ -280,6 +295,7 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
       <ReceiptListTable
         items={items}
         subjectHeading={t('purchaseColumn')}
+        maxInline={4}
         isChecked={(r) => selected.has(r.id)}
         allSelected={allSelected}
         someSelected={!allSelected && items.some((r) => selected.has(r.id))}
