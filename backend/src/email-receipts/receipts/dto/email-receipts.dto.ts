@@ -6,9 +6,9 @@ import {
   ArrayUnique,
   IsArray,
   IsBoolean,
+  IsISO8601,
   IsIn,
   IsInt,
-  IsISO8601,
   IsObject,
   IsOptional,
   IsString,
@@ -16,9 +16,9 @@ import {
   Max,
   MaxLength,
   Min,
-  registerDecorator,
   ValidateIf,
   ValidateNested,
+  registerDecorator,
 } from "class-validator";
 import {
   IsCalendarDate,
@@ -232,6 +232,18 @@ export class LinkEmailReceiptDto {
   @ApiProperty({ description: "The transaction this email paid for." })
   @IsUUID()
   transactionId: string;
+}
+
+/** Body of `POST /email-receipts/:id/split`: the items that move to a new part. */
+export class SplitEmailReceiptDto {
+  @ApiProperty({ type: [Number] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(500)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  itemIndexes: number[];
 }
 
 /**

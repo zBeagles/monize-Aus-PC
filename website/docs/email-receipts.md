@@ -165,6 +165,8 @@ A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. In 
 
 Purchases from these files are reviewed on the same tab, under **Purchases to review**, not on the Email Receipts **Emails** tab. The search box and date range above the list work as they do there. View, approve, unmatch, choose a transaction for, ignore or delete them there. **Unmatch** takes a purchase off the transaction it was matched to, without changing the transaction; it is not matched again by itself. A purchase leaves the list once it is applied; it is still stored, so uploading the same file again does not bring it back.
 
+When one Amazon order was paid by more than one transaction, choose **Split** on it, tick the items one transaction paid, and split. Each part is matched and approved on its own, and you can split a part again. Lines held by another part of the same order show greyed out, with the transaction they are on. **Merge** rejoins the parts that have not been applied. A line with a quantity above one moves as a whole.
+
 Each purchase becomes a receipt in the **Emails** list and goes through the same review as an email:
 
 - It is matched to a transaction of exactly the same amount, dated up to 3 days before or after the purchase. Where several fit, the nearest date is proposed and the others are shown; where two are equally near, you choose.

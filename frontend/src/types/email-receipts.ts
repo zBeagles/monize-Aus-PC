@@ -370,6 +370,10 @@ export interface EmailReceiptEnrichedBy {
 
 /** One stored email in the list: never its text. */
 export interface EmailReceiptListItem {
+  /** An Amazon purchase with two or more items, which can be split. Absent from an older server. */
+  splittable?: boolean;
+  /** Another unapplied part of the same Amazon order exists. Absent from an older server. */
+  mergeable?: boolean;
   id: string;
   fromAddress: string;
   fromDomain: string;
@@ -571,6 +575,13 @@ export interface EmailReceiptCurrentTransaction extends EmailReceiptTransactionS
 }
 
 export interface EmailReceiptDetail extends EmailReceiptListItem {
+  /** Lines of the same Amazon order that other purchases hold. Absent from an older server. */
+  otherPartLines?: {
+    name: string;
+    /** In 1/10000 units. */
+    amount: number;
+    transaction: { date: string; amount: number; currencyCode: string } | null;
+  }[];
   bodyText: string;
   /**
    * The HTML part as the sender wrote it, for a sandboxed frame that runs and

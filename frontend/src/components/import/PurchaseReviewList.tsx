@@ -11,6 +11,7 @@ import { useReceiptBulkActions } from '@/components/email-receipts/useReceiptBul
 import { useReceiptBulkProcessing } from '@/components/email-receipts/useReceiptBulkProcessing';
 import { ReceiptSearchBar } from '@/components/email-receipts/ReceiptSearchBar';
 import { useReceiptSearch } from '@/components/email-receipts/useReceiptSearch';
+import { SplitPurchaseDialog } from '@/components/import/SplitPurchaseDialog';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -66,6 +67,7 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
   const [selected, setSelected] = useState<ReadonlyMap<string, EmailReceiptListItem>>(new Map());
   const [detailId, setDetailId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<EmailReceiptListItem | null>(null);
+  const [splitting, setSplitting] = useState<EmailReceiptListItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const latest = useRef(0);
@@ -177,6 +179,30 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
             () => emailReceiptsApi.receipts.unmatch(receipt.id),
             t('unmatched'),
             t('unmatchFailed'),
+          ),
+      },
+      {
+        key: 'split',
+        label: t('split'),
+        icon: 'duplicate',
+        tone: 'primary',
+        disabled,
+        hidden: !receipt.splittable || receipt.displayState === 'applied',
+        onClick: () => setSplitting(receipt),
+      },
+      {
+        key: 'merge',
+        label: t('merge'),
+        icon: 'merge',
+        tone: 'accent',
+        disabled,
+        hidden: !receipt.mergeable || receipt.displayState === 'applied',
+        onClick: () =>
+          void run(
+            receipt,
+            () => emailReceiptsApi.receipts.merge(receipt.id),
+            t('merged'),
+            t('mergeFailed'),
           ),
       },
       {
@@ -394,6 +420,19 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
           onOpenReceipt={setDetailId}
           onChanged={() => void reload()}
           title={t('detailTitle')}
+        />
+      )}
+
+      {splitting !== null && (
+        <SplitPurchaseDialog
+          key={splitting.id}
+          receiptId={splitting.id}
+          onClose={() => setSplitting(null)}
+          onSplit={() => {
+            setSplitting(null);
+            clear();
+            void reload();
+          }}
         />
       )}
 
