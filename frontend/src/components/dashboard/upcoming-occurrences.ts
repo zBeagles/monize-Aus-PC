@@ -5,6 +5,7 @@ import {
   nextOccurrenceAutoPosts,
   nextOccurrenceDueDate,
   nextOccurrenceEffectiveAmount,
+  nextOccurrenceHeld,
 } from '@/lib/scheduled-effective-amount';
 import { occurrenceKind } from '@/lib/scheduled-kind';
 import type { UpcomingStrip, UpcomingStripDay } from './variants/upcoming-bills-view';
@@ -24,7 +25,7 @@ export function upcomingOccurrences(
 ): ScheduledTransaction[] {
   return scheduledTransactions
     .filter((st) => {
-      if (!st.isActive) return false;
+      if (!st.isActive || nextOccurrenceHeld(st)) return false;
       if (showAll) return true;
       const dueDate = parseLocalDate(nextOccurrenceDueDate(st));
       const daysUntil = differenceInDays(dueDate, today);

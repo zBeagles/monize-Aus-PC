@@ -25,7 +25,8 @@ export class HeldMatchInterceptor implements NestInterceptor {
     const req = context.switchToHttp().getRequest();
     const userId: string | undefined = req.user?.id;
     const path: string = req.path ?? "";
-    if (!userId) return next.handle();
+    // A delegate's view or write never pays the owner's bill.
+    if (!userId || req.user?.isActing) return next.handle();
     if (req.method === "GET") {
       return /\/scheduled-transactions\/?$/.test(path)
         ? from(this.finalise(userId)).pipe(mergeMap(() => next.handle()))

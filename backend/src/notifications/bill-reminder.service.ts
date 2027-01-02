@@ -160,7 +160,8 @@ export class BillReminderService {
         due = expandOccurrenceSlots(bill, bill.overrides ?? [], {
           from: todayStr,
           through: reminderWindowThrough(todayStr, bill.reminderDaysBefore),
-          maxOccurrences: 1,
+          // Two, so a held occurrence does not hide the one after it.
+          maxOccurrences: 2,
         }).filter(
           (slot) =>
             slot.originalDate !== held.get(bill.id) &&

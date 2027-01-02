@@ -1,3 +1,4 @@
+import { investmentLinkedTransactionExclusion } from "../common/investment-filter.util";
 import { loadHeldSlots } from "./held-occurrences";
 import { moneyDecimalsForCode } from "../common/currency-places.util";
 import { loadCurrencyPlaces } from "../common/currency-places.util";
@@ -40,7 +41,7 @@ interface PendingRow {
   date: string;
   amount: string;
   status: string;
-  same_account: boolean;
+  payable: boolean;
 }
 
 interface Subject {
@@ -107,13 +108,11 @@ export class ScheduledTransactionMatchService {
       return { held: false };
     }
 
-    await this.hold(userId, transactionId, found.accountId, expected);
-    try {
+    // One transaction: a refused detail copy leaves no hold behind.
+    await withScopedDb(this.dataSource, async () => {
+      await this.hold(userId, transactionId, found.accountId, expected);
       await this.copyBillDetails(userId, transactionId, expected);
-    } catch (error) {
-      await this.unmatch(userId, transactionId);
-      throw error;
-    }
+    });
     return { held: true };
   }
 
@@ -145,7 +144,9 @@ export class ScheduledTransactionMatchService {
                   TO_CHAR(s.next_due_date, 'YYYY-MM-DD') AS next_due_date,
                   TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS date,
                   t.amount, t.status,
-                  (t.account_id = s.account_id) AS same_account
+                  (t.account_id = s.account_id
+                   AND NOT t.is_transfer AND NOT t.is_split
+                   AND ${investmentLinkedTransactionExclusion("t")}) AS payable
              FROM scheduled_transaction_postings p
              JOIN scheduled_transactions s ON s.id = p.scheduled_transaction_id
              JOIN transactions t ON t.id = p.transaction_id
@@ -157,7 +158,7 @@ export class ScheduledTransactionMatchService {
     for (const row of rows ?? []) {
       if (
         row.status === TransactionStatus.VOID ||
-        !row.same_account ||
+        !row.payable ||
         row.original_date !== row.next_due_date
       ) {
         await withScopedDb(this.dataSource, (m) =>
@@ -270,7 +271,10 @@ export class ScheduledTransactionMatchService {
       ...(schedule.tagIds?.length ? { tagIds: schedule.tagIds } : {}),
     } as UpdateTransactionDto;
     if (Object.keys(changes).length === 0) return;
-    await this.transactions.update(userId, transactionId, changes);
+    // No history entry: the recorder cannot run inside this transaction.
+    await this.transactions.update(userId, transactionId, changes, {
+      recordHistory: false,
+    });
   }
 
   /** The occurrence this transaction holds, if any. */
