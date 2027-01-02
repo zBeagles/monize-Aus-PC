@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { MailboxForm } from '@/components/email-receipts/MailboxForm';
 import { MailboxImportCard } from '@/components/email-receipts/MailboxImportCard';
-import { ExportImportCard } from '@/components/email-receipts/ExportImportCard';
 import { MailboxStatus } from '@/components/email-receipts/MailboxStatus';
 import { OAuthConnectButtons } from '@/components/email-receipts/OAuthConnectButtons';
 import { OAuthMailboxPanel } from '@/components/email-receipts/OAuthMailboxPanel';
@@ -140,9 +140,11 @@ export function MailboxSection() {
       <div className="mt-6">
         <MailboxImportCard />
       </div>
-      <div className="mt-6">
-        <ExportImportCard />
-      </div>
+      <p className="mt-6 text-sm text-gray-600 dark:text-gray-400">
+        <Link href="/import?source=paypal" className="font-medium text-blue-700 hover:underline dark:text-blue-400">
+          {t('exportImportMoved')}
+        </Link>
+      </p>
     </section>
   );
 }

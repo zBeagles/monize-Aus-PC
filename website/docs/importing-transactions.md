@@ -52,6 +52,14 @@ When Monize is installed as an app (see [Installing as a Progressive Web App](ge
 
 ---
 
+### Choosing What to Import
+
+The first screen of **Import Transactions** has a choice at the top:
+
+- **Bank or money file** adds transactions from the formats above.
+- **PayPal or Amazon** reads a PayPal activity or Amazon order export to show what existing payments bought. It adds no transactions: each purchase is proposed for review, as [Importing PayPal and Amazon Exports](email-receipts.md#importing-paypal-and-amazon-exports) describes.
+- **Frollo** imports a [Frollo export](#importing-a-frollo-export). A Frollo file dropped on the bank file screen is recognised as well.
+
 ## Importing CSV Files
 
 CSV is the most flexible import format. Because CSV files have no standard column layout, you must tell Monize which columns contain the date, amount, payee, and other fields.
