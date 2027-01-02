@@ -11,6 +11,7 @@ Each `expected*.json` below is a hand-derived answer sheet. `src/common/golden-l
 | expected-fire-couple.json | 31745e5288af6d7b |
 | expected-fire.json | 3b0d354adef3a655 |
 | expected-franking.json | 532c601f309d0c81 |
+| expected-loan-periods.json | 2c70d745e3a7898d |
 | expected-loan.json | c8a1740c7df54eb8 |
 | expected-super.json | 16d6b7dcae1ed71b |
 | expected-tax.json | d9fb6f51ea89ae07 |
@@ -329,3 +330,28 @@ Status: DRAFT, not yet reviewed by Beagle. Source: `expected-fire-couple-pension
 - **The two sums.** With that, 2033 passes: bridgeRequired 471,374.51 against 932,145.69 outside super, superAtPreservation 724,499.15, so `bridgeOk` and `combinedOk` are true and `superOk` is false (`additionalSuperHelps`). 2032 fails `combinedOk`.
 - **Not established.** The FIRE year. The engine reports 2034 because it also runs `lastsOk` (tax on investments outside super, minimum withdrawals and the pension, year by year), and 2033 fails that. This sheet derives only that 2033 is the earliest year the sums allow, and the check holds the engine's year to be no earlier than that. There is no independent figure for `lastsOk`, the retired years or the funds-run-out year; that is the remaining part of task G8.
 - **Settled against the spec and the engine.** In the required sum the household holds `B` as the year opens and the pension tests count `B` as its financial assets (section 3, "a household holding B"; the engine passes `B` as the assets outside super, with no salary in retirement). Nothing else outside super is held, and the super of someone not yet in pension phase is left out, which makes no difference here because nobody is pension age until after both are in pension phase.
+
+# Slice 2b: interest-only and fixed-rate periods
+
+Status: DRAFT. Files: `expected-loan-periods.json`, spec `docs/specs/loan-period-reversion.md`, check `golden-ledger-loan-periods.integration.spec.ts`. Worked in Python Decimal from the spec, before the app was run.
+
+## Interest-only for 5 years, 300,000 at 6%, monthly, 360-month term, first payment 2026-08-01
+
+- Interest in the period is day-count: 300,000 x 6% x days / 365, to the cent. Days are counted from the previous due date.
+- Payment 1 (2026-08-01, 31 days): 1,528.77. Payment 2 (31 days): 1,528.77. Payment 3 (2026-10-01, 30 days): 1,479.45 (1,479.452). Payment 8 (2027-03-01, 28 days): 1,380.82. Payment 60 (2031-07-01, 30 days): 1,479.45. Principal is 0.00 in all of them.
+- After the period (payment 61, 2031-08-01, 300 payments left): the annuity on 300,000 over 300 months at 0.5% is 1,932.90. Its interest share is 1,500.00, so principal is 432.90. With the period's day-count interest of 1,528.77 (31 days) the repayment is 432.90 + 1,528.77 = 1,961.67, the spec's figure.
+
+## Fixed for 3 years, 300,000 at 5.5%, monthly, 360-month amortisation, first payment 2026-08-01
+
+- Payment: 300,000 x 0.0045833 / (1 - 1.0045833^-360) = 1,703.37 to the cent.
+- 36 payments, the last on 2029-07-01; the term ends 2029-08-01 and the schedule ends the day before. Payment 37 would fall on 2029-08-01, which is not inside the period.
+- Balance after payment 36, each month's interest rounded to the cent as a statement does: 287,179.33, the spec's figure.
+
+## Differences found (reported, not adjusted)
+
+- The app holds the payment at three decimals (1,703.367); the posting rounds it to the cent. The check compares at the cent.
+- The app's preview helper (`calculateMortgagePaymentSplit`) rounds each month's interest to four decimals, so its balance after 36 payments is 287,179.34, one cent above the statement figure. The sheet says so (`previewToleranceCents`: 1). Whether the posting path gives .33 is not checked here: it needs the database-backed loan slice.
+
+## Not derived
+
+The schedule end date (the day before the term end), a rate change after the period, extra repayments, and several loans on one property.

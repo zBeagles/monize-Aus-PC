@@ -1,0 +1,73 @@
+{
+  "note": "Slice 2b. Worked by hand in DERIVATIONS.md, never copied from the app.",
+  "interestOnly": {
+    "principal": 300000,
+    "annualRatePercent": 6,
+    "amortizationMonths": 360,
+    "interestOnlyMonths": 60,
+    "paymentFrequency": "MONTHLY",
+    "firstPaymentDate": "2026-08-01",
+    "payments": [
+      {
+        "n": 1,
+        "date": "2026-08-01",
+        "days": 31,
+        "interest": 1528.77,
+        "principal": 0
+      },
+      {
+        "n": 2,
+        "date": "2026-09-01",
+        "days": 31,
+        "interest": 1528.77,
+        "principal": 0
+      },
+      {
+        "n": 3,
+        "date": "2026-10-01",
+        "days": 30,
+        "interest": 1479.45,
+        "principal": 0
+      },
+      {
+        "n": 8,
+        "date": "2027-03-01",
+        "days": 28,
+        "interest": 1380.82,
+        "principal": 0
+      },
+      {
+        "n": 60,
+        "date": "2031-07-01",
+        "days": 30,
+        "interest": 1479.45,
+        "principal": 0
+      }
+    ],
+    "afterPeriod": {
+      "n": 61,
+      "date": "2031-08-01",
+      "remainingPayments": 300,
+      "annuity": 1932.9,
+      "monthlyInterest": 1500.0,
+      "principal": 432.9,
+      "days": 31,
+      "dayCountInterest": 1528.77,
+      "total": 1961.67
+    }
+  },
+  "fixed": {
+    "principal": 300000,
+    "annualRatePercent": 5.5,
+    "amortizationMonths": 360,
+    "termMonths": 36,
+    "paymentFrequency": "MONTHLY",
+    "firstPaymentDate": "2026-08-01",
+    "payment": 1703.37,
+    "termEndDate": "2029-08-01",
+    "lastPaymentInPeriod": { "n": 36, "date": "2029-07-01" },
+    "firstPaymentAfterPeriod": { "n": 37, "date": "2029-08-01" },
+    "balanceAfterPeriod": 287179.33,
+    "previewToleranceCents": 1
+  }
+}
