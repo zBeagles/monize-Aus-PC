@@ -11,6 +11,7 @@ import { chartColors } from '@/lib/chart-colors';
 import { CHART_GRID_PROPS } from '@/lib/chart-style';
 import type { FireAnalysis, FireOutcome } from '@/types/fire';
 import { FireYearAgeTick } from './FireYearAgeTick';
+import { FireChanceTable } from './FireChanceTable';
 
 interface FireStressResultsProps {
   analysis: FireAnalysis;
@@ -62,21 +63,6 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
     </div>
   );
 
-  const plannedChance = random.lasted / random.runs;
-  // The planned spending sits among the fixed chances, highest chance first.
-  const chanceRows = [
-    {
-      ...planned,
-      key: 'planned',
-      chance: plannedChance,
-      label: t('yourPlan', { chance: formatPercent(plannedChance * 100, 1) }),
-    },
-    ...random.ratesByChance.map((r) => ({
-      ...r,
-      key: String(r.chance),
-      label: formatPercent(r.chance * 100, 0),
-    })),
-  ].sort((a, b) => b.chance - a.chance);
   const pastLasted = history.sequences.filter((s) => s.ranOutYear === null).length;
   const worst = [...history.sequences].sort(worstFirst).slice(0, WORST_RUNS);
   const headingClass = 'text-lg font-semibold text-gray-900 dark:text-gray-100';
@@ -197,26 +183,28 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
         </div>
         <h3 className="mt-6 text-sm font-medium text-gray-900 dark:text-gray-100">{t('ratesTitle')}</h3>
         <p className={helpClass}>{t('ratesHelp')}</p>
-        <div className="mt-3 overflow-x-auto">
-          <table className={TABLE_CLASS}>
-            <thead>
-              <tr>
-                <Th>{t('columns.chance')}</Th>
-                <Th align="right">{t('columns.rate')}</Th>
-                <Th align="right">{t('columns.spending')}</Th>
-              </tr>
-            </thead>
-            <tbody className={TABLE_BODY_CLASS}>
-              {chanceRows.map(({ key, label, rate, spending }) => (
-                <tr key={key}>
-                  <Td>{label}</Td>
-                  <Td align="right">{rate === null ? t('noRate') : formatPercent(rate * 100, 1)}</Td>
-                  <Td align="right">{spending === null ? t('noRate') : money(spending)}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <FireChanceTable
+          planned={planned}
+          lasted={random.lasted}
+          runs={random.runs}
+          ratesByChance={random.ratesByChance}
+          currency={currency}
+        />
+        {random.untilPreservation && (
+          <>
+            <h3 className="mt-6 text-sm font-medium text-gray-900 dark:text-gray-100">
+              {t('bridgeRatesTitle', { year: String(random.untilPreservation.year) })}
+            </h3>
+            <p className={helpClass}>{t('bridgeRatesHelp')}</p>
+            <FireChanceTable
+              planned={planned}
+              lasted={random.untilPreservation.lasted}
+              runs={random.runs}
+              ratesByChance={random.untilPreservation.ratesByChance}
+              currency={currency}
+            />
+          </>
+        )}
       </section>
     </>
   );
