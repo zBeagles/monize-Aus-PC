@@ -428,6 +428,8 @@ Below the header:
 - **Key information** -- symbol, type, exchange, currency, provider, and last price
 - **Breakdown** -- the fund's weighting by **Sector**, **Country**, and **Asset class**
 
+The **Avg. cost / unit** column in the **Accounts** table (and the position card) is your cost base per unit. It includes any AMIT cost base adjustments from the security's [investment tax statements](taxes.md#investment-tax-statements). An AMIT adjustment is applied on 30 June to the units you hold on that day, so units you sold earlier in the year keep the cost they were sold at. The [Capital Gains](taxes.md#capital-gains) page restates the whole year for every unit, so the two figures can differ for that year. Hover the question mark beside the column heading for a short version of this.
+
 The tabs below hold the rest:
 
 | Tab | What it shows |

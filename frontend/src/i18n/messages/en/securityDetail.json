@@ -144,6 +144,7 @@
       "currency": "Currency",
       "units": "Units",
       "avgCost": "Avg. cost / unit",
+      "avgCostHelp": "The average cost includes any AMIT cost base adjustments from the tax statements. An adjustment applies to the units you held on 30 June, so units sold earlier in the year keep their earlier cost here.",
       "marketValue": "Market value",
       "costBasis": "Cost basis",
       "unrealizedPl": "Unrealized P/L"
