@@ -111,8 +111,9 @@ export function loanNotAmortizingReason(
   baseline: LoanScheduleResult | null,
 ): LoanNotAmortizingReason | null {
   if (!input || !baseline || baseline.paidOff) return null;
-  // Repayments that stop at a fixed-rate period's end have their own notice.
-  if (baseline.stoppedBalance != null) return null;
+  // Repayments that stop at a fixed-rate period's end have their own notice;
+  // a payment that does not cover the interest is still said.
+  if (baseline.stoppedBalance != null && baseline.coveredInterest) return null;
   // A LINEAR or INTEREST_ONLY installment sets its principal independently of
   // the interest, so it cannot stall, and its schedule ends on the term end
   // (docs/specs/mortgage-types.md, section 5.4): neither explanation applies.

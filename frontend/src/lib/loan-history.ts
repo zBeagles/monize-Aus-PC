@@ -518,18 +518,23 @@ function resolveMethodLoanTerms(
 }
 
 /**
- * A fixed-rate period ends the repayments on `termEndDate`. A mortgage whose
- * active schedule still has an installment due on or after that date (one saved
- * before the schedule took an end date) keeps being projected as it is paid.
+ * Where a fixed-rate period stops the projection: the day after the linked
+ * schedule's end date, as the server states it, when that ends the schedule
+ * inside the period. A mortgage with no schedule, or a schedule with no such
+ * end date, is projected as it is paid.
  */
 function repaymentsStop(
   account: Account,
   anchor: LoanProjectionAnchor | null | undefined,
 ): { repaymentsStopDate?: string } {
-  if (account.accountType !== 'MORTGAGE' || !account.termEndDate) return {};
-  const termEndDate = account.termEndDate.slice(0, 10);
-  if (anchor?.nextDueDate && anchor.nextDueDate >= termEndDate) return {};
-  return { repaymentsStopDate: termEndDate };
+  const end = anchor?.scheduleEndDate;
+  if (account.accountType !== 'MORTGAGE' || !account.termEndDate || !end) {
+    return {};
+  }
+  if (end >= account.termEndDate.slice(0, 10)) return {};
+  const day = parseLocalDate(end);
+  day.setDate(day.getDate() + 1);
+  return { repaymentsStopDate: isoDay(day) };
 }
 
 /**

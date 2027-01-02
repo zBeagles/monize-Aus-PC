@@ -364,6 +364,8 @@ export class ScheduledTransactionLoanService {
     nextDueDate: string | null;
     debt: number | null;
     offsetBalance: number;
+    /** The linked payment schedule's end date; absent when it has none. */
+    scheduleEndDate?: string;
   }> {
     return withScopedDb(this.dataSource, async (m) => {
       const loanAccount = await m.getRepository(Account).findOne({
@@ -423,11 +425,23 @@ export class ScheduledTransactionLoanService {
         [userId, loanAccountId, loanAccount.scheduledTransactionId ?? null],
       );
       const nextDueDate = scheduleRows[0]?.next_due_date ?? null;
+      // Read whether or not the schedule is still active: one that ran out at
+      // its end date is exactly what a projection has to stop at.
+      const linked = loanAccount.scheduledTransactionId
+        ? await m.getRepository(ScheduledTransaction).findOne({
+            where: { id: loanAccount.scheduledTransactionId, userId },
+          })
+        : null;
+      const scheduleEnd = linked?.endDate
+        ? { scheduleEndDate: ensureYMD(linked.endDate) }
+        : {};
+
       if (!nextDueDate) {
         return {
           nextDueDate: null,
           debt: null,
           offsetBalance: await datedOffsetBalance(m, loanAccount, todayYMD()),
+          ...scheduleEnd,
         };
       }
 
@@ -447,6 +461,7 @@ export class ScheduledTransactionLoanService {
         nextDueDate,
         debt,
         offsetBalance: await datedOffsetBalance(m, loanAccount, nextDueDate),
+        ...scheduleEnd,
       };
     });
   }

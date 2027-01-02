@@ -44,10 +44,20 @@ describe("syncMortgageScheduleEnd", () => {
       { getRepository: () => repo } as unknown as EntityManager,
       account(termEndDate),
     );
+    expect(repo.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+    );
     return repo.update.mock.calls[0]?.[1];
   };
 
+  beforeEach(() =>
+    jest.useFakeTimers({ now: new Date("2027-03-15T12:00:00Z") }),
+  );
+  afterEach(() => jest.useRealTimers());
+
   const ended = {
+    frequency: "MONTHLY",
+    startDate: "2024-01-01",
     id: "s",
     nextDueDate: "2027-01-01",
     endDate: "2026-12-31",
@@ -55,14 +65,20 @@ describe("syncMortgageScheduleEnd", () => {
   };
 
   it("resumes an ended schedule when the period is extended", async () => {
+    // From the first slot on or after today: no back-posting.
     expect(await run("2029-01-01", ended)).toEqual({
       endDate: "2028-12-31",
       isActive: true,
+      nextDueDate: "2027-04-01",
     });
   });
 
-  it("removes the end date and resumes when the period is cleared", async () => {
-    expect(await run(null, ended)).toEqual({ endDate: null, isActive: true });
+  it("restores the loan-term end and resumes when the period is cleared", async () => {
+    expect(await run(null, ended)).toEqual({
+      endDate: "2053-12-01",
+      isActive: true,
+      nextDueDate: "2027-04-01",
+    });
   });
 
   it("stops a schedule already past the new end", async () => {

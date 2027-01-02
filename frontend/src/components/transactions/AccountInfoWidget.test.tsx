@@ -30,7 +30,7 @@ const getRateChanges = vi.fn();
 // No offset account unless a case links one (docs/specs/loan-offset-accounts.md).
 vi.mock('@/lib/loan-offset', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/loan-offset')>()),
-  fetchLoanOffsetBalance: vi.fn().mockResolvedValue(0),
+  fetchTodayProjectionFacts: vi.fn().mockResolvedValue({ offsetBalance: 0 }),
 }));
 vi.mock('@/lib/loan-rate-changes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/loan-rate-changes')>()),
@@ -592,8 +592,8 @@ describe('AccountInfoWidget', () => {
     });
 
     it('names the offset balance on both icons when the loan has offset accounts', async () => {
-      const { fetchLoanOffsetBalance } = await import('@/lib/loan-offset');
-      (fetchLoanOffsetBalance as ReturnType<typeof vi.fn>).mockResolvedValueOnce(25000);
+      const { fetchTodayProjectionFacts } = await import('@/lib/loan-offset');
+      (fetchTodayProjectionFacts as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ offsetBalance: 25000 });
       getAllTransactions.mockResolvedValue({ data: [], pagination: { hasMore: false } });
       await renderMortgage(makeMortgage());
       await waitFor(() =>

@@ -114,7 +114,10 @@ import {
   storesConstantPayment,
 } from "./mortgage-type.util";
 import { assertMortgageMethodTerms } from "./mortgage-installment.util";
-import { syncMortgageScheduleEnd } from "./mortgage-schedule-end.util";
+import {
+  lockMortgageSchedule,
+  syncMortgageScheduleEnd,
+} from "./mortgage-schedule-end.util";
 import { assertAccountCurrencyKindIn } from "./account-currency-kind.util";
 import { applyMortgageMethodColumns } from "./mortgage-method-columns.util";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
@@ -1694,17 +1697,29 @@ export class AccountsService {
         } else {
           account.mortgageType = "ANNUITY";
         }
-        if (updateAccountDto.termMonths !== undefined) {
+        // termEndDate follows a changed value only: the form resends the
+        // term and the start date on every save.
+        const termMonthsChanged =
+          updateAccountDto.termMonths !== undefined &&
+          (updateAccountDto.termMonths || null) !== (before.termMonths ?? null);
+        const startDateChanged =
+          updateAccountDto.paymentStartDate !== undefined &&
+          (account.paymentStartDate
+            ? ensureYMD(account.paymentStartDate)
+            : null) !==
+            (before.paymentStartDate
+              ? ensureYMD(before.paymentStartDate)
+              : null);
+        if (updateAccountDto.termMonths !== undefined)
           account.termMonths = updateAccountDto.termMonths || null;
-          // Recalculate termEndDate when termMonths changes
-          if (updateAccountDto.termMonths > 0 && account.paymentStartDate) {
-            account.termEndDate = mortgageTermEndDate(
-              account.paymentStartDate,
-              updateAccountDto.termMonths,
-            );
-          } else {
-            account.termEndDate = null;
-          }
+        if (termMonthsChanged || (startDateChanged && account.termMonths)) {
+          account.termEndDate =
+            account.termMonths && account.paymentStartDate
+              ? mortgageTermEndDate(
+                  account.paymentStartDate,
+                  account.termMonths,
+                )
+              : null;
         }
         if (updateAccountDto.amortizationMonths !== undefined)
           account.amortizationMonths = updateAccountDto.amortizationMonths;
@@ -1785,6 +1800,14 @@ export class AccountsService {
           linkedChanged = true;
         }
 
+        // A changed fixed-rate period moves the repayment schedule's end. The
+        // schedule is locked before the account row is written, the order a
+        // posting takes.
+        const periodEndChanged =
+          account.accountType === AccountType.MORTGAGE &&
+          (account.termEndDate ? ensureYMD(account.termEndDate) : null) !==
+            (before.termEndDate ? ensureYMD(before.termEndDate) : null);
+        if (periodEndChanged) await lockMortgageSchedule(m, account);
         const saved = await m.save(account);
         if (interestRelink) {
           await applyLoanInterestRelink(m, interestRelink);
@@ -1801,20 +1824,13 @@ export class AccountsService {
         // A changed method leaves the template at the previous rule's
         // installment; reprice it in this transaction, after the account row
         // it reads (spec section 5.6).
-        if (repriceTemplate && saved.scheduledTransactionId) {
+        const { resumed } = periodEndChanged
+          ? await syncMortgageScheduleEnd(m, saved)
+          : { resumed: false };
+        if ((repriceTemplate || resumed) && saved.scheduledTransactionId) {
           await this.scheduledTransactionsService.repriceLoanTemplate(
             saved.scheduledTransactionId,
           );
-        }
-
-        // A changed fixed-rate period moves the repayment schedule's end. A
-        // value difference: the form resends the period on every save.
-        if (
-          saved.accountType === AccountType.MORTGAGE &&
-          (saved.termEndDate ? ensureYMD(saved.termEndDate) : null) !==
-            (before.termEndDate ? ensureYMD(before.termEndDate) : null)
-        ) {
-          await syncMortgageScheduleEnd(m, saved);
         }
 
         if (linkedAccount) {

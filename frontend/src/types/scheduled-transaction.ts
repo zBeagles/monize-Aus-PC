@@ -480,6 +480,8 @@ export interface OverrideCheckResult {
  * the loan has no active scheduled payment.
  */
 export interface LoanProjectionAnchor {
+  /** The linked payment schedule's end date; absent when it has none. */
+  scheduleEndDate?: string;
   nextDueDate: string | null;
   debt: number | null;
   /**

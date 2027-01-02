@@ -337,7 +337,6 @@ function stopRepayments(
     rows,
     payoffDate: null,
     paidOff: false,
-    coveredInterest: true,
     numPayments: rows.length,
     totalInterest: sum((r) => r.interest),
     totalPaid: sum((r) => r.payment + r.extraPrincipal),

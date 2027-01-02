@@ -189,6 +189,8 @@ const LOAN_TEMPLATE_FIELDS = [
   "mortgageType",
   "prepaymentMode",
   "interestOnlyMonths",
+  "termMonths",
+  "termEndDate",
   "amortizationMonths",
   "originalPrincipal",
   "paymentAmount",

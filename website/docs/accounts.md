@@ -119,7 +119,7 @@ As you fill in the loan amount, interest rate, payment, frequency, and first pay
 
 #### When a fixed-rate period ends
 
-The scheduled repayment stops at the end of the **Fixed-Rate Period**. Nothing converts to a variable rate by itself: the debt is still owed, and the mortgage's page shows how much. Either extend the period (or clear it) on the account, which resumes the repayments, or move the debt to a new mortgage. For a mortgage saved before repayments stopped this way, the end applies the next time you change its period.
+The scheduled repayment stops at the end of the **Fixed-Rate Period**. Nothing converts to a variable rate by itself: the debt is still owed, and the mortgage's page shows how much. Either extend the period (or clear it) on the account, which resumes the repayments, or move the debt to a new mortgage. The period always counts from the first payment: to extend a 3-year period by 3 years, enter 6. Clearing it restores repayments to the end of the loan term. Resumed repayments start at the next due date from today, and nothing is posted for the months in between. A mortgage whose period was still running when this was introduced takes the end date automatically; one whose period had already ended is left as it was until you change its period.
 
 #### When an interest-only period ends
 

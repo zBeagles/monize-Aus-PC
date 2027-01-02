@@ -21,6 +21,21 @@ balance repaid at the end.
 Both periods can be edited later. A split loan gets them per portion, since each
 portion is its own account.
 
+**Where it applies.** The loan page, the reports, the debt payoff planner and
+the reminder email say repayments stop only when the linked schedule's end date,
+as the server states it, ends inside the period. A mortgage with no schedule or
+no end date says nothing of the kind.
+
+**Changing the period.** The period counts from the first payment (3 more years
+on a 3-year period is 6). `term_end_date` is recomputed only when the term or the
+first payment date changes. Clearing the period restores the loan-term end. A
+schedule that had run out resumes at its first slot on or after today; nothing
+is posted for the stopped months.
+
+**Existing mortgages.** The migration sets the end date on active linked
+schedules of mortgages with `term_months` and a period ending in the future.
+Expired periods are left alone.
+
 ## Worked examples (monthly, 300,000 over 30 years)
 
 | Case | Repayment before | Repayment after |

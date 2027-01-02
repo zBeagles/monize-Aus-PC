@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import { DataSource, IsNull, Not } from "typeorm";
+import { DataSource, In, IsNull, Not } from "typeorm";
+import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { ConfigService } from "@nestjs/config";
 import { I18nService } from "nestjs-i18n";
 import { Account, AccountType } from "./entities/account.entity";
@@ -228,7 +229,27 @@ export class MortgageReminderService {
         return false;
       }
 
+      // The note that repayments stop is said only of a mortgage whose
+      // schedule really ends at the period's end.
+      const scheduleIds = mortgages
+        .map((m) => m.scheduledTransactionId)
+        .filter((id): id is string => !!id);
+      const schedules =
+        scheduleIds.length === 0
+          ? []
+          : await withScopedDb(this.dataSource, (m) =>
+              m.getRepository(ScheduledTransaction).find({
+                where: { id: In(scheduleIds), userId },
+              }),
+            );
+      const endDates = new Map(schedules.map((s) => [s.id, s.endDate]));
+      const stops = (m: Account): boolean => {
+        const end = endDates.get(m.scheduledTransactionId ?? "");
+        return !!end && ensureYMD(end) < ensureYMD(m.termEndDate!);
+      };
+
       const mortgageData = mortgages.map((m) => ({
+        repaymentsStop: stops(m),
         name: m.name,
         termEndDate: ensureYMD(m.termEndDate!),
         daysUntilRenewal: this.getDaysUntilDate(m.termEndDate!),

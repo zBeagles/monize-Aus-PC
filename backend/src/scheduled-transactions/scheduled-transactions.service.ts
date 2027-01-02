@@ -6179,6 +6179,7 @@ export class ScheduledTransactionsService {
     nextDueDate: string | null;
     debt: number | null;
     offsetBalance: number;
+    scheduleEndDate?: string;
   }> {
     return this.loanService.getLoanProjectionAnchor(userId, loanAccountId);
   }
