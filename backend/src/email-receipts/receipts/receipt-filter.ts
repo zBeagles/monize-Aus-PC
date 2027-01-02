@@ -1,6 +1,9 @@
 import { escapeLikePattern } from "../../transactions/transaction-search.util";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
-import type { EmailReceiptSearchField } from "./dto/email-receipts.dto";
+import type {
+  EmailReceiptOrigin,
+  EmailReceiptSearchField,
+} from "./dto/email-receipts.dto";
 
 /**
  * The sender-domain predicate of the receipts page, written once: an email
@@ -50,13 +53,23 @@ export interface ReceiptSearchFilter {
   /** `YYYY-MM-DD`, inclusive, a UTC day on the effective date of the email. */
   dateFrom?: string;
   dateTo?: string;
+  /**
+   * Which receipts: `email` (the default) keeps PayPal and Amazon export rows
+   * out of the Email Receipts page; `export` is the review tab of Import
+   * Transactions, which also drops a purchase once it has been applied.
+   */
+  origin?: EmailReceiptOrigin;
 }
 
+/** True for a row an uploaded PayPal or Amazon export made (alias `r`). */
+export const EXPORT_RECEIPT_SQL =
+  "COALESCE(r.parsed->>'source', '') IN ('paypal', 'amazon')";
+
 /** How many bind values `receiptSearchClause` uses. */
-export const RECEIPT_SEARCH_PARAM_COUNT = 4;
+export const RECEIPT_SEARCH_PARAM_COUNT = 5;
 
 /**
- * The four bind values of the search predicate, in the order of
+ * The five bind values of the search predicate, in the order of
  * `receiptSearchClause`: the LIKE pattern (`null` without a search), the field
  * it looks in, and the two days. The text is escaped so `%`, `_` and `\` match
  * themselves.
@@ -68,6 +81,7 @@ export function receiptSearchParams(filter: ReceiptSearchFilter): unknown[] {
     filter.searchIn || "all",
     filter.dateFrom || null,
     filter.dateTo || null,
+    filter.origin || "email",
   ];
 }
 
@@ -83,6 +97,7 @@ export function receiptSearchClause(firstIndex: number): string {
   const field = `$${firstIndex + 1}::varchar`;
   const from = `$${firstIndex + 2}::date`;
   const to = `$${firstIndex + 3}::date`;
+  const origin = `$${firstIndex + 4}::varchar`;
   const effective = "COALESCE(r.original_sent_at, r.received_at)";
   return `(${pattern} IS NULL
                    OR (${field} IN ('all', 'subject')
@@ -96,7 +111,15 @@ export function receiptSearchClause(firstIndex: number): string {
             AND (${from} IS NULL
                  OR ${effective} >= (${from})::timestamp AT TIME ZONE 'UTC')
             AND (${to} IS NULL
-                 OR ${effective} < ((${to}) + 1)::timestamp AT TIME ZONE 'UTC')`;
+                 OR ${effective} < ((${to}) + 1)::timestamp AT TIME ZONE 'UTC')
+            AND CASE WHEN ${origin} = 'export'
+                     THEN ${EXPORT_RECEIPT_SQL}
+                          AND NOT EXISTS (SELECT 1 FROM ai_review_requests done
+                                           WHERE done.id = r.ai_review_request_id
+                                             AND done.user_id = r.user_id
+                                             AND done.status = 'applied')
+                     ELSE NOT (${EXPORT_RECEIPT_SQL})
+                END`;
 }
 
 /**

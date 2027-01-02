@@ -754,6 +754,8 @@ export const EMAIL_RECEIPT_SEARCH_MAX_LENGTH = 200;
  * email's `effectiveDate` (the date the list shows), not of `receivedAt`.
  */
 export interface EmailReceiptSearch {
+  /** `export` asks for the PayPal and Amazon purchases not yet applied; the default is emails. */
+  origin?: "export";
   search?: string;
   searchIn?: EmailReceiptSearchField;
   dateFrom?: string;

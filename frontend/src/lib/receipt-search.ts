@@ -71,6 +71,7 @@ export function receiptSearchParams(search: EmailReceiptSearch | undefined): Ema
     ...(search.search && search.searchIn && search.searchIn !== 'all' ? { searchIn: search.searchIn } : {}),
     ...(search.dateFrom ? { dateFrom: search.dateFrom } : {}),
     ...(search.dateTo ? { dateTo: search.dateTo } : {}),
+    ...(search.origin ? { origin: search.origin } : {}),
   };
 }
 

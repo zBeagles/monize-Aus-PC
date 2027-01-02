@@ -24,7 +24,7 @@ jest.mock("../../common/db/scoped-db", () =>
 
 const USER = "user-1";
 /** The four search bind values of a request with no search and no dates. */
-const NO_SEARCH = [null, "all", null, null];
+const NO_SEARCH = [null, "all", null, null, "email"];
 const ID = "receipt-1";
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -389,7 +389,13 @@ describe("the search and the date range", () => {
     dateFrom: "2026-01-01",
     dateTo: "2026-01-31",
   };
-  const BOUND = ["%50\\%\\_off\\\\%", "sender", "2026-01-01", "2026-01-31"];
+  const BOUND = [
+    "%50\\%\\_off\\\\%",
+    "sender",
+    "2026-01-01",
+    "2026-01-31",
+    "email",
+  ];
 
   it("lists with the search bound after the paging values, never in the text", async () => {
     const { service, manager } = setup();
@@ -481,7 +487,7 @@ describe("EmailReceiptsService.listDomains", () => {
     const [sql, params] = manager.query.mock.calls[0];
     expect(sql).toContain("($4::varchar IS NULL OR r.status = $4::varchar)");
     expect(params[3]).toBe("review");
-    expect(sql).not.toContain("review");
+    expect(sql).not.toContain("'review'");
   });
 
   it("is empty for a user with no emails", async () => {

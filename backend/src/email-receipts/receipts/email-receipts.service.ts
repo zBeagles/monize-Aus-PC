@@ -63,6 +63,7 @@ import {
 import {
   receiptDomainClause,
   receiptDomainParams,
+  EXPORT_RECEIPT_SQL,
   receiptSearchClause,
   receiptSearchParams,
   type ReceiptSearchFilter,
@@ -393,6 +394,7 @@ export class EmailReceiptsService {
                      FROM email_receipts r
                     WHERE r.user_id = $1
                       AND r.from_domain <> ''
+                      AND NOT (${EXPORT_RECEIPT_SQL})
                       AND NOT EXISTS (
                             SELECT 1
                               FROM email_receipt_parsers p,
@@ -504,8 +506,9 @@ export class EmailReceiptsService {
                  AND mb.auth_method <> 'files') AS mailbox,
              (SELECT json_object_agg(s.status, s.n)
                 FROM (SELECT status, COUNT(*)::int AS n
-                        FROM email_receipts
-                       WHERE user_id = $1
+                        FROM email_receipts r
+                       WHERE r.user_id = $1
+                         AND NOT (${EXPORT_RECEIPT_SQL})
                        GROUP BY status) s) AS by_status,
              (SELECT COUNT(*)::int
                 FROM ai_review_requests rq
@@ -524,6 +527,7 @@ export class EmailReceiptsService {
                         FROM email_receipts r
                        WHERE r.user_id = $1
                          AND r.status = 'no_parser'
+                         AND NOT (${EXPORT_RECEIPT_SQL})
                          AND r.from_domain <> ''
                          AND NOT EXISTS (
                                SELECT 1
