@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ExportImportCard } from '@/components/email-receipts/ExportImportCard';
+import { PurchaseImportTab } from '@/components/import/PurchaseImportTab';
 import { FrolloUploadCard } from '@/components/import/FrolloUploadCard';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useAuthStore } from '@/store/authStore';
@@ -60,16 +59,7 @@ export function ImportSourceScreen({ isLoading, onFileSelect, children }: Import
       </div>
 
       {source === 'file' && children}
-      {source === 'receipts' && (
-        <div className="max-w-xl mx-auto space-y-3">
-          <ExportImportCard />
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            <Link href="/email-receipts?tab=emails" className="font-medium text-blue-700 hover:underline dark:text-blue-400">
-              {t('reviewReceipts')}
-            </Link>
-          </p>
-        </div>
-      )}
+      {source === 'receipts' && <PurchaseImportTab />}
       {source === 'frollo' && <FrolloUploadCard isLoading={isLoading} onFileSelect={onFileSelect} />}
     </div>
   );

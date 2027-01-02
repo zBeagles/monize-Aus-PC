@@ -199,9 +199,9 @@
       },
       "result": {
         "summary": "[XX-Read {receipts} purchases: {stored} stored, {duplicates} already imported.-XX]",
-        "held": "[XX-{count, plural, one {# purchase is listed only (a refund, an order with nothing charged, or a payment with no bank amount). Its reason is shown in Email Receipts.} other {# purchases are listed only (refunds, orders with nothing charged, or payments with no bank amount). Their reasons are shown in Email Receipts.}}-XX]",
+        "held": "[XX-{count, plural, one {# purchase is listed only (a refund, an order with nothing charged, or a payment with no bank amount). Its reason is shown in the list below.} other {# purchases are listed only (refunds, orders with nothing charged, or payments with no bank amount). Their reasons are shown in the list below.}}-XX]",
         "unreadable": "[XX-{count, plural, one {# row could not be read (its date or amount is not valid) and was skipped.} other {# rows could not be read (their date or amount is not valid) and were skipped.}}-XX]",
-        "processed": "[XX-{count, plural, one {Processed # purchase. Review what was matched in Email Receipts.} other {Processed # purchases. Review what was matched in Email Receipts.}}-XX]",
+        "processed": "[XX-{count, plural, one {Processed # purchase. Review what was matched in the list below.} other {Processed # purchases. Review what was matched in the list below.}}-XX]",
         "busy": "[XX-The purchases are stored. Monize matches them at the next import or mailbox read.-XX]"
       },
       "guide": {

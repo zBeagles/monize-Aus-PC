@@ -27,7 +27,12 @@ const ACCEPT = ".csv,text/csv";
  * amount within 3 days and proposed for review, exactly as an email receipt
  * is; nothing is applied without the person. No mail server is needed.
  */
-export function ExportImportCard() {
+export function ExportImportCard({
+  onImported,
+}: {
+  /** Called after a file was read, so a list beside the card can load again. */
+  onImported?: () => void;
+} = {}) {
   const t = useTranslations("emailReceipts.mailbox.exportImport");
   const { formatNumber } = useNumberFormat();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,6 +66,7 @@ export function ExportImportCard() {
     try {
       const answer = await emailReceiptsApi.mailbox.importExport(source, file);
       setResult(answer);
+      onImported?.();
       if (answer.error === null) {
         setFile(null);
         if (inputRef.current) inputRef.current.value = "";

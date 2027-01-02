@@ -22,6 +22,7 @@ describe("receiptSelectionClause", () => {
       "all",
       null,
       null,
+      "email",
     ]);
     expect(params).toHaveLength(RECEIPT_SELECTION_PARAM_COUNT);
     expect(sql).toContain("r.status = $3::varchar");
@@ -44,7 +45,13 @@ describe("receiptSelectionClause", () => {
       { search: "x", searchIn: "body", dateFrom: "2026-02-01" },
       1,
     );
-    expect(params.slice(8)).toEqual(["%x%", "body", "2026-02-01", null]);
+    expect(params.slice(8)).toEqual([
+      "%x%",
+      "body",
+      "2026-02-01",
+      null,
+      "email",
+    ]);
   });
 
   it("numbers its parameters from the index it is given", () => {
@@ -77,6 +84,7 @@ describe("receiptSelectionClause", () => {
       "all",
       null,
       null,
+      "email",
     ]);
     expect(sql).not.toContain("shop.example.com");
     expect(sql).not.toContain("2026-01");
@@ -122,6 +130,7 @@ describe("receiptSearchParams and receiptSearchClause", () => {
       "all",
       null,
       null,
+      "email",
     ]);
   });
 
@@ -135,7 +144,7 @@ describe("receiptSearchParams and receiptSearchClause", () => {
   it("treats blank dates as none and defaults the field to all", () => {
     expect(
       receiptSearchParams({ searchIn: undefined, dateFrom: "", dateTo: "" }),
-    ).toEqual([null, "all", null, null]);
+    ).toEqual([null, "all", null, null, "email"]);
   });
 
   it.each(["all", "subject", "sender", "body"] as const)(
@@ -166,5 +175,19 @@ describe("receiptSearchParams and receiptSearchClause", () => {
     expect(sql).toContain(
       "COALESCE(r.original_sent_at, r.received_at) < (($4::date) + 1)::timestamp AT TIME ZONE 'UTC'",
     );
+  });
+});
+
+describe("the origin of a receipt", () => {
+  it("keeps export rows out unless the export review asks for them", () => {
+    expect(receiptSearchParams({})[4]).toBe("email");
+    expect(receiptSearchParams({ origin: "export" })[4]).toBe("export");
+  });
+
+  it("drops an applied purchase from the export review only", () => {
+    const sql = receiptSearchClause(1);
+    expect(sql).toContain("CASE WHEN $5::varchar = 'export'");
+    expect(sql).toContain("done.status = 'applied'");
+    expect(sql).toMatch(/ELSE NOT \(/);
   });
 });

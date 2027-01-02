@@ -930,12 +930,25 @@
     "file": "Bank or money file",
     "receipts": "PayPal or Amazon",
     "frollo": "Frollo",
-    "reviewReceipts": "Review matched purchases in Email Receipts",
     "frolloCard": {
       "title": "Import a Frollo export",
       "description": "Choose the CSV file exported from Frollo. Each Frollo account in it is matched to one of your accounts, or skipped, before anything is imported.",
       "fileLabel": "Frollo export (.csv)",
       "chooseFile": "Choose file"
     }
+  },
+  "purchaseReview": {
+    "heading": "Purchases to review",
+    "description": "Each purchase from your uploads, matched to a transaction. It leaves this list once it is applied.",
+    "emptyTitle": "Nothing to review",
+    "emptyBody": "Upload a PayPal or Amazon file above. Applied purchases are not listed.",
+    "emptyFiltered": "No purchase is in this state.",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
+    "approve": "Approve",
+    "ignore": "Ignore",
+    "clear": "Clear selection",
+    "deleteMessage": "{subject} will be removed from this list and its open review request dismissed. Uploading the file again adds it back.",
+    "purchaseColumn": "Purchase",
+    "detailTitle": "Purchase"
   }
 }

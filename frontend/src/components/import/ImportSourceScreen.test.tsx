@@ -10,8 +10,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/store/authStore', () => ({
   useAuthStore: (selector: (state: unknown) => unknown) => selector({ actingAsUserId }),
 }));
-vi.mock('@/components/email-receipts/ExportImportCard', () => ({
-  ExportImportCard: () => <div>receipts card</div>,
+vi.mock('@/components/import/PurchaseImportTab', () => ({
+  PurchaseImportTab: () => <div>receipts card</div>,
 }));
 
 const onFileSelect = vi.fn();

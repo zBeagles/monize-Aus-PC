@@ -89,12 +89,25 @@ function IsNotBefore(other: string) {
   };
 }
 
+export const EMAIL_RECEIPT_ORIGINS = ["email", "export"] as const;
+export type EmailReceiptOrigin = (typeof EMAIL_RECEIPT_ORIGINS)[number];
+
 /**
  * The search and the date range of the receipts page, one set of fields for the
  * list, its counts, the sender domains and the bulk filter, so each reads the
  * same emails (`receipt-filter.ts` holds the one predicate).
  */
 export abstract class ReceiptSearchDto {
+  @ApiPropertyOptional({
+    enum: EMAIL_RECEIPT_ORIGINS,
+    default: "email",
+    description:
+      "`email`: receipts read from emails. `export`: PayPal and Amazon export purchases not yet applied.",
+  })
+  @IsOptional()
+  @IsIn(EMAIL_RECEIPT_ORIGINS)
+  origin?: EmailReceiptOrigin;
+
   @ApiPropertyOptional({
     maxLength: EMAIL_RECEIPTS_MAX_SEARCH_CHARS,
     description:

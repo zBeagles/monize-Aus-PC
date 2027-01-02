@@ -29,6 +29,8 @@ interface ReceiptListTableProps {
   onToggle: (receipt: EmailReceiptListItem) => void;
   onToggleAll: () => void;
   actionsFor: (receipt: EmailReceiptListItem) => RowAction[];
+  /** Replaces the "Email" column heading where the rows are not emails. */
+  subjectHeading?: string;
 }
 
 /**
@@ -46,6 +48,7 @@ export function ReceiptListTable({
   onToggle,
   onToggleAll,
   actionsFor,
+  subjectHeading,
 }: ReceiptListTableProps) {
   const t = useTranslations('emailReceipts.receipts');
   const { formatDate, formatDateTime } = useDateFormat();
@@ -75,13 +78,13 @@ export function ReceiptListTable({
             {wrapped ? (
               <tr>
                 <Th className={`${headerPadding} w-8`}>{selectAll}</Th>
-                <Th className={headerPadding}>{t('columns.email')}</Th>
+                <Th className={headerPadding}>{subjectHeading ?? t('columns.email')}</Th>
               </tr>
             ) : (
               <tr>
                 <Th className={`${headerPadding} w-8`}>{selectAll}</Th>
                 <Th className={headerPadding}>{t('columns.date')}</Th>
-                <Th className={headerPadding}>{t('columns.email')}</Th>
+                <Th className={headerPadding}>{subjectHeading ?? t('columns.email')}</Th>
                 <Th className={`${headerPadding} hidden sm:table-cell`}>{t('columns.transaction')}</Th>
                 <Th className={headerPadding}>{t('columns.state')}</Th>
                 <Th align="right" className={headerPadding}>

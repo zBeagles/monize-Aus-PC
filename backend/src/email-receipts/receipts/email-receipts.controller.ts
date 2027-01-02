@@ -57,6 +57,7 @@ function targetOf(dto: {
           searchIn: dto.filter?.searchIn,
           dateFrom: dto.filter?.dateFrom,
           dateTo: dto.filter?.dateTo,
+          origin: dto.filter?.origin,
         },
       };
 }
@@ -100,6 +101,7 @@ export class EmailReceiptsController {
       searchIn: query.searchIn,
       dateFrom: query.dateFrom,
       dateTo: query.dateTo,
+      origin: query.origin,
     });
   }
 
@@ -119,6 +121,7 @@ export class EmailReceiptsController {
       searchIn: query.searchIn,
       dateFrom: query.dateFrom,
       dateTo: query.dateTo,
+      origin: query.origin,
     });
   }
 
@@ -148,6 +151,7 @@ export class EmailReceiptsController {
       searchIn: query.searchIn,
       dateFrom: query.dateFrom,
       dateTo: query.dateTo,
+      origin: query.origin,
     });
   }
 

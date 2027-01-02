@@ -51,6 +51,8 @@ interface EmailReceiptDetailDialogProps {
   onChanged: () => void;
   /** Open another receipt (a linked component, a settlement, the email that enriched a transaction); without it those rows name the email and offer no button. */
   onOpenReceipt?: (receiptId: string) => void;
+  /** Replaces "Email receipt" where the receipt is not an email. */
+  title?: string;
 }
 
 type DetailState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; detail: EmailReceiptDetail };
@@ -64,7 +66,7 @@ type DetailState = { status: 'loading' } | { status: 'error' } | { status: 'read
  * neither is ever markup of this page. Mount it only while open and key it on the
  * receipt, so its state starts fresh for each one.
  */
-export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, onChanged, onOpenReceipt }: EmailReceiptDetailDialogProps) {
+export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, onChanged, onOpenReceipt, title }: EmailReceiptDetailDialogProps) {
   const t = useTranslations('emailReceipts.detail');
   const tState = useTranslations('emailReceipts.state');
   const tParsed = useTranslations('emailReceipts.parsed');
@@ -536,7 +538,7 @@ export function EmailReceiptDetailDialog({ receiptId, categoryLabels, onClose, o
       maxWidth="3xl"
       padding="md"
       pushHistory
-      title={t('title')}
+      title={title ?? t('title')}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           {canApprove && (

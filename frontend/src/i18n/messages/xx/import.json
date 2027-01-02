@@ -930,12 +930,25 @@
     "file": "[XX-Bank or money file-XX]",
     "receipts": "[XX-PayPal or Amazon-XX]",
     "frollo": "[XX-Frollo-XX]",
-    "reviewReceipts": "[XX-Review matched purchases in Email Receipts-XX]",
     "frolloCard": {
       "title": "[XX-Import a Frollo export-XX]",
       "description": "[XX-Choose the CSV file exported from Frollo. Each Frollo account in it is matched to one of your accounts, or skipped, before anything is imported.-XX]",
       "fileLabel": "[XX-Frollo export (.csv)-XX]",
       "chooseFile": "[XX-Choose file-XX]"
     }
+  },
+  "purchaseReview": {
+    "heading": "[XX-Purchases to review-XX]",
+    "description": "[XX-Each purchase from your uploads, matched to a transaction. It leaves this list once it is applied.-XX]",
+    "emptyTitle": "[XX-Nothing to review-XX]",
+    "emptyBody": "[XX-Upload a PayPal or Amazon file above. Applied purchases are not listed.-XX]",
+    "emptyFiltered": "[XX-No purchase is in this state.-XX]",
+    "selected": "[XX-{count, plural, one {# selected} other {# selected}}-XX]",
+    "approve": "[XX-Approve-XX]",
+    "ignore": "[XX-Ignore-XX]",
+    "clear": "[XX-Clear selection-XX]",
+    "deleteMessage": "[XX-{subject} will be removed from this list and its open review request dismissed. Uploading the file again adds it back.-XX]",
+    "purchaseColumn": "[XX-Purchase-XX]",
+    "detailTitle": "[XX-Purchase-XX]"
   }
 }
