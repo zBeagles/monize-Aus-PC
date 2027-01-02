@@ -14,6 +14,11 @@
  */
 
 import { interestBearingDebt } from "./dated-offset-balance.util";
+import {
+  constantBalanceDailyInterest,
+  daysBetween,
+  previousInstalmentDate,
+} from "../loan-installments/interest-accrual.util";
 import { BadRequestException } from "@nestjs/common";
 import { roundMoney } from "../common/round.util";
 import { calculatePaymentAmount } from "./annuity-payment.util";
@@ -31,6 +36,25 @@ import {
   advancePaymentDates,
   periodsPerYearForStoredFrequency,
 } from "./payment-frequency.util";
+
+/**
+ * An Interest Only period's interest where no ledger accrual is at hand (the
+ * first installment, a preview, the bullet): `bearing` held for the days of
+ * the one cadence ending on `dueDate`, at annual rate / 365.
+ */
+export function interestOnlyPeriodInterest(
+  bearing: number,
+  annualRate: number,
+  frequency: string,
+  dueDate: string,
+): number {
+  const from = previousInstalmentDate(frequency, dueDate) as string;
+  return constantBalanceDailyInterest(
+    bearing,
+    annualRate,
+    daysBetween(from, dueDate),
+  );
+}
 
 /** The account columns the method installment reads. */
 export interface MortgageMethodTerms {
@@ -347,6 +371,9 @@ export function assertMortgageMethodTerms(
  * charged on and leaves the method's principal alone
  * (`docs/specs/loan-offset-accounts.md` section 4).
  *
+ * An installment inside an interest-only period without an `interestOverride`
+ * charges the days of its period (`interestOnlyPeriodInterest`), never a monthly figure.
+ *
  * Null for an annuity type, or when a term is missing: the caller declines
  * (spec section 8) rather than pricing a guess.
  */
@@ -368,6 +395,7 @@ export function nonAnnuityInstallment(
   const constantPrincipal =
     method === "LINEAR" ? (constantLinearPrincipal(terms) ?? 0) : 0;
   const interestOnly = interestOnlyPaymentCount(terms);
+  const bearing = interestBearingDebt(Math.max(0, debt), offsetBalance);
   return {
     principal: methodPrincipal({
       method,
@@ -382,9 +410,56 @@ export function nonAnnuityInstallment(
     interest:
       interestOverride !== undefined
         ? interestOverride
-        : roundMoney(
-            interestBearingDebt(Math.max(0, debt), offsetBalance) *
-              periodicRate,
-          ),
+        : method === "INTEREST_ONLY" && inInterestOnlyPeriod(terms, asOfDate)
+          ? interestOnlyPeriodInterest(
+              bearing,
+              periodicRate *
+                (periodsPerYearForStoredFrequency(
+                  terms.paymentFrequency,
+                ) as number) *
+                100,
+              terms.paymentFrequency as string,
+              asOfDate,
+            )
+          : roundMoney(bearing * periodicRate),
   };
+}
+
+/**
+ * Whether the installment due on `dueDate` is an Interest Only mortgage's
+ * interest alone: inside the interest-only period, or any payment when there
+ * is none. A calendar that cannot be read counts as inside it.
+ */
+export function inInterestOnlyPeriod(
+  terms: MortgageMethodTerms,
+  dueDate: string,
+): boolean {
+  const payments = interestOnlyPaymentCount(terms);
+  if (payments === null) return true;
+  const number = calendarPaymentNumber(terms, dueDate);
+  return number === null || number <= payments;
+}
+
+/**
+ * Whether the installment due on `dueDate` is paid as exactly its period's
+ * interest (spec section 5.7): an Interest Only mortgage inside its
+ * interest-only period, the final payment (the bullet) excepted. Such a bill
+ * is re-derived when it posts instead of re-dividing the stored total.
+ */
+export function paysInterestOnly(
+  account: MortgageMethodTerms & {
+    accountType: string;
+    mortgageType: MortgageType;
+  },
+  dueDate: string,
+): boolean {
+  if (
+    account.accountType !== "MORTGAGE" ||
+    account.mortgageType !== "INTEREST_ONLY" ||
+    !inInterestOnlyPeriod(account, dueDate)
+  ) {
+    return false;
+  }
+  const remaining = remainingScheduledPayments(account, dueDate);
+  return remaining !== null && remaining > 1;
 }

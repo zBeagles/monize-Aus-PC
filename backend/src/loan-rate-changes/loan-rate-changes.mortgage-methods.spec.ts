@@ -249,8 +249,8 @@ describe("LoanRateChangesService: LINEAR and INTEREST_ONLY", () => {
 
     expect(result.scheduledPaymentPreview).toMatchObject({
       proposedPrincipal: 0,
-      proposedInterest: 883.3333,
-      proposedPaymentAmount: 883.3333,
+      proposedInterest: 900.274,
+      proposedPaymentAmount: 900.274,
     });
   });
 

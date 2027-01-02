@@ -133,6 +133,11 @@ export type LoanOccurrenceOverride = Pick<
 >;
 
 export interface ProjectLoanOccurrencesInput {
+  /**
+   * An interest-only bill's next occurrence: its period's interest read from
+   * the ledger, so the figure shown is the figure posted.
+   */
+  cursorAccruedInterest?: number;
   readonly schedule: Pick<
     ScheduledTransaction,
     "amount" | "frequency" | "currencyCode"
@@ -608,6 +613,9 @@ export function projectLoanOccurrences(
       offsetBalance: offsetAt(dueDate),
       annualRate: rateAtDue,
       periodDays: periodDaysTo(previous, originalDate),
+      // The next occurrence charges the ledger day by day, as `post()` does.
+      accruedInterest: isCursor ? input.cursorAccruedInterest : undefined,
+      derivedTotalSlot: statedAmount === null ? originalDate : undefined,
       loanAccount,
       template: templateOf(chainExtra, chainFees),
       templateAmount: statedAmount ?? chainAmount,

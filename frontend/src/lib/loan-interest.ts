@@ -22,7 +22,13 @@ export const ACCRUAL_DAYS_PER_YEAR = 365;
  * (the column defaults to DAILY); a row without it predates the column, so it
  * keeps the monthly rule rather than guessing.
  */
-export function accrualOf(account: { interestAccrual?: InterestAccrual | null }): InterestAccrual {
+export function accrualOf(account: {
+  interestAccrual?: InterestAccrual | null;
+  accountType?: string;
+  mortgageType?: string;
+}): InterestAccrual {
+  // Interest Only is always charged by the day, as the server prices it.
+  if (account.accountType === 'MORTGAGE' && account.mortgageType === 'INTEREST_ONLY') return 'DAILY';
   return account.interestAccrual === 'DAILY' ? 'DAILY' : 'MONTHLY';
 }
 
@@ -32,6 +38,21 @@ function daysBetweenIso(from: string, to: string): number {
     return Date.UTC(y, m - 1, d);
   };
   return Math.round((ms(to) - ms(from)) / 86_400_000);
+}
+
+/** The date one payment cadence before `ymd` (month cadences clamp to the month's end). */
+export function previousInstalmentDate(frequency: string, ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const months = { MONTHLY: 1, QUARTERLY: 3, YEARLY: 12 }[frequency];
+  let date: Date;
+  if (months !== undefined) {
+    const lastDay = new Date(Date.UTC(y, m - months, 0)).getUTCDate();
+    date = new Date(Date.UTC(y, m - 1 - months, Math.min(d, lastDay)));
+  } else {
+    const days = frequency.endsWith('BIWEEKLY') ? 14 : frequency.endsWith('WEEKLY') ? 7 : 15;
+    date = new Date(Date.UTC(y, m - 1, d - days));
+  }
+  return date.toISOString().slice(0, 10);
 }
 
 /** One period's unrounded interest. `accrual` undefined is MONTHLY, so callers opt in. */

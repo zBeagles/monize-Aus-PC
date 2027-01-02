@@ -1634,6 +1634,36 @@ describe('ScheduledTransactionForm', () => {
     expect(screen.getByText('Transfer Amount')).toBeInTheDocument();
   });
 
+  it('makes an Interest Only mortgage repayment read-only', async () => {
+    mockAccountsGetAll.mockResolvedValue([
+      {
+        id: 'loan-1',
+        name: 'Home loan',
+        accountType: 'MORTGAGE',
+        mortgageType: 'INTEREST_ONLY',
+        interestOnlyMonths: null,
+        scheduledTransactionId: 's1',
+        currencyCode: 'CAD',
+      },
+    ]);
+    render(
+      <ScheduledTransactionForm
+        scheduledTransaction={{
+          id: 's1', accountId: 'acc-1', name: 'Mortgage',
+          amount: -1528.77, currencyCode: 'CAD', frequency: 'MONTHLY',
+          nextDueDate: '2025-02-01', isActive: true, autoPost: false,
+          reminderDaysBefore: 3, isTransfer: false, isSplit: true,
+          transferAccountId: null,
+          splits: [
+            { id: 'sp1', amount: 0, memo: 'Principal', transferAccountId: 'loan-1' },
+            { id: 'sp2', categoryId: 'cat-1', amount: -1528.77, memo: 'Interest' },
+          ],
+        } as any}
+      />,
+    );
+    expect(await screen.findByText(/cannot be typed in/)).toBeInTheDocument();
+  });
+
   it('renders existing split transaction in split mode', async () => {
     const splitSt = {
       id: 's1', accountId: 'acc-1', name: 'Split Bill',

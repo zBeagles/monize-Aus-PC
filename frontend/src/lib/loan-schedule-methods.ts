@@ -28,7 +28,7 @@
  */
 
 import { roundMoney, roundToCents, roundToDecimals } from "@/lib/format";
-import { periodInterest } from "@/lib/loan-interest";
+import { periodInterest, previousInstalmentDate } from "@/lib/loan-interest";
 import {
   isDebtOutstanding,
   advanceDate,
@@ -180,7 +180,10 @@ export function generateMethodSchedule(
         periodicRate,
         annualRate: currentAnnualRate,
         accrual: input.interestAccrual,
-        previousDate: lastRowDate,
+        // Interest Only charges the days of its first period too.
+        previousDate:
+          lastRowDate ??
+          (method === "INTEREST_ONLY" ? previousInstalmentDate(frequency, rowDate) : null),
         rowDate,
       }),
     );

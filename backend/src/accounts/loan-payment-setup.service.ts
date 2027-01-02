@@ -605,6 +605,8 @@ export class LoanPaymentSetupService {
       }
       // Null unless the type this request leaves is LINEAR (spec decision 10).
       updateData.prepaymentMode = prepaymentMode;
+      if (mortgageType === "INTEREST_ONLY")
+        updateData.interestAccrual = "DAILY";
       updateData.interestOnlyMonths = interestOnlyMonthsColumn(
         mortgageType,
         undefined,

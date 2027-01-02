@@ -7,7 +7,6 @@ import { withScopedDb } from "../common/db/scoped-db";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { roundMoney } from "../common/round.util";
 import { effectiveAnnualRateOn } from "./effective-loan-rate.util";
-import { getPeriodicRate } from "./mortgage-amortization.util";
 import {
   amortizationMethodFor,
   mortgageTypeOf,
@@ -15,6 +14,7 @@ import {
 } from "./mortgage-type.util";
 import {
   interestOnlyPaymentCount,
+  interestOnlyPeriodInterest,
   scheduledPaymentCount,
   scheduledPaymentDate,
 } from "./mortgage-installment.util";
@@ -143,7 +143,12 @@ export async function derivedInstallmentFacts(
           dueDate,
           amount: roundMoney(
             debt +
-              roundMoney(debt * getPeriodicRate(annualRate, periodsPerYear)),
+              interestOnlyPeriodInterest(
+                debt,
+                annualRate,
+                account.paymentFrequency as string,
+                dueDate,
+              ),
           ),
         };
       }

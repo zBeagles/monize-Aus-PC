@@ -831,7 +831,7 @@ describe('DebtPayoffTimelineReport', () => {
       const { exportToPdf } = await import('@/lib/pdf-export');
       const call = vi.mocked(exportToPdf).mock.calls.at(-1)![0];
       const paymentCell = call.tableData!.rows[0][4];
-      expect(paymentCell).toMatch(/^\$500\S*, due \S*2026; final payment \$300,?500\S*, due \S*2055$/);
+      expect(paymentCell).toMatch(/^\$510\S*, due \S*2026; final payment \$300,?493\S*, due \S*2055$/);
     } finally {
       vi.useRealTimers();
     }

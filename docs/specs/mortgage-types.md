@@ -336,6 +336,11 @@ rather than as the remainder of a fixed payment. Asserted by
 machinery does not apply") and `loan-history.mortgage-methods.test.ts`
 (`buildLoanProjectionInput` supplying the method terms and the term end).
 
+Interest Only interest is charged by the day (`docs/specs/loan-daily-interest.md`),
+so the monthly figures this document gives for `INTEREST_ONLY` inside an
+interest-only period (sections 4, 5.1, 5.3 and the tables) read as the
+day-count interest of the period; `roundMoney(P * r)` no longer prices them.
+
 ### 5.5 Setup payments
 
 `LoanPaymentSetupService` routes every mortgage through the method-aware split

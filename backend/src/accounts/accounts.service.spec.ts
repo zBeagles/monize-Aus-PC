@@ -5794,7 +5794,7 @@ describe("AccountsService", () => {
         paymentAmount: null,
         prepaymentMode: null,
         nextInstallment: { dueDate: "2025-07-01", amount: 441.6667 },
-        bullet: { dueDate: "2053-12-01", amount: 265441.6667 },
+        bullet: { dueDate: "2053-12-01", amount: 265435.6164 },
       });
       expect(row("ann")).toMatchObject({
         paymentAmount: 1108.8584,

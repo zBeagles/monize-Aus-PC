@@ -656,6 +656,7 @@ export function MortgageFields({
       {/* Payment recognition (interest category + overpayment category / payee /
           memo). Always shown so an existing loan can be configured on edit. */}
       <OverpaymentRecognitionFields
+        alwaysDailyInterest={mortgageType === 'INTEREST_ONLY'}
         categories={categories}
         selectedInterestCategoryId={selectedInterestCategoryId}
         onInterestCategoryChange={handleInterestCategoryChange}

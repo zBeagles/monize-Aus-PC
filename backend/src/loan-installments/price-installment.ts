@@ -5,14 +5,16 @@ import { Account, AccountType } from "../accounts/entities/account.entity";
 import { getPeriodicRate } from "../accounts/mortgage-amortization.util";
 import {
   amortizationMethodFor,
+  interestAccrualFor,
   mortgageTypeOf,
 } from "../accounts/mortgage-type.util";
 import {
   missingMethodTerms,
   nonAnnuityInstallment,
+  paysInterestOnly,
 } from "../accounts/mortgage-installment.util";
 import { roundMoney } from "../common/round.util";
-import { assertFixedCadence } from "../common/recurrence";
+import { assertFixedCadence, ensureYMD } from "../common/recurrence";
 import {
   allocateLoanPayment,
   LoanPaymentAllocation,
@@ -644,6 +646,13 @@ export interface PriceInstallmentInput {
    * it falls back to the monthly formula, which equals a 365/periods day year.
    */
   periodDays?: number;
+  /**
+   * `posting` only: the due date of the occurrence being posted, set when no
+   * one stated its total. An Interest Only installment of that date is then
+   * exactly its interest (plus the extra-principal and fee lines), never the
+   * template's total re-divided (`paysInterestOnly`).
+   */
+  derivedTotalSlot?: string;
   loanAccount: Account;
   /** The template's managed lines (`identifyLoanTemplate`, `managed: true`). */
   template: LoanTemplateSplits;
@@ -689,6 +698,7 @@ export function priceInstallment(
     annualRate,
     accruedInterest,
     periodDays,
+    derivedTotalSlot,
     loanAccount,
     template,
     templateAmount,
@@ -772,7 +782,7 @@ export function priceInstallment(
   const newInterest =
     accruedInterest !== undefined
       ? accruedInterest
-      : loanAccount.interestAccrual === "DAILY" && periodDays !== undefined
+      : interestAccrualFor(loanAccount) === "DAILY" && periodDays !== undefined
         ? constantBalanceDailyInterest(interestDebt, annualRate, periodDays)
         : roundMoney(interestDebt * periodicRate);
 
@@ -814,27 +824,35 @@ export function priceInstallment(
         ? roundMoney(datedPayment.amount + extraPrincipalAmount)
         : datedPayment.amount;
   const configuredPayment = Number(loanAccount.paymentAmount) || 0;
-  const paymentAmount = methodInstallment
-    ? roundMoney(
-        methodInstallment.principal +
-          methodInstallment.interest +
-          extraPrincipalAmount,
-      )
-    : purpose === "posting"
-      ? loanTemplateAmount
-      : purpose === "reconfigure"
-        ? configuredPayment > 0
-          ? configuredPayment
-          : loanTemplateAmount
-        : datedTotal === null
-          ? loanTemplateAmount
-          : purpose === "settlement" || purpose === "sync" || newlyApplies
-            ? datedTotal
-            : Math.max(loanTemplateAmount, datedTotal);
+  const interestOnlyPosting =
+    purpose === "posting" &&
+    derivedTotalSlot !== undefined &&
+    paysInterestOnly(loanAccount, derivedTotalSlot);
+  const paymentAmount = interestOnlyPosting
+    ? roundMoney(newInterest + extraPrincipalAmount)
+    : methodInstallment
+      ? roundMoney(
+          methodInstallment.principal +
+            methodInstallment.interest +
+            extraPrincipalAmount,
+        )
+      : purpose === "posting"
+        ? loanTemplateAmount
+        : purpose === "reconfigure"
+          ? configuredPayment > 0
+            ? configuredPayment
+            : loanTemplateAmount
+          : datedTotal === null
+            ? loanTemplateAmount
+            : purpose === "settlement" || purpose === "sync" || newlyApplies
+              ? datedTotal
+              : Math.max(loanTemplateAmount, datedTotal);
   const basePaymentAmount = paymentAmount - extraPrincipalAmount;
-  const newPrincipal = methodInstallment
-    ? methodInstallment.principal
-    : roundMoney(basePaymentAmount - newInterest);
+  const newPrincipal = interestOnlyPosting
+    ? 0
+    : methodInstallment
+      ? methodInstallment.principal
+      : roundMoney(basePaymentAmount - newInterest);
 
   // The clamp sequence -- interest-first across the whole installment
   // (recheck RR2-006, DR3-01), principal bounded by the debt with the
@@ -891,6 +909,8 @@ export interface ResolveInstallmentInput {
   /** The date the installment's money moves, which the interest accrues to. */
   asOfDate: string;
   purpose: InstallmentPurpose;
+  /** `posting` only: an override or the user stated this occurrence's total. */
+  totalStated?: boolean;
 }
 
 /**
@@ -995,20 +1015,32 @@ export async function resolveInstallmentCore(
   // is going to be priced.
   const offsetBalance = await datedOffsetBalance(m, loanAccount, asOfDate);
 
+  // An Interest Only bill being posted is its own period's interest, so its
+  // window ends on the occurrence's due date, not on the day it is posted.
+  const derivedTotalSlot =
+    purpose === "posting" && !input.totalStated
+      ? ensureYMD(scheduledTransaction.nextDueDate)
+      : undefined;
+  const periodEnd =
+    derivedTotalSlot !== undefined &&
+    paysInterestOnly(loanAccount, derivedTotalSlot)
+      ? derivedTotalSlot
+      : asOfDate;
+
   // A DAILY loan charges the days since the previous instalment, read from
   // the ledger one day at a time; without a known previous date it falls back
   // to the monthly equivalent.
   const previousDate =
-    precedingSlotDate(slotCalendarOf(scheduledTransaction), asOfDate) ??
-    previousInstalmentDate(frequency, asOfDate);
+    precedingSlotDate(slotCalendarOf(scheduledTransaction), periodEnd) ??
+    previousInstalmentDate(frequency, periodEnd);
   const accruedInterest =
-    loanAccount.interestAccrual === "DAILY" && previousDate !== null
+    interestAccrualFor(loanAccount) === "DAILY" && previousDate !== null
       ? await accruedInterestFromLedger(
           m,
           loanAccount,
           timeline,
           previousDate,
-          asOfDate,
+          periodEnd,
         )
       : undefined;
 
@@ -1018,7 +1050,8 @@ export async function resolveInstallmentCore(
     annualRate: recordedRate,
     accruedInterest,
     periodDays:
-      previousDate !== null ? daysBetween(previousDate, asOfDate) : undefined,
+      previousDate !== null ? daysBetween(previousDate, periodEnd) : undefined,
+    derivedTotalSlot,
     loanAccount,
     template: {
       principalSplit: identified.principalSplit,

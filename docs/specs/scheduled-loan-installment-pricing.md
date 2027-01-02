@@ -215,6 +215,15 @@ same waterfall), so the common case is byte-identical.
   would move more money than any surface displayed. It may still *shrink*: the
   waterfall clamps principal to the debt that is actually left, so an
   occurrence retires the loan rather than overpaying it into credit.
+  **One exception: an Interest Only mortgage inside its interest-only period**
+  (`paysInterestOnly`; the final bullet excepted). Its bill is exactly the
+  period's interest, so a posting re-derives the total as that interest (the
+  days from the previous slot to the occurrence's due date, on the ledger
+  balance and offsets) plus the template's extra-principal and fee lines, and
+  moves no principal for a difference. It may grow the total. An override's
+  stated amount, a figure the user typed and a settled bank debit keep their
+  own amount. The next occurrence is projected the same way on every surface
+  that reads it (INV-LOAN-006).
 - **A template shape the resolver cannot account for** (an escrow line, no
   identifiable interest line) declines -- the posting proceeds on the
   persisted amounts and the recalculation writes nothing, exactly as the

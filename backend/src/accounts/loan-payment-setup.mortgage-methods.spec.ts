@@ -307,13 +307,13 @@ describe("LoanPaymentSetupService: LINEAR and INTEREST_ONLY", () => {
     await service.setupLoanPayments(
       "user-1",
       "mortgage-1",
-      dto({ mortgageType: "INTEREST_ONLY", paymentAmount: 500 }),
+      dto({ mortgageType: "INTEREST_ONLY", paymentAmount: 509.589 }),
     );
     const created = scheduledTransactionsService.create.mock.calls[0][1];
-    expect(created.amount).toBe(-500);
+    expect(created.amount).toBe(-509.589);
     expect(created.splits).toEqual([
       { transferAccountId: "mortgage-1", amount: -0, memo: "Principal" },
-      { categoryId: "interest-cat-1", amount: -500, memo: "Interest" },
+      { categoryId: "interest-cat-1", amount: -509.589, memo: "Interest" },
     ]);
     expect(accountsRepository.update.mock.calls[0][1].paymentAmount).toBeNull();
   });
@@ -392,8 +392,8 @@ describe("LoanPaymentSetupService: LINEAR and INTEREST_ONLY", () => {
       );
       expect(preview).toMatchObject({
         principalPayment: 0,
-        interestPayment: 441.6667,
-        paymentAmount: 441.6667,
+        interestPayment: 435.6164,
+        paymentAmount: 435.6164,
       });
     });
 

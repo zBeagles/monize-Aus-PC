@@ -6,6 +6,7 @@ import { getPeriodicRate } from "./mortgage-amortization.util";
 import {
   MortgageMethodTerms,
   assertMortgageMethodTerms,
+  inInterestOnlyPeriod,
   calendarPaymentNumber,
   constantLinearPrincipal,
   linearResidueBound,
@@ -366,11 +367,11 @@ describe("the worked example, row by row (spec section 7)", () => {
   it("7.4 INTEREST_ONLY", () => {
     const rows = simulate("INTEREST_ONLY", null);
     const expected: Array<[string, number, number, number]> = [
-      ["2024-01-01", 300000.0, 0, 500.0],
-      ["2025-07-01", 280000.0, 0, 466.6667],
-      ["2026-01-01", 265000.0, 0, 441.6667],
-      ["2027-01-01", 265000.0, 0, 883.3333],
-      ["2053-12-01", 265000.0, 265000.0, 883.3333],
+      ["2024-01-01", 300000.0, 0, 509.589],
+      ["2025-07-01", 280000.0, 0, 460.274],
+      ["2026-01-01", 265000.0, 0, 450.137],
+      ["2027-01-01", 265000.0, 0, 900.274],
+      ["2053-12-01", 265000.0, 265000.0, 871.2329],
     ];
     for (const [due, debt, principal, interest] of expected) {
       expect(at(rows, due)).toEqual({ due, debt, principal, interest });
@@ -470,7 +471,7 @@ describe("interest-only period (docs/specs/loan-period-reversion.md)", () => {
   it("is interest alone through the 60th payment", () => {
     expect(price("2028-12-01", 300000)).toEqual({
       principal: 0,
-      interest: 1500,
+      interest: 1479.4521,
     });
   });
 
@@ -521,8 +522,34 @@ describe("interest-only period (docs/specs/loan-period-reversion.md)", () => {
       startDate: new Date("2024-01-01"),
       interestOnlyMonths: 60,
     });
-    expect(preview.paymentAmount).toBe(1500);
-    // 60 x 1,500 plus 300 annuity payments' interest.
-    expect(preview.totalInterest).toBeCloseTo(90000 + 279870, -2);
+    expect(preview.paymentAmount).toBe(1528.7671);
+    // 60 months of daily interest (about 1,500 each) plus 300 annuity payments' interest.
+    expect(preview.totalInterest).toBeCloseTo(90099.89 + 279870, -2);
+  });
+});
+
+describe("Interest Only is charged by the day", () => {
+  const terms = {
+    originalPrincipal: 300000,
+    openingBalance: -300000,
+    amortizationMonths: 360,
+    paymentStartDate: "2025-01-01",
+    paymentFrequency: "MONTHLY",
+  };
+
+  it.each([
+    ["2025-02-01", 31, 1528.7671],
+    ["2025-03-01", 28, 1380.8219],
+  ])("%s charges %i days at 6%%", (due, _days, interest) => {
+    expect(
+      nonAnnuityInstallment("INTEREST_ONLY", terms, due, 300000, 0.005),
+    ).toEqual({ principal: 0, interest });
+  });
+
+  it("is interest only up to the end of the period, whole term without one", () => {
+    const period = { ...terms, interestOnlyMonths: 12 };
+    expect(inInterestOnlyPeriod(period, "2025-12-01")).toBe(true);
+    expect(inInterestOnlyPeriod(period, "2026-01-01")).toBe(false);
+    expect(inInterestOnlyPeriod(terms, "2040-01-01")).toBe(true);
   });
 });

@@ -79,15 +79,17 @@ export function LoanRateControls({ editing }: LoanRateControlsProps) {
                   />
                   {t('loanDetail.rateHistory.paymentModeKeep')}
                 </label>
-                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                  <input
-                    type="radio"
-                    name="paymentMode"
-                    checked={form.paymentMode === 'set'}
-                    onChange={() => setForm((f) => ({ ...f, paymentMode: 'set' }))}
-                  />
-                  {t('loanDetail.rateHistory.paymentModeSet')}
-                </label>
+                {!editing.derivesPayment && (
+                  <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      type="radio"
+                      name="paymentMode"
+                      checked={form.paymentMode === 'set'}
+                      onChange={() => setForm((f) => ({ ...f, paymentMode: 'set' }))}
+                    />
+                    {t('loanDetail.rateHistory.paymentModeSet')}
+                  </label>
+                )}
                 {isMortgage && formModal?.mode === 'add' && (
                   <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                     <input

@@ -219,21 +219,58 @@ describe("ScheduledTransactionLoanService: LINEAR and INTEREST_ONLY", () => {
       makeMortgage({ mortgageType: "INTEREST_ONLY", prepaymentMode: null });
 
     it("posts the interest alone and moves the loan balance by zero", async () => {
-      const template = makeTemplate(0, 883.3333, "2027-02-01");
+      const template = makeTemplate(0, 900.274, "2027-02-01");
       const decision = await post(
         interestOnly(),
         template,
         265000,
         "2027-02-01",
       );
-      // Priced at 883.3333, booked in cents (issue #1581).
+      // Priced at 900.274, booked in cents (issue #1581).
       expect(decision).toEqual({
         kind: "allocation",
         amountsBySplitId: new Map([
           ["split-principal", -0],
-          ["split-interest", -883.33],
+          ["split-interest", -900.27],
         ]),
-        parentAmount: -883.33,
+        parentAmount: -900.27,
+      });
+    });
+  });
+
+  describe("an Interest Only posting is the period's interest (section 5.7)", () => {
+    it.each([
+      // [case, stored template, debt, due date, interest]
+      [
+        "a balance that fell after pricing",
+        900.274,
+        200000,
+        "2027-02-01",
+        679.45,
+      ],
+      [
+        "a balance that rose after pricing",
+        900.274,
+        300000,
+        "2027-02-01",
+        1019.18,
+      ],
+      ["a stale monthly template", 883.3333, 265000, "2027-02-01", 900.27],
+      ["a shorter month", 900.274, 265000, "2027-03-01", 813.15],
+    ])("%s moves no principal", async (_case, stored, debt, due, interest) => {
+      const decision = await post(
+        makeMortgage({ mortgageType: "INTEREST_ONLY", prepaymentMode: null }),
+        makeTemplate(0, stored, due),
+        debt,
+        due,
+      );
+      expect(decision).toEqual({
+        kind: "allocation",
+        amountsBySplitId: new Map([
+          ["split-principal", -0],
+          ["split-interest", -interest],
+        ]),
+        parentAmount: -interest,
       });
     });
   });

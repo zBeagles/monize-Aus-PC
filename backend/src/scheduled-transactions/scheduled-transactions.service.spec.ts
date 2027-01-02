@@ -194,6 +194,7 @@ describe("ScheduledTransactionsService", () => {
     };
 
     accountsRepo = {
+      find: jest.fn().mockResolvedValue([]),
       findOne: jest.fn(),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -3043,10 +3044,10 @@ describe("ScheduledTransactionsService", () => {
       // back to the stale configured value (review #1131).
       const scheduled = makeScheduled({ amount: -1000 });
       stubFindOne(scheduled);
-      accountsRepo.findOne.mockResolvedValueOnce({
-        id: "acc-loan",
-        scheduledTransactionId: stId,
-      });
+      const loan = { id: "acc-loan", scheduledTransactionId: stId };
+      accountsRepo.findOne
+        .mockResolvedValueOnce(loan)
+        .mockResolvedValueOnce(loan);
 
       await service.update(userId, stId, {
         amount: -800,
@@ -3072,7 +3073,23 @@ describe("ScheduledTransactionsService", () => {
       });
     });
 
-    it.each(["LINEAR", "INTEREST_ONLY"])(
+    it("refuses a typed repayment on an INTEREST_ONLY mortgage before writing", async () => {
+      stubFindOne(makeScheduled({ amount: -1528.7671 }));
+      accountsRepo.findOne.mockResolvedValueOnce({
+        id: "acc-loan",
+        accountType: "MORTGAGE",
+        mortgageType: "INTEREST_ONLY",
+        scheduledTransactionId: stId,
+      });
+
+      await expect(
+        service.update(userId, stId, { amount: -1600 }),
+      ).rejects.toThrow("cannot be typed in");
+      expect(accountsRepo.update).not.toHaveBeenCalled();
+      expect(scheduledRepo.update).not.toHaveBeenCalled();
+    });
+
+    it.each(["LINEAR"])(
       "records no payment amount when the user edits a %s mortgage's schedule",
       async (mortgageType) => {
         // docs/specs/mortgage-types.md section 5.6: these methods have no
@@ -3081,12 +3098,15 @@ describe("ScheduledTransactionsService", () => {
         // standing extra is still the user's configuration.
         const scheduled = makeScheduled({ amount: -1333.3333 });
         stubFindOne(scheduled);
-        accountsRepo.findOne.mockResolvedValueOnce({
+        const loan = {
           id: "acc-loan",
           accountType: "MORTGAGE",
           mortgageType,
           scheduledTransactionId: stId,
-        });
+        };
+        accountsRepo.findOne
+          .mockResolvedValueOnce(loan)
+          .mockResolvedValueOnce(loan);
 
         await service.update(userId, stId, {
           amount: -1433.3333,
@@ -3114,12 +3134,15 @@ describe("ScheduledTransactionsService", () => {
     it("still records the payment of an annuity mortgage's edited schedule", async () => {
       const scheduled = makeScheduled({ amount: -1000 });
       stubFindOne(scheduled);
-      accountsRepo.findOne.mockResolvedValueOnce({
+      const loan = {
         id: "acc-loan",
         accountType: "MORTGAGE",
         mortgageType: "ANNUITY",
         scheduledTransactionId: stId,
-      });
+      };
+      accountsRepo.findOne
+        .mockResolvedValueOnce(loan)
+        .mockResolvedValueOnce(loan);
 
       await service.update(userId, stId, { amount: -1100 });
 

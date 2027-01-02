@@ -367,3 +367,16 @@ export function methodScheduleTerms(
     missing: null,
   };
 }
+
+/**
+ * Whether the installment due on `dueDate` is an Interest Only mortgage's
+ * interest alone: inside the interest-only period, or any payment when there
+ * is none. A calendar that cannot be read counts as inside it. Mirrors the
+ * backend's `inInterestOnlyPeriod`.
+ */
+export function inInterestOnlyPeriod(terms: MortgageMethodTerms, dueDate: string): boolean {
+  const payments = interestOnlyPaymentCount(terms);
+  if (payments === null) return true;
+  const number = calendarPaymentNumber(terms, dueDate);
+  return number === null || number <= payments;
+}

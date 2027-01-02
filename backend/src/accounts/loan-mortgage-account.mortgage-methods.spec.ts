@@ -191,7 +191,7 @@ describe("LoanMortgageAccountService: LINEAR and INTEREST_ONLY", () => {
       );
       const template =
         scheduledTransactionsService.createWithoutHistory.mock.calls[0][1];
-      expect(template.amount).toBe(-500);
+      expect(template.amount).toBe(-509.589);
       expect(template.splits[0]).toEqual({
         transferAccountId: "new-acc-id",
         amount: -0,
@@ -337,9 +337,9 @@ describe("LoanMortgageAccountService: LINEAR and INTEREST_ONLY", () => {
         new Date("2027-01-01"),
       );
       expect(result).toMatchObject({
-        paymentAmount: 883.3333,
+        paymentAmount: 900.274,
         principalPayment: 0,
-        interestPayment: 883.3333,
+        interestPayment: 900.274,
       });
     });
 

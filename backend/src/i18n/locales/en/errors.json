@@ -677,6 +677,7 @@
     "yearRangeReversed": "The start year {{ startYear }} is after the end year {{ endYear }}"
   },
   "scheduled": {
+    "interestOnlyRepaymentLocked": "The repayment of an Interest Only mortgage is the interest for each period and cannot be typed in. Change the interest rate or the loan instead.",
     "notTransferAndInvestment": "A scheduled transaction cannot be both a transfer and an investment",
     "sameSourceAndDestination": "Source and destination accounts must be different",
     "requiresBrokerageAccount": "Scheduled investment transactions require a brokerage account",

@@ -567,6 +567,9 @@ export class AccountsService {
             accountData.interestOnlyMonths,
           ),
           ...(derivesInstallment ? { paymentFrequency } : {}),
+          ...(mortgageType === "INTEREST_ONLY"
+            ? { interestAccrual: "DAILY" as const }
+            : {}),
         }
       : {};
     if (derivesInstallment) {

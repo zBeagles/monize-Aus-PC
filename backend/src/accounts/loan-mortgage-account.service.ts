@@ -632,6 +632,9 @@ export class LoanMortgageAccountService {
         interestCategoryId: interestCatId,
         mortgageType,
         prepaymentMode: prepaymentModeColumn(mortgageType, prepaymentMode),
+        ...(mortgageType === "INTEREST_ONLY"
+          ? { interestAccrual: "DAILY" as const }
+          : {}),
         interestOnlyMonths,
         termMonths: termMonths || null,
         termEndDate,

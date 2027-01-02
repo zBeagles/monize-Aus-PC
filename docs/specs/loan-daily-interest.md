@@ -12,6 +12,11 @@ Each loan or mortgage has an interest calculation setting, `accounts.interest_ac
 - `MONTHLY`: the earlier method. Each instalment is priced once at the annual rate
   divided by the periods per year (`docs/specs/loan-offset-accounts.md` section 4).
 
+An Interest Only mortgage is always `DAILY`, whatever the column holds
+(`interestAccrualFor`, `accrualOf`). Its first installment, preview, bullet and
+first projected row, which have no previous instalment date, charge the days of
+one cadence ending on the due date.
+
 ## 2. Rules (DAILY)
 
 - A 365-day year, always: no leap-year adjustment.

@@ -111,3 +111,19 @@ export function mortgageTypeOf(row: {
 }): MortgageType {
   return row.mortgageType;
 }
+
+/**
+ * How a loan's interest accrues (docs/specs/loan-daily-interest.md): an
+ * Interest Only mortgage is always DAILY, whatever the column holds (a
+ * restored or undone row may still say MONTHLY); every other loan keeps its
+ * own setting.
+ */
+export function interestAccrualFor(row: {
+  accountType: string;
+  mortgageType: MortgageType;
+  interestAccrual: "DAILY" | "MONTHLY";
+}): "DAILY" | "MONTHLY" {
+  return row.accountType === "MORTGAGE" && row.mortgageType === "INTEREST_ONLY"
+    ? "DAILY"
+    : row.interestAccrual;
+}

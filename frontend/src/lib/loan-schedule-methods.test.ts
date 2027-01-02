@@ -506,3 +506,28 @@ describe('generateLoanSchedule: the simulator modes on a LINEAR loan', () => {
     expect(result.rows[0]).toMatchObject({ payment: 500, extraPrincipal: 0 });
   });
 });
+
+describe('Interest Only is charged by the day, first row included', () => {
+  it.each([
+    ['2025-02-01', 1528.77],
+    ['2025-03-01', 1380.82],
+  ])('a first payment on %s charges %d', (firstDate, interest) => {
+    const schedule = generateLoanSchedule({
+      startingBalance: 300000,
+      annualRate: 6,
+      paymentAmount: 0,
+      frequency: 'MONTHLY',
+      firstPaymentDate: new Date(`${firstDate}T00:00:00`),
+      mortgageType: 'INTEREST_ONLY',
+      interestAccrual: 'DAILY',
+      methodTerms: {
+        prepaymentMode: 'SHORTEN_TERM',
+        constantPrincipal: null,
+        scheduledPayments: 360,
+        remainingAtFirstRow: 360,
+        termEndDate: '2055-01-01',
+      },
+    });
+    expect(schedule.rows[0]).toMatchObject({ principal: 0, interest });
+  });
+});

@@ -360,7 +360,8 @@
       "label": "Interest Calculation",
       "help": "Daily works out interest each day (annual rate divided by 365) on the balance less any offset, and charges it at each repayment. Monthly works it out once per repayment.",
       "DAILY": "Daily (recommended)",
-      "MONTHLY": "Once per repayment (monthly method)"
+      "MONTHLY": "Once per repayment (monthly method)",
+      "interestOnly": "An Interest Only mortgage is always charged interest by the day."
     },
     "interestBookingMode": {
       "label": "Interest Recording",

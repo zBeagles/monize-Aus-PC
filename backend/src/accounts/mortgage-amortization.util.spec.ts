@@ -687,14 +687,14 @@ describe("calculateMortgageAmortization: LINEAR and INTEREST_ONLY (spec 5.1, tab
     expect(result.effectiveAnnualRate).toBe(2.02);
   });
 
-  it("INTEREST_ONLY: every installment 500.00, lifetime interest 180,000.00, bullet 300,500.00", () => {
+  it("INTEREST_ONLY: interest by the day, 31 days at 2% first", () => {
     const result = calculateMortgageAmortization(input("INTEREST_ONLY"));
-    expect(result.paymentAmount).toBe(500);
+    expect(result.paymentAmount).toBe(509.589);
     expect(result.principalPayment).toBe(0);
-    expect(result.interestPayment).toBe(500);
+    expect(result.interestPayment).toBe(509.589);
     expect(result.totalPayments).toBe(360);
-    expect(result.totalInterest).toBe(180000);
-    expect(result.residualPayoffAmount).toBe(300500);
+    expect(result.totalInterest).toBe(180131.5068);
+    expect(result.residualPayoffAmount).toBe(300493.1507);
     expect(result.endDate.toISOString().slice(0, 10)).toBe("2053-12-01");
   });
 

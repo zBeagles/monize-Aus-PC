@@ -360,7 +360,8 @@
       "label": "[XX-Interest Calculation-XX]",
       "help": "[XX-Daily works out interest each day (annual rate divided by 365) on the balance less any offset, and charges it at each repayment. Monthly works it out once per repayment.-XX]",
       "DAILY": "[XX-Daily (recommended)-XX]",
-      "MONTHLY": "[XX-Once per repayment (monthly method)-XX]"
+      "MONTHLY": "[XX-Once per repayment (monthly method)-XX]",
+      "interestOnly": "[XX-An Interest Only mortgage is always charged interest by the day.-XX]"
     },
     "interestBookingMode": {
       "label": "[XX-Interest Recording-XX]",

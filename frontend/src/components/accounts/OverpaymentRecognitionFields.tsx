@@ -20,6 +20,8 @@ import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
 const logger = createLogger('OverpaymentRecognitionFields');
 
 interface OverpaymentRecognitionFieldsProps {
+  /** An Interest Only mortgage is always charged by the day: no choice shown. */
+  alwaysDailyInterest?: boolean;
   categories: Category[];
   /** Where this loan's interest is booked, so the schedule/detection find it. */
   selectedInterestCategoryId: string;
@@ -59,6 +61,7 @@ export function OverpaymentRecognitionFields({
   onOverpaymentPayeeChange,
   register,
   errors,
+  alwaysDailyInterest = false,
 }: OverpaymentRecognitionFieldsProps) {
   const t = useTranslations('accounts');
 
@@ -162,6 +165,11 @@ export function OverpaymentRecognitionFields({
         </p>
       </div>
 
+      {alwaysDailyInterest ? (
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
+          {t('mortgageFields.interestAccrual.interestOnly')}
+        </p>
+      ) : (
       <div className="mt-3">
         <Select
           label={t('mortgageFields.interestAccrual.label')}
@@ -176,6 +184,7 @@ export function OverpaymentRecognitionFields({
           {t('mortgageFields.interestAccrual.help')}
         </p>
       </div>
+      )}
 
       <h4 className="mt-4 text-sm font-medium text-gray-800 dark:text-gray-200">
         {t('mortgageFields.overpaymentRecognition.title')}

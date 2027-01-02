@@ -86,6 +86,8 @@ export async function applyMortgageMethodColumns(
     requestedInterestOnlyMonths,
     account.interestOnlyMonths,
   );
+  // Interest Only is always charged by the day.
+  if (type === "INTEREST_ONLY") account.interestAccrual = "DAILY";
   const periodChanged =
     type === "INTEREST_ONLY" &&
     (previous.interestOnlyMonths ?? null) !== account.interestOnlyMonths;

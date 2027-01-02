@@ -36,11 +36,21 @@ is posted for the stopped months.
 schedules of mortgages with `term_months` and a period ending in the future.
 Expired periods are left alone.
 
+**Interest-only repayments are derived, never typed.** While interest only, the
+repayment is the day-count interest of the period (6% on 300,000: 31 days
+1,528.77, 28 days 1,380.82). The linked schedule refuses a changed regular
+amount before writing (an extra-principal line stays editable) and the form
+shows it read-only; a rate change states no payment. A posting re-derives the
+total as the period's interest (plus extra-principal and fee lines), never
+moving principal for a difference, so a stale template or a balance that moved
+after pricing does not change what is due (pricing spec section 3). The final
+bullet, overrides, a typed amount and settled bank debits keep their amounts.
+
 ## Worked examples (monthly, 300,000 over 30 years)
 
 | Case | Repayment before | Repayment after |
 | --- | --- | --- |
-| Interest only for 5 years at 6% | 1,500.00 | 1,932.90 (300 repayments left) |
+| Interest only for 5 years at 6%, 31-day period | 1,528.77 | about 1,961.67 (principal of the 1,932.90 annuity plus day-count interest) |
 | Fixed 3 years at 5.5% | 1,703.37 | none: the schedule ends, 287,179.33 still owed |
 
 ## Missing data

@@ -64,6 +64,7 @@ import {
 } from "./dto/scheduled-transaction-override.dto";
 import { PostScheduledTransactionDto } from "./dto/post-scheduled-transaction.dto";
 import { Tag } from "../tags/entities/tag.entity";
+import { assertInterestOnlyRepaymentUnchanged } from "../accounts/interest-only-payment-lock";
 import { AccountsService } from "../accounts/accounts.service";
 import { TransactionsService } from "../transactions/transactions.service";
 import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
@@ -2264,6 +2265,42 @@ export class ScheduledTransactionsService {
     return savedSplits;
   }
 
+  /**
+   * The next occurrence of each Interest Only mortgage repayment as it would
+   * post, signed as the template is; null when unknown. Other schedules are
+   * absent.
+   */
+  private async interestOnlyNextAmounts(
+    userId: string,
+    rows: ScheduledTransaction[],
+  ): Promise<Map<string, number | null>> {
+    const candidates = rows.filter(
+      (row) =>
+        row.isActive && (row.splits ?? []).some((s) => !!s.transferAccountId),
+    );
+    const ids = await this.loanService.interestOnlyScheduleIds(
+      userId,
+      candidates.map((row) => row.id),
+    );
+    const projections = await this.loanService.projectLoanOccurrencesMany(
+      userId,
+      [...ids].map((id) => ({ scheduledTransactionId: id, count: 1 })),
+    );
+    const amounts = new Map<string, number | null>();
+    for (const row of candidates) {
+      const projection = projections.get(row.id);
+      if (projection === undefined) continue;
+      const first = projection?.occurrences[0];
+      if (projection && (projection.status !== "priced" || !first)) continue;
+      const amount = first?.amount ?? null;
+      amounts.set(
+        row.id,
+        amount === null ? null : Math.sign(Number(row.amount) || -1) * amount,
+      );
+    }
+    return amounts;
+  }
+
   async findAll(userId: string): Promise<ScheduledTransactionReadModel[]> {
     const rows = await withScopedDb(this.dataSource, async (m) => {
       const transactions = await m
@@ -2397,6 +2434,7 @@ export class ScheduledTransactionsService {
     // after the list transaction like the resolver; it reads stored rates
     // only, so it never waits on a provider.
     const estimates = await this.estimatesFor(userId, rows);
+    const interestOnlyNext = await this.interestOnlyNextAmounts(userId, rows);
 
     return rows.map((row) => {
       const resolved = effective.get(row.id)!;
@@ -2426,6 +2464,20 @@ export class ScheduledTransactionsService {
             effectiveDirectionAmount: amount,
           };
         }
+        const derived =
+          override.amount == null &&
+          ensureYMD(override.originalDate) === ensureYMD(row.nextDueDate)
+            ? interestOnlyNext.get(row.id)
+            : undefined;
+        if (derived !== undefined) {
+          return {
+            ...override,
+            investmentForecastAmount: null,
+            effectiveAmount: derived,
+            effectiveAmountComplete: derived !== null,
+            effectiveDirectionAmount: derived ?? Number(row.amount),
+          };
+        }
         return {
           ...override,
           investmentForecastAmount: own?.investmentForecastAmount ?? null,
@@ -2450,6 +2502,8 @@ export class ScheduledTransactionsService {
             };
           })()
         : resolved.base;
+      // An Interest Only repayment is its period's interest, not the template.
+      const next = interestOnlyNext.get(row.id);
       return {
         ...row,
         nextOverride: row.nextOverride
@@ -2459,8 +2513,9 @@ export class ScheduledTransactionsService {
         nextOccurrenceAutoPosts: occurrenceAutoPosts(row, row.nextOverride),
         investmentForecastExchangeRate: resolved.investmentForecastExchangeRate,
         investmentForecastAmount: resolved.investmentForecastAmount,
-        effectiveAmount: base.amount,
-        effectiveAmountComplete: base.complete,
+        effectiveAmount: next !== undefined ? next : base.amount,
+        effectiveAmountComplete:
+          next !== undefined ? next !== null : base.complete,
         effectiveCurrencyCode: base.currencyCode,
         // The account that effective amount belongs to, so no client has to
         // re-derive "which account settles this" (issue #1247).
@@ -3616,6 +3671,25 @@ export class ScheduledTransactionsService {
           ),
         );
       }
+      // An Interest Only repayment is never typed: refused before the first
+      // write, against the locked row and its lines.
+      if (updateData.amount !== undefined || splits !== undefined) {
+        await assertInterestOnlyRepaymentUnchanged(
+          m,
+          userId,
+          {
+            id,
+            amount: current.amount,
+            nextDueDate: current.nextDueDate,
+            currencyCode: current.currencyCode,
+            splits: await m.find(ScheduledTransactionSplit, {
+              where: { scheduledTransactionId: id },
+            }),
+          },
+          { amount: updateData.amount, splits },
+        );
+      }
+
       // Ownership of a payee or security this write stores; a value the row
       // already holds is not re-judged (forms resend it unchanged).
       const writtenPayeeId = fieldsToUpdate.payeeId as
@@ -5304,6 +5378,8 @@ export class ScheduledTransactionsService {
               current,
               lockedSplits,
               postDate,
+              // An override's stated amount is what this occurrence posts.
+              ...(storedOverride?.amount == null ? [] : ([true] as const)),
             );
           if (loanAllocation.kind === "retired") {
             skipFinancialWrite = true;
