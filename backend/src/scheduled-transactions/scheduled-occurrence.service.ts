@@ -628,18 +628,22 @@ export class ScheduledOccurrenceService {
     const horizon = addDaysYMD(todayYMD(), LOAN_OCCURRENCE_HORIZON_DAYS);
     // An Interest Only repayment's next figure is its period's interest, which
     // the stored template can be behind: it is priced like the later ones.
-    const interestOnly = await this.loanService.interestOnlyScheduleIds(
-      userId,
-      [
-        ...new Set(
-          occurrences
-            .filter((o) =>
-              (o.schedule.splits ?? []).some((s) => !!s.transferAccountId),
-            )
-            .map((o) => o.scheduledTransactionId),
-        ),
-      ],
-    );
+    const withTransferLine = [
+      ...new Set(
+        occurrences
+          .filter((o) =>
+            (o.schedule.splits ?? []).some((s) => !!s.transferAccountId),
+          )
+          .map((o) => o.scheduledTransactionId),
+      ),
+    ];
+    const interestOnly =
+      withTransferLine.length === 0
+        ? new Set<string>()
+        : await this.loanService.interestOnlyScheduleIds(
+            userId,
+            withTransferLine,
+          );
     const projected = (o: ResolvedScheduledOccurrence): boolean =>
       o.schedule.isActive !== false &&
       o.dueDate <= horizon &&

@@ -1,10 +1,16 @@
 import { BadRequestException } from "@nestjs/common";
 import { EntityManager } from "typeorm";
-import { Account, AccountType } from "./entities/account.entity";
-import { inInterestOnlyPeriod } from "./mortgage-installment.util";
+import { Account } from "./entities/account.entity";
+import { paysInterestOnly } from "./mortgage-installment.util";
+import {
+  identifyLoanTemplate,
+  readLoanFees,
+} from "../loan-installments/price-installment";
+import { LoanFeeTerms } from "../loan-installments/loan-fees";
+import { ScheduledTransactionSplit } from "../scheduled-transactions/entities/scheduled-transaction-split.entity";
 import { currencyMinorUnitDecimals } from "../common/currency-minor-unit.util";
 import { ensureYMD } from "../common/recurrence";
-import { roundToDecimals } from "../common/round.util";
+import { roundToDecimals, sumMoney } from "../common/round.util";
 import { tr } from "../i18n/translate";
 
 /** The parts of a schedule, stored or requested, that state its repayment. */
@@ -12,22 +18,28 @@ interface RepaymentShape {
   amount: number | string;
   splits?: ReadonlyArray<{
     transferAccountId?: string | null;
+    categoryId?: string | null;
     memo?: string | null;
     amount: number | string;
   }> | null;
 }
 
-/** The bill less its extra-principal line: the regular repayment. */
+/** The principal and interest lines of a split set, summed: the regular repayment. */
 function regularRepayment(
-  shape: RepaymentShape,
-  loanAccountId: string,
+  splits: NonNullable<RepaymentShape["splits"]>,
+  loan: Account,
+  fees: readonly LoanFeeTerms[],
 ): number {
-  const extra = shape.splits?.find(
-    (s) =>
-      s.transferAccountId === loanAccountId &&
-      s.memo?.toLowerCase().includes("extra"),
+  const { principalSplit, interestSplit } = identifyLoanTemplate(
+    splits as ScheduledTransactionSplit[],
+    loan,
+    fees,
   );
-  return Math.abs(Number(shape.amount)) - Math.abs(Number(extra?.amount ?? 0));
+  return sumMoney(
+    [principalSplit, interestSplit].map((line) =>
+      Math.abs(Number(line?.amount ?? 0)),
+    ),
+  );
 }
 
 /**
@@ -51,23 +63,34 @@ export async function assertInterestOnlyRepaymentUnchanged(
   const loan = await m.getRepository(Account).findOne({
     where: { scheduledTransactionId: scheduled.id, userId },
   });
+  // The posting's own predicate (`paysInterestOnly`) and shape: a bill it
+  // would not re-derive stays editable, so no figure is left stuck.
+  if (!loan || !paysInterestOnly(loan, ensureYMD(scheduled.nextDueDate))) {
+    return;
+  }
+  const storedSplits = scheduled.splits ?? [];
+  const fees = await readLoanFees(m, loan);
   if (
-    !loan ||
-    loan.accountType !== AccountType.MORTGAGE ||
-    loan.mortgageType !== "INTEREST_ONLY" ||
-    !inInterestOnlyPeriod(loan, ensureYMD(scheduled.nextDueDate))
+    !identifyLoanTemplate(
+      storedSplits as ScheduledTransactionSplit[],
+      loan,
+      fees,
+    ).managed
   ) {
     return;
   }
   const places = currencyMinorUnitDecimals(scheduled.currencyCode);
-  const stored = regularRepayment(scheduled, loan.id);
-  const next = regularRepayment(
-    {
-      amount: requested.amount ?? scheduled.amount,
-      splits: requested.splits ?? scheduled.splits,
-    },
-    loan.id,
-  );
+  // Without new lines the total is what is being stated; with them, only the
+  // principal and interest lines are: extra and fee lines stay the user's.
+  const [stored, next] = requested.splits
+    ? [
+        regularRepayment(storedSplits, loan, fees),
+        regularRepayment(requested.splits, loan, fees),
+      ]
+    : [
+        Math.abs(Number(scheduled.amount)),
+        Math.abs(Number(requested.amount ?? scheduled.amount)),
+      ];
   if (roundToDecimals(stored, places) !== roundToDecimals(next, places)) {
     throw new BadRequestException(
       tr(

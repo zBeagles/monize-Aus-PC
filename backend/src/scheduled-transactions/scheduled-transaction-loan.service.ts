@@ -9,7 +9,6 @@ import {
 } from "../accounts/dated-offset-balance.util";
 import { DataSource, EntityManager, In } from "typeorm";
 import { paysInterestOnly } from "../accounts/mortgage-installment.util";
-import { previousInstalmentDate } from "../loan-installments/interest-accrual.util";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
 import { ScheduledTransactionSplit } from "./entities/scheduled-transaction-split.entity";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
@@ -21,6 +20,7 @@ import { addDaysYMD } from "../common/date-utils";
 import {
   LoanOccurrence,
   loanProjectionOccurrences,
+  projectionCalendarOf,
   projectLoanOccurrences,
 } from "../loan-installments/project-loan-occurrences";
 import { bookLoanAllocation } from "../accounts/loan-payment-waterfall.util";
@@ -42,6 +42,7 @@ import {
   datedLoanDebts,
 } from "../accounts/dated-loan-debt.util";
 import {
+  accrualPeriodStart,
   accruedInterestFromLedger,
   findLoanAccount,
   InstallmentPurpose,
@@ -618,9 +619,16 @@ export class ScheduledTransactionLoanService {
       (o) => o.originalDate === ensureYMD(schedule.nextDueDate),
     );
     let cursorAccruedInterest: number | undefined;
-    if (cursor && paysInterestOnly(loanAccount, cursor.originalDate)) {
-      const frequency = loanAccount.paymentFrequency || schedule.frequency;
-      const previous = previousInstalmentDate(frequency, cursor.originalDate);
+    if (
+      cursor &&
+      loanAccount.scheduledTransactionId === schedule.id &&
+      paysInterestOnly(loanAccount, cursor.originalDate)
+    ) {
+      const previous = accrualPeriodStart(
+        projectionCalendarOf(schedule, cursor.originalDate),
+        loanAccount.paymentFrequency || schedule.frequency,
+        cursor.originalDate,
+      );
       if (previous !== null) {
         cursorAccruedInterest = await accruedInterestFromLedger(
           m,

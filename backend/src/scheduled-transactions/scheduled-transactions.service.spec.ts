@@ -24,6 +24,7 @@ import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-o
 import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
 import { ScheduledInvestmentCharge } from "./entities/scheduled-investment-charge.entity";
 import { Account } from "../accounts/entities/account.entity";
+import { LoanFee } from "../loan-fees/entities/loan-fee.entity";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -282,6 +283,7 @@ describe("ScheduledTransactionsService", () => {
       [ScheduledTransactionSplit, splitsRepo],
       [ScheduledTransactionOverride, overridesRepo],
       [Account, accountsRepo],
+      [LoanFee, { find: jest.fn().mockResolvedValue([]) }],
       // The loan bill prices at the rate in effect on its due date, so the
       // loan service reads the rate timeline; no fixture here records one, so
       // every loan falls back to its account scalar (INV-LOAN-006).
@@ -3080,7 +3082,14 @@ describe("ScheduledTransactionsService", () => {
         accountType: "MORTGAGE",
         mortgageType: "INTEREST_ONLY",
         scheduledTransactionId: stId,
+        paymentStartDate: "2025-01-01",
+        paymentFrequency: "MONTHLY",
+        amortizationMonths: 360,
+        interestCategoryId: "cat-interest",
       });
+      splitsRepo.find.mockResolvedValue([
+        { categoryId: "cat-interest", amount: -1528.7671, memo: "Interest" },
+      ]);
 
       await expect(
         service.update(userId, stId, { amount: -1600 }),

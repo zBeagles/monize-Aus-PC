@@ -380,3 +380,13 @@ export function inInterestOnlyPeriod(terms: MortgageMethodTerms, dueDate: string
   const number = calendarPaymentNumber(terms, dueDate);
   return number === null || number <= payments;
 }
+
+/**
+ * Whether the installment due on `dueDate` is posted as exactly its interest:
+ * inside the interest-only period, not the bullet, with every method term
+ * known. Mirrors the backend's `paysInterestOnly`.
+ */
+export function paysInterestOnly(terms: MortgageMethodTerms, dueDate: string): boolean {
+  const remaining = remainingScheduledPayments(terms, dueDate);
+  return remaining !== null && remaining > 1 && inInterestOnlyPeriod(terms, dueDate);
+}

@@ -30,7 +30,7 @@ import { SwapTransferDirectionButton } from '@/components/transactions/SwapTrans
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
 import { CurrencyPickerButton } from '@/components/transactions/CurrencyPickerButton';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
-import { inInterestOnlyPeriod } from '@/lib/mortgage-installment';
+import { paysInterestOnly } from '@/lib/mortgage-installment';
 import { estimateEntryOn } from '@/lib/scheduled-effective-amount';
 import { useAmountEstimateText } from './useAmountEstimateText';
 import { useAuthStore } from '@/store/authStore';
@@ -296,7 +296,7 @@ export function ScheduledTransactionForm({
       a.scheduledTransactionId === scheduledTransaction.id &&
       a.accountType === 'MORTGAGE' &&
       a.mortgageType === 'INTEREST_ONLY' &&
-      inInterestOnlyPeriod(a, scheduledTransaction.nextDueDate.split('T')[0]),
+      paysInterestOnly(a, scheduledTransaction.nextDueDate.split('T')[0]),
   );
 
   // Determine initial mode

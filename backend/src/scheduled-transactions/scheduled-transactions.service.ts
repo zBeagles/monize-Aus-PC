@@ -2278,21 +2278,30 @@ export class ScheduledTransactionsService {
       (row) =>
         row.isActive && (row.splits ?? []).some((s) => !!s.transferAccountId),
     );
+    if (candidates.length === 0) return new Map();
     const ids = await this.loanService.interestOnlyScheduleIds(
       userId,
       candidates.map((row) => row.id),
     );
     const projections = await this.loanService.projectLoanOccurrencesMany(
       userId,
-      [...ids].map((id) => ({ scheduledTransactionId: id, count: 1 })),
+      // A few slots: an override can move the next one behind a later one.
+      [...ids].map((id) => ({ scheduledTransactionId: id, count: 3 })),
     );
     const amounts = new Map<string, number | null>();
     for (const row of candidates) {
       const projection = projections.get(row.id);
       if (projection === undefined) continue;
-      const first = projection?.occurrences[0];
-      if (projection && (projection.status !== "priced" || !first)) continue;
-      const amount = first?.amount ?? null;
+      const next = projection?.occurrences.find(
+        (o) => o.originalDate === ensureYMD(row.nextDueDate),
+      );
+      if (projection && (projection.status !== "priced" || !next)) continue;
+      // An override that states an amount is that occurrence's figure, not
+      // the schedule's: the row keeps its own.
+      const stated = (row as { nextOverride?: { amount?: unknown } | null })
+        .nextOverride?.amount;
+      if (stated != null) continue;
+      const amount = next?.amount ?? null;
       amounts.set(
         row.id,
         amount === null ? null : Math.sign(Number(row.amount) || -1) * amount,
@@ -3682,7 +3691,7 @@ export class ScheduledTransactionsService {
             amount: current.amount,
             nextDueDate: current.nextDueDate,
             currencyCode: current.currencyCode,
-            splits: await m.find(ScheduledTransactionSplit, {
+            splits: await m.getRepository(ScheduledTransactionSplit).find({
               where: { scheduledTransactionId: id },
             }),
           },

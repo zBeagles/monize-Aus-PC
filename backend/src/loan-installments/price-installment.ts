@@ -886,6 +886,21 @@ export function priceInstallment(
   };
 }
 
+/**
+ * Where the accrual period ending on `date` starts: the schedule's previous
+ * slot, else one cadence back. The posting and the projection both read it, so
+ * a month-end or semi-monthly calendar gives them the same days.
+ */
+export function accrualPeriodStart(
+  calendar: SlotCalendarSchedule,
+  frequency: string,
+  date: string,
+): string | null {
+  return (
+    precedingSlotDate(calendar, date) ?? previousInstalmentDate(frequency, date)
+  );
+}
+
 /** What `resolveInstallmentCore` reads the installment from. */
 export interface ResolveInstallmentInput {
   /**
@@ -897,6 +912,7 @@ export interface ResolveInstallmentInput {
    */
   scheduledTransaction: Pick<
     ScheduledTransaction,
+    | "id"
     | "amount"
     | "frequency"
     | "startDate"
@@ -1018,7 +1034,11 @@ export async function resolveInstallmentCore(
   // An Interest Only bill being posted is its own period's interest, so its
   // window ends on the occurrence's due date, not on the day it is posted.
   const derivedTotalSlot =
-    purpose === "posting" && !input.totalStated
+    purpose === "posting" &&
+    !input.totalStated &&
+    // Only the loan's own repayment; another schedule paying into it keeps
+    // its stated total.
+    loanAccount.scheduledTransactionId === scheduledTransaction.id
       ? ensureYMD(scheduledTransaction.nextDueDate)
       : undefined;
   const periodEnd =
@@ -1030,9 +1050,11 @@ export async function resolveInstallmentCore(
   // A DAILY loan charges the days since the previous instalment, read from
   // the ledger one day at a time; without a known previous date it falls back
   // to the monthly equivalent.
-  const previousDate =
-    precedingSlotDate(slotCalendarOf(scheduledTransaction), periodEnd) ??
-    previousInstalmentDate(frequency, periodEnd);
+  const previousDate = accrualPeriodStart(
+    slotCalendarOf(scheduledTransaction),
+    frequency,
+    periodEnd,
+  );
   const accruedInterest =
     interestAccrualFor(loanAccount) === "DAILY" && previousDate !== null
       ? await accruedInterestFromLedger(
