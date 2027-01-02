@@ -4,6 +4,7 @@ import {
   ScheduledOccurrence,
   ScheduledMatch,
   ScheduledMatches,
+  ScheduledSuggestions,
   CreateScheduledTransactionData,
   UpdateScheduledTransactionData,
   ScheduledTransactionOverride,
@@ -169,6 +170,14 @@ export const scheduledTransactionsApi = {
   findMatch: async (transactionId: string): Promise<ScheduledMatches> => {
     const response = await apiClient.get<ScheduledMatches>(
       `/scheduled-transactions/match/${transactionId}`,
+    );
+    return response.data;
+  },
+
+  suggestMatches: async (transactionIds: string[]): Promise<ScheduledSuggestions> => {
+    const response = await apiClient.post<ScheduledSuggestions>(
+      '/scheduled-transactions/match-suggestions',
+      { transactionIds },
     );
     return response.data;
   },

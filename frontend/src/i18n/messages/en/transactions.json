@@ -207,7 +207,10 @@
       "filteredAmountTitle": "Filtered amount (full transaction: {amount})",
       "viewButton": "View",
       "editButton": "Edit",
-      "deleteButton": "Delete"
+      "deleteButton": "Delete",
+      "deleteShort": "DEL",
+      "reconcileShort": "REC",
+      "matchTitle": "Match to {name}"
     },
     "itemNamePlural": "transactions",
     "folio": {
@@ -252,11 +255,22 @@
       "heldToast": "Matched to {name}. It is paid once you reconcile this transaction.",
       "unmatch": "Unmatch",
       "merge": "Merge",
-      "mergeTitle": "Choose the bill or deposit this transaction paid",
+      "mergeTitle": "Choose another bill or deposit that this transaction pays",
       "mergeInto": "Bill or deposit",
       "mergeOption": "{name}, due {date} ({amount})",
       "mergeConfirm": "Merge into bill",
-      "foreignAmount": "This was entered in another currency. Use More to change the amount."
+      "foreignAmount": "This was entered in another currency. Use More to change the amount.",
+      "otherBill": "Other bill"
+    },
+    "merge": {
+      "title": "Merge duplicate transactions",
+      "buttonTitle": "Fold duplicate lines into this transaction",
+      "help": "Lines within 5 days, closest first. Ticked lines are deleted. This one keeps its date and amount and takes any details it is missing. Reconciled lines and transfers are not listed.",
+      "none": "There are no other lines within 5 days.",
+      "loadError": "Could not load the nearby lines.",
+      "confirm": "{count, plural, =0 {Merge} one {Merge # line} other {Merge # lines}}",
+      "done": "{count, plural, one {Merged # line} other {Merged # lines}}",
+      "error": "Could not merge those lines."
     }
   },
   "row": {

@@ -6,11 +6,11 @@ import { transactionsApi } from '@/lib/transactions';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 
 vi.mock('@/lib/scheduled-transactions', () => ({
-  scheduledTransactionsApi: { findMatch: vi.fn(), match: vi.fn(), unmatch: vi.fn() },
+  scheduledTransactionsApi: { findMatch: vi.fn(), match: vi.fn(), unmatch: vi.fn(), suggestMatches: vi.fn() },
 }));
 
 vi.mock('@/lib/transactions', () => ({
-  transactionsApi: { update: vi.fn() },
+  transactionsApi: { update: vi.fn(), duplicateCandidates: vi.fn(), mergeDuplicates: vi.fn() },
 }));
 
 const base = {
@@ -47,6 +47,7 @@ describe('editing a register row in place', () => {
     vi.mocked(transactionsApi.update).mockResolvedValue(base);
     vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match: null, options: [], held: null });
     vi.mocked(scheduledTransactionsApi.match).mockResolvedValue({ held: true });
+    vi.mocked(scheduledTransactionsApi.suggestMatches).mockResolvedValue({});
   });
 
   const renderList = async (overrides: Partial<Transaction> = {}) => {
@@ -150,7 +151,7 @@ describe('editing a register row in place', () => {
     await renderList();
     await clickRow();
     expect(screen.queryByRole('button', { name: 'Match' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Other bill' }));
     const box = screen.getByRole('textbox', { name: 'Bill or deposit' });
     await act(async () => {
       fireEvent.focus(box);
@@ -162,6 +163,53 @@ describe('editing a register row in place', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Merge into bill' }));
     });
     expect(scheduledTransactionsApi.match).toHaveBeenCalledWith(base.id, bill);
+    expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it('matches from the row button without opening the editor', async () => {
+    const match = {
+      scheduledTransactionId: 'bill-1',
+      name: 'Power',
+      originalDate: '2026-01-15',
+      dueDate: '2026-01-15',
+      amount: -50,
+      currencyCode: 'USD',
+    };
+    vi.mocked(scheduledTransactionsApi.suggestMatches).mockResolvedValue({
+      [base.id]: { match, held: false },
+    });
+    await renderList({ id: base.id });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Match' }));
+    });
+    expect(scheduledTransactionsApi.match).toHaveBeenCalledWith(base.id, match);
+    expect(screen.queryByRole('textbox', { name: 'Description' })).not.toBeInTheDocument();
+  });
+
+  it('merges the ticked duplicate lines into the row', async () => {
+    vi.mocked(transactionsApi.duplicateCandidates).mockResolvedValue([
+      {
+        id: 'copy-1',
+        date: '2026-01-16',
+        amount: -50,
+        currencyCode: 'USD',
+        payeeName: 'Copy payee',
+        categoryName: null,
+        description: null,
+      },
+    ]);
+    vi.mocked(transactionsApi.mergeDuplicates).mockResolvedValue({ merged: 1 });
+    await renderList();
+    await clickRow();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    });
+    expect(screen.getByRole('checkbox', { name: /Copy payee/ })).toHaveFocus();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Copy payee/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Merge 1 line' }));
+    });
+    expect(transactionsApi.mergeDuplicates).toHaveBeenCalledWith(base.id, ['copy-1']);
     expect(onRefresh).toHaveBeenCalled();
   });
 

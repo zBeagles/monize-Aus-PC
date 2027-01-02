@@ -655,3 +655,6 @@ export interface ScheduledOccurrence {
   transferAccountId: string | null;
   isTransfer: boolean;
 }
+
+/** What the register shows beside each row, keyed by transaction id. */
+export type ScheduledSuggestions = Record<string, { match: ScheduledMatch | null; held: boolean }>;

@@ -207,7 +207,10 @@
       "filteredAmountTitle": "[XX-Filtered amount (full transaction: {amount})-XX]",
       "viewButton": "[XX-View-XX]",
       "editButton": "[XX-Edit-XX]",
-      "deleteButton": "[XX-Delete-XX]"
+      "deleteButton": "[XX-Delete-XX]",
+      "deleteShort": "[XX-DEL-XX]",
+      "reconcileShort": "[XX-REC-XX]",
+      "matchTitle": "[XX-Match to {name}-XX]"
     },
     "itemNamePlural": "[XX-transactions-XX]",
     "folio": {
@@ -252,11 +255,22 @@
       "heldToast": "[XX-Matched to {name}. It is paid once you reconcile this transaction.-XX]",
       "unmatch": "[XX-Unmatch-XX]",
       "merge": "[XX-Merge-XX]",
-      "mergeTitle": "[XX-Choose the bill or deposit this transaction paid-XX]",
+      "mergeTitle": "[XX-Choose another bill or deposit that this transaction pays-XX]",
       "mergeInto": "[XX-Bill or deposit-XX]",
       "mergeOption": "[XX-{name}, due {date} ({amount})-XX]",
       "mergeConfirm": "[XX-Merge into bill-XX]",
-      "foreignAmount": "[XX-This was entered in another currency. Use More to change the amount.-XX]"
+      "foreignAmount": "[XX-This was entered in another currency. Use More to change the amount.-XX]",
+      "otherBill": "[XX-Other bill-XX]"
+    },
+    "merge": {
+      "title": "[XX-Merge duplicate transactions-XX]",
+      "buttonTitle": "[XX-Fold duplicate lines into this transaction-XX]",
+      "help": "[XX-Lines within 5 days, closest first. Ticked lines are deleted. This one keeps its date and amount and takes any details it is missing. Reconciled lines and transfers are not listed.-XX]",
+      "none": "[XX-There are no other lines within 5 days.-XX]",
+      "loadError": "[XX-Could not load the nearby lines.-XX]",
+      "confirm": "[XX-{count, plural, =0 {Merge} one {Merge # line} other {Merge # lines}}-XX]",
+      "done": "[XX-{count, plural, one {Merged # line} other {Merged # lines}}-XX]",
+      "error": "[XX-Could not merge those lines.-XX]"
     }
   },
   "row": {

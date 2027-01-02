@@ -107,7 +107,7 @@ test.describe('Transactions', () => {
     await expect(async () => {
       await page
         .locator('tr', { hasText: txn.payeeName! })
-        .getByRole('button', { name: 'Delete', exact: true })
+        .getByRole('button', { name: 'DEL', exact: true })
         .click();
       await expect(dialog).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
