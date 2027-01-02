@@ -107,10 +107,11 @@ export interface StatementPdfReading {
   text: string;
 }
 
-/** A security an investment account has held at some time. */
+/** The years an investment account needs a statement for a security. */
 export interface HoldingPair {
   accountId: string;
   securityId: string;
+  financialYears: number[];
 }
 
 /** One security's statements and what their AMIT figures did to its cost base. */

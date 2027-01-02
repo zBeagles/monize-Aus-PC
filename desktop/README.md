@@ -314,8 +314,11 @@ What the configuration decides, beyond the task's list:
 - **Per user only.** `build/installer.nsh` skips the "only for me / anyone
   who uses this computer" page and refuses `/allusers`: an elevated install
   can run as another account, whose `%LOCALAPPDATA%` is not the person's.
-- **All of Chromium's locales ship.** The page is translated; dropping
-  locales would put its date pickers and validation messages back in English.
+- **Only English ships.** `electronLanguages` keeps Chromium's `en-US` and
+  `en-GB` files, and staging drops PostgreSQL's `share/locale` message
+  translations. Staging also drops the TypeScript compiler and pdf.js's
+  canvas from the backend's packages, and PostgreSQL's wxWidgets and `.lib`
+  files; nothing shipped loads them.
 
 ### What `build/installer.nsh` does
 

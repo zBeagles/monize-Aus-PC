@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Combobox } from "@/components/ui/Combobox";
 import { useNumberFormat } from "@/hooks/useNumberFormat";
 import { categoriesApi } from "@/lib/categories";
+import { payeesApi } from "@/lib/payees";
 import { buildCategoryPickerOptions } from "@/lib/categoryUtils";
 import { getErrorMessage } from "@/lib/errors";
 import type {
@@ -18,6 +19,8 @@ export interface ProposedChangeEdit {
   payeeName: string;
   description: string;
   referenceNumber: string;
+  /** The tags the proposal adds, in the order typed. */
+  tagNames: string[];
 }
 
 interface ProposedChangeViewProps {
@@ -40,7 +43,7 @@ export function ProposedChangeView({
 }: ProposedChangeViewProps) {
   const t = useTranslations("emailReceipts.detail.proposedChange");
   const { formatCurrency } = useNumberFormat();
-  const [draft, setDraft] = useState<ProposedChangeEdit>({
+  const [draft, setDraft] = useState<Omit<ProposedChangeEdit, "tagNames">>({
     categoryName: change.categoryName ?? "",
     payeeName: change.payeeName ?? "",
     description: change.description ?? "",
@@ -48,11 +51,29 @@ export function ProposedChangeView({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tagsText, setTagsText] = useState(change.tagNames.join(", "));
+  const [payeeOptions, setPayeeOptions] = useState<{ value: string; label: string }[]>([]);
   const [categoryOptions, setCategoryOptions] = useState<
     { value: string; label: string }[]
   >([]);
   const editable = onSave !== undefined;
   const categoryEditable = editable && !change.splits;
+
+  // The payees offered are the person's active payees; a typed name is taken
+  // as it is, and the payee is created on approval when it does not exist.
+  useEffect(() => {
+    if (!editable) return;
+    let active = true;
+    payeesApi
+      .getAll("active")
+      .then((all) => {
+        if (active) setPayeeOptions(all.map((payee) => ({ value: payee.name, label: payee.name })));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [editable]);
 
   // The categories offered are the person's own, by their path ("Food:Groceries"),
   // which is the name the proposal and the server resolve.
@@ -85,7 +106,13 @@ export function ProposedChangeView({
   const tagsAfter = Array.from(
     new Set([...current.tagNames, ...change.tagNames]),
   );
+  const parsedTags = tagsText
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "");
+  const tagsDirty = tagsText.trim() !== change.tagNames.join(", ");
   const dirty =
+    tagsDirty ||
     draft.categoryName !== (change.categoryName ?? "") ||
     draft.payeeName !== (change.payeeName ?? "") ||
     draft.description !== (change.description ?? "") ||
@@ -96,7 +123,7 @@ export function ProposedChangeView({
     setSaving(true);
     setError(null);
     try {
-      await onSave(draft);
+      await onSave({ ...draft, tagNames: parsedTags });
     } catch (err) {
       setError(getErrorMessage(err, t("saveFailed")));
     } finally {
@@ -104,7 +131,7 @@ export function ProposedChangeView({
     }
   };
 
-  type EditKey = keyof ProposedChangeEdit;
+  type EditKey = keyof Omit<ProposedChangeEdit, "tagNames">;
   const rows: {
     label: string;
     now: string;
@@ -212,7 +239,28 @@ export function ProposedChangeView({
                 )}
               </td>
               <td className="py-1">
-                {row.label === t("category") && categoryEditable ? (
+                {row.label === t("payee") && editable ? (
+                  <Combobox
+                    aria-label={t("editPayee")}
+                    placeholder={t("selectOrCreatePayee")}
+                    options={payeeOptions}
+                    value={draft.payeeName}
+                    onChange={(value, label) =>
+                      setDraft((prev) => ({ ...prev, payeeName: value || label }))
+                    }
+                    onCreateNew={(name) => setDraft((prev) => ({ ...prev, payeeName: name }))}
+                    allowCustomValue
+                    usePortal
+                  />
+                ) : row.label === t("tags") && editable ? (
+                  <input
+                    type="text"
+                    aria-label={t("editTags")}
+                    value={tagsText}
+                    onChange={(event) => setTagsText(event.target.value)}
+                    className="w-full rounded-md border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
+                  />
+                ) : row.label === t("category") && categoryEditable ? (
                   <Combobox
                     aria-label={t("editCategory")}
                     placeholder={t("selectOrCreateCategory")}

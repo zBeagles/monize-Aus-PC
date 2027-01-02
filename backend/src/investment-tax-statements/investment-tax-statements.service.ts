@@ -1,3 +1,7 @@
+import { IsNull, Not } from "typeorm";
+import { holdingYears, HoldingPair, HoldingRow } from "./holding-years";
+import { INVESTMENT_REPLAY_ORDER } from "../securities/investment-replay.util";
+import { NON_VOID_INVESTMENT_STATUS } from "../securities/investment-row-effects.util";
 import {
   BadRequestException,
   ConflictException,
@@ -81,11 +85,6 @@ const AMOUNT_SELECT = STATEMENT_AMOUNT_FIELDS.map(
   (field) => `s.${STATEMENT_AMOUNT_COLUMNS[field]}`,
 ).join(", ");
 
-export interface HoldingPair {
-  accountId: string;
-  securityId: string;
-}
-
 /**
  * End-of-financial-year tax statements, one per security per investment
  * account (HIN) per year (docs/specs/investment-tax-statements.md). Every
@@ -113,22 +112,28 @@ export class InvestmentTaxStatementsService {
   }
 
   /**
-   * Every account and security that have ever had a transaction together, sold
-   * out or not: a statement is for a past year, and the holdings table only
-   * keeps what is held now. The form filters its two pickers with it.
+   * Which accounts need a statement for which securities, by year
+   * (`holdingYears`). The form filters its two pickers with it.
    */
-  async holdingPairs(userId: string): Promise<HoldingPair[]> {
-    return withScopedDb(this.dataSource, (m) =>
-      m
-        .getRepository(InvestmentTransaction)
-        .createQueryBuilder("t")
-        .select("t.accountId", "accountId")
-        .addSelect("t.securityId", "securityId")
-        .distinct(true)
-        .where("t.userId = :userId", { userId })
-        .andWhere("t.securityId IS NOT NULL")
-        .andWhere("t.status != 'VOID'")
-        .getRawMany<HoldingPair>(),
+  async holdingPairs(userId: string, through?: number): Promise<HoldingPair[]> {
+    const startMonth =
+      await this.currencyService.getFinancialYearStartMonth(userId);
+    const rows = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(InvestmentTransaction).find({
+        // status != 'VOID': a voided trade moved no units.
+        where: {
+          userId,
+          securityId: Not(IsNull()),
+          status: NON_VOID_INVESTMENT_STATUS,
+        },
+        order: INVESTMENT_REPLAY_ORDER,
+      }),
+    );
+    // A year far past any statement bounds the loop, whatever was asked.
+    return holdingYears(
+      rows as HoldingRow[],
+      startMonth,
+      through === undefined ? undefined : Math.min(through, 2200),
     );
   }
 

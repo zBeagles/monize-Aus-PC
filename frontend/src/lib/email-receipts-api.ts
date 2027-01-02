@@ -467,7 +467,7 @@ export const emailReceiptsApi = {
     },
 
     /**
-     * Change the category, payee, description or Ref # of the open proposal before it is
+     * Change the category, payee, description, Ref # or added tags of the open proposal before it is
      * approved. A blank value takes that change out of the proposal.
      */
     editProposal: async (
@@ -477,6 +477,8 @@ export const emailReceiptsApi = {
         payeeName?: string;
         description?: string;
         referenceNumber?: string;
+        /** The tags the proposal adds; an empty list takes them out. */
+        tagNames?: string[];
       },
     ): Promise<EmailReceiptDetail> => {
       const response = await apiClient.patch<EmailReceiptDetail>(

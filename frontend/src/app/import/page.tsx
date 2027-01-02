@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { UploadStep } from '@/components/import/UploadStep';
 import { ImportSourceScreen } from '@/components/import/ImportSourceScreen';
 import { SelectAccountStep } from '@/components/import/SelectAccountStep';
+import { AlreadyImportedNotice } from '@/components/import/AlreadyImportedNotice';
 import { FrolloAccountsStep } from '@/components/import/FrolloAccountsStep';
 import { CsvColumnMappingStep } from '@/components/import/CsvColumnMappingStep';
 import { MapCategoriesStep } from '@/components/import/MapCategoriesStep';
@@ -206,6 +207,7 @@ function ImportContent() {
             securityMappings={wizard.securityMappings}
             shouldShowMapAccounts={wizard.shouldShowMapAccounts}
             setStep={wizard.setStep}
+            alreadyImported={wizard.frolloMatched}
           />
         );
 
@@ -251,6 +253,11 @@ function ImportContent() {
 
       case 'review':
         return (
+          <>
+          {/* Repeated here for an import with no category left to map. */}
+          <div className="max-w-2xl mx-auto">
+            <AlreadyImportedNotice count={wizard.frolloMatched} />
+          </div>
           <ReviewStep
             importFiles={wizard.importFiles}
             isBulkImport={wizard.isBulkImport}
@@ -268,6 +275,7 @@ function ImportContent() {
             markAllReconciled={wizard.markAllReconciled}
             onMarkAllReconciledChange={wizard.setMarkAllReconciled}
           />
+          </>
         );
 
       case 'duplicates':

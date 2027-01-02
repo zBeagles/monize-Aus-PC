@@ -835,6 +835,7 @@ export class EmailReceiptsService {
       await this.ensureCategory(userId, dto.categoryName);
     }
     await this.work.editProposal(userId, detail.aiReviewRequestId, {
+      ...(dto.tagNames === undefined ? {} : { tagNames: dto.tagNames }),
       ...(dto.categoryName === undefined
         ? {}
         : { categoryName: dto.categoryName }),

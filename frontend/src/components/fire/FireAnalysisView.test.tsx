@@ -142,7 +142,18 @@ describe('FireAnalysisView', () => {
 
   it("lists the planned spending with its chance of lasting", async () => {
     await run(analysisFixture());
-    expect(screen.getByText('99.9% (your planned spending)').closest('tr')).toHaveTextContent('6.1%');
+    const row = screen.getByText('99.9% (your planned spending)').closest('tr')!;
+    expect(row).toHaveTextContent('6.1%');
+    // 99.9% is the highest chance, so it leads the table.
+    expect(row.previousElementSibling).toBeNull();
+    expect(row.nextElementSibling).toHaveTextContent('99%');
+  });
+
+  it('puts a less likely planned spending below the safer chances', async () => {
+    await run(analysisFixture({ random: { ...analysisFixture().random, lasted: 735 } }));
+    const row = screen.getByText('73.5% (your planned spending)').closest('tr')!;
+    expect(row.previousElementSibling).toHaveTextContent('80%');
+    expect(row.nextElementSibling).toBeNull();
   });
 
   it('says when no past period is long enough', async () => {

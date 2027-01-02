@@ -34,8 +34,8 @@ import {
   CreateInvestmentTaxStatementDto,
   UpdateInvestmentTaxStatementDto,
 } from "./dto/investment-tax-statement.dto";
+import { HoldingPair } from "./holding-years";
 import {
-  HoldingPair,
   InvestmentTaxStatementsService,
   InvestmentTaxStatementView,
   SecurityCostBaseView,
@@ -69,10 +69,14 @@ export class InvestmentTaxStatementsController {
   }
 
   @Get("holding-pairs")
-  @ApiOperation({ summary: "Which securities each account has ever held" })
-  @ApiResponse({ status: 200, description: "Account and security id pairs" })
-  holdingPairs(@Request() req): Promise<HoldingPair[]> {
-    return this.service.holdingPairs(req.user.id);
+  @ApiOperation({ summary: "The years each account held each security" })
+  @ApiResponse({ status: 200, description: "Account, security and years" })
+  @ApiQuery({ name: "through", required: false, type: Number })
+  holdingPairs(
+    @Request() req,
+    @Query("through", new ParseIntPipe({ optional: true })) through?: number,
+  ): Promise<HoldingPair[]> {
+    return this.service.holdingPairs(req.user.id, through);
   }
 
   @Get("securities/:securityId/cost-base")

@@ -43,8 +43,8 @@ const InvestmentTaxStatementForm = dynamic(
 
 const logger = createLogger('InvestmentTaxStatements');
 
-/** How many financial years the picker offers, counting back from this one. */
-const YEARS_OFFERED = 6;
+/** The oldest financial year the pickers offer. */
+const FIRST_YEAR = 2000;
 
 export default function InvestmentTaxStatementsPage() {
   return (
@@ -112,10 +112,10 @@ function InvestmentTaxStatementsContent() {
   // Apart from the list: without it the form's pickers just offer everything.
   useEffect(() => {
     investmentTaxStatementsApi
-      .holdingPairs()
+      .holdingPairs(currentYear)
       .then(setHoldingPairs)
       .catch((error) => logger.error(error));
-  }, []);
+  }, [currentYear]);
 
   const handleYearChange = (next: number) => {
     setIsLoading(true);
@@ -159,7 +159,7 @@ function InvestmentTaxStatementsContent() {
 
   usePageAddAction(t('newButton'), openCreate);
 
-  const yearNumbers = Array.from({ length: YEARS_OFFERED }, (_, i) => currentYear - i);
+  const yearNumbers = Array.from({ length: currentYear - FIRST_YEAR + 1 }, (_, i) => currentYear - i);
   const yearOptions = yearNumbers.map((y) => ({
     value: String(y),
     label: t('yearOption', { year: y }),
