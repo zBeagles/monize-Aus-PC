@@ -23,7 +23,8 @@ export const FROLLO_COLUMN_MAPPING: CsvColumnMappingConfig = {
   memo: column('notes'),
   tags: column('user_tags'),
   bankIdColumn: column('transaction_id'),
-  dateFormat: 'DD/MM/YYYY',
+  // `readFrolloExports` rewrites every date to this.
+  dateFormat: 'YYYY-MM-DD',
   hasHeader: true,
   delimiter: ',',
 };
@@ -50,17 +51,28 @@ export function isFrolloCsv(headers: readonly string[]): boolean {
     && headers.every((header, i) => normalise(header) === FROLLO_HEADERS[i]);
 }
 
+export interface CsvRecord {
+  raw: string;
+  fields: string[];
+  /** Where each field sits in `raw`: start and end offsets. */
+  spans: [number, number][];
+}
+
 /** The records of a comma-separated file: each one's own text and its fields. */
-export function splitCsvRecords(content: string): { raw: string; fields: string[] }[] {
-  const records: { raw: string; fields: string[] }[] = [];
+export function splitCsvRecords(content: string): CsvRecord[] {
+  const records: CsvRecord[] = [];
   let fields: string[] = [];
   let field = '';
   let quoted = false;
   let start = 0;
+  let spans: [number, number][] = [];
+  let fieldStart = 0;
 
   const endRecord = (end: number) => {
     fields.push(field.trim());
-    if (fields.some((f) => f !== '')) records.push({ raw: content.slice(start, end), fields });
+    spans.push([fieldStart - start, end - start]);
+    if (fields.some((f) => f !== '')) records.push({ raw: content.slice(start, end), fields, spans });
+    spans = [];
     fields = [];
     field = '';
   };
@@ -75,16 +87,45 @@ export function splitCsvRecords(content: string): { raw: string; fields: string[
       } else quoted = false;
     } else if (char === '"' && field === '') quoted = true;
     else if (char === ',') {
+      spans.push([fieldStart - start, i - start]);
+      fieldStart = i + 1;
       fields.push(field.trim());
       field = '';
     } else if (char === '\n' || char === '\r') {
       endRecord(i);
       if (char === '\r' && content[i + 1] === '\n') i++;
       start = i + 1;
+      fieldStart = start;
     } else field += char;
   }
   endRecord(content.length);
   return records;
+}
+
+/**
+ * Frollo writes `YYYY-MM-DD`, and a file saved again from a spreadsheet comes
+ * out `DD/MM/YYYY`. Both are given to the import as the former; anything else
+ * is left as it is, for the preview to report.
+ */
+function isoDate(value: string): string {
+  const dayFirst = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+  if (!dayFirst) return value;
+  const [, day, month, year] = dayFirst;
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+}
+
+const DATE_COLUMNS = [column('transaction_date'), column('posted_date')];
+
+/** The record's own text with its two date fields rewritten, everything else untouched. */
+function withIsoDates({ raw, spans }: CsvRecord): string {
+  // From the end, so an earlier span's offsets still hold.
+  return [...DATE_COLUMNS]
+    .sort((a, b) => b - a)
+    .reduce((text, i) => {
+      if (!spans[i]) return text;
+      const [start, end] = spans[i];
+      return text.slice(0, start) + isoDate(text.slice(start, end).replace(/"/g, '').trim()) + text.slice(end);
+    }, raw);
 }
 
 /**
@@ -100,7 +141,8 @@ export function readFrolloExports(contents: readonly string[]): FrolloExport {
     const [header, ...records] = splitCsvRecords(content);
     if (!header || !isFrolloCsv(header.fields)) continue;
     headerLine = header.raw.replace(/^\uFEFF/, '');
-    for (const { raw, fields } of records) {
+    for (const record of records) {
+      const { fields } = record;
       const value = (name: (typeof FROLLO_HEADERS)[number]) => fields[column(name)] ?? '';
       const id = value('transaction_id');
       if (id) {
@@ -113,7 +155,7 @@ export function readFrolloExports(contents: readonly string[]): FrolloExport {
       const currency = value('currency').toUpperCase();
       const key = JSON.stringify([provider, number, name, currency]);
       const account = accounts.get(key) ?? { key, name, number, provider, currency, rows: [] };
-      account.rows.push(raw);
+      account.rows.push(withIsoDates(record));
       accounts.set(key, account);
     }
   }

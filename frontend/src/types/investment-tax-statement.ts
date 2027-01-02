@@ -107,6 +107,12 @@ export interface StatementPdfReading {
   text: string;
 }
 
+/** A security an investment account has held at some time. */
+export interface HoldingPair {
+  accountId: string;
+  securityId: string;
+}
+
 /** One security's statements and what their AMIT figures did to its cost base. */
 export interface SecurityCostBase {
   statements: InvestmentTaxStatement[];

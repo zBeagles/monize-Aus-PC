@@ -59,7 +59,7 @@ export function createFireModel(given: FireInputs, startYear: number) {
   const rBridge = realRate(inputs.growthRateBridge, inputs.inflationRate);
   const rRet = realRate(inputs.growthRateRetirement, inputs.inflationRate);
 
-  const mortgage = mortgageRepayments(
+  const { paid: mortgage, idle } = mortgageRepayments(
     inputs,
     startYear,
     Math.max(horizonEndYear, superEndYear),
@@ -174,6 +174,7 @@ export function createFireModel(given: FireInputs, startYear: number) {
       otherIncomeFor,
       expenses: expensesFor(year, overrides.annualExpenses),
       mortgage: mortgageFor(year),
+      idleCash: idle.get(year) ?? [],
       oneOff: oneOffFor(year) + (overrides.extraSavings ?? 0),
       stopSaving: overrides.stopSaving ?? false,
     });
@@ -250,17 +251,21 @@ export function createFireModel(given: FireInputs, startYear: number) {
 /**
  * The real (today's dollars) mortgage repayment for each year: a fixed nominal
  * repayment amortising the balance over the years remaining plus any extra,
- * deflated by inflation, ending the year the balance is cleared.
+ * deflated by inflation, ending the year the balance is cleared. `idle` is, per
+ * person, the money held outside super that offsets a loan as each year opens
+ * and so earns nothing.
  */
 function mortgageRepayments(
   inputs: FireInputs,
   startYear: number,
   endYear: number,
-): Map<number, number> {
+): { paid: Map<number, number>; idle: Map<number, number[]> } {
   const out = new Map<number, number>();
+  const idle = new Map<number, number[]>();
+  const deflatorFor = (year: number): number =>
+    Math.pow(1 + inputs.inflationRate, year - startYear);
   const pay = (year: number, nominal: number): void => {
-    const deflator = Math.pow(1 + inputs.inflationRate, year - startYear);
-    out.set(year, (out.get(year) ?? 0) + nominal / deflator);
+    out.set(year, (out.get(year) ?? 0) + nominal / deflatorFor(year));
   };
 
   const m = inputs.mortgage;
@@ -283,7 +288,24 @@ function mortgageRepayments(
   for (const loan of inputs.homeLoans ?? []) {
     const periodicRate = loan.interestRate / loan.periodsPerYear;
     let balance = loan.balance;
+    const inPlan = loan.offsetInPlan ?? [];
+    const held = sum(inPlan);
     for (let year = startYear; year <= endYear && balance > 0; year++) {
+      // No more of the money is tied up than is offsetting what is owed.
+      // The plan's money keeps its value in today's dollars, so only the loan
+      // it is compared with is deflated.
+      const covered = Math.min(
+        held,
+        loan.offsetBalance,
+        balance / deflatorFor(year),
+      );
+      if (covered > 0) {
+        const before = idle.get(year) ?? [];
+        idle.set(
+          year,
+          inPlan.map((mine, i) => (before[i] ?? 0) + (covered * mine) / held),
+        );
+      }
       let paidInYear = 0;
       for (let n = 0; n < loan.periodsPerYear && balance > 0; n++) {
         const owing =
@@ -296,7 +318,7 @@ function mortgageRepayments(
       pay(year, paidInYear);
     }
   }
-  return out;
+  return { paid: out, idle };
 }
 
 function sum(values: number[]): number {
