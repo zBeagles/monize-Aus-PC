@@ -1,0 +1,37 @@
+{
+  "note": "Slice 8b. The tax bill estimate (docs/specs/tax-estimate.md section 5) for made-up people. Worked by hand in DERIVATIONS.md.",
+  "scenarios": [
+    {
+      "name": "Alex, 2025-26: no hospital cover, Medicare levy surcharge, a statement with franking credits",
+      "year": 2026,
+      "scale": 1,
+      "ledger": { "categoryIncome": 140000, "statementIncome": 1500, "recordedDeductions": 3000, "recordedWithheld": 38000, "frankingCredits": 400, "tfnWithheld": 0, "foreignTaxOffset": 0 },
+      "inputs": { "privateHospitalCover": false },
+      "expect": { "income": 141500, "standardDeductionTopUp": 0, "taxableIncome": 138500, "incomeTax": 32583, "lowIncomeOffset": 0, "medicareLevy": 2770, "medicareSurcharge": 1731.25, "totalTax": 37084.25, "totalPaid": 38400, "balance": -1315.75 }
+    },
+    {
+      "name": "Sam, 2025-26: low income offset and a small bill",
+      "year": 2026,
+      "scale": 1,
+      "ledger": { "categoryIncome": 42000, "statementIncome": 0, "recordedDeductions": 0, "recordedWithheld": 3800, "frankingCredits": 0, "tfnWithheld": 0, "foreignTaxOffset": 0 },
+      "inputs": {},
+      "expect": { "income": 42000, "standardDeductionTopUp": 0, "taxableIncome": 42000, "incomeTax": 3808, "lowIncomeOffset": 475, "medicareLevy": 840, "medicareSurcharge": 0, "totalTax": 4173, "totalPaid": 3800, "balance": 373 }
+    },
+    {
+      "name": "Jo, 2026-27: the standard deduction top-up and the Medicare phase-in",
+      "year": 2027,
+      "scale": 1,
+      "ledger": { "categoryIncome": 30000, "statementIncome": 0, "recordedDeductions": 0, "recordedWithheld": 1500, "frankingCredits": 0, "tfnWithheld": 0, "foreignTaxOffset": 0 },
+      "inputs": {},
+      "expect": { "income": 30000, "standardDeductionTopUp": 1000, "taxableIncome": 29000, "incomeTax": 1620, "lowIncomeOffset": 700, "medicareLevy": 98.9, "medicareSurcharge": 0, "totalTax": 1018.9, "totalPaid": 1500, "balance": -481.1 }
+    },
+    {
+      "name": "Sam's year part-way through: half the year recorded, scaled by 2",
+      "year": 2026,
+      "scale": 2,
+      "ledger": { "categoryIncome": 21000, "statementIncome": 0, "recordedDeductions": 0, "recordedWithheld": 1900, "frankingCredits": 0, "tfnWithheld": 0, "foreignTaxOffset": 0 },
+      "inputs": {},
+      "expect": { "income": 42000, "standardDeductionTopUp": 0, "taxableIncome": 42000, "incomeTax": 3808, "lowIncomeOffset": 475, "medicareLevy": 840, "medicareSurcharge": 0, "totalTax": 4173, "totalPaid": 3800, "balance": 373 }
+    }
+  ]
+}
