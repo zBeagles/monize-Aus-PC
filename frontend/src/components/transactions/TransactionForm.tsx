@@ -1361,17 +1361,16 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // foreign amount when entering a foreign currency (and re-derives the
   // converted amount), otherwise on the account-currency amount. Mirrors the
   // sign adjustment the account-currency flow applies on category change.
-  // The notice is shown the first time in each entry that a conversion happens,
-  // and only while the user has not switched it off in Settings.
+  // The notice is shown when a conversion happens, unless the user has switched
+  // it off in Settings.
   const automaticSignWarningOn = usePreferencesStore(
     (s) => s.preferences?.automaticSignWarningEnabled ?? true,
   );
   const [showAutoSignNotice, setShowAutoSignNotice] = useState(false);
-  const autoSignNoticeShownRef = useRef(false);
+  // Every conversion, whether the amount was typed or the category changed: a
+  // conversion happens only when the sign flips, so this is not a flood.
   const noteSignConverted = () => {
-    if (!automaticSignWarningOn || autoSignNoticeShownRef.current) return;
-    autoSignNoticeShownRef.current = true;
-    setShowAutoSignNotice(true);
+    if (automaticSignWarningOn) setShowAutoSignNotice(true);
   };
 
   const resignActiveAmount = (category: Category, automatic = signsAutomatically(category)) => {
