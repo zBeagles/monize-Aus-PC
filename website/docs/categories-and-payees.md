@@ -140,6 +140,8 @@ With **Automatic sign** on, an amount you type for a transaction in the category
 
 The default insurance, groceries, car registration, electricity, clothing, healthcare and tax categories start with it off, so type the minus sign (or press **+/-**) when you pay one of them.
 
+When a category's automatic sign converts the amount you typed, the transaction form shows a notice the first time in each entry, with links to the category's settings and to the switch that turns the notice off. That switch is **Warn when a category's automatic sign changes an amount** in Settings > Preferences.
+
 ### Tax Deductible Categories
 
 Turn on **Tax deductible** for each expense category whose spending you can claim, such as work-related expenses, donations or a tax agent's fee. The [Tax Summary](reports.md#tax-reports) report lists those categories under **Potentially Tax-Deductible Expenses** and adds them up. A subcategory of a deductible category counts too: its switch is greyed out and shows "Takes on parent setting", and you cannot turn it off there, only on the parent; you can also turn the setting on for a single subcategory. Nothing is deductible until you mark it: Monize never guesses from a category's name.
