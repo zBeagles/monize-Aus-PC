@@ -14,6 +14,7 @@ import {
   storesConstantPayment,
 } from "./mortgage-type.util";
 import {
+  interestOnlyPaymentCount,
   scheduledPaymentCount,
   scheduledPaymentDate,
 } from "./mortgage-installment.util";
@@ -124,6 +125,8 @@ export async function derivedInstallmentFacts(
     );
     if (
       amortizationMethodFor(type) === "INTEREST_ONLY" &&
+      // A shorter interest-only period repays the principal, so no bullet.
+      (interestOnlyPaymentCount(account) ?? count!) >= count! &&
       dueDate !== null &&
       periodsPerYear !== null
     ) {

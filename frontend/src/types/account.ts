@@ -207,6 +207,8 @@ export interface Account {
   // column default, `ANNUITY`, the engine a plain loan uses. Read it through
   // `mortgageTypeOf` (`lib/mortgage-type.ts`).
   mortgageType: MortgageType;
+  /** INTEREST_ONLY only: months of interest alone from the first payment. */
+  interestOnlyMonths?: number | null;
   // What an extra repayment does to a LINEAR mortgage's principal; null on
   // every other type. Read it through `prepaymentModeOf`, which reads a null
   // on a LINEAR mortgage as `SHORTEN_TERM`.
@@ -348,6 +350,8 @@ export interface CreateAccountData {
   mortgageType?: MortgageType;
   // LINEAR only; the server writes null for every other type.
   prepaymentMode?: PrepaymentMode | null;
+  // INTEREST_ONLY only; the server writes null for every other type.
+  interestOnlyMonths?: number | null;
   termMonths?: number;
   amortizationMonths?: number;
   mortgagePaymentFrequency?: MortgagePaymentFrequency;
@@ -456,6 +460,7 @@ export interface MortgagePreviewData {
   paymentStartDate: string;
   /** `ANNUITY` when absent. */
   mortgageType?: MortgageType;
+  interestOnlyMonths?: number | null;
 }
 
 export interface MortgageAmortizationPreview {

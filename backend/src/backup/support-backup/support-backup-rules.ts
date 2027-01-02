@@ -250,6 +250,7 @@ export const RULES: Record<string, TableRules> = {
     household_member_id: keep,
     mortgage_type: keep,
     prepayment_mode: keep,
+    interest_only_months: keep,
     term_months: keep,
     term_end_date: keep,
     amortization_months: keep,

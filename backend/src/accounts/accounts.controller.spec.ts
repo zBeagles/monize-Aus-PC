@@ -387,6 +387,7 @@ describe("AccountsController", () => {
         "monthly",
         new Date("2024-01-01"),
         "LINEAR",
+        undefined,
       );
     });
 

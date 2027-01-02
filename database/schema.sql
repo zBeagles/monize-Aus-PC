@@ -246,6 +246,10 @@ CREATE TABLE accounts (
     -- 'SHORTEN_TERM' (null reads as this) or 'LOWER_INSTALLMENT'. Null on every
     -- other type (accounts_prepayment_mode_linear_only).
     prepayment_mode VARCHAR(20),
+    -- Interest-only period of an INTEREST_ONLY mortgage, in months from the
+    -- first payment; principal and interest after it. Null is interest only
+    -- for the whole term (docs/specs/loan-period-reversion.md).
+    interest_only_months INTEGER,
     term_months INTEGER, -- Mortgage term length in months (e.g., 60 for 5-year term)
     term_end_date DATE, -- When the current term ends (for renewal reminders)
     amortization_months INTEGER, -- Total amortization period in months (e.g., 300 for 25 years)
@@ -272,6 +276,11 @@ CREATE TABLE accounts (
       CHECK (prepayment_mode IN ('SHORTEN_TERM', 'LOWER_INSTALLMENT')),
     CONSTRAINT accounts_prepayment_mode_linear_only
       CHECK (prepayment_mode IS NULL OR mortgage_type = 'LINEAR'),
+    CONSTRAINT accounts_interest_only_months_check
+      CHECK (
+        interest_only_months IS NULL
+        OR (interest_only_months > 0 AND mortgage_type = 'INTEREST_ONLY')
+      ),
     -- LINEAR and INTEREST_ONLY have no constant payment; each installment is
     -- priced at its due date (docs/specs/mortgage-types.md, decision 11).
     CONSTRAINT accounts_payment_amount_method_check

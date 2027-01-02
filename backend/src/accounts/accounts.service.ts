@@ -107,12 +107,14 @@ import { loadProvisionalCounts } from "../common/provisional-count.util";
 import {
   MortgageType,
   PrepaymentMode,
+  interestOnlyMonthsColumn,
   mortgageTypeOf,
   prepaymentModeColumn,
   prepaymentModeOf,
   storesConstantPayment,
 } from "./mortgage-type.util";
 import { assertMortgageMethodTerms } from "./mortgage-installment.util";
+import { syncMortgageScheduleEnd } from "./mortgage-schedule-end.util";
 import { assertAccountCurrencyKindIn } from "./account-currency-kind.util";
 import { applyMortgageMethodColumns } from "./mortgage-method-columns.util";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
@@ -224,6 +226,7 @@ export interface LlmAccountRow {
   paymentFrequency: string | null;
   paymentStartDate: string | null;
   amortizationMonths: number | null;
+  interestOnlyMonths?: number | null;
   originalPrincipal: number | null;
   /**
    * How a mortgage's rate compounds and its principal amortizes
@@ -556,6 +559,10 @@ export class AccountsService {
       ? {
           mortgageType,
           prepaymentMode,
+          interestOnlyMonths: interestOnlyMonthsColumn(
+            mortgageType,
+            accountData.interestOnlyMonths,
+          ),
           ...(derivesInstallment ? { paymentFrequency } : {}),
         }
       : {};
@@ -565,11 +572,16 @@ export class AccountsService {
         paymentFrequency,
         prepaymentMode,
         openingBalance,
+        interestOnlyMonths: interestOnlyMonthsColumn(
+          mortgageType,
+          accountData.interestOnlyMonths,
+        ),
       });
       delete accountData.paymentAmount;
     }
     delete accountData.mortgageType;
     delete accountData.prepaymentMode;
+    delete accountData.interestOnlyMonths;
 
     const saved = await withScopedDb(this.dataSource, async (m) => {
       // INV-CRYPTO-001, in the transaction that writes the row.
@@ -1200,6 +1212,7 @@ export class AccountsService {
     paymentFrequency: MortgagePaymentFrequency,
     paymentStartDate: Date,
     mortgageType: MortgageType,
+    interestOnlyMonths?: number | null,
   ): MortgageAmortizationResult {
     return this.loanMortgageService.previewMortgageAmortization(
       mortgageAmount,
@@ -1208,6 +1221,7 @@ export class AccountsService {
       paymentFrequency,
       paymentStartDate,
       mortgageType,
+      interestOnlyMonths,
     );
   }
 
@@ -1718,8 +1732,10 @@ export class AccountsService {
                   ? mortgageTypeOf(before)
                   : null,
               mode: before.prepaymentMode ?? null,
+              interestOnlyMonths: before.interestOnlyMonths ?? null,
             },
             updateAccountDto.prepaymentMode,
+            updateAccountDto.interestOnlyMonths,
           );
         // A LINEAR constant principal is the amount originally borrowed over
         // the payment count (`constantLinearPrincipal`), so the template's
@@ -1789,6 +1805,16 @@ export class AccountsService {
           await this.scheduledTransactionsService.repriceLoanTemplate(
             saved.scheduledTransactionId,
           );
+        }
+
+        // A changed fixed-rate period moves the repayment schedule's end. A
+        // value difference: the form resends the period on every save.
+        if (
+          saved.accountType === AccountType.MORTGAGE &&
+          (saved.termEndDate ? ensureYMD(saved.termEndDate) : null) !==
+            (before.termEndDate ? ensureYMD(before.termEndDate) : null)
+        ) {
+          await syncMortgageScheduleEnd(m, saved);
         }
 
         if (linkedAccount) {
@@ -2786,6 +2812,7 @@ export class AccountsService {
           ? String(a.paymentStartDate).slice(0, 10)
           : null,
         amortizationMonths: a.amortizationMonths ?? null,
+        interestOnlyMonths: a.interestOnlyMonths ?? null,
         originalPrincipal: a.originalPrincipal ?? null,
         mortgageType:
           a.accountType === AccountType.MORTGAGE ? mortgageTypeOf(a) : null,

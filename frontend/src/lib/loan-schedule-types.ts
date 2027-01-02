@@ -93,6 +93,11 @@ export interface LoanScheduleInput {
    * rate-change payment.
    */
   methodTerms?: MethodScheduleTerms;
+  /**
+   * The date a fixed-rate period ends the repayments
+   * (docs/specs/loan-period-reversion.md): no row on or after it.
+   */
+  repaymentsStopDate?: string;
   /** Date of the first projected payment (row 1) */
   firstPaymentDate: Date;
   /**
@@ -228,6 +233,11 @@ export interface LoanScheduleResult {
    * annuity's schedule.
    */
   levelInstallment?: false;
+  /**
+   * Set only when `repaymentsStopDate` cut the schedule with debt left: the
+   * amount still owed on that date.
+   */
+  stoppedBalance?: number;
 }
 
 export interface ScenarioComparison {

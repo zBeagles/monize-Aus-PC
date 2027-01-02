@@ -623,6 +623,18 @@ describe("LoanMortgageAccountService", () => {
       );
     });
 
+    it("ends the repayment schedule with the fixed-rate period", async () => {
+      await service.createMortgageAccount(userId, makeValidMortgageDto());
+
+      // 60 monthly payments from 2025-01-01: the last is 2029-12-01.
+      expect(
+        scheduledTransactionsService.createWithoutHistory,
+      ).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({ endDate: "2029-12-31" }),
+      );
+    });
+
     it("should set termEndDate to null when termMonths is not provided", async () => {
       const dto = makeValidMortgageDto();
       delete dto.termMonths;

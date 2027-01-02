@@ -69,6 +69,7 @@
     "mortgageRequiredFields": "Mortgage accounts require mortgagePaymentFrequency, paymentStartDate, sourceAccountId, and amortizationMonths",
     "mortgageRequiresInterestRate": "Mortgage accounts require an interest rate",
     "mortgageMethodAccelerated": "Accelerated payment frequencies apply only to principal and interest mortgages; a {{ type }} mortgage cannot be paid {{ frequency }}",
+    "mortgageInterestOnlyPeriodTooLong": "The interest-only period cannot be longer than the loan term",
     "mortgageMethodRequiresTerms": "A {{ type }} mortgage requires {{ fields }}",
     "mortgageMethodPaymentMismatch": "The payment amount must be this {{ type }} mortgage's first installment plus any extra principal, which the server derives from the debt, the rate and the amortization; preview it again",
     "paymentFrequencyUnsupported": "A {frequency} payment frequency cannot be scheduled",

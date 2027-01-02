@@ -940,7 +940,7 @@ describe("Email Templates", () => {
         "https://monize.app",
       );
 
-      expect(html).toContain("1 mortgage whose current rate term ends soon");
+      expect(html).toContain("1 mortgage whose fixed-rate period ends soon");
     });
 
     it("uses singular day for 1 day remaining", () => {

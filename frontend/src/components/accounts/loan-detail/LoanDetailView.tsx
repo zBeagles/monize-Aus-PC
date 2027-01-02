@@ -445,6 +445,22 @@ export function LoanDetailView({
 
   return (
     <div className="space-y-6" ref={viewRef}>
+      {projectionInput?.repaymentsStopDate && baseline?.stoppedBalance != null && (
+        <p
+          role="status"
+          className="rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-800 dark:text-amber-200"
+        >
+          {t(
+            projectionInput.repaymentsStopDate > todayYmd
+              ? 'loanDetail.repaymentsStop.upcoming'
+              : 'loanDetail.repaymentsStop.stopped',
+            {
+              date: formatDate(projectionInput.repaymentsStopDate),
+              amount: formatCurrency(baseline.stoppedBalance, account.currencyCode),
+            },
+          )}
+        </p>
+      )}
       <LoanSummaryCards
         account={account}
         offsetBalance={projectionInput?.offsetBalance ?? 0}

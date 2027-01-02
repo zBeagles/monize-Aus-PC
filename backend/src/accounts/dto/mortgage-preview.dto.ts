@@ -6,6 +6,7 @@ import {
   IsOptional,
   Min,
   Max,
+  IsInt,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
@@ -65,6 +66,17 @@ export class MortgagePreviewDto {
   @IsOptional()
   @IsIn(MORTGAGE_TYPES)
   mortgageType?: MortgageType;
+
+  @ApiPropertyOptional({
+    example: 60,
+    description:
+      "INTEREST_ONLY mortgages only: months from the first payment during which the repayment is interest alone; principal and interest over the remaining term after it. Null or absent is interest only for the whole term.",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1200)
+  interestOnlyMonths?: number | null;
 }
 
 export class MortgagePreviewResponseDto {

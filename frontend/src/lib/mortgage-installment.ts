@@ -37,6 +37,8 @@ export interface MortgageMethodTerms {
   amortizationMonths?: number | null;
   paymentStartDate?: string | null;
   paymentFrequency?: string | null;
+  /** INTEREST_ONLY only: months of interest alone from payment 1. */
+  interestOnlyMonths?: number | null;
 }
 
 /** A term a non-annuity method cannot be priced without (spec section 8). */
@@ -70,6 +72,11 @@ export interface MethodScheduleTerms {
    * falls one calendar step after the one before, so it is one fewer there.
    */
   remainingAtFirstRow: number;
+  /**
+   * The number of leading interest-only payments of an INTEREST_ONLY mortgage
+   * with an interest-only period; null when the whole term is interest only.
+   */
+  interestOnlyPayments?: number | null;
   /** The date of payment `N` (YYYY-MM-DD): the term end, and the bullet's date. */
   termEndDate: string;
 }
@@ -99,6 +106,32 @@ export function scheduledPaymentCount(
   }
   const count = Math.round((months * periodsPerYear) / 12);
   return count >= 1 ? count : null;
+}
+
+/**
+ * How many of the first scheduled payments are interest alone, or null for a
+ * mortgage with no interest-only period. Mirrors the backend.
+ */
+export function interestOnlyPaymentCount(
+  terms: Pick<MortgageMethodTerms, "interestOnlyMonths" | "paymentFrequency">,
+): number | null {
+  const months = Number(terms.interestOnlyMonths);
+  const periodsPerYear = knownPeriodsPerYear(terms.paymentFrequency);
+  if (!Number.isFinite(months) || months <= 0 || periodsPerYear === null) {
+    return null;
+  }
+  return Math.round((months * periodsPerYear) / 12);
+}
+
+/** The level payment repaying `principal` over `payments` periods. */
+function annuityPayment(
+  principal: number,
+  periodicRate: number,
+  payments: number,
+): number {
+  if (periodicRate === 0) return roundMoney(principal / payments);
+  const growth = Math.pow(1 + periodicRate, payments);
+  return roundMoney((principal * periodicRate * growth) / (growth - 1));
 }
 
 /**
@@ -224,7 +257,8 @@ export function linearResidueBound(count: number): number {
  * - LINEAR, LOWER_INSTALLMENT: `roundMoney(debt / remaining)`, the whole debt
  *   on the last scheduled payment;
  * - INTEREST_ONLY: 0, and the whole debt on the last scheduled payment (the
- *   bullet).
+ *   bullet). With an interest-only period, 0 during it and then the annuity
+ *   payment of the debt over the remaining payments, less the interest.
  *
  * Past the term end (`remaining <= 0`) every method prices the whole debt:
  * nothing is left to spread it over.
@@ -236,12 +270,20 @@ export function methodPrincipal(input: {
   constantPrincipal: number;
   remaining: number;
   count: number;
+  /** Set only for an INTEREST_ONLY mortgage with an interest-only period. */
+  interestOnly?: { payments: number; periodicRate: number } | null;
 }): number {
   const debt = roundMoney(input.debt);
   if (debt <= 0) return 0;
   if (input.remaining <= 0) return debt;
   if (input.method === "INTEREST_ONLY") {
-    return input.remaining <= 1 ? debt : 0;
+    if (input.remaining <= 1) return debt;
+    const period = input.interestOnly;
+    const paymentNumber = input.count - input.remaining + 1;
+    if (!period || paymentNumber <= period.payments) return 0;
+    const rate = period.periodicRate;
+    const payment = annuityPayment(debt, rate, input.remaining);
+    return Math.min(debt, roundMoney(payment - roundMoney(debt * rate)));
   }
   if (input.mode === "LOWER_INSTALLMENT") {
     return input.remaining <= 1 ? debt : roundMoney(debt / input.remaining);
@@ -317,6 +359,9 @@ export function methodScheduleTerms(
       constantPrincipal: method === "LINEAR" ? constantLinearPrincipal(terms) : 0,
       scheduledPayments: count,
       remainingAtFirstRow: remaining,
+      ...(method === "INTEREST_ONLY" && interestOnlyPaymentCount(terms) !== null
+        ? { interestOnlyPayments: interestOnlyPaymentCount(terms) }
+        : {}),
       termEndDate,
     },
     missing: null,

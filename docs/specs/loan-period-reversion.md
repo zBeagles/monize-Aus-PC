@@ -5,8 +5,9 @@ Status: approved 2027-01-02, with the fixed period changed to end the repayments
 ## Behaviour
 
 **Fixed-rate period.** When a mortgage has a Fixed-Rate Period (`term_months`),
-its scheduled repayment stops at the period's end date (the schedule's end date
-is `term_end_date`). Nothing reverts by itself: the user extends the period, or
+its scheduled repayment stops at the period's end date: the schedule's end date
+is the day before `term_end_date` (so 3 years from the first payment covers 36
+monthly payments), or the loan-term end if that is earlier. Nothing reverts by itself: the user extends the period, or
 moves the debt to a new mortgage. Extending or clearing the period moves or
 removes the schedule's end date and resumes the repayments.
 

@@ -164,7 +164,7 @@ export function generateBudgetSchedule(
     ? Math.max(
         1,
         input.lowerEndPeriod ??
-          generateLoanSchedule({ ...input, overpayments: undefined })
+          generateFullSchedule({ ...input, overpayments: undefined })
             .numPayments,
       )
     : 0;
@@ -309,6 +309,47 @@ export function generateBudgetSchedule(
 export function generateLoanSchedule(
   input: LoanScheduleInput,
 ): LoanScheduleResult {
+  const full = generateFullSchedule(input);
+  return input.repaymentsStopDate
+    ? stopRepayments(input, full, input.repaymentsStopDate)
+    : full;
+}
+
+/**
+ * Cut a schedule at the date the repayments stop
+ * (docs/specs/loan-period-reversion.md): rows on or after it are not paid, and
+ * whatever is still owed is stated as `stoppedBalance`. A loan paid off before
+ * that date is unchanged.
+ */
+function stopRepayments(
+  input: LoanScheduleInput,
+  full: LoanScheduleResult,
+  stopDate: string,
+): LoanScheduleResult {
+  const rows = full.rows.filter((row) => row.date < stopDate);
+  if (rows.length === full.rows.length && full.paidOff) return full;
+  const last = rows.length > 0 ? rows[rows.length - 1] : null;
+  const balance = last ? last.balance : roundToCents(input.startingBalance);
+  const sum = (pick: (row: ScheduleRow) => number) =>
+    roundToCents(rows.reduce((total, row) => total + pick(row), 0));
+  return {
+    ...full,
+    rows,
+    payoffDate: null,
+    paidOff: false,
+    coveredInterest: true,
+    numPayments: rows.length,
+    totalInterest: sum((r) => r.interest),
+    totalPaid: sum((r) => r.payment + r.extraPrincipal),
+    totalExtraPrincipal: sum((r) => r.extraPrincipal),
+    finalPaymentAmount: last ? last.payment : 0,
+    stoppedBalance: balance,
+  };
+}
+
+function generateFullSchedule(
+  input: LoanScheduleInput,
+): LoanScheduleResult {
   // A LINEAR or INTEREST_ONLY mortgage derives every row's principal from its
   // method (docs/specs/mortgage-types.md, section 5.4); the annuity loops
   // below price the remainder of a constant payment.
@@ -363,7 +404,7 @@ export function generateLoanSchedule(
   const lowerEnd =
     reLevelEveryPeriod === null && anyLowerOverpayment
       ? (input.lowerEndPeriod ??
-        generateLoanSchedule({ ...input, overpayments: undefined }).numPayments)
+        generateFullSchedule({ ...input, overpayments: undefined }).numPayments)
       : null;
   // Term to re-level toward if a rate rise would otherwise stall the payment.
   // An explicit `rescueEndPeriod` supplies this rescue without the every-period

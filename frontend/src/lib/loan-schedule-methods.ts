@@ -193,6 +193,10 @@ export function generateMethodSchedule(
       constantPrincipal: terms.constantPrincipal ?? 0,
       remaining: terms.remainingAtFirstRow - paymentNumber,
       count: terms.scheduledPayments,
+      interestOnly:
+        terms.interestOnlyPayments == null
+          ? null
+          : { payments: terms.interestOnlyPayments, periodicRate },
     });
     balance = roundMoney(balance - principal);
 

@@ -1,3 +1,4 @@
+import { calculateMortgageAmortization } from "./mortgage-amortization.util";
 import { BadRequestException } from "@nestjs/common";
 import { roundMoney } from "../common/round.util";
 import { addMonthsClamped } from "../common/recurrence";
@@ -449,5 +450,79 @@ describe("missing terms (spec section 8)", () => {
     expect(
       nonAnnuityInstallment("ANNUITY", TERMS, "2025-07-01", 265000, 0.002),
     ).toBeNull();
+  });
+});
+
+describe("interest-only period (docs/specs/loan-period-reversion.md)", () => {
+  const terms = {
+    originalPrincipal: 300000,
+    openingBalance: -300000,
+    amortizationMonths: 360,
+    paymentStartDate: "2024-01-01",
+    paymentFrequency: "MONTHLY",
+    interestOnlyMonths: 60,
+  };
+  const price = (date: string, debt: number, rate = 0.005) =>
+    nonAnnuityInstallment("INTEREST_ONLY", terms, date, debt, rate)!;
+  const total = (i: { principal: number; interest: number }) =>
+    Math.round((i.principal + i.interest) * 100) / 100;
+
+  it("is interest alone through the 60th payment", () => {
+    expect(price("2028-12-01", 300000)).toEqual({
+      principal: 0,
+      interest: 1500,
+    });
+  });
+
+  it("is principal and interest over the remaining 300 after it", () => {
+    expect(total(price("2029-01-01", 300000))).toBe(1932.9);
+  });
+
+  it("re-derives on the debt and rate at the date", () => {
+    // A 50,000 extra repayment, then a rate change to 7%.
+    expect(total(price("2029-02-01", 250000))).toBe(1613.08);
+    expect(total(price("2029-02-01", 250000, 0.07 / 12))).toBeGreaterThan(1760);
+  });
+
+  it("without a period stays interest only for the whole term", () => {
+    expect(
+      nonAnnuityInstallment(
+        "INTEREST_ONLY",
+        { ...terms, interestOnlyMonths: null },
+        "2029-01-01",
+        300000,
+        0.005,
+      )!.principal,
+    ).toBe(0);
+  });
+
+  it("refuses a period longer than the loan term, or with no term", () => {
+    expect(() =>
+      assertMortgageMethodTerms("INTEREST_ONLY", {
+        ...terms,
+        interestOnlyMonths: 361,
+      }),
+    ).toThrow("interest-only period");
+    expect(() =>
+      assertMortgageMethodTerms("INTEREST_ONLY", {
+        ...terms,
+        amortizationMonths: null,
+      }),
+    ).toThrow("amortizationMonths");
+  });
+
+  it("previews the same two repayments", () => {
+    const preview = calculateMortgageAmortization({
+      principal: 300000,
+      annualRate: 6,
+      amortizationMonths: 360,
+      paymentFrequency: "MONTHLY",
+      mortgageType: "INTEREST_ONLY",
+      startDate: new Date("2024-01-01"),
+      interestOnlyMonths: 60,
+    });
+    expect(preview.paymentAmount).toBe(1500);
+    // 60 x 1,500 plus 300 annuity payments' interest.
+    expect(preview.totalInterest).toBeCloseTo(90000 + 279870, -2);
   });
 });

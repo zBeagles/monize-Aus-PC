@@ -46,6 +46,7 @@ interface MortgageFieldsProps {
   interestRate: number | undefined;
   paymentStartDate: string | undefined;
   mortgageType: MortgageType | undefined;
+  interestOnlyMonths?: number;
   onViewLoanDetails?: () => void;
   termMonths: number | undefined;
   amortizationMonths: number | undefined;
@@ -87,6 +88,7 @@ export function MortgageFields({
   interestRate,
   paymentStartDate,
   mortgageType,
+  interestOnlyMonths,
   onViewLoanDetails,
   termMonths,
   amortizationMonths,
@@ -284,6 +286,9 @@ export function MortgageFields({
         paymentStartDate,
         // The type decides the convention.
         mortgageType,
+        ...(mortgageType === 'INTEREST_ONLY' && interestOnlyMonths
+          ? { interestOnlyMonths }
+          : {}),
       });
       setMortgagePreview(preview);
     } catch (error) {
@@ -292,7 +297,7 @@ export function MortgageFields({
     } finally {
       setIsLoadingPreview(false);
     }
-  }, [isEditing, openingBalance, interestRate, amortizationMonths, mortgagePaymentFrequency, paymentStartDate, mortgageType]);
+  }, [isEditing, openingBalance, interestRate, amortizationMonths, mortgagePaymentFrequency, paymentStartDate, mortgageType, interestOnlyMonths]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -370,6 +375,29 @@ export function MortgageFields({
           />
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
             {t('mortgageFields.prepaymentMode.help')}
+          </p>
+        </div>
+      )}
+
+      {mortgageType === 'INTEREST_ONLY' && (
+        <div>
+          <NumericInput
+            id="mortgage-interest-only-months"
+            label={t('mortgageFields.interestOnlyPeriod')}
+            decimalPlaces={0}
+            min={0}
+            max={1200}
+            value={interestOnlyMonths}
+            onChange={(value) =>
+              setValue('interestOnlyMonths', value, {
+                shouldValidate: true,
+                shouldDirty: true,
+              })
+            }
+            error={errors.interestOnlyMonths?.message as string | undefined}
+          />
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {t('mortgageFields.interestOnlyPeriodHelp')}
           </p>
         </div>
       )}

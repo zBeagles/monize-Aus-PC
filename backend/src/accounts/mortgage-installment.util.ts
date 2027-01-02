@@ -16,6 +16,7 @@
 import { interestBearingDebt } from "./dated-offset-balance.util";
 import { BadRequestException } from "@nestjs/common";
 import { roundMoney } from "../common/round.util";
+import { calculatePaymentAmount } from "./annuity-payment.util";
 import { ensureYMD } from "../common/recurrence";
 import { tr } from "../i18n/translate";
 import {
@@ -39,6 +40,8 @@ export interface MortgageMethodTerms {
   amortizationMonths?: number | null;
   paymentStartDate?: Date | string | null;
   paymentFrequency?: string | null;
+  /** INTEREST_ONLY only: months of interest alone from payment 1. */
+  interestOnlyMonths?: number | null;
 }
 
 /** A term a non-annuity method cannot be priced without (spec section 8). */
@@ -89,6 +92,23 @@ export function scheduledPaymentCount(
   }
   const count = Math.round((months * periodsPerYear) / 12);
   return count >= 1 ? count : null;
+}
+
+/**
+ * How many of the first scheduled payments are interest alone, or null for a
+ * mortgage with no interest-only period (interest only for the whole term).
+ */
+export function interestOnlyPaymentCount(
+  terms: Pick<MortgageMethodTerms, "interestOnlyMonths" | "paymentFrequency">,
+): number | null {
+  const months = Number(terms.interestOnlyMonths);
+  const periodsPerYear = periodsPerYearForStoredFrequency(
+    terms.paymentFrequency,
+  );
+  if (!Number.isFinite(months) || months <= 0 || periodsPerYear === null) {
+    return null;
+  }
+  return Math.round((months * periodsPerYear) / 12);
 }
 
 /**
@@ -201,7 +221,8 @@ export function linearResidueBound(count: number): number {
  * - LINEAR, LOWER_INSTALLMENT: `roundMoney(debt / remaining)`, the whole debt
  *   on the last scheduled payment;
  * - INTEREST_ONLY: 0, and the whole debt on the last scheduled payment (the
- *   bullet).
+ *   bullet). With an interest-only period, 0 during it and then the annuity
+ *   payment of the debt over the remaining payments, less the interest.
  *
  * Past the term end (`remaining <= 0`, an overdue schedule) every method
  * prices the whole debt: nothing is left to spread it over.
@@ -213,12 +234,20 @@ export function methodPrincipal(input: {
   constantPrincipal: number;
   remaining: number;
   count: number;
+  /** Set only for an INTEREST_ONLY mortgage with an interest-only period. */
+  interestOnly?: { payments: number; periodicRate: number } | null;
 }): number {
   const debt = roundMoney(input.debt);
   if (debt <= 0) return 0;
   if (input.remaining <= 0) return debt;
   if (input.method === "INTEREST_ONLY") {
-    return input.remaining <= 1 ? debt : 0;
+    if (input.remaining <= 1) return debt;
+    const period = input.interestOnly;
+    const paymentNumber = input.count - input.remaining + 1;
+    if (!period || paymentNumber <= period.payments) return 0;
+    const rate = period.periodicRate;
+    const payment = calculatePaymentAmount(debt, rate, input.remaining);
+    return Math.min(debt, roundMoney(payment - roundMoney(debt * rate)));
   }
   if (input.mode === "LOWER_INSTALLMENT") {
     return input.remaining <= 1 ? debt : roundMoney(debt / input.remaining);
@@ -285,6 +314,18 @@ export function assertMortgageMethodTerms(
     );
   }
   const missing = missingMethodTerms(type, terms);
+  if (
+    missing.length === 0 &&
+    amortizationMethodFor(type) === "INTEREST_ONLY" &&
+    Number(terms.interestOnlyMonths) > Number(terms.amortizationMonths)
+  ) {
+    throw new BadRequestException(
+      tr(
+        "errors.accounts.mortgageInterestOnlyPeriodTooLong",
+        "The interest-only period cannot be longer than the loan term",
+      ),
+    );
+  }
   if (missing.length > 0) {
     const fields = missing.join(", ");
     throw new BadRequestException(
@@ -326,6 +367,7 @@ export function nonAnnuityInstallment(
   if (count === null || remaining === null) return null;
   const constantPrincipal =
     method === "LINEAR" ? (constantLinearPrincipal(terms) ?? 0) : 0;
+  const interestOnly = interestOnlyPaymentCount(terms);
   return {
     principal: methodPrincipal({
       method,
@@ -334,6 +376,8 @@ export function nonAnnuityInstallment(
       constantPrincipal,
       remaining,
       count,
+      interestOnly:
+        interestOnly === null ? null : { payments: interestOnly, periodicRate },
     }),
     interest:
       interestOverride !== undefined

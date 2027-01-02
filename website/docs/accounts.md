@@ -108,13 +108,22 @@ As you fill in the loan amount, interest rate, payment, frequency, and first pay
 | Field | Description |
 |-------|-------------|
 | **Mortgage Type** | **Principal and Interest** -- the repayment is the same every period while the rate is, for both variable and fixed rate home loans; **Fixed Principal (Reducing Repayments)** -- the principal part is the same every period and the total falls; **Interest Only** -- you pay only interest and the balance is repaid at the end |
-| **Fixed-Rate Period** | How long the interest rate is fixed, entered as years plus months; Monize can remind you before it ends |
+| **Fixed-Rate Period** | How long the interest rate is fixed, entered as years plus months. Scheduled repayments stop when it ends (see below), and Monize can remind you beforehand |
+| **Interest-only period** | Interest Only mortgages only: how many months from the first payment you pay interest alone. Leave blank to pay interest only for the whole loan term |
 | **Loan Term** | The full life of the loan, entered as years plus months |
 | **Payment Frequency** | Monthly, Twice a Month (15th and month end), Fortnightly, Accelerated Fortnightly, Weekly, or Accelerated Weekly. The accelerated frequencies are for principal and interest mortgages only |
 | **First Payment Date**, **Payment From Account**, **Interest Category** | Same as for loans |
 | **What an Extra Repayment Does** | Linear mortgages only: whether an extra repayment shortens the term or lowers the installment |
 
 ![The New Account form for a mortgage, with its Mortgage Details](images/account-form-mortgage.png)
+
+#### When a fixed-rate period ends
+
+The scheduled repayment stops at the end of the **Fixed-Rate Period**. Nothing converts to a variable rate by itself: the debt is still owed, and the mortgage's page shows how much. Either extend the period (or clear it) on the account, which resumes the repayments, or move the debt to a new mortgage. For a mortgage saved before repayments stopped this way, the end applies the next time you change its period.
+
+#### When an interest-only period ends
+
+After the **Interest-only period**, each repayment is principal and interest over the rest of the loan term, worked out from the balance and rate at the time. For example, 300,000 over 30 years at 6% costs 1,500.00 a month for 5 years of interest only, then 1,932.90 a month. The period cannot be longer than the loan term.
 
 Not sure which type you have? Click **Not sure? Enter a few installments**, copy two or three consecutive installments from a statement, and click **Suggest a Type**; Monize explains its suggestion, and **Use This Type** applies it.
 
