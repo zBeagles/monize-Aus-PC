@@ -36,6 +36,8 @@ describe("Duplicate merge (integration)", () => {
   it("keeps the row, fills its blanks and deletes the ticked lines", async () => {
     await cleanTables(db, [
       "action_history",
+      "scheduled_transaction_postings",
+      "scheduled_transactions",
       "transactions",
       "accounts",
       "users",
@@ -65,10 +67,28 @@ describe("Duplicate merge (integration)", () => {
     const copy = await add("2026-03-12", "UNRECONCILED", "Water Co");
     await add("2026-03-11", "RECONCILED", "Water Co");
     await add("2026-03-20", "UNRECONCILED", "Water Co");
+    const [{ id: billId }] = await db.query(
+      `INSERT INTO scheduled_transactions (user_id, account_id, name, amount,
+         currency_code, frequency, next_due_date, start_date)
+       VALUES ($1, $2, 'Water', -45, 'USD', 'MONTHLY', '2026-03-12',
+         '2026-03-12') RETURNING id`,
+      [userId, accountId],
+    );
+    await db.query(
+      `INSERT INTO scheduled_transaction_postings
+         (scheduled_transaction_id, original_due_date, posted_date,
+          transaction_id, pending)
+       VALUES ($1, '2026-03-12', '2026-03-12', $2, true)`,
+      [billId, copy],
+    );
 
     await withUserContext(userId, async () => {
       const found = await duplicates.candidates(userId, kept);
       expect(found.map((row) => row.id)).toEqual([copy]);
+      // One stale id refuses the lot, with nothing written.
+      await expect(
+        duplicates.merge(userId, kept, [copy, billId]),
+      ).rejects.toThrow("can no longer be merged");
       await expect(duplicates.merge(userId, kept, [copy])).resolves.toEqual({
         merged: 1,
       });
@@ -79,6 +99,10 @@ describe("Duplicate merge (integration)", () => {
       [kept],
     );
     expect(row.payee_name).toBe("Water Co");
+    const claims = await db.query(
+      `SELECT transaction_id FROM scheduled_transaction_postings`,
+    );
+    expect(claims).toEqual([{ transaction_id: kept }]);
     const [{ current_balance }] = await db.query(
       `SELECT current_balance FROM accounts WHERE id = $1`,
       [accountId],

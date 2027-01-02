@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, EntityManager } from "typeorm";
 import { addDaysYMD } from "../common/date-utils";
 import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
@@ -65,23 +65,67 @@ export class DuplicateMergeService {
     }));
   }
 
+  /**
+   * One transaction: the rows are locked and re-checked before anything is
+   * written, so a line that changed since the popup opened refuses the whole
+   * merge, and a failed delete rolls back the rest. No Undo entry (one may not
+   * be recorded inside a transaction); Deleted Transactions keeps each line.
+   */
   async merge(userId: string, id: string, duplicateIds: string[]) {
-    const { kept, others } = await this.load(userId, id);
-    const chosen = others.filter((row) => duplicateIds.includes(row.id));
-    // Checked before anything is written.
-    if (chosen.length !== new Set(duplicateIds).size) {
-      throw new ConflictException(
-        tr(
-          "errors.transactions.duplicateChanged",
-          "Those transactions can no longer be merged. Reload and try again.",
-        ),
+    const deferred = {
+      accountIds: new Set<string>(),
+      securityIds: new Set<string>(),
+    };
+    const merged = await withScopedDb(this.dataSource, async (m) => {
+      const { kept, others } = await this.load(userId, id, true);
+      const chosen = others.filter((row) => duplicateIds.includes(row.id));
+      if (chosen.length !== new Set(duplicateIds).size) {
+        throw this.changed();
+      }
+      const chosenIds = chosen.map((row) => row.id);
+      await this.moveBillClaim(m, kept.id, chosenIds);
+      // A receipt on a deleted line would be cascaded away with it.
+      await m.query(
+        `UPDATE transaction_attachments SET transaction_id = $1
+          WHERE transaction_id = ANY($2::uuid[]) AND user_id = $3`,
+        [kept.id, chosenIds, userId],
       );
-    }
+      const fill = this.blanksFrom(kept, chosen);
+      // A reconciled row is not edited; the duplicates still go.
+      if (kept.status !== "RECONCILED" && Object.keys(fill).length > 0) {
+        await this.transactions.update(userId, id, fill, {
+          recordHistory: false,
+          deferDerivedRecompute: deferred,
+        });
+      }
+      for (const row of chosen) {
+        await this.transactions.remove(userId, row.id, {
+          recordHistory: false,
+          deferDerivedRecompute: deferred,
+        });
+      }
+      return chosen.length;
+    });
+    await this.transactions.dispatchDeferredRecompute(userId, deferred);
+    return { merged };
+  }
+
+  private changed() {
+    return new ConflictException(
+      tr(
+        "errors.transactions.duplicateChanged",
+        "Those transactions can no longer be merged. Reload and try again.",
+      ),
+    );
+  }
+
+  /** What the kept row lacks and a duplicate has. */
+  private blanksFrom(kept: Row, chosen: Row[]): UpdateTransactionDto {
     const first = <T>(read: (row: Row) => T | null | undefined) =>
       chosen.map(read).find((value) => !!value);
     const payee = chosen.find((row) => row.payee_id || row.payee_name);
     const tags = first((row) => (row.tag_ids.length ? row.tag_ids : null));
-    const fill: UpdateTransactionDto = {
+    return {
       ...(!kept.payee_id && !kept.payee_name && payee
         ? {
             payeeId: payee.payee_id,
@@ -96,22 +140,47 @@ export class DuplicateMergeService {
         : {}),
       ...(kept.tag_ids.length === 0 && tags ? { tagIds: tags } : {}),
     } as UpdateTransactionDto;
-    if (Object.keys(fill).length > 0) {
-      await this.transactions.update(userId, id, fill);
-    }
-    // One delete at a time, each atomic and with its own Undo entry: a failure
-    // part way leaves the rest as they were, still listed as duplicates.
-    for (const row of chosen) {
-      await this.transactions.remove(userId, row.id);
-    }
-    return { merged: chosen.length };
   }
 
-  private async load(userId: string, id: string) {
+  /**
+   * A bill settled or held by a duplicate stays so, on the kept row. A row can
+   * hold one claim, so two of them refuse the merge.
+   */
+  private async moveBillClaim(
+    m: EntityManager,
+    keptId: string,
+    chosenIds: string[],
+  ) {
+    const claims = returnedRows<{ transaction_id: string }>(
+      await m.query(
+        `SELECT transaction_id FROM scheduled_transaction_postings
+          WHERE transaction_id = ANY($1::uuid[]) FOR UPDATE`,
+        [[keptId, ...chosenIds]],
+      ),
+    );
+    const moving = claims.filter((c) => c.transaction_id !== keptId);
+    if (moving.length === 0) return;
+    if (claims.length > 1) {
+      throw new ConflictException(
+        tr(
+          "errors.transactions.duplicateBillClaims",
+          "These lines pay different bill occurrences, so they are not duplicates.",
+        ),
+      );
+    }
+    await m.query(
+      `UPDATE scheduled_transaction_postings SET transaction_id = $1
+        WHERE transaction_id = $2`,
+      [keptId, moving[0].transaction_id],
+    );
+  }
+
+  private async load(userId: string, id: string, lock = false) {
+    const forUpdate = lock ? " FOR UPDATE OF t" : "";
     return withScopedDb(this.dataSource, async (m) => {
       const [kept] = returnedRows<Row>(
         await m.query(
-          `${SELECT} WHERE t.id = $1 AND t.user_id = $2 AND ${PLAIN}`,
+          `${SELECT} WHERE t.id = $1 AND t.user_id = $2 AND ${PLAIN}${forUpdate}`,
           [id, userId],
         ),
       );
@@ -120,7 +189,7 @@ export class DuplicateMergeService {
         await m.query(
           `${SELECT} WHERE t.user_id = $1 AND t.account_id = $2 AND t.id <> $3
              AND t.transaction_date BETWEEN $4 AND $5
-             AND t.status <> 'RECONCILED' AND ${PLAIN}`,
+             AND t.status <> 'RECONCILED' AND ${PLAIN}${forUpdate}`,
           [
             userId,
             kept.account_id,

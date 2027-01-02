@@ -32,8 +32,9 @@ export function useBillSuggestions(
       showing.current = Object.keys(next).length > 0;
       setFound(next);
     };
-    if (!enabled || ids.length === 0) return;
-    Promise.resolve(scheduledTransactionsApi.suggestMatches(ids))
+    Promise.resolve(
+      enabled && ids.length > 0 ? scheduledTransactionsApi.suggestMatches(ids) : NONE,
+    )
       .then((next) => apply(next ?? NONE))
       // A suggestion only: without it the register still works.
       .catch(() => apply(NONE));
