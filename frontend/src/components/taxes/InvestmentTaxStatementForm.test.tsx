@@ -191,7 +191,7 @@ describe('InvestmentTaxStatementForm', () => {
         statement={null}
         financialYear={2026}
         years={[2027, 2026, 2025]}
-        holdingPairs={[{ accountId: 'acc-1', securityId: 'sec-1' }]}
+        holdingPairs={[{ accountId: 'acc-1', securityId: 'sec-1', financialYears: [2025, 2026] }]}
         accounts={[...accounts, account({ id: 'acc-2', name: 'Other HIN' })]}
         securities={[...securities, { id: 'sec-2', symbol: 'FAIR', name: 'Fair Fund' } as Security]}
         onSubmit={onSubmit}
@@ -221,7 +221,7 @@ describe('InvestmentTaxStatementForm', () => {
         statement={null}
         financialYear={2026}
         years={[2026]}
-        holdingPairs={[{ accountId: 'acc-old', securityId: 'sec-gone' }]}
+        holdingPairs={[{ accountId: 'acc-old', securityId: 'sec-gone', financialYears: [2025, 2026] }]}
         accounts={[
           account({ id: 'acc-old', name: 'Closed HIN', isClosed: true }),
           account({ id: 'acc-never', name: 'Unused HIN', isClosed: true }),
@@ -239,5 +239,26 @@ describe('InvestmentTaxStatementForm', () => {
     fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
     expect(screen.getByRole('option', { name: /Closed HIN/ })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /Unused HIN/ })).not.toBeInTheDocument();
+  });
+
+  it('offers only the accounts that held units in the chosen year', () => {
+    render(
+      <InvestmentTaxStatementForm
+        statement={null}
+        financialYear={2026}
+        years={[2026, 2025]}
+        holdingPairs={[
+          { accountId: 'acc-1', securityId: 'sec-1', financialYears: [2025] },
+          { accountId: 'acc-2', securityId: 'sec-1', financialYears: [2026] },
+        ]}
+        accounts={[...accounts, account({ id: 'acc-2', name: 'Moved To HIN' })]}
+        securities={securities}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
+    expect(screen.getByRole('option', { name: /Moved To HIN/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /CommSec HIN 1/ })).not.toBeInTheDocument();
   });
 });

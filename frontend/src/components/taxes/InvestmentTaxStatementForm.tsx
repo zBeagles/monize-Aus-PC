@@ -51,13 +51,20 @@ interface InvestmentTaxStatementFormProps {
   financialYear: number;
   /** The years a new statement can be for. */
   years: readonly number[];
-  /** What each account has held; `null` when unknown, which filters nothing. */
+  /** The years each account held each security; `null` when unknown, which filters nothing. */
   holdingPairs: readonly HoldingPair[] | null;
   accounts: Account[];
   securities: Security[];
   onSubmit: (data: CreateInvestmentTaxStatementData) => Promise<void>;
   onCancel: () => void;
   onDirtyChange?: (dirty: boolean) => void;
+}
+
+/** Whether any pair fits what is chosen; a blank choice fits anything. */
+function accountHolds(pairs: readonly HoldingPair[], accountId: string, securityId: string): boolean {
+  return pairs.some(
+    (p) => (!accountId || p.accountId === accountId) && (!securityId || p.securityId === securityId),
+  );
 }
 
 /**
@@ -124,14 +131,14 @@ export function InvestmentTaxStatementForm({
     () => securities.filter((s) => s.isActive !== false || holdingPairs?.some((p) => p.securityId === s.id)),
     [securities, holdingPairs],
   );
+  const pairsFor = (fy: number) => holdingPairs?.filter((p) => p.financialYears.includes(fy)) ?? null;
+  const yearPairs = pairsFor(year);
   // Each picker offers only what goes with the other's choice.
-  const accountSecurities = useMemo(
-    () =>
-      holdingPairs === null || !accountId
-        ? knownSecurities
-        : knownSecurities.filter((s) => holdingPairs.some((p) => p.accountId === accountId && p.securityId === s.id)),
-    [holdingPairs, accountId, knownSecurities],
-  );
+  const securitiesIn = (pairs: readonly HoldingPair[] | null) =>
+    pairs === null || !accountId
+      ? knownSecurities
+      : knownSecurities.filter((s) => pairs.some((p) => p.accountId === accountId && p.securityId === s.id));
+  const accountSecurities = securitiesIn(yearPairs);
 
   const currencyCode =
     statement?.currencyCode ?? accounts.find((a) => a.id === accountId)?.currencyCode ?? null;
@@ -145,14 +152,13 @@ export function InvestmentTaxStatementForm({
         (a) =>
           a.id === accountId ||
           (holdsSecurities(a) &&
-            (holdingPairs === null
+            (yearPairs === null
               ? !a.isClosed
-              : holdingPairs.some((p) => p.accountId === a.id && p.securityId === securityId) ||
-                (!securityId && (!a.isClosed || holdingPairs.some((p) => p.accountId === a.id))))),
+              : yearPairs.some((p) => p.accountId === a.id && (!securityId || p.securityId === securityId)))),
         accountOptionLabel,
       ),
     ],
-    [accounts, accountId, securityId, holdingPairs, accountOptionLabel, t],
+    [accounts, accountId, securityId, yearPairs, accountOptionLabel, t],
   );
   const securityOptions = useMemo(
     () => [
@@ -174,7 +180,8 @@ export function InvestmentTaxStatementForm({
   const [hasFilled, setHasFilled] = useState(false);
   const applyReading = (reading: StatementPdfReading) => {
     setPdfReading(reading);
-    if (!statement) setPdfYear(reading.financialYear !== null && years.includes(reading.financialYear) ? reading.financialYear : null);
+    const readYear = reading.financialYear !== null && years.includes(reading.financialYear) ? reading.financialYear : null;
+    if (!statement) setPdfYear(readYear);
     const found = Object.keys(reading.amounts).length > 0;
     // Nothing to fill and nothing an earlier PDF filled: keep what was typed.
     if (!found && !hasFilled && reading.unclear.length === 0) return;
@@ -185,7 +192,7 @@ export function InvestmentTaxStatementForm({
     // An AMIT statement is a trust's.
     if (found) setChosenType(false);
     if (!statement && (!securityId || securityId === pickedByPdf)) {
-      const match = matchSecurity(accountSecurities, reading)?.id ?? '';
+      const match = matchSecurity(securitiesIn(pairsFor(chosenYear ?? readYear ?? financialYear)), reading)?.id ?? '';
       setSecurityId(match);
       setPickedByPdf(match);
     }
@@ -229,7 +236,7 @@ export function InvestmentTaxStatementForm({
           {statement && Object.keys(pdfReading.amounts).length > 0 && <p>{t('pdf.kept')}</p>}
           {!statement && pdfSecurity && !accountSecurities.includes(pdfSecurity) && (
             <p className="text-amber-700 dark:text-amber-400">
-              {t('pdf.notInAccount', { symbol: pdfSecurity.symbol })}
+              {t('pdf.notInAccount', { symbol: pdfSecurity.symbol, year })}
             </p>
           )}
           {pdfSecurity && securityId && pdfSecurity.id !== securityId && (
@@ -243,6 +250,11 @@ export function InvestmentTaxStatementForm({
             </p>
           )}
         </div>
+      )}
+      {!statement && yearPairs !== null && !accountHolds(yearPairs, accountId, securityId) && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          {t(accountId || securityId ? 'form.notHeld' : 'form.noneHeld', { year })}
+        </p>
       )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Select

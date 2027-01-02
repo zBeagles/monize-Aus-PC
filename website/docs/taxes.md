@@ -271,9 +271,9 @@ After each financial year ends, the share registry or fund manager sends you a t
 ### Entering a Statement
 
 1. Open **Tools > Taxes** and click **Investment Tax Statements**.
-2. Choose the **Financial year** the statement is for. The page opens on last financial year, since statements arrive after the year ends.
+2. Choose the **Financial year** the statement is for. The page opens on last financial year, since statements arrive after the year ends. Years go back to FY2000.
 3. Click **New Statement**. The form's **Financial year** starts as the one on the page; change it there if needed. **Fill from PDF** sets it from the statement unless you have chosen it yourself.
-4. Choose the **Investment account (HIN)** and the **Security**. Only investment accounts that hold securities are offered, not the cash half of an investment pair. Each list is narrowed by the other: choose an account to see the securities it has held (including ones since sold), or a security to see the accounts that have held it.
+4. Choose the **Investment account (HIN)** and the **Security**. Only investment accounts that hold securities are offered, not the cash half of an investment pair. Accounts are offered for the financial year chosen: those holding units when it ended, and those that sold any during it. Units transferred to another account are offered under the account that received them. Choose an account to see the securities that qualify in it, or a security to see the accounts.
 5. For an AMIT (AMMA) statement, click **Fill from PDF** and choose the PDF from the fund or registry. It fills the figures it can read beside each tax return label and the AMIT cost base lines, chooses the security when the statement shows its name or code, and tells you about any it could not fill or a different financial year. Check them against the statement. The file is read inside the app, is not sent anywhere and is not saved. A scan or photo cannot be read.
 6. Otherwise, copy each figure from the statement into the matching field. Each field shows the tax return label it belongs to, as the statement's summary does. Leave a field empty when the statement shows nothing for it.
 7. Click **Save**.

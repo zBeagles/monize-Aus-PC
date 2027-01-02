@@ -358,6 +358,8 @@
       "help": "Copy the figures from the holding's tax statement for FY{year}. Leave a line empty when the statement shows nothing for it.",
       "account": "Investment account (HIN)",
       "chooseAccount": "Choose an account",
+      "notHeld": "That account and security had no units to report for FY{year}. Check the year, account and security.",
+      "noneHeld": "No account had units to report for FY{year}.",
       "security": "Security",
       "chooseSecurity": "Choose a security",
       "securityOption": "{symbol} - {name}",
@@ -375,7 +377,7 @@
       "unclear": "Not filled because the statement was unclear: {fields}. Type these from the statement.",
       "otherYear": "The PDF is for FY{found}, but this statement is for FY{year}.",
       "failed": "Failed to read the PDF",
-      "notInAccount": "The PDF looks like it is for {symbol}, which the chosen account has never held. Check the account.",
+      "notInAccount": "The PDF looks like it is for {symbol}, which the chosen account had no units of to report for FY{year}. Check the year and account.",
       "kept": "Figures the PDF did not give keep their saved values.",
       "otherSecurity": "The PDF looks like it is for {symbol}, not the security chosen here."
     },
