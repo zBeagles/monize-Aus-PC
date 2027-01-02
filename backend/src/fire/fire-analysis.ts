@@ -317,6 +317,7 @@ function findTargets(
     mostSpending,
     fireNumber,
     withdrawalRate: rateOf(atRetirement, mostSpending),
+    plannedRate: rateOf(atRetirement, inputs.annualExpenses),
     pastMarketsRate,
     expectedThen: roundMoney(held(atRetirement)),
     heldNow: roundMoney(held(opening)),

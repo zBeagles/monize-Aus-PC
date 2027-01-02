@@ -17,6 +17,8 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
   const { formatCurrency, formatPercent } = useNumberFormat();
   const { targets, retireYear, expected } = analysis;
   const year = String(retireYear);
+  // The oldest person's age in the first year no longer tested.
+  const lastAge = String(analysis.retireAge + analysis.endYear - retireYear);
   const lasts = expected.ranOutYear === null;
   const money = (v: number | null) => (v === null ? t('noAmount') : formatCurrency(v, currency));
   const ownRate = ({ rate, spending }: FireWithdrawalRate) =>
@@ -39,6 +41,7 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
     { key: 'extraToday', value: extra(targets.extraToday) },
     { key: 'mostSpending', value: targets.mostSpending === null ? t('noSpending') : money(targets.mostSpending) },
     { key: 'withdrawalRate', value: ownRate(targets.withdrawalRate) },
+    { key: 'plannedRate', value: ownRate(targets.plannedRate) },
     {
       key: 'pastMarketsRate',
       value: targets.pastMarketsRate === null ? t('noPastPeriod') : ownRate(targets.pastMarketsRate),
@@ -83,10 +86,11 @@ export function FireTargetsCard({ analysis, currency }: FireTargetsCardProps) {
         {figures.map(({ key, value }) => (
           <div key={key}>
             <dt className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-              {t(`labels.${key}`, { year })}
+              {t(`labels.${key}`, { year, lastAge })}
               <InfoTooltip
                 text={t(`tips.${key}`, {
                   year,
+                  lastAge,
                   spending: formatCurrency(targets.plannedSpending, currency),
                 })}
               />

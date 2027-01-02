@@ -173,6 +173,11 @@ describe("analyseFire", () => {
 
   it("finds the figures a plan that exactly lasts needs", () => {
     const a = analyse(plain());
+    // 50,000 planned over 1,200,000 held.
+    expect(a.targets.plannedRate).toEqual({
+      rate: 50_000 / 1_200_000,
+      spending: 50_000,
+    });
     expect(a.endYear).toBe(2050);
     expect(a.expected).toEqual({
       ranOutYear: null,

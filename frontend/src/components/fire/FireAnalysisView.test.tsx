@@ -54,6 +54,7 @@ function analysisFixture(overrides: Partial<FireAnalysis> = {}): FireAnalysis {
       fireNumber: 1000000,
       withdrawalRate: { rate: 0.0604, spending: 59210 },
       pastMarketsRate: { rate: 0.0412, spending: 40376 },
+      plannedRate: { rate: 0.0612, spending: 60000 },
       expectedThen: 980000,
       heldNow: 450000,
       coast: { year: 2033, balance: 870000 },
@@ -137,6 +138,11 @@ describe('FireAnalysisView', () => {
     expect(screen.getByText('Inflation shock from the year you stop (2035)').closest('tr')).toHaveTextContent(
       'Runs out in 2060, at 75',
     );
+  });
+
+  it("lists the planned spending with its chance of lasting", async () => {
+    await run(analysisFixture());
+    expect(screen.getByText('99.9% (your planned spending)').closest('tr')).toHaveTextContent('6.1%');
   });
 
   it('says when no past period is long enough', async () => {

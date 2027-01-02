@@ -10,6 +10,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { chartColors } from '@/lib/chart-colors';
 import { CHART_GRID_PROPS } from '@/lib/chart-style';
 import type { FireAnalysis, FireOutcome } from '@/types/fire';
+import { FireYearAgeTick } from './FireYearAgeTick';
 
 interface FireStressResultsProps {
   analysis: FireAnalysis;
@@ -30,6 +31,7 @@ function worstFirst(a: FireOutcome, b: FireOutcome): number {
 export function FireStressResults({ analysis, currency }: FireStressResultsProps) {
   const t = useTranslations('fire.stress');
   const { formatCurrency, formatCurrencyAxis, formatPercent, formatNumber } = useNumberFormat();
+  const planned = analysis.targets.plannedRate;
   const { expected, crashes, inflationShock, history, random, retireYear } = analysis;
   const money = (v: number) => formatCurrency(v, currency);
   const ending = (o: FireOutcome) =>
@@ -134,7 +136,12 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={random.bands} margin={{ top: 10, right: 10, bottom: 0, left: 0 }}>
               <CartesianGrid {...CHART_GRID_PROPS} />
-              <XAxis dataKey="year" tick={{ fill: chartColors.axis, fontSize: 12 }} stroke={chartColors.grid} />
+              <XAxis
+                dataKey="year"
+                height={44}
+                tick={<FireYearAgeTick retireYear={retireYear} retireAge={analysis.retireAge} />}
+                stroke={chartColors.grid}
+              />
               <YAxis
                 tickFormatter={(v: number) => formatCurrencyAxis(v)}
                 tick={{ fill: chartColors.axis, fontSize: 12 }}
@@ -185,6 +192,11 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
               </tr>
             </thead>
             <tbody className={TABLE_BODY_CLASS}>
+              <tr>
+                <Td>{t('yourPlan', { chance: formatPercent((random.lasted / random.runs) * 100, 1) })}</Td>
+                <Td align="right">{planned.rate === null ? t('noRate') : formatPercent(planned.rate * 100, 1)}</Td>
+                <Td align="right">{planned.spending === null ? t('noRate') : money(planned.spending)}</Td>
+              </tr>
               {random.ratesByChance.map(({ chance, rate, spending }) => (
                 <tr key={chance}>
                   <Td>{formatPercent(chance * 100, 0)}</Td>

@@ -574,6 +574,8 @@ export interface FireTargets {
   withdrawalRate: FireWithdrawalRate;
   /** Lasting through every past run of markets; null when none is long enough. */
   pastMarketsRate: FireWithdrawalRate | null;
+  /** `plannedSpending` over `expectedThen`, whether or not it lasts. */
+  plannedRate: FireWithdrawalRate;
   /** Total the plan expects to hold by then. */
   expectedThen: number;
   heldNow: number;
