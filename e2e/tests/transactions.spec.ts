@@ -20,9 +20,9 @@ test.describe('Transactions', () => {
     await dialog.getByLabel(/amount/i).first().fill('987.65');
     await dialog.getByRole('button', { name: /create transaction/i }).click();
 
-    await expect(page.locator('tr', { hasText: '987.65' })).toBeVisible();
+    await expect(page.locator('tbody tr', { hasText: '987.65' })).toBeVisible();
     await page.reload();
-    await expect(page.locator('tr', { hasText: '987.65' })).toBeVisible();
+    await expect(page.locator('tbody tr', { hasText: '987.65' })).toBeVisible();
   });
 
   test('lists transactions seeded via the API', async ({ authedPage: page, api }) => {
