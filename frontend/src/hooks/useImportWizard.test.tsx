@@ -3,6 +3,8 @@ import { renderHook, act, waitFor } from '@/test/render';
 
 import toast from 'react-hot-toast';
 import { useImportWizard } from './useImportWizard';
+import { userSettingsApi } from '@/lib/user-settings';
+import { FROLLO_HEADERS } from '@/app/import/frollo';
 
 // --- Mocks ---
 const mockParseQif = vi.fn();
@@ -2762,5 +2764,44 @@ describe('useImportWizard - KMyMoney files', () => {
 
     expect(result.current.kmy.preview).toBeNull();
     expect(result.current.step).toBe('upload');
+  });
+});
+
+describe('useImportWizard - Frollo ID matching before categories', () => {
+  it('asks categories only for unmatched rows and counts the matched ones', async () => {
+    const spy = vi
+      .spyOn(userSettingsApi, 'getPreferences')
+      .mockResolvedValue({ frolloAccountMappings: {} } as never);
+    vi.spyOn(userSettingsApi, 'updatePreferences').mockResolvedValue({} as never);
+    mockGetAllAccounts.mockResolvedValue([baseAccount({ currencyCode: 'AUD' })]);
+    const header = FROLLO_HEADERS.join(',');
+    const row = 't1,Shop,,-5,AUD,2026-12-01,2026-12-01,123,Everyday,debit,,Bank,,,Food,,,true';
+    mockParseCsvHeaders.mockResolvedValue({ headers: [...FROLLO_HEADERS], sampleRows: [], rowCount: 1 });
+    mockParseCsv.mockResolvedValue(baseParsedQif({ categories: ['Food', 'Fuel'] }));
+    mockFindCsvDuplicates.mockResolvedValue({
+      accountId: 'acc-1',
+      currencyCode: 'AUD',
+      rows: [],
+      alreadyImported: 2,
+      pendingCategories: ['Fuel'],
+    } as never);
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+
+    await act(async () => {
+      await result.current.handleFileSelect(
+        fileEvent([makeFile('frollo.csv', `${header}\n${row}`)]),
+      );
+    });
+    await waitFor(() => expect(result.current.step).toBe('frolloAccounts'));
+    await act(async () => {
+      await result.current.handleFrolloAccountsChosen({
+        [result.current.frolloAccounts[0].key]: 'acc-1',
+      });
+    });
+
+    expect(result.current.categoryMappings.map((m) => m.originalName)).toEqual(['Fuel']);
+    expect(result.current.frolloMatched).toBe(2);
+    spy.mockRestore();
   });
 });

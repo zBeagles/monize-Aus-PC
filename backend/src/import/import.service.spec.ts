@@ -77,6 +77,7 @@ import {
   parseCsvHeaders as parseCsvHeadersFn,
   validateCsvContent,
 } from "./csv-parser";
+import * as ofxExternalIds from "./ofx-external-id";
 import { ImportColumnMapping } from "./entities/import-column-mapping.entity";
 import { Tag } from "../tags/entities/tag.entity";
 import { ConflictException } from "@nestjs/common";
@@ -829,6 +830,41 @@ describe("ImportService", () => {
         });
 
       afterEach(() => jest.restoreAllMocks());
+
+      it("counts rows held by bank id and asks only for the others' categories", async () => {
+        accountHolding([]);
+        jest
+          .spyOn(ofxExternalIds, "loadHeldExternalIds")
+          .mockResolvedValue(
+            new Map([
+              ["ofx:A", { transactionDate: "2025-01-15", amount: -50 }],
+            ]),
+          );
+        const row = {
+          date: "2025-01-15",
+          amount: -50,
+          payee: "Grocery Store",
+          category: "Food",
+          fitId: "A",
+        };
+        (validateCsvContent as jest.Mock).mockReturnValue({ valid: true });
+        (parseCsv as jest.Mock).mockReturnValue({
+          accountType: "CHEQUING",
+          transactions: [row, { ...row, category: "Fuel", fitId: "B" }],
+          categories: ["Food", "Fuel"],
+        } as never);
+
+        const answer = await service.findCsvDuplicates(userId, {
+          content: "x",
+          accountId: makeBaseDto().accountId,
+          columnMapping: { date: 0, dateFormat: "YYYY-MM-DD" },
+          categoryMappings: [],
+          accountMappings: [],
+        } as never);
+
+        expect(answer.alreadyImported).toBe(1);
+        expect(answer.pendingCategories).toEqual(["Fuel"]);
+      });
 
       it("keeps a pair nobody decided about: the row is skipped as a possible duplicate", async () => {
         accountHolding();

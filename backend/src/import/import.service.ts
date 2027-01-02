@@ -72,7 +72,11 @@ import {
   updateAccountBalance,
   closedAccountError,
 } from "./import-context";
-import { loadHeldExternalIds } from "./ofx-external-id";
+import {
+  loadHeldExternalIds,
+  ofxExternalId,
+  isSameBankRow,
+} from "./ofx-external-id";
 import { MONEY_SCALE, roundMoney } from "../common/round.util";
 import { isExternalIdConflict } from "../transactions/transaction-external-id";
 import { ImportEntityCreatorService } from "./import-entity-creator.service";
@@ -1265,6 +1269,8 @@ export class ImportService {
         accountId,
         currencyCode: account.currencyCode,
         rows: [],
+        alreadyImported: 0,
+        pendingCategories: result.categories,
       };
       const isInvestment = result.accountType === "INVESTMENT";
       if (
@@ -1289,7 +1295,25 @@ export class ImportService {
         held,
         loanCategoryNames(categoryMappings),
       );
-      return { ...answer, rows: fileDuplicateRows(rows, pairs, decimals) };
+      // The rows the import will skip by bank id, and the categories the
+      // others still need mapping.
+      const pending = rows.filter((row) => {
+        const key = ofxExternalId(row.fitId);
+        const holder = key === null ? undefined : held.get(key);
+        return !(holder !== undefined && isSameBankRow(holder, row));
+      });
+      const alreadyImported = rows.length - pending.length;
+      return {
+        ...answer,
+        rows: fileDuplicateRows(rows, pairs, decimals),
+        alreadyImported,
+        pendingCategories:
+          alreadyImported === 0
+            ? result.categories
+            : result.categories.filter((category) =>
+                pending.some((row) => row.category === category),
+              ),
+      };
     });
   }
 

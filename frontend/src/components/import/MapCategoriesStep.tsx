@@ -1,5 +1,6 @@
 'use client';
 
+import { AlreadyImportedNotice } from '@/components/import/AlreadyImportedNotice';
 import { RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,8 @@ interface MapCategoriesStepProps {
   securityMappings: { length: number };
   shouldShowMapAccounts: boolean;
   setStep: (step: ImportStep) => void;
+  /** Rows already imported, which this import leaves out. */
+  alreadyImported?: number;
 }
 
 export function MapCategoriesStep({
@@ -35,6 +38,7 @@ export function MapCategoriesStep({
   securityMappings,
   shouldShowMapAccounts,
   setStep,
+  alreadyImported = 0,
 }: MapCategoriesStepProps) {
   const t = useTranslations('import');
   const isFullyMapped = (m: CategoryMapping) =>
@@ -55,6 +59,8 @@ export function MapCategoriesStep({
         <p className="text-gray-600 dark:text-gray-400 mb-4">
           {t('mapCategories.description')}
         </p>
+
+        <AlreadyImportedNotice count={alreadyImported} />
 
         {/* Summary */}
         <div className="flex flex-wrap gap-4 mb-4 text-sm">
