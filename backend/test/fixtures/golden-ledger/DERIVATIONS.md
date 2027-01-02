@@ -13,6 +13,7 @@ Each `expected*.json` below is a hand-derived answer sheet. `src/common/golden-l
 | expected-franking.json | 532c601f309d0c81 |
 | expected-loan.json | c8a1740c7df54eb8 |
 | expected-super.json | 16d6b7dcae1ed71b |
+| expected-tax-estimate.json | edf28e547e8e244f |
 | expected-tax.json | d9fb6f51ea89ae07 |
 | expected-trades.json | c82cf27e4178648d |
 | expected-usd.json | 11513e1cc05c3d08 |
@@ -329,3 +330,27 @@ Status: DRAFT, not yet reviewed by Beagle. Source: `expected-fire-couple-pension
 - **The two sums.** With that, 2033 passes: bridgeRequired 471,374.51 against 932,145.69 outside super, superAtPreservation 724,499.15, so `bridgeOk` and `combinedOk` are true and `superOk` is false (`additionalSuperHelps`). 2032 fails `combinedOk`.
 - **Not established.** The FIRE year. The engine reports 2034 because it also runs `lastsOk` (tax on investments outside super, minimum withdrawals and the pension, year by year), and 2033 fails that. This sheet derives only that 2033 is the earliest year the sums allow, and the check holds the engine's year to be no earlier than that. There is no independent figure for `lastsOk`, the retired years or the funds-run-out year; that is the remaining part of task G8.
 - **Settled against the spec and the engine.** In the required sum the household holds `B` as the year opens and the pension tests count `B` as its financial assets (section 3, "a household holding B"; the engine passes `B` as the assets outside super, with no salary in retirement). Nothing else outside super is held, and the super of someone not yet in pension phase is left out, which makes no difference here because nobody is pension age until after both are in pension phase.
+
+# Slice 8b: the tax bill estimate
+
+Status: DRAFT. Files: `expected-tax-estimate.json`, spec `docs/specs/tax-estimate.md` section 5, check `golden-ledger-tax-estimate.integration.spec.ts`. Worked in Python Decimal from the spec's twelve steps before the app was run. The 2025-26 brackets are 16% from 18,200, 30% from 45,000, 37% from 135,000 and 45% from 190,000; 2026-27 has 15% from 18,200. Levy is the lesser of 2% of taxable and 10% of the excess over 28,011.
+
+## Alex, 2025-26, no hospital cover
+
+Category income 140,000, statement income 1,500, recorded deductions 3,000, withheld 38,000, franking credits 400. Income 141,500; no top-up before 2026-27; taxable 138,500. Tax 4,288 (to 45,000) + 27,000 (30% of 90,000) + 1,295 (37% of 3,500) = 32,583. Offset 0. Levy 2,770. Surcharge tier 1.25% (118,000 to 158,000) on 138,500 = 1,731.25. Total 37,084.25. Paid 38,000 + 400 = 38,400. Balance -1,315.75, a refund.
+
+## Sam, 2025-26
+
+Income 42,000, withheld 3,800. Tax 16% of 23,800 = 3,808. Low income offset 700 - 5c x 4,500 = 475. Levy 2% = 840 (the phase-in 10% of 13,989 is higher). Total 4,173; balance +373, a bill.
+
+## Jo, 2026-27
+
+Income 30,000, withheld 1,500. Standard deduction top-up min(1,000, 30,000) - 0 = 1,000; taxable 29,000. Tax 15% of 10,800 = 1,620. Offset 700. Levy: 2% is 580, 10% of 989 is 98.90, so 98.90. Total 920 + 98.90 = 1,018.90; balance -481.10.
+
+## Sam part-way through the year
+
+Half the year recorded (21,000 income, 1,900 withheld), scaled by 2: the same lines as Sam's full year.
+
+## Not derived
+
+Study loan repayment, spouse and children in the surcharge tier, Division 293, the foreign income tax offset, years before 2025-26, the owner's own brackets, and the page and API around these lines.
