@@ -842,6 +842,32 @@ describe("ReportsService", () => {
       });
     });
 
+    it("returns each group's income and expenses apart when asked", async () => {
+      setupExecuteMocks(
+        {
+          groupBy: GroupByType.MONTH,
+          config: {
+            ...defaultConfig,
+            direction: DirectionFilter.BOTH,
+            splitIncomeExpense: true,
+          },
+        },
+        [
+          createMockTransaction({ id: "a", amount: 500, categoryId: "pay" }),
+          createMockTransaction({ id: "b", amount: -50 }),
+        ],
+      );
+
+      const result = await service.execute("user-1", "report-1");
+
+      expect(result).toHaveProperty("splitIncomeExpense", true);
+      expect(result.data[0]).toMatchObject({
+        income: 500,
+        expenses: -50,
+        value: 450,
+      });
+    });
+
     it("returns correct report metadata", async () => {
       setupExecuteMocks({
         viewType: ReportViewType.PIE_CHART,

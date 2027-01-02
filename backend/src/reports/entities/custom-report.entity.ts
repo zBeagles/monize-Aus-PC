@@ -132,6 +132,11 @@ export interface ReportConfig {
   /** Absent: the report reads as it always has; null on a request clears it. */
   transferMeasure?: TransferMeasure | null;
   categoryType?: ReportCategoryType;
+  /**
+   * Also report each group's income and expenses apart, beside its net. Read
+   * only under a signed total over groups (`splitsIncomeExpense`).
+   */
+  splitIncomeExpense?: boolean;
   customStartDate?: string;
   customEndDate?: string;
   tableColumns?: TableColumn[];

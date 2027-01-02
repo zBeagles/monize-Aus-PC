@@ -354,6 +354,31 @@ function hasRegisterContentFilters(
   );
 }
 
+/**
+ * Flags the split rows whose lines a filter may have hydrated only in part.
+ * Only a filter that matches on split lines can leave some out; the client sums
+ * the lines of these rows and shows every other row's own amount.
+ */
+function markFilteredSplits(
+  rows: Transaction[],
+  filters: {
+    reportSide?: IncomeExpenseSide;
+    categoryIds?: string[];
+    tagIds?: string[];
+    search?: ParsedSearch;
+  },
+): void {
+  const narrows =
+    filters.reportSide !== undefined ||
+    !!filters.categoryIds?.length ||
+    !!filters.tagIds?.length ||
+    searchNarrows(filters.search);
+  if (!narrows) return;
+  for (const row of rows) {
+    if (row.isSplit) row.splitsFiltered = true;
+  }
+}
+
 /** The register's filters as the export reads them (the paged list's, unparsed). */
 export interface RegisterExportListing {
   reportSide?: IncomeExpenseSide;
@@ -2336,6 +2361,7 @@ export class TransactionsService {
       // A page holding several currencies is totalled at each row's own
       // rate into the reporting currency, never at the client's latest one.
       await attachRegisterReportingRates(m, userId, enrichedData);
+      markFilteredSplits(enrichedData, rowFilters);
       if (reportSide) {
         for (const row of enrichedData) {
           if (row.isSplit && row.splits?.length) {
@@ -2544,7 +2570,12 @@ export class TransactionsService {
   ): Promise<Transaction[]> {
     return withScopedDb(this.dataSource, async (m) => {
       const queryBuilder = await this.unpagedRegisterQuery(m, userId, listing);
-      return queryBuilder.getMany();
+      const rows = await queryBuilder.getMany();
+      markFilteredSplits(rows, {
+        ...listing,
+        search: await resolveTransactionSearch(m, userId, listing.search),
+      });
+      return rows;
     });
   }
 
@@ -3278,7 +3309,8 @@ export class TransactionsService {
       !hasRegularCategories &&
       !hasTags &&
       !hasUncategorized &&
-      !hasTransferCategory
+      !hasTransferCategory &&
+      !searchNarrows(filters.search)
     ) {
       const result = await onlyBalanceAffecting(
         m
@@ -3307,13 +3339,14 @@ export class TransactionsService {
         registerIncomeExpensePosting("sa", "saSplits", filters.reportSide),
         { incomeExpenseOwner: userId },
       );
-      applyParsedSearch(sumQb, filters.search, {
-        transaction: "sa",
-        splits: "saSplits",
-        grain: "split",
-        paramPrefix: "saReportSearch",
-      });
     }
+    // The listing searches at split grain, so the sum reads the same lines.
+    applyParsedSearch(sumQb, filters.search, {
+      transaction: "sa",
+      splits: "saSplits",
+      grain: "split",
+      paramPrefix: "saSearch",
+    });
 
     // The category filter's arms are alternatives to each other, exactly as
     // they are in the listing and in `buildFilteredIdsSubquery`: a filter of

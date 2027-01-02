@@ -3762,7 +3762,7 @@ describe('TransactionsPage', () => {
           tags: [],
           currencyCode: 'USD',
           isTransfer: false,
-          isSplit: true,
+          isSplit: true, splitsFiltered: true,
           splits: [
             { id: 's1', amount: -50, category: { id: 'c1', name: 'Groceries' }, tags: [] },
           ],

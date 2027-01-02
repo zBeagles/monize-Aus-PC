@@ -227,6 +227,13 @@ export class Transaction {
   @OneToMany(() => TransactionSplit, (split) => split.transaction)
   splits: TransactionSplit[];
 
+  /**
+   * Set by the register listing when a filter may have hydrated only some of
+   * `splits`, so their sum is the figure to show. Not a column. Absent means
+   * the lines are complete and the row's `amount` is the figure.
+   */
+  splitsFiltered?: boolean;
+
   @ManyToMany(() => Tag)
   @JoinTable({
     name: "transaction_tags",

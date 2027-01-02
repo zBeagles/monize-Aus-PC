@@ -5,6 +5,7 @@ import {
   BadRequestException,
 } from "@nestjs/common";
 import { DataSource, IsNull, QueryFailedError } from "typeorm";
+import * as unusedPayees from "./payee-unused.util";
 import { PayeesService } from "./payees.service";
 import { Payee } from "./entities/payee.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
@@ -2810,6 +2811,10 @@ describe("PayeesService", () => {
   });
 
   describe("createAlias", () => {
+    beforeEach(() => {
+      payeesRepository.find.mockResolvedValue([]);
+    });
+
     it("should create an alias successfully", async () => {
       payeesRepository.findOne.mockResolvedValue(mockPayee);
       aliasRepository.find.mockResolvedValue([]);
@@ -3009,6 +3014,28 @@ describe("PayeesService", () => {
     beforeEach(() => {
       payeesRepository.createQueryBuilder = jest.fn();
       aliasRepository.find.mockResolvedValue([]);
+      payeesRepository.find.mockResolvedValue([]);
+    });
+
+    it("deletes the unused payees the alias name matches", async () => {
+      lookups(null, null);
+      payeesRepository.save.mockResolvedValue(target);
+      payeesRepository.find.mockResolvedValue([
+        { ...mockPayee, id: "p-match", name: "WOOLIES 9" },
+        { ...mockPayee, id: "p-other", name: "Coles" },
+      ]);
+      const spy = jest
+        .spyOn(unusedPayees, "deleteUnusedPayees")
+        .mockResolvedValue([{ ...mockPayee, id: "p-match" }]);
+
+      const result = await service.makeAlias(userId, {
+        alias: "WOOLIES*",
+        newPayeeName: "Woolworths",
+      });
+
+      expect(spy).toHaveBeenCalledWith(expect.anything(), userId, ["p-match"]);
+      expect(result.removedPayeeIds).toEqual(["p-match"]);
+      spy.mockRestore();
     });
 
     it("creates the typed payee and its alias", async () => {
@@ -3020,7 +3047,11 @@ describe("PayeesService", () => {
         newPayeeName: "Woolworths",
       });
 
-      expect(result).toEqual({ payee: target, mergedPayeeId: null });
+      expect(result).toEqual({
+        payee: target,
+        mergedPayeeId: null,
+        removedPayeeIds: [],
+      });
       expect(aliasRepository.create).toHaveBeenCalledWith({
         payeeId: "payee-2",
         userId,

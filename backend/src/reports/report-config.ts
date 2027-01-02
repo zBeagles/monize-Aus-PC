@@ -7,6 +7,22 @@ import {
   TransferMeasure,
 } from "./entities/custom-report.entity";
 
+/** Whether this execution reports income and expenses apart. */
+export function splitsIncomeExpense(
+  groupBy: GroupByType,
+  config: ReportConfig,
+): boolean {
+  return (
+    !!config.splitIncomeExpense &&
+    !config.transferMeasure &&
+    // A transfer is not income or spending.
+    !config.includeTransfers &&
+    groupBy !== GroupByType.NONE &&
+    config.metric === MetricType.TOTAL_AMOUNT &&
+    config.direction === DirectionFilter.BOTH
+  );
+}
+
 /** Resolve the stored population before changes to the layout can reinterpret it. */
 export function resolveReportConfig(
   groupBy: GroupByType,

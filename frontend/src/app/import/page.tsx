@@ -7,6 +7,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { UploadStep } from '@/components/import/UploadStep';
+import { ImportSourceScreen } from '@/components/import/ImportSourceScreen';
 import { SelectAccountStep } from '@/components/import/SelectAccountStep';
 import { FrolloAccountsStep } from '@/components/import/FrolloAccountsStep';
 import { CsvColumnMappingStep } from '@/components/import/CsvColumnMappingStep';
@@ -101,19 +102,24 @@ function ImportContent() {
     switch (wizard.step) {
       case 'upload':
         return (
-          <UploadStep
-            preselectedAccount={wizard.preselectedAccount}
+          <ImportSourceScreen
             isLoading={wizard.isLoading}
             onFileSelect={wizard.handleFileSelect}
-            onFilesDrop={wizard.handleFiles}
-            // A .mny that would not open leaves the wizard right here, so this
-            // is where the reason has to appear. The password prompt is not a
-            // failure and shows itself.
-            mnyError={
-              wizard.binary.passwordPrompt ? null : wizard.binary.uploadError
-            }
-            binaryErrorFormat={wizard.binaryFormat}
-          />
+          >
+            <UploadStep
+              preselectedAccount={wizard.preselectedAccount}
+              isLoading={wizard.isLoading}
+              onFileSelect={wizard.handleFileSelect}
+              onFilesDrop={wizard.handleFiles}
+              // A .mny that would not open leaves the wizard right here, so this
+              // is where the reason has to appear. The password prompt is not a
+              // failure and shows itself.
+              mnyError={
+                wizard.binary.passwordPrompt ? null : wizard.binary.uploadError
+              }
+              binaryErrorFormat={wizard.binaryFormat}
+            />
+          </ImportSourceScreen>
         );
 
       case 'csvColumnMapping':

@@ -966,6 +966,29 @@ describe("mapTransactions", () => {
           row: expect.objectContaining({ handle: 1 }),
         },
       ]);
+      // The difference gets its own uncategorised line, so the stored lines
+      // add up to the total.
+      expect(result.transactions[0].splits.map((x) => x.amount)).toEqual([
+        -70, -30,
+      ]);
+      expect(result.transactions[0].splits[1].categoryHandle).toBeNull();
+    });
+
+    it("keeps a void row's lines as Money has them", () => {
+      const result = mapTransactions(
+        input({
+          transactions: transactionData({
+            transactions: [
+              mnyTransaction({ handle: 1, amount: 0, flags: 256 }),
+              mnyTransaction({ handle: 2, amount: -70, category: 51 }),
+            ],
+            splits: [mnySplit({ parent: 1, child: 2 })],
+          }),
+        }),
+      );
+
+      expect(result.transactions[0].status).toBe(TransactionStatus.VOID);
+      expect(result.transactions[0].splits).toHaveLength(1);
     });
 
     it("carries the flagged transaction, not only its handle", () => {

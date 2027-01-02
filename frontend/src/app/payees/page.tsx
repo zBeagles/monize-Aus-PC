@@ -12,6 +12,7 @@ import { PayeeForm } from '@/components/payees/PayeeForm';
 import { PayeeList, type SortField, type SortDirection } from '@/components/payees/PayeeList';
 import { CategoryAutoAssignDialog } from '@/components/payees/CategoryAutoAssignDialog';
 import { DeactivateUnusedPayeesDialog } from '@/components/payees/DeactivateUnusedPayeesDialog';
+import { DeleteUnusedPayeesDialog } from '@/components/payees/DeleteUnusedPayeesDialog';
 import { AliasMatchMergeDialog } from '@/components/payees/AliasMatchMergeDialog';
 import { AutoMergePayeesDialog } from '@/components/payees/AutoMergePayeesDialog';
 import { Modal } from '@/components/ui/Modal';
@@ -61,6 +62,7 @@ function PayeesContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [showAutoAssign, setShowAutoAssign] = useState(false);
   const [showDeactivate, setShowDeactivate] = useState(false);
+  const [showDeleteUnused, setShowDeleteUnused] = useState(false);
   const [showAutoMerge, setShowAutoMerge] = useState(false);
   const [aliasMerge, setAliasMerge] = useState<{ payeeId: string; matches: AliasMatch[] } | null>(null);
   const [showApplyDefaults, setShowApplyDefaults] = useState(false);
@@ -141,18 +143,28 @@ function PayeesContent() {
 
         // Create any aliases that were added during payee creation
         let aliasCount = 0;
+        let removedCount = 0;
         const createdAliasIds: string[] = [];
-        if (pendingAliases && pendingAliases.length > 0) {
-          for (const alias of pendingAliases) {
-            const saved = await payeesApi.createAlias({ payeeId: created.id, alias });
-            createdAliasIds.push(saved.id);
-            aliasCount++;
+        try {
+          if (pendingAliases && pendingAliases.length > 0) {
+            for (const alias of pendingAliases) {
+              const saved = await payeesApi.createAlias({ payeeId: created.id, alias });
+              createdAliasIds.push(saved.id);
+              removedCount += saved.removedPayeeIds?.length ?? 0;
+              aliasCount++;
+            }
           }
+        } catch (error) {
+          // An earlier alias may already have deleted unused payees.
+          if (removedCount > 0) loadData();
+          throw error;
         }
 
         toast.success(t('page.toasts.created'));
         close();
         setPayees(prev => [{ ...created, aliasCount }, ...prev]);
+        // Unused payees the new aliases replaced were deleted with them.
+        if (removedCount > 0) loadData();
         offerAliasMerge(created.id, createdAliasIds);
       }
     } catch (error) {
@@ -364,6 +376,11 @@ function PayeesContent() {
                     id: 'deactivateUnused',
                     label: t('page.deactivateUnused'),
                     onSelect: () => setShowDeactivate(true),
+                  },
+                  {
+                    id: 'deleteUnused',
+                    label: t('page.deleteUnused'),
+                    onSelect: () => setShowDeleteUnused(true),
                   },
                   {
                     id: 'autoAssignCategories',
@@ -581,6 +598,14 @@ function PayeesContent() {
         onClose={() => setShowDeactivate(false)}
         onSuccess={loadData}
       />
+
+      {showDeleteUnused && (
+        <DeleteUnusedPayeesDialog
+          payees={payees}
+          onClose={() => setShowDeleteUnused(false)}
+          onSuccess={loadData}
+        />
+      )}
 
       {/* Auto-Merge Payees Dialog */}
       {aliasMerge && (

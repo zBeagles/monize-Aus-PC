@@ -148,6 +148,9 @@ export interface NetGroup {
   incomplete?: boolean;
   /** Some part of the group converted and was kept. */
   known?: boolean;
+  /** The kept cells whose net is positive, and (signed) negative. */
+  income: FxAggregate;
+  expenses: FxAggregate;
 }
 
 export function isSignedMoney(
@@ -268,6 +271,8 @@ export function createNetCells(
     for (const [group, cells] of groups) {
       const isIncome = budgetCategoryIsIncome?.(group);
       const agg = new FxAggregate();
+      const income = new FxAggregate();
+      const expenses = new FxAggregate();
       const units = new Set<string>();
       let kept = false;
       let groupIncomplete = false;
@@ -309,6 +314,8 @@ export function createNetCells(
         kept = true;
         if (spent) agg.mergeNegated(net);
         else agg.merge(net);
+        if (net.sign > 0) income.merge(net);
+        else if (net.sign < 0) expenses.merge(net);
         for (const part of parts) {
           for (const unit of part.units) units.add(unit);
           for (const row of part.provisionalRows) provisional.add(row);
@@ -320,9 +327,11 @@ export function createNetCells(
           count: units.size,
           incomplete: true,
           known: kept,
+          income,
+          expenses,
         });
       } else if (kept) {
-        settled.set(group, { agg, count: units.size });
+        settled.set(group, { agg, count: units.size, income, expenses });
       }
     }
     for (const [unit, currency] of leftOut) {

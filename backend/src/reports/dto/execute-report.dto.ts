@@ -33,6 +33,13 @@ export interface AggregatedDataPoint {
    * against a statement, and is in no total (`excludedCount` counts it).
    */
   value: number | null;
+  /**
+   * Present under `splitIncomeExpense`: the group's categories that netted
+   * positive, and those that netted negative (zero or below). Each is rounded
+   * once from its own unrounded sum.
+   */
+  income?: number;
+  expenses?: number;
   id?: string;
   color?: string;
   percentage?: number;
@@ -125,6 +132,8 @@ export interface ReportResult {
   reportId: string;
   /** Present for aggregates computed from signed postings, including average numerators. */
   signedTotal?: true;
+  /** Rows carry `income` and `expenses` beside their net `value`. */
+  splitIncomeExpense?: true;
   name: string;
   viewType: string;
   groupBy: string;

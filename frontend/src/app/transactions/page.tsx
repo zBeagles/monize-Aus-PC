@@ -1762,7 +1762,7 @@ function TransactionsContent() {
         // active filter, matching what the UI displays.
         // Compared exactly at the row currency's money precision (four for
         // fiat, a coin's eight).
-        if (tx.isSplit && tx.splits && tx.splits.length > 0) {
+        if (tx.splitsFiltered && tx.isSplit && tx.splits && tx.splits.length > 0) {
           const decimals = moneyDecimalsForCurrency(tx.currencyCode);
           const splitsSum = sumMoney(tx.splits.map((s) => Number(s.amount)), decimals);
           if (splitsSum !== roundMoney(amount, decimals)) {

@@ -10,7 +10,7 @@ import { addMonthsClamped } from "../common/recurrence";
 import { todayYMD } from "../common/date-utils";
 import { isEmail } from "class-validator";
 import { tr } from "../i18n/translate";
-import { DataSource, In, Not, IsNull } from "typeorm";
+import { DataSource, EntityManager, In, Not, IsNull } from "typeorm";
 import { Payee } from "./entities/payee.entity";
 import { PayeeAlias } from "./entities/payee-alias.entity";
 import { Transaction } from "../transactions/entities/transaction.entity";
@@ -44,6 +44,7 @@ import { patchUserPreferences } from "../users/user-preference-writer";
 import { keepOldPayeeNameInDescription } from "./payee-old-name.util";
 import { aliasesConflict } from "./alias-overlap.util";
 import { insertPayeeAliasIgnoringDuplicate } from "./insert-payee-alias.util";
+import { deleteUnusedPayees } from "./payee-unused.util";
 import {
   recordInUseException,
   recordInUseSummary,
@@ -1404,21 +1405,8 @@ export class PayeesService {
 
   async remove(userId: string, id: string): Promise<void> {
     const payee = await this.findOne(userId, id);
-    // Undo re-inserts exactly the columns this snapshot carries, so a field
-    // missing from it does not come back -- the same reason `update` snapshots
-    // the contact fields on both sides.
-    const beforeData = {
-      id: payee.id,
-      name: payee.name,
-      notes: payee.notes,
-      website: payee.website,
-      address: payee.address,
-      email: payee.email,
-      phone: payee.phone,
-      defaultCategoryId: payee.defaultCategoryId,
-      defaultTransferAccountId: payee.defaultTransferAccountId,
-      isActive: payee.isActive,
-    };
+    // Taken before `remove` clears the entity.
+    const snapshot = { ...payee };
     // Lock, count and delete in one transaction: a reference committed while
     // this waits for the lock is counted, and a refusal has written nothing.
     await withScopedDb(this.dataSource, async (m) => {
@@ -1437,9 +1425,28 @@ export class PayeesService {
       );
       await m.getRepository(Payee).remove(locked);
     });
-    this.actionHistoryService.record(userId, {
+    this.recordDeletion(userId, snapshot);
+  }
+
+  private async recordDeletion(userId: string, payee: Payee): Promise<void> {
+    // Undo re-inserts exactly the columns this snapshot carries, so a field
+    // missing from it does not come back -- the same reason `update` snapshots
+    // the contact fields on both sides.
+    const beforeData = {
+      id: payee.id,
+      name: payee.name,
+      notes: payee.notes,
+      website: payee.website,
+      address: payee.address,
+      email: payee.email,
+      phone: payee.phone,
+      defaultCategoryId: payee.defaultCategoryId,
+      defaultTransferAccountId: payee.defaultTransferAccountId,
+      isActive: payee.isActive,
+    };
+    await this.actionHistoryService.record(userId, {
       entityType: "payee",
-      entityId: id,
+      entityId: payee.id,
       action: "delete",
       beforeData,
       description: `Deleted payee "${beforeData.name}"`,
@@ -1631,6 +1638,42 @@ export class PayeesService {
 
       return { deactivated: toSave.length };
     });
+  }
+
+  /**
+   * Delete the given payees that are unused and have no alias. One that has
+   * gained either since the list was read is left, and not counted.
+   */
+  async deleteUnused(
+    userId: string,
+    payeeIds: string[],
+  ): Promise<{ deleted: number }> {
+    const deleted = await withScopedDb(this.dataSource, (m) =>
+      deleteUnusedPayees(m, userId, [...new Set(payeeIds)]),
+    );
+    // One at a time: each entry takes the user's history lock.
+    for (const payee of deleted) await this.recordDeletion(userId, payee);
+    return { deleted: deleted.length };
+  }
+
+  /**
+   * Delete the unused, alias-free payees a new alias stands in for: their name
+   * matches it, so the alias's payee answers for them now.
+   */
+  private async deleteReplacedPayees(
+    m: EntityManager,
+    userId: string,
+    alias: string,
+    targetPayeeId: string,
+  ): Promise<Payee[]> {
+    const others = await m
+      .getRepository(Payee)
+      .find({ where: { userId, id: Not(targetPayeeId) } });
+    return deleteUnusedPayees(
+      m,
+      userId,
+      others.filter((p) => matchesAliasPattern(p.name, alias)).map((p) => p.id),
+    );
   }
 
   /**
@@ -1962,7 +2005,7 @@ export class PayeesService {
   async createAlias(
     userId: string,
     dto: CreatePayeeAliasDto,
-  ): Promise<PayeeAlias> {
+  ): Promise<PayeeAlias & { removedPayeeIds: string[] }> {
     // Verify the payee exists and belongs to the user
     await this.findOne(userId, dto.payeeId);
 
@@ -1973,61 +2016,75 @@ export class PayeesService {
       );
     }
 
-    return withScopedDb(this.dataSource, async (m) => {
-      const repo = m.getRepository(PayeeAlias);
+    const { saved, removed } = await withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const repo = m.getRepository(PayeeAlias);
 
-      // Check for exact duplicate alias (case-insensitive)
-      const existingExact = await repo
-        .createQueryBuilder("alias")
-        .where("alias.user_id = :userId", { userId })
-        .andWhere("LOWER(alias.alias) = LOWER(:alias)", { alias: trimmedAlias })
-        .leftJoinAndSelect("alias.payee", "payee")
-        .getOne();
+        // Check for exact duplicate alias (case-insensitive)
+        const existingExact = await repo
+          .createQueryBuilder("alias")
+          .where("alias.user_id = :userId", { userId })
+          .andWhere("LOWER(alias.alias) = LOWER(:alias)", {
+            alias: trimmedAlias,
+          })
+          .leftJoinAndSelect("alias.payee", "payee")
+          .getOne();
 
-      if (existingExact) {
-        throw new ConflictException(
-          tr(
-            "errors.payees.aliasDuplicate",
-            `Alias "${trimmedAlias}" is already assigned to payee "${existingExact.payee?.name || "unknown"}"`,
-            {
-              alias: trimmedAlias,
-              payeeName: existingExact.payee?.name || "unknown",
-            },
-          ),
-        );
-      }
-
-      // Check for overlapping wildcard patterns
-      const allAliases = await repo.find({
-        where: { userId },
-        relations: ["payee"],
-      });
-
-      for (const existing of allAliases) {
-        // Equal ignoring case, or either one matches the other as a pattern
-        if (aliasesConflict(trimmedAlias, existing.alias)) {
+        if (existingExact) {
           throw new ConflictException(
             tr(
-              "errors.payees.aliasOverlap",
-              `Alias "${trimmedAlias}" overlaps with existing alias "${existing.alias}" on payee "${existing.payee?.name || "unknown"}". Consider modifying one of them.`,
+              "errors.payees.aliasDuplicate",
+              `Alias "${trimmedAlias}" is already assigned to payee "${existingExact.payee?.name || "unknown"}"`,
               {
                 alias: trimmedAlias,
-                existingAlias: existing.alias,
-                payeeName: existing.payee?.name || "unknown",
+                payeeName: existingExact.payee?.name || "unknown",
               },
             ),
           );
         }
-      }
 
-      const alias = repo.create({
-        payeeId: dto.payeeId,
-        userId,
-        alias: trimmedAlias,
-      });
+        // Check for overlapping wildcard patterns
+        const allAliases = await repo.find({
+          where: { userId },
+          relations: ["payee"],
+        });
 
-      return repo.save(alias);
-    });
+        for (const existing of allAliases) {
+          // Equal ignoring case, or either one matches the other as a pattern
+          if (aliasesConflict(trimmedAlias, existing.alias)) {
+            throw new ConflictException(
+              tr(
+                "errors.payees.aliasOverlap",
+                `Alias "${trimmedAlias}" overlaps with existing alias "${existing.alias}" on payee "${existing.payee?.name || "unknown"}". Consider modifying one of them.`,
+                {
+                  alias: trimmedAlias,
+                  existingAlias: existing.alias,
+                  payeeName: existing.payee?.name || "unknown",
+                },
+              ),
+            );
+          }
+        }
+
+        const alias = repo.create({
+          payeeId: dto.payeeId,
+          userId,
+          alias: trimmedAlias,
+        });
+
+        const saved = await repo.save(alias);
+        const removed = await this.deleteReplacedPayees(
+          m,
+          userId,
+          trimmedAlias,
+          dto.payeeId,
+        );
+        return { saved, removed };
+      },
+    );
+    removed.forEach((p) => this.recordDeletion(userId, p));
+    return Object.assign(saved, { removedPayeeIds: removed.map((p) => p.id) });
   }
 
   /**
@@ -2039,7 +2096,11 @@ export class PayeesService {
   async makeAlias(
     userId: string,
     dto: MakePayeeAliasDto,
-  ): Promise<{ payee: Payee; mergedPayeeId: string | null }> {
+  ): Promise<{
+    payee: Payee;
+    mergedPayeeId: string | null;
+    removedPayeeIds: string[];
+  }> {
     const alias = dto.alias.trim();
     const newName = dto.newPayeeName?.trim();
     if (!alias) {
@@ -2048,75 +2109,86 @@ export class PayeesService {
       );
     }
 
-    return withScopedDb(this.dataSource, async (m) => {
-      const payees = m.getRepository(Payee);
-      const byName = (name: string) =>
-        payees
-          .createQueryBuilder("payee")
-          .where("payee.user_id = :userId", { userId })
-          .andWhere("LOWER(payee.name) = LOWER(:name)", { name })
-          .orderBy("payee.is_active", "DESC")
-          .getOne();
+    const { removed, ...result } = await withScopedDb(
+      this.dataSource,
+      async (m) => {
+        const payees = m.getRepository(Payee);
+        const byName = (name: string) =>
+          payees
+            .createQueryBuilder("payee")
+            .where("payee.user_id = :userId", { userId })
+            .andWhere("LOWER(payee.name) = LOWER(:name)", { name })
+            .orderBy("payee.is_active", "DESC")
+            .getOne();
 
-      const own = await byName(alias);
-      const found = dto.targetPayeeId
-        ? await this.findOne(userId, dto.targetPayeeId)
-        : newName
-          ? await byName(newName)
-          : null;
-      const targetName = found?.name ?? (dto.targetPayeeId ? "" : newName);
-      if (!targetName || targetName.toLowerCase() === alias.toLowerCase()) {
-        throw new BadRequestException(
-          tr(
-            "errors.payees.aliasTargetSame",
-            "Choose a payee with a different name",
-          ),
-        );
-      }
-      const inactive = [own, found].find((p) => p && !p.isActive);
-      if (inactive) {
-        throw new BadRequestException(
-          tr(
-            "errors.payees.aliasPayeeInactive",
-            `${inactive.name} is inactive. Reactivate it first.`,
-            { name: inactive.name },
-          ),
-        );
-      }
+        const own = await byName(alias);
+        const found = dto.targetPayeeId
+          ? await this.findOne(userId, dto.targetPayeeId)
+          : newName
+            ? await byName(newName)
+            : null;
+        const targetName = found?.name ?? (dto.targetPayeeId ? "" : newName);
+        if (!targetName || targetName.toLowerCase() === alias.toLowerCase()) {
+          throw new BadRequestException(
+            tr(
+              "errors.payees.aliasTargetSame",
+              "Choose a payee with a different name",
+            ),
+          );
+        }
+        const inactive = [own, found].find((p) => p && !p.isActive);
+        if (inactive) {
+          throw new BadRequestException(
+            tr(
+              "errors.payees.aliasPayeeInactive",
+              `${inactive.name} is inactive. Reactivate it first.`,
+              { name: inactive.name },
+            ),
+          );
+        }
 
-      const aliases = m.getRepository(PayeeAlias);
-      const conflicts = (await aliases.find({ where: { userId } })).filter(
-        (existing) => aliasesConflict(alias, existing.alias),
-      );
-      const elsewhere = conflicts.find(
-        (c) => c.payeeId !== own?.id && c.payeeId !== found?.id,
-      );
-      if (elsewhere) {
-        throw new ConflictException(
-          tr(
-            "errors.payees.aliasTaken",
-            `"${alias}" conflicts with the alias "${elsewhere.alias}" of another payee`,
-            { alias, existingAlias: elsewhere.alias },
-          ),
+        const aliases = m.getRepository(PayeeAlias);
+        const conflicts = (await aliases.find({ where: { userId } })).filter(
+          (existing) => aliasesConflict(alias, existing.alias),
         );
-      }
+        const elsewhere = conflicts.find(
+          (c) => c.payeeId !== own?.id && c.payeeId !== found?.id,
+        );
+        if (elsewhere) {
+          throw new ConflictException(
+            tr(
+              "errors.payees.aliasTaken",
+              `"${alias}" conflicts with the alias "${elsewhere.alias}" of another payee`,
+              { alias, existingAlias: elsewhere.alias },
+            ),
+          );
+        }
 
-      const target =
-        found ??
-        (await payees.save(payees.create({ userId, name: targetName })));
-      if (own) {
-        await this.mergePayees(userId, {
-          targetPayeeId: target.id,
-          sourcePayeeId: own.id,
-          addAsAlias: conflicts.length === 0,
-        });
-      } else if (conflicts.length === 0) {
-        await aliases.save(
-          aliases.create({ payeeId: target.id, userId, alias }),
+        const target =
+          found ??
+          (await payees.save(payees.create({ userId, name: targetName })));
+        if (own) {
+          await this.mergePayees(userId, {
+            targetPayeeId: target.id,
+            sourcePayeeId: own.id,
+            addAsAlias: conflicts.length === 0,
+          });
+        } else if (conflicts.length === 0) {
+          await aliases.save(
+            aliases.create({ payeeId: target.id, userId, alias }),
+          );
+        }
+        const removed = await this.deleteReplacedPayees(
+          m,
+          userId,
+          alias,
+          target.id,
         );
-      }
-      return { payee: target, mergedPayeeId: own?.id ?? null };
-    });
+        return { payee: target, mergedPayeeId: own?.id ?? null, removed };
+      },
+    );
+    removed.forEach((p) => this.recordDeletion(userId, p));
+    return { ...result, removedPayeeIds: removed.map((p) => p.id) };
   }
 
   /**

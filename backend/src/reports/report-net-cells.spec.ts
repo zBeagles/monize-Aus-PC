@@ -98,6 +98,17 @@ describe("NetCells", () => {
     currency,
   });
 
+  it("keeps a group's income and expenses apart, each category netted first", () => {
+    const cells = createNetCells(DirectionFilter.BOTH, MetricType.TOTAL_AMOUNT);
+    cells.add("g", line("pay", "a"), 5000);
+    cells.add("g", line("food", "b"), -100);
+    cells.add("g", line("food", "c"), 30);
+    const settled = cells.settle().get("g")!;
+    expect(settled.income.knownSubtotal).toBe(5000);
+    expect(settled.expenses.knownSubtotal).toBe(-70);
+    expect(settled.agg.knownSubtotal).toBe(4930);
+  });
+
   it("nets a refund inside one category for EXPENSES_ONLY", () => {
     const cells = createNetCells(
       DirectionFilter.EXPENSES_ONLY,

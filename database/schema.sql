@@ -1826,6 +1826,7 @@ CREATE TABLE user_preferences (
     ai_bubble_enabled BOOLEAN DEFAULT false, -- opt-in app-wide floating AI chat bubble
     ai_trivia_enabled BOOLEAN DEFAULT true, -- the trivia line beside the dashboard greeting
     lock_reconciled_transactions BOOLEAN NOT NULL DEFAULT false, -- strict mode: refuse any alteration of a RECONCILED transaction
+    automatic_sign_warning_enabled BOOLEAN NOT NULL DEFAULT true, -- show a notice when a category's Automatic sign converts an amount
     payee_contact_lookup_enabled BOOLEAN NOT NULL DEFAULT false, -- opt-in: look up a new payee's website/address/email/phone through the user's AI provider
     investment_description_as_cash_payee BOOLEAN NOT NULL DEFAULT false, -- opt-in: a linked investment cash row's payee is the investment row's description
     payee_ignored_terms JSONB NOT NULL DEFAULT '[]', -- words removed from imported payee text before matching or creating a payee

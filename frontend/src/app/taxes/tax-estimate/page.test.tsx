@@ -139,6 +139,7 @@ describe('TaxEstimatePage', () => {
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'ze' } });
     expect(payees()).toEqual(['Zed']);
     expect(screen.getByText('Showing 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText(/Subtotal shown: .*50\.00/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'deduction' } });
     expect(payees()).toEqual(['Amy']);

@@ -75,6 +75,7 @@ import { usePayeeContactLookup } from '@/hooks/usePayeeContactLookup';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TransferMatchDialog } from '@/components/transactions/TransferMatchDialog';
 import { AutoSignToggle } from './AutoSignToggle';
+import { AutoSignNoticeDialog } from './AutoSignNoticeDialog';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -1359,6 +1360,19 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   // foreign amount when entering a foreign currency (and re-derives the
   // converted amount), otherwise on the account-currency amount. Mirrors the
   // sign adjustment the account-currency flow applies on category change.
+  // The notice is shown the first time in each entry that a conversion happens,
+  // and only while the user has not switched it off in Settings.
+  const automaticSignWarningOn = usePreferencesStore(
+    (s) => s.preferences?.automaticSignWarningEnabled ?? true,
+  );
+  const [showAutoSignNotice, setShowAutoSignNotice] = useState(false);
+  const autoSignNoticeShownRef = useRef(false);
+  const noteSignConverted = () => {
+    if (!automaticSignWarningOn || autoSignNoticeShownRef.current) return;
+    autoSignNoticeShownRef.current = true;
+    setShowAutoSignNotice(true);
+  };
+
   const resignActiveAmount = (category: Category, automatic = signsAutomatically(category)) => {
     if (!automatic) return;
     if (isForeign) {
@@ -1368,6 +1382,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         typedSignRef.current ??= Math.sign(foreignAmount);
         setForeignAmount(signed);
         recomputeFx(signed, fxRate);
+        noteSignConverted();
       }
       return;
     }
@@ -1376,6 +1391,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     if (signed !== watchedAmount) {
       typedSignRef.current ??= Math.sign(watchedAmount);
       setValue('amount', signed, { shouldDirty: true, shouldValidate: true });
+      noteSignConverted();
     }
   };
 
@@ -1423,10 +1439,10 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   });
 
   // The payee field's name was made an alias of `payee`, or merged into it.
-  const handleAliasApplied = (payee: Payee, removedPayeeId?: string) => {
+  const handleAliasApplied = (payee: Payee, removedPayeeId?: string, unusedIds: string[] = []) => {
     const alias = (watchedPayeeName ?? '').trim();
     setPayees(prev => [
-      ...prev.filter(p => p.id !== removedPayeeId && p.id !== payee.id),
+      ...prev.filter(p => p.id !== removedPayeeId && p.id !== payee.id && !unusedIds.includes(p.id)),
       payee,
     ]);
     setPayeeAliasMap(prev => ({ ...prev, [payee.id]: [...(prev[payee.id] ?? []), alias] }));
@@ -2620,6 +2636,8 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
           onConfirm={contactLookup.apply}
         />
       )}
+
+      <AutoSignNoticeDialog isOpen={showAutoSignNotice} onClose={() => setShowAutoSignNotice(false)} />
 
       {/* Warn before saving edits to a reconciled transaction */}
       <ReactivatePayeeDialog

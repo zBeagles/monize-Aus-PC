@@ -200,6 +200,11 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
     preferences.showWhatsNew ?? true,
     commitPreference,
   );
+  const automaticSignWarning = useSavedPreference(
+    'automaticSignWarningEnabled',
+    preferences.automaticSignWarningEnabled ?? true,
+    commitPreference,
+  );
   const lockReconciledTransactions = useSavedPreference(
     'lockReconciledTransactions',
     preferences.lockReconciledTransactions ?? false,
@@ -528,6 +533,23 @@ export function PreferencesSection({ preferences, onPreferencesUpdated }: Prefer
                 </span>
               </label>
               <InfoTooltip text={t('lockReconciledTooltip')} />
+            </div>
+
+            <div className="flex items-center">
+              <label
+                htmlFor="automaticSignWarningEnabled"
+                className="flex items-center gap-2 cursor-pointer"
+              >
+                <ToggleSwitch
+                  checked={automaticSignWarning.value}
+                  onChange={automaticSignWarning.set}
+                  label={t('automaticSignWarningLabel')}
+                />
+                <span className="text-sm text-gray-900 dark:text-gray-100">
+                  {t('automaticSignWarningLabel')}
+                </span>
+              </label>
+              <InfoTooltip text={t('automaticSignWarningTooltip')} />
             </div>
           </div>
         </div>

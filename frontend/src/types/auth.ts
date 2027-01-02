@@ -212,6 +212,8 @@ export interface UserPreferences {
    * RECONCILED -- so the way to make one is to turn this off in Settings.
    */
   lockReconciledTransactions: boolean;
+  /** Show a notice when a category's Automatic sign converts an amount in the form. Absent reads as on. */
+  automaticSignWarningEnabled?: boolean;
   /** Opt-in: a linked investment cash row takes the transaction's description as its payee. */
   investmentDescriptionAsCashPayee: boolean;
   /**
@@ -377,6 +379,7 @@ export interface UpdatePreferencesData {
   aiTriviaEnabled?: boolean;
   showWhatsNew?: boolean;
   lockReconciledTransactions?: boolean;
+  automaticSignWarningEnabled?: boolean;
   investmentDescriptionAsCashPayee?: boolean;
   payeeContactLookupEnabled?: boolean;
   allowExternalLookups?: boolean;

@@ -1134,3 +1134,21 @@ describe('ReportChart', () => {
     });
   });
 });
+
+describe('ReportChart income and expenses', () => {
+  const rows = [{ id: '2026-01', label: 'Jan 2026', value: 60, income: 100, expenses: -40, count: 2 }];
+
+  it('draws one bar for each side, with a legend', () => {
+    render(
+      <ReportChart viewType={ReportViewType.BAR_CHART} data={rows} groupBy={GroupByType.MONTH} splitIncomeExpense />,
+    );
+    expect(screen.getAllByTestId('bar')).toHaveLength(2);
+    expect(screen.getByText('Income')).toBeInTheDocument();
+    expect(screen.getByText('Expenses')).toBeInTheDocument();
+  });
+
+  it('draws the single net bar without the option', () => {
+    render(<ReportChart viewType={ReportViewType.BAR_CHART} data={rows} groupBy={GroupByType.MONTH} />);
+    expect(screen.getAllByTestId('bar')).toHaveLength(1);
+  });
+});

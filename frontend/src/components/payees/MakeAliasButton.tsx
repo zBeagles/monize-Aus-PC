@@ -23,8 +23,9 @@ interface MakeAliasButtonProps {
    * The alias is saved and `payee` is the one the name now stands for.
    * `removedPayeeId` is set when the name was a payee of its own, which was
    * merged into `payee`.
+   * `unusedIds` are other, unused payees the alias matched, deleted with it.
    */
-  onApplied: (payee: Payee, removedPayeeId?: string) => void;
+  onApplied: (payee: Payee, removedPayeeId?: string, unusedIds?: string[]) => void;
   className?: string;
 }
 
@@ -62,7 +63,7 @@ export function MakeAliasButton({ name, payees, onApplied, className }: MakeAlia
     }
     setSaving(true);
     try {
-      const { payee, mergedPayeeId } = await payeesApi.makeAlias({
+      const { payee, mergedPayeeId, removedPayeeIds } = await payeesApi.makeAlias({
         alias,
         ...(chosen ? { targetPayeeId: chosen.id } : { newPayeeName: typed }),
       });
@@ -73,7 +74,11 @@ export function MakeAliasButton({ name, payees, onApplied, className }: MakeAlia
         }),
       );
       setIsOpen(false);
-      onApplied(payee, mergedPayeeId ?? undefined);
+      if (removedPayeeIds?.length) {
+        onApplied(payee, mergedPayeeId ?? undefined, removedPayeeIds);
+      } else {
+        onApplied(payee, mergedPayeeId ?? undefined);
+      }
       // The register and its payee lists are read again.
       notifyAiAction();
     } catch (error) {

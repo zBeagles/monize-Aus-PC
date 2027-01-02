@@ -44,6 +44,7 @@ import { MergePayeeDto } from "./dto/merge-payee.dto";
 import { ApplyAutoMergeDto } from "./dto/apply-auto-merge.dto";
 import { ApplyCategorySuggestionsDto } from "./dto/apply-category-suggestions.dto";
 import { DeactivatePayeesDto } from "./dto/deactivate-payees.dto";
+import { DeleteUnusedPayeesDto } from "./dto/delete-unused-payees.dto";
 import { LookupPayeeContactDto } from "./dto/lookup-payee-contact.dto";
 import { PayeeContactLookupService } from "./lookup/payee-contact-lookup.service";
 import { buildLookupContext } from "./lookup/lookup-context";
@@ -538,6 +539,13 @@ export class PayeesController {
   })
   deactivatePayees(@Request() req, @Body() dto: DeactivatePayeesDto) {
     return this.payeesService.deactivatePayees(req.user.id, dto.payeeIds);
+  }
+
+  @Post("unused/delete")
+  @ApiOperation({ summary: "Bulk delete payees with no use and no alias" })
+  @ApiResponse({ status: 201, description: "Unused payees deleted" })
+  deleteUnused(@Request() req, @Body() dto: DeleteUnusedPayeesDto) {
+    return this.payeesService.deleteUnused(req.user.id, dto.payeeIds);
   }
 
   @Post(":id/reactivate")

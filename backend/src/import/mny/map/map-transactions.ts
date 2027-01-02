@@ -603,6 +603,21 @@ function counterpartId(partner: number, context: Context): string | null {
   return context.idByHandle.get(target) ?? null;
 }
 
+/** The line that carries what Money's own split lines leave unaccounted for. */
+function unassignedLine(amount: number): MappedSplit {
+  return {
+    id: randomUUID(),
+    kind: SplitKind.CATEGORY,
+    categoryHandle: null,
+    transferAccountKey: null,
+    linkedTransactionId: null,
+    investmentHandle: null,
+    amount,
+    memo: "Unassigned: the Money file's split lines did not add up to the total",
+    tagHandles: [],
+  };
+}
+
 function mapSplitChild(
   child: MnyTransaction,
   context: Context,
@@ -758,11 +773,12 @@ function mapOne(
   // A redemption Money wrote as principal + interest is one movement of money
   // in Monize: the interest lives on the trade's INTEREST companion, so this
   // row records the whole payout and the trade adopts it.
-  const splits = collapsedTradeHandle === null ? allSplits : [];
+  const moneyLines = collapsedTradeHandle === null ? allSplits : [];
+  let splits = moneyLines;
 
-  if (splits.length > 0) {
+  if (moneyLines.length > 0) {
     const legTotal = roundMoney(
-      splits.reduce((sum, split) => sum + split.amount, 0),
+      moneyLines.reduce((sum, split) => sum + split.amount, 0),
     );
     const total = roundMoney(row.amount);
     if (legTotal !== total) {
@@ -773,6 +789,36 @@ function mapOne(
         row: warningRow(row, context.input),
       });
     }
+  }
+
+  // A funding row and the trade it pays for are one movement of money, so they
+  // share the VOID boundary: a row claiming the cash moved beside a trade that
+  // says it did not is the pair describing two different events. Only VOID --
+  // reconciliation states are per-ledger.
+  const fundedTrade = context.externalFunders.get(handle);
+  const tradeStatus =
+    fundedTrade === undefined
+      ? undefined
+      : context.input.tradesByHandle.get(fundedTrade)?.status;
+  const status =
+    tradeStatus === TransactionStatus.VOID
+      ? TransactionStatus.VOID
+      : mapTransactionStatus(
+          row.clearedStatus,
+          row.flags,
+          row.statementRelease,
+        );
+
+  // The stored lines always add up to the total (a register that finds
+  // otherwise cannot walk a balance down them), so what Money's lines leave
+  // out gets a line of its own, without a category, for the reader to sort
+  // out. A void row moved nothing and keeps Money's lines as they are.
+  if (splits.length > 0 && status !== TransactionStatus.VOID) {
+    const unassigned = roundMoney(
+      row.amount -
+        roundMoney(splits.reduce((sum, split) => sum + split.amount, 0)),
+    );
+    if (unassigned !== 0) splits = [...splits, unassignedLine(unassigned)];
   }
 
   // A split parent is never itself a transfer: its transfer legs are splits.
@@ -798,24 +844,6 @@ function mapOne(
       row: warningRow(row, context.input),
     });
   }
-
-  // A funding row and the trade it pays for are one movement of money, so they
-  // share the VOID boundary: a row claiming the cash moved beside a trade that
-  // says it did not is the pair describing two different events. Only VOID --
-  // reconciliation states are per-ledger.
-  const fundedTrade = context.externalFunders.get(handle);
-  const tradeStatus =
-    fundedTrade === undefined
-      ? undefined
-      : context.input.tradesByHandle.get(fundedTrade)?.status;
-  const status =
-    tradeStatus === TransactionStatus.VOID
-      ? TransactionStatus.VOID
-      : mapTransactionStatus(
-          row.clearedStatus,
-          row.flags,
-          row.statementRelease,
-        );
 
   return {
     id: context.idByHandle.get(handle) as string,

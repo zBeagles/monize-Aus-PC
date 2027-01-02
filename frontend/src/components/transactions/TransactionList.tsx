@@ -845,7 +845,7 @@ export function TransactionList({
   const displayAmounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const tx of transactions) {
-      if (tx.isSplit && tx.splits && tx.splits.length > 0) {
+      if (tx.splitsFiltered && tx.isSplit && tx.splits && tx.splits.length > 0) {
         const decimals = moneyDecimalsForCurrency(tx.currencyCode);
         const splitsSum = sumMoney(tx.splits.map((s) => Number(s.amount)), decimals);
         if (splitsSum !== roundMoney(Number(tx.amount), decimals)) {
