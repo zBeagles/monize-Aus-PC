@@ -729,6 +729,9 @@ describe('SecurityPerformanceReport', () => {
   });
 
   it('shows annualized return null state when holding is < 1 year old', async () => {
+    // The buy below is under a year old only against a pinned day.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 3));
     mockGetSecurities.mockResolvedValue(mockSecurities);
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetSecurityPrices.mockResolvedValue([]);
@@ -752,6 +755,7 @@ describe('SecurityPerformanceReport', () => {
     });
     expect(screen.getByText('Needs 1+ year of data')).toBeInTheDocument();
     expect(screen.getAllByText('-').length).toBeGreaterThanOrEqual(1);
+    vi.useRealTimers();
   });
 
   describe('the user day', () => {
