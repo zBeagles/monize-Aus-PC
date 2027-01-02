@@ -176,11 +176,11 @@ Fills yearly spending from the owner's records. The window is whole months only:
 | Inflation shock | from the retirement year, `shareOfShares` earns MSCI World (gross, US dollars) after US CPI for 2022, 2023 and 2024, then the expected rate; the rest keeps pace with inflation for those years (`INFLATION_SHOCK`). Tax still works from the scenario's `inflationRate`, not the shock's, and the part not in shares is not marked down |
 | Past markets | each run of consecutive years since 1950 long enough for the plan: `shareOfShares` earns that year's Australian share return after that year's inflation, the rest keeps pace with inflation. Runs are never wrapped or shortened; with none long enough the page says so |
 | Random | 1,000 runs, each year (1 + the phase's real rate) times exp(`volatility` x z), so the median year is the owner's rate. Fixed seed: the same question repeats its answer |
-| Extra savings, extra today, FIRE number | the smallest whole dollar that lasts, by bisection up to 10 million; `null` beyond it |
+| Rate by chance until preservation | the same futures and chances, judged only on the years before the first person can reach super; `null` when super is open as work stops |\n| Extra savings, extra today, FIRE number | the smallest whole dollar that lasts, by bisection up to 10 million; `null` beyond it |
 | FIRE number | the total needed at the retirement year, inside and outside super in the proportions the plan expects |
 | Most spending | the largest yearly spending from the retirement year, before dated changes |
 | Plan's withdrawal rate | most spending over the total held as the retirement year opens; the projection's `summary` answers it for the FIRE year (`null` when never reached). Spending counts what the Age Pension, other income and one-off amounts pay for, and leaves out the home loan and dated changes, which are paid on top |
-| Rate by chance of lasting | the same with the largest spending that lasts in at least 99%, 95%, 90% and 80% of the random runs, for the same futures |
+| Rate by chance of lasting | the same with the largest spending that lasts in at least 99%, 95%, 90%, 80% and 50% of the random runs, for the same futures |
 | Past markets rate | the same with the largest spending that lasts through every past-market run; `null` with none long enough |
 | Coast FIRE | the first year from which surplus pay can be spent and voluntary contributions stopped, employer super going on, with no year short |
 

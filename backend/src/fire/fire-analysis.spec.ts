@@ -283,7 +283,9 @@ describe("analyseFire", () => {
 
   it("ties each chance of lasting to the most that could be spent", () => {
     const { ratesByChance, runs } = analyse(plain()).random;
-    expect(ratesByChance.map((r) => r.chance)).toEqual([0.99, 0.95, 0.9, 0.8]);
+    expect(ratesByChance.map((r) => r.chance)).toEqual([
+      0.99, 0.95, 0.9, 0.8, 0.5,
+    ]);
     const lasted = (annualExpenses: number) =>
       analyse(plain({}, { annualExpenses })).random.lasted;
     const { chance, rate, spending } = ratesByChance[1];
@@ -292,6 +294,21 @@ describe("analyseFire", () => {
     expect(lasted(spending! + 1)).toBeLessThan(chance * runs);
     const spendings = ratesByChance.map((r) => r.spending!);
     expect(spendings).toEqual([...spendings].sort((a, b) => a - b));
+  });
+
+  it("judges the runs until super can be reached on those years alone", () => {
+    // 56 in 2026 with super from 2030: four years, paid from outside super.
+    const { untilPreservation, lasted } = analyse(plain()).random;
+    expect(untilPreservation!.year).toBe(2030);
+    expect(untilPreservation!.lasted).toBeGreaterThanOrEqual(lasted);
+    // With nothing random, 400,000 outside super is 100,000 a year for four.
+    const calm = analyse(plain(), 2026, { ...OPTIONS, volatility: 0 }).random;
+    expect(
+      calm.untilPreservation!.ratesByChance.map((r) => r.spending),
+    ).toEqual([100_000, 100_000, 100_000, 100_000, 100_000]);
+    // Super already open when work stops: nothing to judge.
+    const open = analyse(plain({ birthDate: "1960-01-01" })).random;
+    expect(open.untilPreservation).toBeNull();
   });
 
   it("has no rate with nothing held, or no past run long enough", () => {
@@ -318,7 +335,7 @@ describe("analyseFire", () => {
     expect(calm.bands).toHaveLength(25);
     // With nothing random every chance is the expected rate.
     expect(calm.ratesByChance.map((r) => r.spending)).toEqual([
-      50_000, 50_000, 50_000, 50_000,
+      50_000, 50_000, 50_000, 50_000, 50_000,
     ]);
     const wild = analyse(plain()).random;
     expect(wild).toEqual(analyse(plain()).random);

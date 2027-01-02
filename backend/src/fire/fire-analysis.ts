@@ -43,7 +43,7 @@ export const INFLATION_SHOCK: ReadonlyArray<readonly [number, number]> = [
   [19.19, 2.9],
 ];
 /** The shares of the random runs a withdrawal rate is worked out for. */
-export const LASTING_CHANCES = [0.99, 0.95, 0.9, 0.8] as const;
+export const LASTING_CHANCES = [0.99, 0.95, 0.9, 0.8, 0.5] as const;
 /** Any fixed number: it only makes a repeated question repeat its answer. */
 const RANDOM_SEED = 20270701;
 /** The largest amount a search tries before saying there is none. */
@@ -218,11 +218,16 @@ function randomRuns(
   );
   const columns: number[][] = [];
   const ranOutAges: number[] = [];
+  const { preservationYear } = model;
+  let bridgeLasted = 0;
   for (const growths of futures) {
     const run = plan.run(plan.atRetirement, plan.retireYear, (year) => ({
       growth: growths[year - plan.retireYear],
     }));
     run.balances.forEach((b, year) => (columns[year] ??= []).push(b));
+    if (run.ranOutYear === null || run.ranOutYear >= preservationYear) {
+      bridgeLasted++;
+    }
     if (run.ranOutYear !== null) {
       ranOutAges.push(run.ranOutYear - model.oldestBirthYear);
     }
@@ -238,6 +243,20 @@ function randomRuns(
       high: roundMoney(quantile(values, 0.9)),
     })),
     ratesByChance: ratesByChance(plan, futures),
+    // Super already reachable when work stops leaves no years to test.
+    untilPreservation:
+      preservationYear > plan.retireYear
+        ? {
+            year: preservationYear,
+            lasted: bridgeLasted,
+            ratesByChance: ratesByChance(
+              plan,
+              futures.map((g) =>
+                g.slice(0, preservationYear - plan.retireYear),
+              ),
+            ),
+          }
+        : null,
   };
 }
 
