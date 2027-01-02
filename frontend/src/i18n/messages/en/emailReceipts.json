@@ -217,7 +217,8 @@
           "title": "Amazon Chrome Plugin",
           "step1": "Export your Amazon order history to CSV with an order history exporter for your browser.",
           "step2": "The file needs one row per item, with the columns Order ID, Order Date, Item Title, Item Quantity, Item Price and Charged Amount.",
-          "step3": "Upload the CSV file here."
+          "step3": "Upload the CSV file here.",
+          "extensionLink": "Get the Order History Exporter extension for Chrome"
         },
         "amazonOrders": {
           "title": "Amazon",
