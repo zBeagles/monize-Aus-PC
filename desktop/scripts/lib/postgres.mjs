@@ -43,4 +43,20 @@ export function stagePostgres({
     }
   }
   copySource({ src: native, dest, dereference: true });
+  // wxWidgets belongs to graphical tools that do not ship, and .lib files are
+  // for compiling against PostgreSQL. No staged program loads either.
+  for (const [dir, unused] of [
+    ["bin", /^wx.*\.dll$/i],
+    ["lib", /\.lib$/i],
+  ]) {
+    for (const name of fs.readdirSync(path.join(dest, dir))) {
+      if (unused.test(name)) fs.rmSync(path.join(dest, dir, name));
+    }
+  }
+  // The server's message translations. The app is English only and initdb runs
+  // with --locale=C, so nothing reads them.
+  fs.rmSync(path.join(dest, "share", "locale"), {
+    recursive: true,
+    force: true,
+  });
 }

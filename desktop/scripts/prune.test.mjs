@@ -7,7 +7,12 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertEntryPointsIntact } from "./lib/prune-check.mjs";
-import { countFiles, isPrunable, pruneTree } from "./lib/prune.mjs";
+import {
+  countFiles,
+  isPrunable,
+  pruneTree,
+  removeUnusedPackages,
+} from "./lib/prune.mjs";
 import { formatSummary, stage } from "./lib/stage.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -285,5 +290,21 @@ test("stage reports the prune and fails closed on a broken entry point", () => {
   assert.throws(
     () => run(({ dest }) => pkg(dest, "q", { main: "i.ts" }, ["i.ts"])),
     /q: i\.ts/,
+  );
+});
+
+test("removes the packages the desktop app never loads", () => {
+  const root = tmp();
+  const files = [
+    "typescript/package.json",
+    "@napi-rs/canvas/package.json",
+    ".bin/tsc.cmd",
+    "pdfjs-dist/package.json",
+  ];
+  for (const file of files) write(root, file, "{}");
+  removeUnusedPackages(root);
+  assert.deepEqual(
+    files.filter((file) => fs.existsSync(path.join(root, file))),
+    ["pdfjs-dist/package.json"],
   );
 });

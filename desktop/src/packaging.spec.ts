@@ -80,6 +80,10 @@ describe("electron-builder.yml", () => {
     expect(config).toMatch(/^asar: true$/m);
   });
 
+  it("ships only the English Chromium language files", () => {
+    expect(block("electronLanguages")).toBe("  - en-US\n  - en-GB\n");
+  });
+
   it("builds a per-user x64 NSIS installer with the updater's metadata", () => {
     const nsis = block("nsis");
     for (const line of [
