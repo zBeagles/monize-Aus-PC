@@ -7,13 +7,14 @@ import { withScopedDb } from "../common/db/scoped-db";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { roundMoney } from "../common/round.util";
 import { effectiveAnnualRateOn } from "./effective-loan-rate.util";
-import { getPeriodicRate } from "./mortgage-amortization.util";
 import {
   amortizationMethodFor,
   mortgageTypeOf,
   storesConstantPayment,
 } from "./mortgage-type.util";
 import {
+  interestOnlyPaymentCount,
+  interestOnlyPeriodInterest,
   scheduledPaymentCount,
   scheduledPaymentDate,
 } from "./mortgage-installment.util";
@@ -124,6 +125,8 @@ export async function derivedInstallmentFacts(
     );
     if (
       amortizationMethodFor(type) === "INTEREST_ONLY" &&
+      // A shorter interest-only period repays the principal, so no bullet.
+      (interestOnlyPaymentCount(account) ?? count!) >= count! &&
       dueDate !== null &&
       periodsPerYear !== null
     ) {
@@ -140,7 +143,12 @@ export async function derivedInstallmentFacts(
           dueDate,
           amount: roundMoney(
             debt +
-              roundMoney(debt * getPeriodicRate(annualRate, periodsPerYear)),
+              interestOnlyPeriodInterest(
+                debt,
+                annualRate,
+                account.paymentFrequency as string,
+                dueDate,
+              ),
           ),
         };
       }

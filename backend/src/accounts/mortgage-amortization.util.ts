@@ -21,7 +21,18 @@ import {
   unpayableEndDate,
 } from "./payment-frequency.util";
 import { MortgageType, amortizationMethodFor } from "./mortgage-type.util";
-import { assertMortgageMethodTerms } from "./mortgage-installment.util";
+import {
+  assertMortgageMethodTerms,
+  interestOnlyPaymentCount,
+  interestOnlyPeriodInterest,
+} from "./mortgage-installment.util";
+import {
+  constantBalanceDailyInterest,
+  daysBetween,
+  previousInstalmentDate,
+} from "../loan-installments/interest-accrual.util";
+import { ensureYMD } from "../common/recurrence";
+import { calculatePaymentAmount } from "./annuity-payment.util";
 
 /**
  * The frequency type, the recurrence table and the domain conversion live in
@@ -30,6 +41,7 @@ import { assertMortgageMethodTerms } from "./mortgage-installment.util";
  * `MortgagePaymentFrequency` from this module.
  */
 export type { MortgagePaymentFrequency } from "./payment-frequency.util";
+export { calculatePaymentAmount };
 export {
   MORTGAGE_FREQUENCY_TO_RECURRENCE,
   toMortgagePaymentFrequency,
@@ -43,6 +55,8 @@ export interface MortgageAmortizationInput {
   /** The account's type, read through `mortgageTypeOf`. */
   mortgageType: MortgageType;
   startDate: Date;
+  /** INTEREST_ONLY only: months of interest alone from the first payment. */
+  interestOnlyMonths?: number | null;
 }
 
 export interface MortgageAmortizationResult {
@@ -121,33 +135,6 @@ export function getPeriodicRate(
   periodsPerYear: number,
 ): number {
   return calculateStandardPeriodicRate(annualRate, periodsPerYear);
-}
-
-/**
- * Calculate mortgage payment amount using standard amortization formula
- *
- * Formula: PMT = P * [r(1+r)^n] / [(1+r)^n - 1]
- *
- * @param principal - Loan amount
- * @param periodicRate - Interest rate per period as decimal
- * @param totalPayments - Total number of payments
- * @returns Payment amount
- */
-export function calculatePaymentAmount(
-  principal: number,
-  periodicRate: number,
-  totalPayments: number,
-): number {
-  // Handle 0% interest
-  if (periodicRate === 0) {
-    return roundMoney(principal / totalPayments);
-  }
-
-  const payment =
-    (principal * (periodicRate * Math.pow(1 + periodicRate, totalPayments))) /
-    (Math.pow(1 + periodicRate, totalPayments) - 1);
-
-  return roundMoney(payment);
 }
 
 /**
@@ -398,7 +385,16 @@ function calculateNonAnnuityAmortization(
   const periodsPerYear = getMortgagePeriodsPerYear(paymentFrequency);
   const periodicRate = getPeriodicRate(annualRate, periodsPerYear);
   const totalPayments = Math.round((amortizationMonths * periodsPerYear) / 12);
-  const interestPayment = roundMoney(principal * periodicRate);
+  // Interest Only charges the days of each period; LINEAR the periodic rate.
+  const interestPayment =
+    method === "INTEREST_ONLY"
+      ? interestOnlyPeriodInterest(
+          principal,
+          annualRate,
+          paymentFrequency,
+          ensureYMD(startDate),
+        )
+      : roundMoney(principal * periodicRate);
   const effectiveAnnualRate = calculateEffectiveAnnualRate(
     annualRate,
     periodsPerYear,
@@ -410,14 +406,62 @@ function calculateNonAnnuityAmortization(
   );
 
   if (method === "INTEREST_ONLY") {
+    const interestOnly = interestOnlyPaymentCount(input);
+    // The days from one cadence before payment 1 to payment `n`, at annual
+    // rate / 365: the sum of the first `n` periods at an unchanged debt.
+    const first = ensureYMD(startDate);
+    const periodStart = previousInstalmentDate(
+      paymentFrequency,
+      first,
+    ) as string;
+    const interestThrough = (n: number): number =>
+      constantBalanceDailyInterest(
+        principal,
+        annualRate,
+        daysBetween(
+          periodStart,
+          ensureYMD(
+            calculateMortgageEndDate(startDate, paymentFrequency, n) as Date,
+          ),
+        ),
+      );
+    if (interestOnly !== null && interestOnly < totalPayments) {
+      const remaining = totalPayments - interestOnly;
+      const after = calculateResidualPayoff(
+        principal,
+        periodicRate,
+        calculatePaymentAmount(principal, periodicRate, remaining),
+        remaining,
+      );
+      return {
+        paymentAmount: interestPayment,
+        principalPayment: 0,
+        interestPayment,
+        totalPayments,
+        residualPayoffAmount: after.residualPayoffAmount,
+        endDate,
+        totalInterest: roundMoney(
+          interestThrough(interestOnly) + after.totalInterest,
+        ),
+        effectiveAnnualRate,
+      };
+    }
     return {
       paymentAmount: interestPayment,
       principalPayment: 0,
       interestPayment,
       totalPayments,
-      residualPayoffAmount: roundMoney(principal * (1 + periodicRate)),
+      residualPayoffAmount: roundMoney(
+        principal +
+          interestOnlyPeriodInterest(
+            principal,
+            annualRate,
+            paymentFrequency,
+            ensureYMD(endDate as Date),
+          ),
+      ),
       endDate,
-      totalInterest: roundMoney(principal * periodicRate * totalPayments),
+      totalInterest: interestThrough(totalPayments),
       effectiveAnnualRate,
     };
   }
@@ -467,6 +511,7 @@ export function calculateMortgageAmortization(
       amortizationMonths,
       paymentStartDate: startDate,
       paymentFrequency,
+      interestOnlyMonths: input.interestOnlyMonths,
     });
     return calculateNonAnnuityAmortization(input, method);
   }

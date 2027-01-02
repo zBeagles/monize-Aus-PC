@@ -1,3 +1,4 @@
+import { projectLoanOccurrences } from "../loan-installments/project-loan-occurrences";
 import { LoanFee } from "../loan-fees/entities/loan-fee.entity";
 import { Test, TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
@@ -55,6 +56,7 @@ describe("ScheduledTransactionLoanService: LINEAR and INTEREST_ONLY", () => {
       openingBalance: -300000,
       currentBalance: -300000,
       interestCategoryId: "cat-interest",
+      scheduledTransactionId,
       ...overrides,
     }) as unknown as Account;
 
@@ -219,22 +221,151 @@ describe("ScheduledTransactionLoanService: LINEAR and INTEREST_ONLY", () => {
       makeMortgage({ mortgageType: "INTEREST_ONLY", prepaymentMode: null });
 
     it("posts the interest alone and moves the loan balance by zero", async () => {
-      const template = makeTemplate(0, 883.3333, "2027-02-01");
+      const template = makeTemplate(0, 900.274, "2027-02-01");
       const decision = await post(
         interestOnly(),
         template,
         265000,
         "2027-02-01",
       );
-      // Priced at 883.3333, booked in cents (issue #1581).
+      // Priced at 900.274, booked in cents (issue #1581).
       expect(decision).toEqual({
         kind: "allocation",
         amountsBySplitId: new Map([
           ["split-principal", -0],
-          ["split-interest", -883.33],
+          ["split-interest", -900.27],
         ]),
-        parentAmount: -883.33,
+        parentAmount: -900.27,
       });
+    });
+  });
+
+  describe("an Interest Only posting is the period's interest (section 5.7)", () => {
+    it.each([
+      // [case, stored template, debt, due date, interest]
+      [
+        "a balance that fell after pricing",
+        900.274,
+        200000,
+        "2027-02-01",
+        679.45,
+      ],
+      [
+        "a balance that rose after pricing",
+        900.274,
+        300000,
+        "2027-02-01",
+        1019.18,
+      ],
+      ["a stale monthly template", 883.3333, 265000, "2027-02-01", 900.27],
+      ["a shorter month", 900.274, 265000, "2027-03-01", 813.15],
+    ])("%s moves no principal", async (_case, stored, debt, due, interest) => {
+      const decision = await post(
+        makeMortgage({ mortgageType: "INTEREST_ONLY", prepaymentMode: null }),
+        makeTemplate(0, stored, due),
+        debt,
+        due,
+      );
+      expect(decision).toEqual({
+        kind: "allocation",
+        amountsBySplitId: new Map([
+          ["split-principal", -0],
+          ["split-interest", -interest],
+        ]),
+        parentAmount: -interest,
+      });
+    });
+  });
+
+  describe("when an Interest Only total is re-derived", () => {
+    const interestOnly = (overrides: Partial<Account> = {}) =>
+      makeMortgage({
+        mortgageType: "INTEREST_ONLY",
+        prepaymentMode: null,
+        ...overrides,
+      });
+
+    it.each([
+      ["an override states the total", interestOnly(), true],
+      [
+        "another schedule pays into the loan",
+        interestOnly({ scheduledTransactionId: "another" }),
+        false,
+      ],
+    ])("keeps the stored total when %s", async (_case, account, stated) => {
+      accountsRepository.findOne.mockResolvedValue(account);
+      ledgerDebt = 200000;
+      const template = makeTemplate(0, 900.27, "2027-02-01");
+      const decision = await service.resolvePostingAllocation(
+        template,
+        template.splits as ScheduledTransactionSplit[],
+        "2027-02-01",
+        stated,
+      );
+      expect(decision).toMatchObject({ parentAmount: -900.27 });
+    });
+
+    it.each([
+      ["month-end anchored", "MONTHLY", "2027-01-31", "2027-02-28"],
+      ["month-end anchored, later slot", "MONTHLY", "2027-01-31", "2027-03-31"],
+      ["semi-monthly", "SEMIMONTHLY", "2027-01-15", "2027-02-28"],
+    ])(
+      "projects what posting moves on a %s calendar",
+      async (_case, frequency, startDate, slot) => {
+        const account = interestOnly({
+          paymentFrequency: frequency,
+          paymentStartDate: startDate as unknown as Account["paymentStartDate"],
+        });
+        const template = {
+          ...makeTemplate(0, 1, slot),
+          startDate,
+          frequency,
+          currencyCode: "EUR",
+        } as unknown as ScheduledTransaction;
+        const projection = projectLoanOccurrences({
+          schedule: template,
+          splits: template.splits as ScheduledTransactionSplit[],
+          loanAccount: account,
+          rateChanges: await rateChangesRepository.find(),
+          occurrences: [
+            {
+              originalDate: slot,
+              dueDate: slot,
+              override: null,
+            },
+          ] as never,
+          count: 1,
+          debtLedger: new Map([[slot, 265000]]),
+          offsetLedger: new Map(),
+        });
+        const decision = await post(account, template, 265000, slot);
+        expect(decision).toMatchObject({
+          parentAmount: -projection.occurrences[0].amount!,
+        });
+      },
+    );
+
+    it("asks only for the Interest Only mortgages among the schedules", async () => {
+      const find = jest
+        .fn()
+        .mockResolvedValue([{ scheduledTransactionId: "s-1" }]);
+      (accountsRepository as Record<string, jest.Mock>).find = find;
+
+      await expect(
+        service.interestOnlyScheduleIds(userId, ["s-1", "s-2"]),
+      ).resolves.toEqual(new Set(["s-1"]));
+      expect(find).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          userId,
+          accountType: "MORTGAGE",
+          mortgageType: "INTEREST_ONLY",
+        }),
+      });
+      find.mockClear();
+      await expect(
+        service.interestOnlyScheduleIds(userId, []),
+      ).resolves.toEqual(new Set());
+      expect(find).not.toHaveBeenCalled();
     });
   });
 

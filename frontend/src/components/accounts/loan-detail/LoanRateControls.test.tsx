@@ -29,6 +29,19 @@ function Harness({ onChanged }: { onChanged: () => void }) {
 describe('LoanRateControls + useLoanRateEditing', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('offers no typed payment for an Interest Only mortgage', () => {
+    function InterestOnly() {
+      const editing = useLoanRateEditing(
+        { ...account, mortgageType: 'INTEREST_ONLY' } as Account,
+        vi.fn(),
+      );
+      return <LoanRateControls editing={editing} />;
+    }
+    render(<InterestOnly />);
+    fireEvent.click(screen.getByText('Add rate change'));
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+  });
+
   it('adds a rate change and prompts to update the scheduled payment', async () => {
     (loanRateChangesApi.create as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: 'rc-1',

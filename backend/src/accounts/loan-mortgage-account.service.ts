@@ -65,6 +65,7 @@ import {
 } from "./dated-offset-balance.util";
 import {
   MortgageType,
+  interestOnlyMonthsColumn,
   prepaymentModeColumn,
   storesConstantPayment,
 } from "./mortgage-type.util";
@@ -72,6 +73,7 @@ import {
   assertMortgageMethodTerms,
   nonAnnuityInstallment,
 } from "./mortgage-installment.util";
+import { mortgageScheduleEndDate } from "./mortgage-schedule-end.util";
 import { Transaction } from "../transactions/entities/transaction.entity";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
 import {
@@ -400,6 +402,7 @@ export class LoanMortgageAccountService {
       institution,
       mortgageType: requestedType,
       prepaymentMode,
+      interestOnlyMonths: requestedInterestOnlyMonths,
       termMonths,
       amortizationMonths,
       loanFees: requestedFees,
@@ -488,6 +491,10 @@ export class LoanMortgageAccountService {
     // A request naming no type is the default type.
     const mortgageType = requestedType ?? "ANNUITY";
     const mortgageAmount = Math.abs(openingBalance);
+    const interestOnlyMonths = interestOnlyMonthsColumn(
+      mortgageType,
+      requestedInterestOnlyMonths,
+    );
     const amortizationInput: MortgageAmortizationInput = {
       principal: mortgageAmount,
       annualRate: interestRate,
@@ -495,6 +502,7 @@ export class LoanMortgageAccountService {
       paymentFrequency: mortgagePaymentFrequency,
       mortgageType,
       startDate: new Date(paymentStartDate),
+      interestOnlyMonths,
     };
     // Refuses a LINEAR or INTEREST_ONLY mortgage it cannot price (an
     // accelerated cadence, no principal) before anything is written.
@@ -525,6 +533,7 @@ export class LoanMortgageAccountService {
             amortizationMonths,
             paymentStartDate,
             paymentFrequency: mortgagePaymentFrequency,
+            interestOnlyMonths,
           },
           paymentStartDate,
           mortgageAmount,
@@ -575,7 +584,7 @@ export class LoanMortgageAccountService {
     const scheduledFrequency =
       MORTGAGE_FREQUENCY_TO_RECURRENCE[mortgagePaymentFrequency];
 
-    const endDateStr =
+    const loanTermEnd =
       // The same ceiling the end-date helpers date up to. Two literals
       // disagreed at the boundary: the util dated exactly 10000 while this
       // refused it, so one schedule had a payoff date and no scheduled end.
@@ -583,6 +592,9 @@ export class LoanMortgageAccountService {
       amortization.totalPayments <= MAX_DATEABLE_PAYMENTS
         ? formatDateYMD(amortization.endDate)
         : undefined;
+    // A fixed-rate period ends the repayments first
+    // (docs/specs/loan-period-reversion.md).
+    const endDateStr = mortgageScheduleEndDate(loanTermEnd, termEndDate);
 
     // One transaction for the account, its schedule and the link between them:
     // a schedule the splits check refuses rolls the account back too, so a
@@ -620,6 +632,10 @@ export class LoanMortgageAccountService {
         interestCategoryId: interestCatId,
         mortgageType,
         prepaymentMode: prepaymentModeColumn(mortgageType, prepaymentMode),
+        ...(mortgageType === "INTEREST_ONLY"
+          ? { interestAccrual: "DAILY" as const }
+          : {}),
+        interestOnlyMonths,
         termMonths: termMonths || null,
         termEndDate,
         amortizationMonths,
@@ -696,6 +712,7 @@ export class LoanMortgageAccountService {
     paymentFrequency: MortgagePaymentFrequency,
     paymentStartDate: Date,
     mortgageType: MortgageType,
+    interestOnlyMonths?: number | null,
   ): MortgageAmortizationResult {
     return calculateMortgageAmortization({
       principal: Math.abs(mortgageAmount),
@@ -704,6 +721,7 @@ export class LoanMortgageAccountService {
       paymentFrequency,
       mortgageType,
       startDate: paymentStartDate,
+      interestOnlyMonths,
     });
   }
 

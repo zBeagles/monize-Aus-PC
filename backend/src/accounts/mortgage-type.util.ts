@@ -78,6 +78,19 @@ export function prepaymentModeColumn(
 }
 
 /**
+ * The `interest_only_months` a save writes for `type`: the requested value,
+ * else the stored one, for INTEREST_ONLY; null for every other type.
+ */
+export function interestOnlyMonthsColumn(
+  type: MortgageType | null,
+  requested: number | null | undefined,
+  stored: number | null | undefined = null,
+): number | null {
+  if (type !== "INTEREST_ONLY") return null;
+  return requested !== undefined ? requested : (stored ?? null);
+}
+
+/**
  * Whether a mortgage of `type` stores a constant payment in
  * `accounts.payment_amount`: only the annuity methods. LINEAR and
  * INTEREST_ONLY price each installment at its due date, so the column is null
@@ -97,4 +110,20 @@ export function mortgageTypeOf(row: {
   mortgageType: MortgageType;
 }): MortgageType {
   return row.mortgageType;
+}
+
+/**
+ * How a loan's interest accrues (docs/specs/loan-daily-interest.md): an
+ * Interest Only mortgage is always DAILY, whatever the column holds (a
+ * restored or undone row may still say MONTHLY); every other loan keeps its
+ * own setting.
+ */
+export function interestAccrualFor(row: {
+  accountType: string;
+  mortgageType: MortgageType;
+  interestAccrual: "DAILY" | "MONTHLY";
+}): "DAILY" | "MONTHLY" {
+  return row.accountType === "MORTGAGE" && row.mortgageType === "INTEREST_ONLY"
+    ? "DAILY"
+    : row.interestAccrual;
 }

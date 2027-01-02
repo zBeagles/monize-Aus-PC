@@ -4257,6 +4257,15 @@ Statement           The interest of a scheduled loan installment is
                     (docs/specs/mortgage-types.md sections 2 and 6.2). The
                     ANNUITY payment beside this rate is
                     dated the same way: INV-LOAN-009.
+                    Inside an INTEREST_ONLY mortgage's interest-only period
+                    (the bullet excepted) the installment is exactly that
+                    period's interest, charged by the day: posting re-derives
+                    the total from the ledger and offsets and moves no
+                    principal, whatever the template holds, and the next
+                    occurrence is shown the same way. Only a stated amount
+                    (an override, a typed figure, a settled bank debit) stands
+                    (paysInterestOnly; scheduled-transaction-loan
+                    .mortgage-methods.spec.ts).
                     An installment below that interest does not drop the rest:
                     a scheduled bill (every purpose but a rule's settlement)
                     books the whole accrued interest and a NEGATIVE principal

@@ -940,7 +940,24 @@ describe("Email Templates", () => {
         "https://monize.app",
       );
 
-      expect(html).toContain("1 mortgage whose current rate term ends soon");
+      expect(html).toContain("1 mortgage whose fixed-rate period ends soon");
+    });
+
+    it("notes only a mortgage whose repayments stop with the period", () => {
+      const note = "Scheduled repayments stop at the end of this period";
+      const row = {
+        name: "Home",
+        termEndDate: "2027-01-01",
+        daysUntilRenewal: 30,
+      };
+      const html = (repaymentsStop: boolean) =>
+        mortgageReminderTemplate(
+          "Alice",
+          [{ ...row, repaymentsStop }],
+          "https://monize.app",
+        );
+      expect(html(true)).toContain(note);
+      expect(html(false)).not.toContain(note);
     });
 
     it("uses singular day for 1 day remaining", () => {

@@ -2216,6 +2216,7 @@
     },
     "balloon": "[XX-Ends with a lump sum payment-XX]",
     "enterRate": "[XX-Enter the annual rate.-XX]",
-    "enterRepayment": "[XX-Enter a monthly repayment.-XX]"
+    "enterRepayment": "[XX-Enter a monthly repayment.-XX]",
+    "repaymentsStop": "[XX-Repayments stop {date}, {amount} still owed-XX]"
   }
 }

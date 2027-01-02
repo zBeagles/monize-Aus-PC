@@ -43,6 +43,8 @@ export interface PlannedDebt {
   interest: number | null;
   /** The repayment does not cover the interest. */
   neverAmortizes: boolean;
+  /** Set when a fixed-rate period ends the repayments with debt still owed. */
+  repaymentsStop?: { date: string; balance: number };
 }
 
 export interface PayoffPlan {
@@ -129,7 +131,10 @@ function nextEvent(
     const { rows, payoffDate, coveredInterest } = schedules.get(debt.id)!;
     const found: PlanEvent[] = [];
     if (payoffDate) found.push({ debt, date: payoffDate, kind: 'paid' });
-    else if (!coveredInterest && rows.length > 0) {
+    else if (
+      (!coveredInterest || debt.input.repaymentsStopDate) &&
+      rows.length > 0
+    ) {
       found.push({ debt, date: rows[rows.length - 1].date, kind: 'stalled' });
     }
     if (strategy === 'AVALANCHE' && !covered.has(debt.id)) {
@@ -272,6 +277,14 @@ function runPlan(
       payoffDate: schedule.paidOff ? schedule.payoffDate : null,
       interest: schedule.paidOff ? roundMoney(schedule.totalInterest, decimals) : null,
       neverAmortizes: !schedule.coveredInterest,
+      ...(schedule.stoppedBalance != null && debt.input.repaymentsStopDate
+        ? {
+            repaymentsStop: {
+              date: debt.input.repaymentsStopDate,
+              balance: schedule.stoppedBalance,
+            },
+          }
+        : {}),
     };
   });
   const complete = planned.length > 0 && planned.every((d) => d.payoffDate !== null);

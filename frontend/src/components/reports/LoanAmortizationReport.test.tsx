@@ -630,8 +630,8 @@ describe('LoanAmortizationReport', () => {
       await waitFor(() => {
         expect(screen.getByText('Final Payment')).toBeInTheDocument();
       });
-      expect(screen.getByText(/^\$441\.67, due .*2026/)).toBeInTheDocument();
-      expect(screen.getByText(/^\$265441\.67, due .*2055/)).toBeInTheDocument();
+      expect(screen.getByText(/^\$450\.14, due .*2026/)).toBeInTheDocument();
+      expect(screen.getByText(/^\$265450\.14, due .*2055/)).toBeInTheDocument();
     });
   });
 

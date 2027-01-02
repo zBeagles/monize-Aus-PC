@@ -76,7 +76,10 @@ describe("ScheduledOccurrenceService", () => {
   let overridesRepo: Record<string, jest.Mock>;
   let dataSource: DataSourceMock;
   let fx: InvestmentFxMock;
-  let loanService: { projectLoanOccurrencesMany: jest.Mock };
+  let loanService: {
+    projectLoanOccurrencesMany: jest.Mock;
+    interestOnlyScheduleIds: jest.Mock;
+  };
   let estimates: { estimateMany: jest.Mock };
 
   const userId = "user-1";
@@ -115,6 +118,7 @@ describe("ScheduledOccurrenceService", () => {
     fx.resolveCashExchangeRateOrNull.mockResolvedValue(1.35);
     fx.resolveSettlementAccountId.mockResolvedValue("cash-1");
     loanService = {
+      interestOnlyScheduleIds: jest.fn().mockResolvedValue(new Set()),
       projectLoanOccurrencesMany: jest.fn().mockResolvedValue(new Map()),
     };
 
@@ -776,6 +780,23 @@ describe("ScheduledOccurrenceService", () => {
 
     afterEach(() => {
       jest.useRealTimers();
+    });
+
+    it("prices an Interest Only repayment's next occurrence too, not the stale template", async () => {
+      loanService.interestOnlyScheduleIds.mockResolvedValue(
+        new Set(["st-mortgage"]),
+      );
+      loanService.projectLoanOccurrencesMany.mockResolvedValue(
+        projection(timelineA),
+      );
+
+      const occurrences = await service.expand(userId, [mortgageBill()], {
+        through: "2023-02-28",
+      });
+
+      expect(occurrences.map((o) => [o.dueDate, o.amount])).toEqual([
+        ["2023-02-03", -584.59],
+      ]);
     });
 
     it("prices each occurrence at its own due date, the stated payment from the installment it applies to", async () => {

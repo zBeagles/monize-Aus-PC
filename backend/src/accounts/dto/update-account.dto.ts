@@ -12,6 +12,7 @@ import {
   IsDateString,
   IsIn,
   ValidateIf,
+  IsInt,
 } from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import {
@@ -378,6 +379,17 @@ export class UpdateAccountDto {
   @IsOptional()
   @IsIn(PREPAYMENT_MODES)
   prepaymentMode?: PrepaymentMode | null;
+
+  @ApiPropertyOptional({
+    example: 60,
+    description:
+      "INTEREST_ONLY mortgages only: months from the first payment during which the repayment is interest alone; principal and interest over the remaining term after it. Null or absent is interest only for the whole term.",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1200)
+  interestOnlyMonths?: number | null;
 
   @ApiPropertyOptional({
     example: 60,

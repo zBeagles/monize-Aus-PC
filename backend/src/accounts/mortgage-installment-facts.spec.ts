@@ -75,8 +75,8 @@ describe("derivedInstallmentFacts", () => {
     );
     expect(facts.get("mortgage-1")).toEqual({
       nextInstallment: { dueDate: "2027-02-01", amount: 883.3333 },
-      // 265,000 plus a month's interest at the 4% in force on 2053-12-01.
-      bullet: { dueDate: "2053-12-01", amount: 265883.3333 },
+      // 265,000 plus November 2053's 30 days of interest at the 4% in force on 2053-12-01.
+      bullet: { dueDate: "2053-12-01", amount: 265871.2329 },
     });
   });
 

@@ -107,12 +107,17 @@ import { loadProvisionalCounts } from "../common/provisional-count.util";
 import {
   MortgageType,
   PrepaymentMode,
+  interestOnlyMonthsColumn,
   mortgageTypeOf,
   prepaymentModeColumn,
   prepaymentModeOf,
   storesConstantPayment,
 } from "./mortgage-type.util";
 import { assertMortgageMethodTerms } from "./mortgage-installment.util";
+import {
+  lockMortgageSchedule,
+  syncMortgageScheduleEnd,
+} from "./mortgage-schedule-end.util";
 import { assertAccountCurrencyKindIn } from "./account-currency-kind.util";
 import { applyMortgageMethodColumns } from "./mortgage-method-columns.util";
 import { countSchedulesReferencingAccounts } from "./account-schedule-references";
@@ -224,6 +229,7 @@ export interface LlmAccountRow {
   paymentFrequency: string | null;
   paymentStartDate: string | null;
   amortizationMonths: number | null;
+  interestOnlyMonths?: number | null;
   originalPrincipal: number | null;
   /**
    * How a mortgage's rate compounds and its principal amortizes
@@ -556,7 +562,14 @@ export class AccountsService {
       ? {
           mortgageType,
           prepaymentMode,
+          interestOnlyMonths: interestOnlyMonthsColumn(
+            mortgageType,
+            accountData.interestOnlyMonths,
+          ),
           ...(derivesInstallment ? { paymentFrequency } : {}),
+          ...(mortgageType === "INTEREST_ONLY"
+            ? { interestAccrual: "DAILY" as const }
+            : {}),
         }
       : {};
     if (derivesInstallment) {
@@ -565,11 +578,16 @@ export class AccountsService {
         paymentFrequency,
         prepaymentMode,
         openingBalance,
+        interestOnlyMonths: interestOnlyMonthsColumn(
+          mortgageType,
+          accountData.interestOnlyMonths,
+        ),
       });
       delete accountData.paymentAmount;
     }
     delete accountData.mortgageType;
     delete accountData.prepaymentMode;
+    delete accountData.interestOnlyMonths;
 
     const saved = await withScopedDb(this.dataSource, async (m) => {
       // INV-CRYPTO-001, in the transaction that writes the row.
@@ -1200,6 +1218,7 @@ export class AccountsService {
     paymentFrequency: MortgagePaymentFrequency,
     paymentStartDate: Date,
     mortgageType: MortgageType,
+    interestOnlyMonths?: number | null,
   ): MortgageAmortizationResult {
     return this.loanMortgageService.previewMortgageAmortization(
       mortgageAmount,
@@ -1208,6 +1227,7 @@ export class AccountsService {
       paymentFrequency,
       paymentStartDate,
       mortgageType,
+      interestOnlyMonths,
     );
   }
 
@@ -1680,17 +1700,29 @@ export class AccountsService {
         } else {
           account.mortgageType = "ANNUITY";
         }
-        if (updateAccountDto.termMonths !== undefined) {
+        // termEndDate follows a changed value only: the form resends the
+        // term and the start date on every save.
+        const termMonthsChanged =
+          updateAccountDto.termMonths !== undefined &&
+          (updateAccountDto.termMonths || null) !== (before.termMonths ?? null);
+        const startDateChanged =
+          updateAccountDto.paymentStartDate !== undefined &&
+          (account.paymentStartDate
+            ? ensureYMD(account.paymentStartDate)
+            : null) !==
+            (before.paymentStartDate
+              ? ensureYMD(before.paymentStartDate)
+              : null);
+        if (updateAccountDto.termMonths !== undefined)
           account.termMonths = updateAccountDto.termMonths || null;
-          // Recalculate termEndDate when termMonths changes
-          if (updateAccountDto.termMonths > 0 && account.paymentStartDate) {
-            account.termEndDate = mortgageTermEndDate(
-              account.paymentStartDate,
-              updateAccountDto.termMonths,
-            );
-          } else {
-            account.termEndDate = null;
-          }
+        if (termMonthsChanged || (startDateChanged && account.termMonths)) {
+          account.termEndDate =
+            account.termMonths && account.paymentStartDate
+              ? mortgageTermEndDate(
+                  account.paymentStartDate,
+                  account.termMonths,
+                )
+              : null;
         }
         if (updateAccountDto.amortizationMonths !== undefined)
           account.amortizationMonths = updateAccountDto.amortizationMonths;
@@ -1718,8 +1750,10 @@ export class AccountsService {
                   ? mortgageTypeOf(before)
                   : null,
               mode: before.prepaymentMode ?? null,
+              interestOnlyMonths: before.interestOnlyMonths ?? null,
             },
             updateAccountDto.prepaymentMode,
+            updateAccountDto.interestOnlyMonths,
           );
         // A LINEAR constant principal is the amount originally borrowed over
         // the payment count (`constantLinearPrincipal`), so the template's
@@ -1769,6 +1803,14 @@ export class AccountsService {
           linkedChanged = true;
         }
 
+        // A changed fixed-rate period moves the repayment schedule's end. The
+        // schedule is locked before the account row is written, the order a
+        // posting takes.
+        const periodEndChanged =
+          account.accountType === AccountType.MORTGAGE &&
+          (account.termEndDate ? ensureYMD(account.termEndDate) : null) !==
+            (before.termEndDate ? ensureYMD(before.termEndDate) : null);
+        if (periodEndChanged) await lockMortgageSchedule(m, account);
         const saved = await m.save(account);
         if (interestRelink) {
           await applyLoanInterestRelink(m, interestRelink);
@@ -1785,7 +1827,10 @@ export class AccountsService {
         // A changed method leaves the template at the previous rule's
         // installment; reprice it in this transaction, after the account row
         // it reads (spec section 5.6).
-        if (repriceTemplate && saved.scheduledTransactionId) {
+        const { resumed } = periodEndChanged
+          ? await syncMortgageScheduleEnd(m, saved)
+          : { resumed: false };
+        if ((repriceTemplate || resumed) && saved.scheduledTransactionId) {
           await this.scheduledTransactionsService.repriceLoanTemplate(
             saved.scheduledTransactionId,
           );
@@ -2786,6 +2831,7 @@ export class AccountsService {
           ? String(a.paymentStartDate).slice(0, 10)
           : null,
         amortizationMonths: a.amortizationMonths ?? null,
+        interestOnlyMonths: a.interestOnlyMonths ?? null,
         originalPrincipal: a.originalPrincipal ?? null,
         mortgageType:
           a.accountType === AccountType.MORTGAGE ? mortgageTypeOf(a) : null,

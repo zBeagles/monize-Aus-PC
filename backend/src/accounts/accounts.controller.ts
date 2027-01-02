@@ -609,6 +609,7 @@ export class AccountsController {
       // A preview has no stored row, so a request naming no type is the
       // default type.
       mortgagePreviewDto.mortgageType ?? "ANNUITY",
+      mortgagePreviewDto.interestOnlyMonths,
     );
     return {
       ...result,

@@ -605,12 +605,12 @@ describe("planLoanSettlement", () => {
       });
 
     it("E1: INTEREST_ONLY keeps the 0.00 principal line (decision 15)", () => {
-      const result = plan(-500, interestOnly());
-      expect(lines(result)).toEqual([0, 500, 0, "exact"]);
+      const result = plan(-509.59, interestOnly());
+      expect(lines(result)).toEqual([0, 509.59, 0, "exact"]);
       if (!result.ok) throw new Error(result.reason);
       expect(result.structure.parts.map((p) => [p.amount, p.memo])).toEqual([
         [0, "Principal"],
-        [-500, "Interest"],
+        [-509.59, "Interest"],
       ]);
       expect(result.settlement.method).toBe("INTEREST_ONLY");
     });
@@ -618,8 +618,8 @@ describe("planLoanSettlement", () => {
     it("E2: an INTEREST_ONLY excess is extra principal", () => {
       expect(lines(plan(-700, interestOnly()))).toEqual([
         0,
-        500,
-        200,
+        509.59,
+        190.41,
         "extra_principal",
       ]);
     });

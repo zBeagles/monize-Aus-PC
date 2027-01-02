@@ -28,6 +28,8 @@ import {
 import {
   methodScheduleTerms,
   nextScheduledPaymentDate,
+  interestOnlyPaymentCount,
+  scheduledPaymentCount,
   type MissingMethodTerm,
 } from '@/lib/mortgage-installment';
 
@@ -505,10 +507,34 @@ function resolveMethodLoanTerms(
     payment: first ? first.payment : null,
     paymentDate: first ? first.date : null,
     finalPayment:
-      last && amortizationMethodFor(mortgageTypeOf(account)) === 'INTEREST_ONLY'
+      last &&
+      amortizationMethodFor(mortgageTypeOf(account)) === 'INTEREST_ONLY' &&
+      // A shorter interest-only period repays the principal: no bullet.
+      (interestOnlyPaymentCount(account) ?? Infinity) >=
+        (scheduledPaymentCount(account) ?? 0)
         ? { amount: last.payment, date: last.date }
         : null,
   };
+}
+
+/**
+ * Where a fixed-rate period stops the projection: the day after the linked
+ * schedule's end date, as the server states it, when that ends the schedule
+ * inside the period. A mortgage with no schedule, or a schedule with no such
+ * end date, is projected as it is paid.
+ */
+function repaymentsStop(
+  account: Account,
+  anchor: LoanProjectionAnchor | null | undefined,
+): { repaymentsStopDate?: string } {
+  const end = anchor?.scheduleEndDate;
+  if (account.accountType !== 'MORTGAGE' || !account.termEndDate || !end) {
+    return {};
+  }
+  if (end >= account.termEndDate.slice(0, 10)) return {};
+  const day = parseLocalDate(end);
+  day.setDate(day.getDate() + 1);
+  return { repaymentsStopDate: isoDay(day) };
 }
 
 /**
@@ -932,6 +958,7 @@ function evaluateLoanProjection(
   const futureTimeline = buildRateTimeline(rateChanges, todayYmd, seed.annualRate);
   const mortgageType = mortgageTypeOf(account);
   const frequency = account.paymentFrequency as ScheduleFrequency;
+  const stopField = repaymentsStop(account, anchor);
 
   // A LINEAR or INTEREST_ONLY mortgage has no constant payment to seed: every
   // row derives its own installment from the method's terms (spec section
@@ -969,6 +996,7 @@ function evaluateLoanProjection(
       rateChanges: futureTimeline.rateChanges,
       interestAccrual: accrualOf(account),
       ...offsetField,
+      ...stopField,
     };
     // `paymentAmount` is the first projected installment for these methods
     // (`LoanScheduleInput`), which the engine never reads: it is what the
@@ -995,6 +1023,7 @@ function evaluateLoanProjection(
       rateChanges: futureTimeline.rateChanges,
       interestAccrual: accrualOf(account),
       ...offsetField,
+      ...stopField,
     },
     reason: null,
   };

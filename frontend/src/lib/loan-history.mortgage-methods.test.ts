@@ -144,7 +144,7 @@ describe('buildLoanProjectionInput: LINEAR and INTEREST_ONLY', () => {
     const schedule = generateLoanSchedule(
       project(mortgage({ mortgageType: 'INTEREST_ONLY', currentBalance: -280000 }), [])!,
     );
-    expect(schedule.rows[0]).toMatchObject({ principal: 0, interest: 441.67 });
+    expect(schedule.rows[0]).toMatchObject({ principal: 0, interest: 435.62 });
     expect(schedule.payoffDate).toBe('2053-12-01');
     expect(schedule.rows[schedule.rows.length - 1].principal).toBe(265000);
   });
@@ -208,9 +208,9 @@ describe('resolveCurrentLoanTerms: LINEAR and INTEREST_ONLY', () => {
   it('adds the bullet and its date for INTEREST_ONLY', () => {
     expect(termsFor(mortgage({ mortgageType: 'INTEREST_ONLY', currentBalance: -280000 }))).toEqual({
       annualRate: 2,
-      payment: 441.67,
+      payment: 435.62,
       paymentDate: '2025-07-01',
-      finalPayment: { amount: 265441.67, date: '2053-12-01' },
+      finalPayment: { amount: 265435.62, date: '2053-12-01' },
     });
   });
 
@@ -260,11 +260,11 @@ describe('computePastImpact: the contractual schedule is the method\'s', () => {
     const account = mortgage({ mortgageType: 'INTEREST_ONLY' });
     const original = computePastImpact(account, deriveLoanPaymentHistory(account, [], [], [], AFTER_ALL_FIXTURES))!
       .originalSchedule;
-    expect(original.rows[0]).toMatchObject({ principal: 0, interest: 500 });
+    expect(original.rows[0]).toMatchObject({ principal: 0, interest: 509.59 });
     expect(original.rows[original.rows.length - 1]).toMatchObject({
       date: '2053-12-01',
       principal: 300000,
-      payment: 300500,
+      payment: 300493.15,
     });
   });
 

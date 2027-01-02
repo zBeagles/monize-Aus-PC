@@ -1,5 +1,6 @@
 'use client';
 
+import { RepaymentsStopNotice } from '@/components/accounts/loan-detail/RepaymentsStopNotice';
 import { useState, useMemo, useRef } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import {
@@ -20,7 +21,7 @@ import { loanRateChangesApi, supportsRateChanges } from '@/lib/loan-rate-changes
 import type { LoanRateChange } from '@/types/loan-rate-change';
 import { Transaction } from '@/types/transaction';
 import { generateLoanSchedule } from '@/lib/loan-schedule';
-import { fetchLoanOffsetBalance, offsetOnly } from '@/lib/loan-offset';
+import { fetchTodayProjectionFacts, offsetOnly } from '@/lib/loan-offset';
 import {
   buildLoanProjectionInput,
   deriveLoanPaymentHistory,
@@ -265,11 +266,16 @@ export function DebtPayoffTimelineReport() {
     error: offsetError,
     reload: reloadOffset,
   } = useReportData(
-    async () => (selectedAccountId ? fetchLoanOffsetBalance(selectedAccountId) : 0),
+    async () =>
+      selectedAccountId
+        ? fetchTodayProjectionFacts(selectedAccountId)
+        : { offsetBalance: 0, scheduleEndDate: undefined },
     [selectedAccountId],
     { requestKey: selectedAccountId },
   );
-  const offsetBalance = offsetKey === selectedAccountId ? (offsetData ?? 0) : 0;
+  const projectionFacts = offsetKey === selectedAccountId ? offsetData : undefined;
+  const offsetBalance = projectionFacts?.offsetBalance ?? 0;
+  const scheduleEndDate = projectionFacts?.scheduleEndDate;
 
   const isLoading =
     accountsLoading ||
@@ -370,7 +376,7 @@ export function DebtPayoffTimelineReport() {
       selectedAccount,
       history,
       rateChanges,
-      offsetOnly(offsetBalance),
+      offsetOnly(offsetBalance, scheduleEndDate),
       todayYmd,
     );
     if (projectionInput) {
@@ -490,7 +496,21 @@ export function DebtPayoffTimelineReport() {
     // the terms strip below read, so a change to how history is derived cannot
     // move one and leave the other. `rateChanges` is a dep because the projection
     // above is built from it.
-  }, [selectedAccount, history, rateChanges, offsetBalance, formatChartDate, todayYmd]);
+  }, [selectedAccount, history, rateChanges, offsetBalance, scheduleEndDate, formatChartDate, todayYmd]);
+
+  const projectionForNotice = useMemo(
+    () =>
+      selectedAccount && history
+        ? buildLoanProjectionInput(
+            selectedAccount,
+            history,
+            rateChanges,
+            offsetOnly(offsetBalance, scheduleEndDate),
+            todayYmd,
+          )
+        : null,
+    [selectedAccount, history, rateChanges, offsetBalance, scheduleEndDate, todayYmd],
+  );
 
   // The terms in effect, from the same history the curve is projected from.
   const currentTerms = useMemo(() => {
@@ -501,10 +521,10 @@ export function DebtPayoffTimelineReport() {
       selectedAccount,
       history,
       rateChanges,
-      offsetOnly(offsetBalance),
+      offsetOnly(offsetBalance, scheduleEndDate),
       todayYmd,
     );
-  }, [selectedAccount, history, rateChanges, offsetBalance, todayYmd]);
+  }, [selectedAccount, history, rateChanges, offsetBalance, scheduleEndDate, todayYmd]);
 
   const summary = useMemo(() => {
     if (payoffSchedule.length === 0 || !selectedAccount) return null;
@@ -739,6 +759,12 @@ export function DebtPayoffTimelineReport() {
           <ReportToolbarActions onExportPdf={handleExportPdf} />
         </div>
       </div>
+
+      <RepaymentsStopNotice
+        input={projectionForNotice}
+        currencyCode={selectedAccount?.currencyCode ?? ''}
+        todayYmd={todayYmd}
+      />
 
       {/* Summary Cards */}
       {summary && (

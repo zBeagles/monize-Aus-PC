@@ -9,6 +9,7 @@ import {
   MortgageType,
   PrepaymentMode,
   amortizationMethodFor,
+  interestOnlyMonthsColumn,
   mortgageTypeOf,
   prepaymentModeColumn,
   prepaymentModeOf,
@@ -61,11 +62,17 @@ async function nextLoanDueDate(
 export async function applyMortgageMethodColumns(
   m: EntityManager,
   account: Account,
-  previous: { type: MortgageType | null; mode: PrepaymentMode | null },
+  previous: {
+    type: MortgageType | null;
+    mode: PrepaymentMode | null;
+    interestOnlyMonths?: number | null;
+  },
   requestedMode: PrepaymentMode | null | undefined,
+  requestedInterestOnlyMonths?: number | null,
 ): Promise<{ repriceTemplate: boolean }> {
   if (account.accountType !== AccountType.MORTGAGE) {
     account.prepaymentMode = null;
+    account.interestOnlyMonths = null;
     return { repriceTemplate: false };
   }
   const type = mortgageTypeOf(account);
@@ -74,6 +81,16 @@ export async function applyMortgageMethodColumns(
     requestedMode,
     account.prepaymentMode,
   );
+  account.interestOnlyMonths = interestOnlyMonthsColumn(
+    type,
+    requestedInterestOnlyMonths,
+    account.interestOnlyMonths,
+  );
+  // Interest Only is always charged by the day.
+  if (type === "INTEREST_ONLY") account.interestAccrual = "DAILY";
+  const periodChanged =
+    type === "INTEREST_ONLY" &&
+    (previous.interestOnlyMonths ?? null) !== account.interestOnlyMonths;
   const methodChanged =
     previous.type !== null &&
     amortizationMethodFor(previous.type) !== amortizationMethodFor(type);
@@ -82,7 +99,7 @@ export async function applyMortgageMethodColumns(
     type === "LINEAR" &&
     prepaymentModeOf({ prepaymentMode: previous.mode }) !==
       prepaymentModeOf(account);
-  const repriceTemplate = methodChanged || modeChanged;
+  const repriceTemplate = methodChanged || modeChanged || periodChanged;
 
   if (!storesConstantPayment(type)) {
     assertMortgageMethodTerms(type, account);

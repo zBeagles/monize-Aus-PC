@@ -2216,6 +2216,7 @@
     },
     "balloon": "Ends with a lump sum payment",
     "enterRate": "Enter the annual rate.",
-    "enterRepayment": "Enter a monthly repayment."
+    "enterRepayment": "Enter a monthly repayment.",
+    "repaymentsStop": "Repayments stop {date}, {amount} still owed"
   }
 }

@@ -191,6 +191,7 @@ const buildAccountSchema = (
   // on submit; the prepayment mode is a LINEAR mortgage's alone.
   mortgageType: optionalEnum(MORTGAGE_TYPES),
   prepaymentMode: optionalEnum(PREPAYMENT_MODES),
+  interestOnlyMonths: optionalNumber,
   termMonths: optionalNumber,
   amortizationMonths: optionalNumber,
   mortgagePaymentFrequency: optionalEnum(mortgagePaymentFrequencies),
@@ -319,12 +320,13 @@ export interface AccountFormInitialValues {
  */
 type AccountSubmitData = Omit<
   AccountFormData,
-  'offsetLoanAccountId' | 'securedAssetAccountId' | 'householdMemberId' | 'prepaymentMode' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
+  'offsetLoanAccountId' | 'securedAssetAccountId' | 'householdMemberId' | 'prepaymentMode' | 'interestOnlyMonths' | 'paymentMatchingEnabled' | 'paymentMatchingPayeePattern' | 'paymentMatchingDescriptionPattern'
 > & {
   offsetLoanAccountId?: string | null;
   securedAssetAccountId?: string | null;
   householdMemberId?: string | null;
   prepaymentMode?: PrepaymentMode | null;
+  interestOnlyMonths?: number | null;
   paymentMatching?: PaymentMatching;
   loanFees?: LoanFeeInput[];
 };
@@ -510,6 +512,7 @@ export function AccountForm({
           dateAcquired: account.dateAcquired?.split('T')[0] || undefined,
           mortgageType: mortgageTypeOf(account),
           prepaymentMode: prepaymentModeOf(account),
+          interestOnlyMonths: account.interestOnlyMonths ?? undefined,
           termMonths: account.termMonths || undefined,
           amortizationMonths: account.amortizationMonths || undefined,
           mortgagePaymentFrequency: (account as any).mortgagePaymentFrequency || undefined,
@@ -575,6 +578,7 @@ export function AccountForm({
       const {
         mortgageType,
         prepaymentMode,
+        interestOnlyMonths,
         paymentMatchingEnabled,
         paymentMatchingPayeePattern,
         paymentMatchingDescriptionPattern,
@@ -589,6 +593,10 @@ export function AccountForm({
               mortgageType,
               prepaymentMode:
                 mortgageType === 'LINEAR' ? (prepaymentMode ?? 'SHORTEN_TERM') : null,
+              // A blanked period is sent as null, so it is cleared.
+              ...(mortgageType === 'INTEREST_ONLY'
+                ? { interestOnlyMonths: interestOnlyMonths || null }
+                : {}),
             }
           : withoutMortgageType;
       // Payment matching is create-only, and the UI collects it only for a
@@ -718,6 +726,7 @@ export function AccountForm({
   const isMortgageAccount = watchedAccountType === 'MORTGAGE';
   const watchedMortgageType = useWatch({ control, name: 'mortgageType' });
   const watchedTermMonths = useWatch({ control, name: 'termMonths' });
+  const watchedInterestOnlyMonths = useWatch({ control, name: 'interestOnlyMonths' });
   const watchedAmortizationMonths = useWatch({ control, name: 'amortizationMonths' });
   const watchedMortgagePaymentFrequency = useWatch({ control, name: 'mortgagePaymentFrequency' });
   const watchedSourceAccountId = useWatch({ control, name: 'sourceAccountId' });
@@ -1566,6 +1575,7 @@ export function AccountForm({
           mortgageType={watchedMortgageType}
           onViewLoanDetails={account ? handleViewLoanDetails : undefined}
           termMonths={watchedTermMonths}
+          interestOnlyMonths={watchedInterestOnlyMonths}
           amortizationMonths={watchedAmortizationMonths}
           mortgagePaymentFrequency={watchedMortgagePaymentFrequency}
           setValue={setValue}

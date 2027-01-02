@@ -42,6 +42,7 @@ import {
   MortgageType,
   PrepaymentMode,
   mortgageTypeOf,
+  interestOnlyMonthsColumn,
   prepaymentModeColumn,
   storesConstantPayment,
 } from "./mortgage-type.util";
@@ -50,6 +51,7 @@ import {
   assertMortgageMethodTerms,
   nonAnnuityInstallment,
 } from "./mortgage-installment.util";
+import { mortgageScheduleEndDate } from "./mortgage-schedule-end.util";
 import { datedLoanDebt } from "./dated-loan-debt.util";
 import {
   datedOffsetBalance,
@@ -155,6 +157,11 @@ export class LoanPaymentSetupService {
       amortizationMonths: dto.amortizationMonths ?? account.amortizationMonths,
       paymentStartDate: dto.nextDueDate,
       paymentFrequency: dto.paymentFrequency,
+      interestOnlyMonths: interestOnlyMonthsColumn(
+        mortgageType,
+        undefined,
+        account.interestOnlyMonths,
+      ),
     };
     assertMortgageMethodTerms(mortgageType, terms);
     const [debt, offsetBalance] = await withScopedDb(
@@ -523,6 +530,24 @@ export class LoanPaymentSetupService {
     const accountLabel =
       account.accountType === AccountType.MORTGAGE ? "Mortgage" : "Loan";
 
+    // A fixed-rate period, stated here or stored, ends the repayments
+    // (docs/specs/loan-period-reversion.md). The stored end date stands
+    // unless the term or the first payment date changes.
+    const termEndDate = (() => {
+      if (account.accountType !== AccountType.MORTGAGE) return null;
+      const stored = account.termEndDate
+        ? ensureYMD(account.termEndDate)
+        : null;
+      const months = dto.termMonths || account.termMonths;
+      const changed =
+        (!!dto.termMonths && dto.termMonths !== account.termMonths) ||
+        !account.paymentStartDate ||
+        ensureYMD(account.paymentStartDate) !== dto.nextDueDate;
+      return months && (changed || !stored)
+        ? mortgageTermEndDate(dto.nextDueDate, months)
+        : stored;
+    })();
+
     // Create the scheduled transaction
     const scheduledTransaction = await this.scheduledTransactionsService.create(
       userId,
@@ -536,6 +561,11 @@ export class LoanPaymentSetupService {
         frequency: FrequencyTypeDto[scheduledFrequency],
         nextDueDate: dto.nextDueDate,
         startDate: dto.nextDueDate,
+        // An end already passed would leave a schedule that never pays.
+        endDate: mortgageScheduleEndDate(
+          null,
+          termEndDate && termEndDate > dto.nextDueDate ? termEndDate : null,
+        ),
         isActive: true,
         // The bank row pays each installment once payment matching is on
         // (spec decision 5), so the bill never posts on its own.
@@ -575,16 +605,18 @@ export class LoanPaymentSetupService {
       }
       // Null unless the type this request leaves is LINEAR (spec decision 10).
       updateData.prepaymentMode = prepaymentMode;
+      if (mortgageType === "INTEREST_ONLY")
+        updateData.interestAccrual = "DAILY";
+      updateData.interestOnlyMonths = interestOnlyMonthsColumn(
+        mortgageType,
+        undefined,
+        account.interestOnlyMonths,
+      );
       if (dto.amortizationMonths) {
         updateData.amortizationMonths = dto.amortizationMonths;
       }
-      if (dto.termMonths) {
-        updateData.termMonths = dto.termMonths;
-        updateData.termEndDate = mortgageTermEndDate(
-          dto.nextDueDate,
-          dto.termMonths,
-        );
-      }
+      if (dto.termMonths) updateData.termMonths = dto.termMonths;
+      if (termEndDate) updateData.termEndDate = termEndDate;
       if (dto.originalPrincipal === undefined && !account.originalPrincipal) {
         updateData.originalPrincipal = Math.abs(Number(account.openingBalance));
       }

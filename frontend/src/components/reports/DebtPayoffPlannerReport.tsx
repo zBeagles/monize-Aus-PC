@@ -283,11 +283,16 @@ export function DebtPayoffPlannerReport() {
                         formatDate(planned.payoffDate)
                       ) : (
                         <Badge variant="amber">
-                          {t(
-                            planned.neverAmortizes
-                              ? 'debtPayoffPlanner.belowInterest'
-                              : 'debtPayoffPlanner.tooLong',
-                          )}
+                          {!planned.neverAmortizes && planned.repaymentsStop
+                            ? t('debtPayoffPlanner.repaymentsStop', {
+                                date: formatDate(planned.repaymentsStop.date),
+                                amount: money(planned.repaymentsStop.balance),
+                              })
+                            : t(
+                                planned.neverAmortizes
+                                  ? 'debtPayoffPlanner.belowInterest'
+                                  : 'debtPayoffPlanner.tooLong',
+                              )}
                         </Badge>
                       )}
                     </Td>

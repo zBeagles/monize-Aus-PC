@@ -7,18 +7,20 @@ import {
   datedOffsetBalance,
   datedOffsetBalances,
 } from "../accounts/dated-offset-balance.util";
-import { DataSource, EntityManager } from "typeorm";
+import { DataSource, EntityManager, In } from "typeorm";
+import { paysInterestOnly } from "../accounts/mortgage-installment.util";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
 import { ScheduledTransactionSplit } from "./entities/scheduled-transaction-split.entity";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
 import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.entity";
-import { Account } from "../accounts/entities/account.entity";
+import { Account, AccountType } from "../accounts/entities/account.entity";
 import { ensureYMD } from "../common/recurrence";
 import { todayYMD } from "../common/date-utils";
 import { addDaysYMD } from "../common/date-utils";
 import {
   LoanOccurrence,
   loanProjectionOccurrences,
+  projectionCalendarOf,
   projectLoanOccurrences,
 } from "../loan-installments/project-loan-occurrences";
 import { bookLoanAllocation } from "../accounts/loan-payment-waterfall.util";
@@ -40,6 +42,8 @@ import {
   datedLoanDebts,
 } from "../accounts/dated-loan-debt.util";
 import {
+  accrualPeriodStart,
+  accruedInterestFromLedger,
   findLoanAccount,
   InstallmentPurpose,
   readLoanFees,
@@ -201,6 +205,8 @@ export class ScheduledTransactionLoanService {
     scheduledTransaction: ScheduledTransaction,
     splits: ScheduledTransactionSplit[],
     asOfDate: string,
+    /** An override states this occurrence's total: re-divide it, never resize. */
+    totalStated = false,
   ): Promise<LoanPostingDecision> {
     return withScopedDb(this.dataSource, async (m) => {
       const loanAccount = await findLoanAccount(m, splits);
@@ -215,6 +221,7 @@ export class ScheduledTransactionLoanService {
         loanAccount,
         asOfDate,
         "posting",
+        totalStated,
       );
       if (installment.kind === "paid-off") {
         // Only a template whose every line this service accounts for. An
@@ -364,6 +371,8 @@ export class ScheduledTransactionLoanService {
     nextDueDate: string | null;
     debt: number | null;
     offsetBalance: number;
+    /** The linked payment schedule's end date; absent when it has none. */
+    scheduleEndDate?: string;
   }> {
     return withScopedDb(this.dataSource, async (m) => {
       const loanAccount = await m.getRepository(Account).findOne({
@@ -423,11 +432,23 @@ export class ScheduledTransactionLoanService {
         [userId, loanAccountId, loanAccount.scheduledTransactionId ?? null],
       );
       const nextDueDate = scheduleRows[0]?.next_due_date ?? null;
+      // Read whether or not the schedule is still active: one that ran out at
+      // its end date is exactly what a projection has to stop at.
+      const linked = loanAccount.scheduledTransactionId
+        ? await m.getRepository(ScheduledTransaction).findOne({
+            where: { id: loanAccount.scheduledTransactionId, userId },
+          })
+        : null;
+      const scheduleEnd = linked?.endDate
+        ? { scheduleEndDate: ensureYMD(linked.endDate) }
+        : {};
+
       if (!nextDueDate) {
         return {
           nextDueDate: null,
           debt: null,
           offsetBalance: await datedOffsetBalance(m, loanAccount, todayYMD()),
+          ...scheduleEnd,
         };
       }
 
@@ -447,6 +468,7 @@ export class ScheduledTransactionLoanService {
         nextDueDate,
         debt,
         offsetBalance: await datedOffsetBalance(m, loanAccount, nextDueDate),
+        ...scheduleEnd,
       };
     });
   }
@@ -592,7 +614,34 @@ export class ScheduledTransactionLoanService {
       occurrences.flatMap((o) => [o.originalDate, o.dueDate]),
     );
 
+    // The next interest-only occurrence is charged day by day, as it posts.
+    const cursor = occurrences.find(
+      (o) => o.originalDate === ensureYMD(schedule.nextDueDate),
+    );
+    let cursorAccruedInterest: number | undefined;
+    if (
+      cursor &&
+      loanAccount.scheduledTransactionId === schedule.id &&
+      paysInterestOnly(loanAccount, cursor.originalDate)
+    ) {
+      const previous = accrualPeriodStart(
+        projectionCalendarOf(schedule, cursor.originalDate),
+        loanAccount.paymentFrequency || schedule.frequency,
+        cursor.originalDate,
+      );
+      if (previous !== null) {
+        cursorAccruedInterest = await accruedInterestFromLedger(
+          m,
+          loanAccount,
+          rateChanges,
+          previous,
+          cursor.originalDate,
+        );
+      }
+    }
+
     const projection = projectLoanOccurrences({
+      cursorAccruedInterest,
       schedule,
       splits,
       loanAccount,
@@ -631,14 +680,39 @@ export class ScheduledTransactionLoanService {
     loanAccount: Account,
     asOfDate: string,
     purpose: InstallmentPurpose,
+    totalStated: boolean,
   ): Promise<ResolvedInstallment> {
     return resolveInstallmentCore(m, {
+      totalStated,
       scheduledTransaction,
       splits,
       loanAccount,
       asOfDate,
       purpose,
     });
+  }
+
+  /**
+   * The schedules among `scheduleIds` that are an Interest Only mortgage's
+   * linked repayment: their next occurrence is priced, never the template's
+   * stored figure.
+   */
+  async interestOnlyScheduleIds(
+    userId: string,
+    scheduleIds: string[],
+  ): Promise<Set<string>> {
+    if (scheduleIds.length === 0) return new Set();
+    const loans = await withScopedDb(this.dataSource, (m) =>
+      m.getRepository(Account).find({
+        where: {
+          userId,
+          accountType: AccountType.MORTGAGE,
+          mortgageType: "INTEREST_ONLY",
+          scheduledTransactionId: In(scheduleIds),
+        },
+      }),
+    );
+    return new Set(loans.map((a) => a.scheduledTransactionId as string));
   }
 
   async findLoanAccountFromSplits(

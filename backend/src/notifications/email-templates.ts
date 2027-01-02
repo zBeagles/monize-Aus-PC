@@ -174,6 +174,8 @@ interface MortgageReminderData {
   name: string;
   termEndDate: string;
   daysUntilRenewal: number;
+  /** The mortgage's repayment schedule ends with this period. */
+  repaymentsStop?: boolean;
 }
 
 export function mortgageReminderTemplate(
@@ -187,7 +189,7 @@ export function mortgageReminderTemplate(
     .map(
       (m) =>
         `<tr>
-          <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(m.name)}</td>
+          <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(m.name)}${m.repaymentsStop ? `<br><span style="color: #6b7280; font-size: 13px;">${t("emails.mortgageReminder.repaymentsStop", "Scheduled repayments stop at the end of this period")}</span>` : ""}</td>
           <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(m.termEndDate)}</td>
           <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; color: ${m.daysUntilRenewal <= 30 ? "#dc2626" : "#d97706"}; font-weight: 500;">${m.daysUntilRenewal === 1 ? t("emails.mortgageReminder.daysRemainingOne", "1 day") : t("emails.mortgageReminder.daysRemainingMany", `${m.daysUntilRenewal} days`, { count: m.daysUntilRenewal })}</td>
         </tr>`,
@@ -198,7 +200,7 @@ export function mortgageReminderTemplate(
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
       <h2 style="color: #1f2937;">${t("emails.mortgageReminder.heading", "Mortgage Rate Term Reminder")}</h2>
       <p style="color: #374151;">${t("emails.mortgageReminder.greeting", `Hi ${safeName},`, { name: safeName })}</p>
-      <p style="color: #374151;">${mortgages.length === 1 ? t("emails.mortgageReminder.introOne", "You have 1 mortgage whose current rate term ends soon. Contact your lender before it ends to arrange your next rate or renewal:") : t("emails.mortgageReminder.introMany", `You have ${mortgages.length} mortgages whose current rate term ends soon. Contact your lender before each one ends to arrange the next rate or renewal:`, { count: mortgages.length })}</p>
+      <p style="color: #374151;">${mortgages.length === 1 ? t("emails.mortgageReminder.introOne", "You have 1 mortgage whose fixed-rate period ends soon. Extend the period or move to a new mortgage:") : t("emails.mortgageReminder.introMany", `You have ${mortgages.length} mortgages whose fixed-rate period ends soon. Extend each period or move to a new mortgage:`, { count: mortgages.length })}</p>
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0; border: 1px solid #e5e7eb; border-radius: 8px;">
         <thead>
           <tr style="background: #f3f4f6;">

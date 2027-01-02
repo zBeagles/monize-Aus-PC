@@ -188,6 +188,9 @@ const ACCOUNT_UNDO_DERIVED_FIELDS = [
 const LOAN_TEMPLATE_FIELDS = [
   "mortgageType",
   "prepaymentMode",
+  "interestOnlyMonths",
+  "termMonths",
+  "termEndDate",
   "amortizationMonths",
   "originalPrincipal",
   "paymentAmount",
@@ -705,6 +708,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "date_acquired",
     "mortgage_type",
     "prepayment_mode",
+    "interest_only_months",
     "term_months",
     "term_end_date",
     "amortization_months",

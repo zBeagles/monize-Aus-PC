@@ -79,7 +79,7 @@ const mockGetRateChanges = vi.fn();
 // No offset account unless a case links one (docs/specs/loan-offset-accounts.md).
 vi.mock('@/lib/loan-offset', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/loan-offset')>()),
-  fetchLoanOffsetBalance: vi.fn().mockResolvedValue(0),
+  fetchTodayProjectionFacts: vi.fn().mockResolvedValue({ offsetBalance: 0 }),
 }));
 vi.mock('@/lib/loan-rate-changes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/loan-rate-changes')>()),
@@ -831,7 +831,7 @@ describe('DebtPayoffTimelineReport', () => {
       const { exportToPdf } = await import('@/lib/pdf-export');
       const call = vi.mocked(exportToPdf).mock.calls.at(-1)![0];
       const paymentCell = call.tableData!.rows[0][4];
-      expect(paymentCell).toMatch(/^\$500\S*, due \S*2026; final payment \$300,?500\S*, due \S*2055$/);
+      expect(paymentCell).toMatch(/^\$510\S*, due \S*2026; final payment \$300,?493\S*, due \S*2055$/);
     } finally {
       vi.useRealTimers();
     }

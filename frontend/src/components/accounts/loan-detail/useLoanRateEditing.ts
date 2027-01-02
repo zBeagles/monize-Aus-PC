@@ -1,5 +1,6 @@
 'use client';
 
+import { mortgageTypeOf, storesConstantPayment } from '@/lib/mortgage-type';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -124,6 +125,9 @@ export function useLoanRateEditing(account: Account, onChanged: () => void) {
     useState<ScheduledPaymentPreview | null>(null);
 
   const isMortgage = account.accountType === 'MORTGAGE';
+  // A mortgage whose method states every installment takes no typed payment.
+  const derivesPayment =
+    isMortgage && !!account.mortgageType && !storesConstantPayment(mortgageTypeOf(account));
 
   const openAdd = () => {
     setForm(emptyForm());
@@ -288,6 +292,7 @@ export function useLoanRateEditing(account: Account, onChanged: () => void) {
 
   return {
     isMortgage,
+    derivesPayment,
     currencySymbol: getCurrencySymbol(account.currencyCode),
     // header actions
     openAdd,

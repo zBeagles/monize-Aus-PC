@@ -424,6 +424,10 @@ export class Account {
   @Column({ type: "integer", name: "term_months", nullable: true })
   termMonths: number | null;
 
+  /** INTEREST_ONLY only; see docs/specs/loan-period-reversion.md. */
+  @Column({ type: "int", name: "interest_only_months", nullable: true })
+  interestOnlyMonths: number | null;
+
   @Column({ type: "date", name: "term_end_date", nullable: true })
   termEndDate: string | null;
 

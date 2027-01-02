@@ -14,8 +14,14 @@
  */
 
 import { interestBearingDebt } from "./dated-offset-balance.util";
+import {
+  constantBalanceDailyInterest,
+  daysBetween,
+  previousInstalmentDate,
+} from "../loan-installments/interest-accrual.util";
 import { BadRequestException } from "@nestjs/common";
 import { roundMoney } from "../common/round.util";
+import { calculatePaymentAmount } from "./annuity-payment.util";
 import { ensureYMD } from "../common/recurrence";
 import { tr } from "../i18n/translate";
 import {
@@ -31,6 +37,25 @@ import {
   periodsPerYearForStoredFrequency,
 } from "./payment-frequency.util";
 
+/**
+ * An Interest Only period's interest where no ledger accrual is at hand (the
+ * first installment, a preview, the bullet): `bearing` held for the days of
+ * the one cadence ending on `dueDate`, at annual rate / 365.
+ */
+export function interestOnlyPeriodInterest(
+  bearing: number,
+  annualRate: number,
+  frequency: string,
+  dueDate: string,
+): number {
+  const from = previousInstalmentDate(frequency, dueDate) as string;
+  return constantBalanceDailyInterest(
+    bearing,
+    annualRate,
+    daysBetween(from, dueDate),
+  );
+}
+
 /** The account columns the method installment reads. */
 export interface MortgageMethodTerms {
   prepaymentMode?: PrepaymentMode | null;
@@ -39,6 +64,8 @@ export interface MortgageMethodTerms {
   amortizationMonths?: number | null;
   paymentStartDate?: Date | string | null;
   paymentFrequency?: string | null;
+  /** INTEREST_ONLY only: months of interest alone from payment 1. */
+  interestOnlyMonths?: number | null;
 }
 
 /** A term a non-annuity method cannot be priced without (spec section 8). */
@@ -89,6 +116,23 @@ export function scheduledPaymentCount(
   }
   const count = Math.round((months * periodsPerYear) / 12);
   return count >= 1 ? count : null;
+}
+
+/**
+ * How many of the first scheduled payments are interest alone, or null for a
+ * mortgage with no interest-only period (interest only for the whole term).
+ */
+export function interestOnlyPaymentCount(
+  terms: Pick<MortgageMethodTerms, "interestOnlyMonths" | "paymentFrequency">,
+): number | null {
+  const months = Number(terms.interestOnlyMonths);
+  const periodsPerYear = periodsPerYearForStoredFrequency(
+    terms.paymentFrequency,
+  );
+  if (!Number.isFinite(months) || months <= 0 || periodsPerYear === null) {
+    return null;
+  }
+  return Math.round((months * periodsPerYear) / 12);
 }
 
 /**
@@ -201,7 +245,8 @@ export function linearResidueBound(count: number): number {
  * - LINEAR, LOWER_INSTALLMENT: `roundMoney(debt / remaining)`, the whole debt
  *   on the last scheduled payment;
  * - INTEREST_ONLY: 0, and the whole debt on the last scheduled payment (the
- *   bullet).
+ *   bullet). With an interest-only period, 0 during it and then the annuity
+ *   payment of the debt over the remaining payments, less the interest.
  *
  * Past the term end (`remaining <= 0`, an overdue schedule) every method
  * prices the whole debt: nothing is left to spread it over.
@@ -213,12 +258,20 @@ export function methodPrincipal(input: {
   constantPrincipal: number;
   remaining: number;
   count: number;
+  /** Set only for an INTEREST_ONLY mortgage with an interest-only period. */
+  interestOnly?: { payments: number; periodicRate: number } | null;
 }): number {
   const debt = roundMoney(input.debt);
   if (debt <= 0) return 0;
   if (input.remaining <= 0) return debt;
   if (input.method === "INTEREST_ONLY") {
-    return input.remaining <= 1 ? debt : 0;
+    if (input.remaining <= 1) return debt;
+    const period = input.interestOnly;
+    const paymentNumber = input.count - input.remaining + 1;
+    if (!period || paymentNumber <= period.payments) return 0;
+    const rate = period.periodicRate;
+    const payment = calculatePaymentAmount(debt, rate, input.remaining);
+    return Math.min(debt, roundMoney(payment - roundMoney(debt * rate)));
   }
   if (input.mode === "LOWER_INSTALLMENT") {
     return input.remaining <= 1 ? debt : roundMoney(debt / input.remaining);
@@ -285,6 +338,18 @@ export function assertMortgageMethodTerms(
     );
   }
   const missing = missingMethodTerms(type, terms);
+  if (
+    missing.length === 0 &&
+    amortizationMethodFor(type) === "INTEREST_ONLY" &&
+    Number(terms.interestOnlyMonths) > Number(terms.amortizationMonths)
+  ) {
+    throw new BadRequestException(
+      tr(
+        "errors.accounts.mortgageInterestOnlyPeriodTooLong",
+        "The interest-only period cannot be longer than the loan term",
+      ),
+    );
+  }
   if (missing.length > 0) {
     const fields = missing.join(", ");
     throw new BadRequestException(
@@ -306,6 +371,9 @@ export function assertMortgageMethodTerms(
  * charged on and leaves the method's principal alone
  * (`docs/specs/loan-offset-accounts.md` section 4).
  *
+ * An installment inside an interest-only period without an `interestOverride`
+ * charges the days of its period (`interestOnlyPeriodInterest`), never a monthly figure.
+ *
  * Null for an annuity type, or when a term is missing: the caller declines
  * (spec section 8) rather than pricing a guess.
  */
@@ -326,6 +394,8 @@ export function nonAnnuityInstallment(
   if (count === null || remaining === null) return null;
   const constantPrincipal =
     method === "LINEAR" ? (constantLinearPrincipal(terms) ?? 0) : 0;
+  const interestOnly = interestOnlyPaymentCount(terms);
+  const bearing = interestBearingDebt(Math.max(0, debt), offsetBalance);
   return {
     principal: methodPrincipal({
       method,
@@ -334,13 +404,62 @@ export function nonAnnuityInstallment(
       constantPrincipal,
       remaining,
       count,
+      interestOnly:
+        interestOnly === null ? null : { payments: interestOnly, periodicRate },
     }),
     interest:
       interestOverride !== undefined
         ? interestOverride
-        : roundMoney(
-            interestBearingDebt(Math.max(0, debt), offsetBalance) *
-              periodicRate,
-          ),
+        : method === "INTEREST_ONLY" && inInterestOnlyPeriod(terms, asOfDate)
+          ? interestOnlyPeriodInterest(
+              bearing,
+              periodicRate *
+                (periodsPerYearForStoredFrequency(
+                  terms.paymentFrequency,
+                ) as number) *
+                100,
+              terms.paymentFrequency as string,
+              asOfDate,
+            )
+          : roundMoney(bearing * periodicRate),
   };
+}
+
+/**
+ * Whether the installment due on `dueDate` is an Interest Only mortgage's
+ * interest alone: inside the interest-only period, or any payment when there
+ * is none. A calendar that cannot be read counts as inside it.
+ */
+export function inInterestOnlyPeriod(
+  terms: MortgageMethodTerms,
+  dueDate: string,
+): boolean {
+  const payments = interestOnlyPaymentCount(terms);
+  if (payments === null) return true;
+  const number = calendarPaymentNumber(terms, dueDate);
+  return number === null || number <= payments;
+}
+
+/**
+ * Whether the installment due on `dueDate` is paid as exactly its period's
+ * interest (spec section 5.7): an Interest Only mortgage inside its
+ * interest-only period, the final payment (the bullet) excepted. Such a bill
+ * is re-derived when it posts instead of re-dividing the stored total.
+ */
+export function paysInterestOnly(
+  account: MortgageMethodTerms & {
+    accountType: string;
+    mortgageType: MortgageType;
+  },
+  dueDate: string,
+): boolean {
+  if (
+    account.accountType !== "MORTGAGE" ||
+    account.mortgageType !== "INTEREST_ONLY" ||
+    !inInterestOnlyPeriod(account, dueDate)
+  ) {
+    return false;
+  }
+  const remaining = remainingScheduledPayments(account, dueDate);
+  return remaining !== null && remaining > 1;
 }

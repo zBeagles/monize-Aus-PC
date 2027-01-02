@@ -108,13 +108,26 @@ As you fill in the loan amount, interest rate, payment, frequency, and first pay
 | Field | Description |
 |-------|-------------|
 | **Mortgage Type** | **Principal and Interest** -- the repayment is the same every period while the rate is, for both variable and fixed rate home loans; **Fixed Principal (Reducing Repayments)** -- the principal part is the same every period and the total falls; **Interest Only** -- you pay only interest and the balance is repaid at the end |
-| **Fixed-Rate Period** | How long the interest rate is fixed, entered as years plus months; Monize can remind you before it ends |
+| **Fixed-Rate Period** | How long the interest rate is fixed, entered as years plus months. Scheduled repayments stop when it ends (see below), and Monize can remind you beforehand |
+| **Interest-only period** | Interest Only mortgages only: how many months from the first payment you pay interest alone. Leave blank to pay interest only for the whole loan term |
 | **Loan Term** | The full life of the loan, entered as years plus months |
 | **Payment Frequency** | Monthly, Twice a Month (15th and month end), Fortnightly, Accelerated Fortnightly, Weekly, or Accelerated Weekly. The accelerated frequencies are for principal and interest mortgages only |
 | **First Payment Date**, **Payment From Account**, **Interest Category** | Same as for loans |
 | **What an Extra Repayment Does** | Linear mortgages only: whether an extra repayment shortens the term or lowers the installment |
 
 ![The New Account form for a mortgage, with its Mortgage Details](images/account-form-mortgage.png)
+
+#### When a fixed-rate period ends
+
+The scheduled repayment stops at the end of the **Fixed-Rate Period**. Nothing converts to a variable rate by itself: the debt is still owed, and the mortgage's page shows how much. Either extend the period (or clear it) on the account, which resumes the repayments, or move the debt to a new mortgage. The period always counts from the first payment: to extend a 3-year period by 3 years, enter 6. Clearing it restores repayments to the end of the loan term. Resumed repayments start at the next due date from today, and nothing is posted for the months in between. A mortgage whose period was still running when this was introduced takes the end date automatically; one whose period had already ended is left as it was until you change its period.
+
+#### Interest-only repayments
+
+An interest-only repayment is the interest on what you owe for the days in that period, so you never type it in. It changes from month to month: on 300,000 at 6%, a 31-day period costs 1,528.77 and a 28-day period 1,380.82. In [Bills & Deposits](bills-and-deposits.md) the amount of the linked payment is read-only, and a rate change takes no new payment amount. To change what you pay, change the interest rate or the loan (an extra principal line is still yours to add). Posting the repayment, by hand or automatically, takes exactly that interest on your balance at the time, so no principal moves if the balance or an offset account changed. When you post a repayment you can still record what actually left your account.
+
+#### When an interest-only period ends
+
+After the **Interest-only period**, each repayment is principal and interest over the rest of the loan term, worked out from the balance and rate at the time. For example, 300,000 over 30 years at 6% costs between about 1,380 and 1,530 a month for 5 years of interest only, then about 1,930 a month. The period cannot be longer than the loan term.
 
 Not sure which type you have? Click **Not sure? Enter a few installments**, copy two or three consecutive installments from a statement, and click **Suggest a Type**; Monize explains its suggestion, and **Use This Type** applies it.
 
@@ -141,9 +154,9 @@ Each fee becomes its own line of the scheduled mortgage payment, and the payment
 
 Each loan and mortgage has an **Interest Calculation** setting, in its details beside **Interest Recording**. **Daily (recommended)** is the default, and every existing loan uses it. Interest is worked out for every day at the annual rate divided by 365, on that day's balance less any [offset](#offset-accounts), and the days are added up and charged at each repayment. The year is always 365 days, even in a leap year. A repayment lowers the balance from the day it is made, so the repayment's own day counts toward the next period. The interest is rounded once per repayment.
 
-**Once per repayment (monthly method)** works the interest out one time per repayment, at the annual rate divided by the number of repayments a year, on the balance on the repayment date.
+**Interest Only mortgages are always charged by the day**, so they have no choice to make here. **Once per repayment (monthly method)** works the interest out one time per repayment, at the annual rate divided by the number of repayments a year, on the balance on the repayment date.
 
-With the daily method a longer month costs more interest than a shorter one. For example, at 6% a year with $150,000 owing after offsets, a 31-day period charges $764.38 and a 28-day period $690.41. The payoff projection, the overpayment simulator, the amortisation report and the debt payoff timeline use the same setting. Projections assume the balance stays the same between repayments; each real repayment is priced from your actual daily balances, so money moving in and out of an offset account is counted for the days it was there. The first projected repayment, and the previews on the setup and rate-update dialogs, use the monthly figure because they have no earlier repayment date to count from.
+With the daily method a longer month costs more interest than a shorter one. For example, at 6% a year with $150,000 owing after offsets, a 31-day period charges $764.38 and a 28-day period $690.41. The payoff projection, the overpayment simulator, the amortisation report and the debt payoff timeline use the same setting. Projections assume the balance stays the same between repayments; each real repayment is priced from your actual daily balances, so money moving in and out of an offset account is counted for the days it was there. The first projected repayment, and the previews on the setup and rate-update dialogs, use the monthly figure because they have no earlier repayment date to count from. An Interest Only mortgage is the exception: its first repayment and its previews count the days of one repayment period ending on the due date.
 
 ### Offset Accounts
 

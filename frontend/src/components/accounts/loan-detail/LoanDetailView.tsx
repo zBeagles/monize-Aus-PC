@@ -9,6 +9,7 @@ import {
   type MutableRefObject,
 } from 'react';
 import { useTranslations } from 'next-intl';
+import { RepaymentsStopNotice } from './RepaymentsStopNotice';
 import { LoanSummaryCards } from '@/components/accounts/loan-detail/LoanSummaryCards';
 import { AmortizationScheduleTable } from '@/components/accounts/loan-detail/AmortizationScheduleTable';
 import { OverpaymentSimulator } from '@/components/accounts/loan-detail/OverpaymentSimulator';
@@ -445,6 +446,11 @@ export function LoanDetailView({
 
   return (
     <div className="space-y-6" ref={viewRef}>
+      <RepaymentsStopNotice
+        input={projectionInput}
+        currencyCode={account.currencyCode}
+        todayYmd={todayYmd}
+      />
       <LoanSummaryCards
         account={account}
         offsetBalance={projectionInput?.offsetBalance ?? 0}

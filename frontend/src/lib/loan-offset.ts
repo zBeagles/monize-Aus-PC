@@ -33,22 +33,35 @@ export function interestBearingBalance(
 }
 
 /**
- * The offset a TODAY-anchored projection charges interest net of: what the
- * loan's offset accounts hold, read from the same server answer the
- * bill-anchored surfaces use, without its bill date or debt. The surface
- * still projects from today's balance; only the interest basis moves.
+ * What a TODAY-anchored projection takes from the server's anchor answer: what
+ * the loan's offset accounts hold and where its payment schedule ends. Without
+ * the bill date or debt, so the surface still projects from today's balance.
  */
-export async function fetchLoanOffsetBalance(accountId: string): Promise<number> {
+export async function fetchTodayProjectionFacts(
+  accountId: string,
+): Promise<{ offsetBalance: number; scheduleEndDate?: string }> {
   const { scheduledTransactionsApi } = await import('@/lib/scheduled-transactions');
   const answer = await scheduledTransactionsApi.getLoanProjectionAnchor(accountId);
-  return answer.offsetBalance ?? 0;
+  return {
+    offsetBalance: answer.offsetBalance ?? 0,
+    ...(answer.scheduleEndDate ? { scheduleEndDate: answer.scheduleEndDate } : {}),
+  };
 }
 
-/** A today-anchored anchor carrying only the offset (`fetchLoanOffsetBalance`). */
-export function offsetOnly(offsetBalance: number): {
+/** A today-anchored anchor: the offset and the schedule's end, no bill date or debt. */
+export function offsetOnly(
+  offsetBalance: number,
+  scheduleEndDate?: string,
+): {
   nextDueDate: null;
   debt: null;
   offsetBalance: number;
+  scheduleEndDate?: string;
 } {
-  return { nextDueDate: null, debt: null, offsetBalance };
+  return {
+    nextDueDate: null,
+    debt: null,
+    offsetBalance,
+    ...(scheduleEndDate ? { scheduleEndDate } : {}),
+  };
 }

@@ -145,6 +145,7 @@ describe("NetWorthService", () => {
     dateAcquired: null,
     mortgageType: "ANNUITY",
     prepaymentMode: null,
+    interestOnlyMonths: null,
     termMonths: null,
     termEndDate: null,
     amortizationMonths: null,

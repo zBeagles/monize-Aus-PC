@@ -69,6 +69,7 @@
     "mortgageRequiredFields": "Mortgage accounts require mortgagePaymentFrequency, paymentStartDate, sourceAccountId, and amortizationMonths",
     "mortgageRequiresInterestRate": "Mortgage accounts require an interest rate",
     "mortgageMethodAccelerated": "Accelerated payment frequencies apply only to principal and interest mortgages; a {{ type }} mortgage cannot be paid {{ frequency }}",
+    "mortgageInterestOnlyPeriodTooLong": "The interest-only period cannot be longer than the loan term",
     "mortgageMethodRequiresTerms": "A {{ type }} mortgage requires {{ fields }}",
     "mortgageMethodPaymentMismatch": "The payment amount must be this {{ type }} mortgage's first installment plus any extra principal, which the server derives from the debt, the rate and the amortization; preview it again",
     "paymentFrequencyUnsupported": "A {frequency} payment frequency cannot be scheduled",
@@ -676,6 +677,7 @@
     "yearRangeReversed": "The start year {{ startYear }} is after the end year {{ endYear }}"
   },
   "scheduled": {
+    "interestOnlyRepaymentLocked": "The repayment of an Interest Only mortgage is the interest for each period and cannot be typed in. Change the interest rate or the loan instead.",
     "notTransferAndInvestment": "A scheduled transaction cannot be both a transfer and an investment",
     "sameSourceAndDestination": "Source and destination accounts must be different",
     "requiresBrokerageAccount": "Scheduled investment transactions require a brokerage account",

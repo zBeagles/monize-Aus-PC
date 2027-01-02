@@ -333,7 +333,8 @@
     "estimateTooltipTransfer": "Work out each occurrence's amount from the last 24 months of transfers to this account. When the account owes more than that, the payment is raised to match: on a credit card with statement settlement and due days, the payment for the statement that closed and the one for the open cycle; otherwise the next payment. You can still change any occurrence, and you confirm the amount when you post it.",
     "estimateDelegateDisabled": "Only the owner can turn the estimate on or off: it reads the payments in all of the owner's accounts.",
     "estimatedAmountNote": "Auto-calculated from payment history. {detail}",
-    "autoPostDisabledEstimate": "An estimated amount is confirmed when you post it, so it is not posted automatically."
+    "autoPostDisabledEstimate": "An estimated amount is confirmed when you post it, so it is not posted automatically.",
+    "interestOnlyRepaymentNote": "An Interest Only repayment is the interest for each period, so it changes with the number of days and cannot be typed in."
   },
   "postTransaction": {
     "minSplits": "Split transactions require at least 2 splits",

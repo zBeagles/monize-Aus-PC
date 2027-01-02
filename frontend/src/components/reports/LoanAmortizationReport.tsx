@@ -1,5 +1,6 @@
 'use client';
 
+import { RepaymentsStopNotice } from '@/components/accounts/loan-detail/RepaymentsStopNotice';
 import { useState, useMemo, Fragment } from 'react';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { format, parseISO } from 'date-fns';
@@ -279,6 +280,20 @@ export function LoanAmortizationReport() {
             todayYmd,
           )
         : { annualRate: null, payment: null, paymentDate: null, finalPayment: null },
+    [selectedAccount, history, rateChanges, projectionAnchor, todayYmd],
+  );
+
+  const projectionForNotice = useMemo(
+    () =>
+      selectedAccount && history
+        ? buildLoanProjectionInput(
+            selectedAccount,
+            history,
+            rateChanges,
+            projectionAnchor,
+            todayYmd,
+          )
+        : null,
     [selectedAccount, history, rateChanges, projectionAnchor, todayYmd],
   );
 
@@ -625,6 +640,12 @@ export function LoanAmortizationReport() {
           </div>
         </div>
       )}
+
+      <RepaymentsStopNotice
+        input={projectionForNotice}
+        currencyCode={selectedAccount?.currencyCode ?? ''}
+        todayYmd={todayYmd}
+      />
 
       {/* Payment History Table -- withheld while this loan's history failed to
           load, so an empty schedule is never mistaken for a loan that has made

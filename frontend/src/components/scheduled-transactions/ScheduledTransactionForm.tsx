@@ -30,6 +30,7 @@ import { SwapTransferDirectionButton } from '@/components/transactions/SwapTrans
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
 import { CurrencyPickerButton } from '@/components/transactions/CurrencyPickerButton';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+import { paysInterestOnly } from '@/lib/mortgage-installment';
 import { estimateEntryOn } from '@/lib/scheduled-effective-amount';
 import { useAmountEstimateText } from './useAmountEstimateText';
 import { useAuthStore } from '@/store/authStore';
@@ -286,6 +287,17 @@ export function ScheduledTransactionForm({
     scheduledTransaction?.tagIds || templateTransaction?.tags?.map(t => t.id) || []
   );
   const [showTagForm, setShowTagForm] = useState(false);
+
+  // An Interest Only mortgage's repayment is the interest of each period: the
+  // server refuses a typed one, so the field is read-only.
+  const repaymentLocked = accounts.some(
+    (a) =>
+      !!scheduledTransaction &&
+      a.scheduledTransactionId === scheduledTransaction.id &&
+      a.accountType === 'MORTGAGE' &&
+      a.mortgageType === 'INTEREST_ONLY' &&
+      paysInterestOnly(a, scheduledTransaction.nextDueDate.split('T')[0]),
+  );
 
   // Determine initial mode
   const getInitialMode = (): ScheduledTransactionMode => {
@@ -2169,7 +2181,13 @@ export function ScheduledTransactionForm({
               value={watchedAmount}
               onChange={(value) => setValue('amount', value ?? 0, { shouldValidate: true })}
               error={errors.amount?.message}
+              disabled={repaymentLocked}
             />
+            {repaymentLocked && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {t('form.interestOnlyRepaymentNote')}
+              </p>
+            )}
           </div>
 
           {/* Row 4: Reference Number, Description */}

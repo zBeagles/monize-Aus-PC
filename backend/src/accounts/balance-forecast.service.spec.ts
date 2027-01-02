@@ -85,6 +85,7 @@ describe("BalanceForecastService", () => {
           provide: ScheduledTransactionLoanService,
           useValue: {
             projectLoanOccurrencesMany: jest.fn().mockResolvedValue(new Map()),
+            interestOnlyScheduleIds: jest.fn().mockResolvedValue(new Set()),
           },
         },
         ScheduledEffectiveAmountService,

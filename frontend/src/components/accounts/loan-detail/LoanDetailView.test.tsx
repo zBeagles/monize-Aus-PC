@@ -198,8 +198,8 @@ describe('LoanDetailView', () => {
       }),
     );
     const summary = screen.getByTestId('summary');
-    expect(summary).toHaveTextContent(/installment:500@\s*\d{4}-\d{2}-\d{2}/);
-    expect(summary).toHaveTextContent('final:300500@2053-12-01');
+    expect(summary).toHaveTextContent(/installment:509\.59@\s*\d{4}-\d{2}-\d{2}/);
+    expect(summary).toHaveTextContent('final:300493.15@2053-12-01');
     expect(screen.getByTestId('simulator')).toBeInTheDocument();
   });
 });

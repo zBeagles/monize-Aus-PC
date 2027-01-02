@@ -14,6 +14,7 @@ import {
   ValidateNested,
   IsArray,
   ArrayMaxSize,
+  IsInt,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -364,6 +365,17 @@ export class CreateAccountDto {
   @IsOptional()
   @IsIn(MORTGAGE_TYPES)
   mortgageType?: MortgageType;
+
+  @ApiPropertyOptional({
+    example: 60,
+    description:
+      "INTEREST_ONLY mortgages only: months from the first payment during which the repayment is interest alone; principal and interest over the remaining term after it. Null or absent is interest only for the whole term.",
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1200)
+  interestOnlyMonths?: number | null;
 
   @ApiPropertyOptional({
     example: "SHORTEN_TERM",

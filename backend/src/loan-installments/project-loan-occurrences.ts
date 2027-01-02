@@ -1,3 +1,4 @@
+import { SlotCalendarSchedule } from "./occurrence-slots";
 import { Account, AccountType } from "../accounts/entities/account.entity";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { ScheduledTransactionSplit } from "../scheduled-transactions/entities/scheduled-transaction-split.entity";
@@ -12,7 +13,7 @@ import {
   OccurrenceScheduleInput,
 } from "../common/scheduled-occurrences";
 import { ensureYMD } from "../common/recurrence";
-import { daysBetween, previousInstalmentDate } from "./interest-accrual.util";
+import { daysBetween } from "./interest-accrual.util";
 import { currencyMinorUnitDecimals } from "../common/currency-minor-unit.util";
 import {
   FIAT_MONEY_DECIMALS,
@@ -34,6 +35,7 @@ import {
   RateTimelineRow,
   isDebtRetired,
   LoanFeeLine,
+  accrualPeriodStart,
 } from "./price-installment";
 import { LoanFeeTerms } from "./loan-fees";
 
@@ -133,9 +135,14 @@ export type LoanOccurrenceOverride = Pick<
 >;
 
 export interface ProjectLoanOccurrencesInput {
+  /**
+   * An interest-only bill's next occurrence: its period's interest read from
+   * the ledger, so the figure shown is the figure posted.
+   */
+  cursorAccruedInterest?: number;
   readonly schedule: Pick<
     ScheduledTransaction,
-    "amount" | "frequency" | "currencyCode"
+    "id" | "amount" | "frequency" | "startDate" | "currencyCode"
   >;
   /** The stored template lines. */
   readonly splits: ScheduledTransactionSplit[];
@@ -288,6 +295,20 @@ export function loanProjectionOccurrences<O extends OccurrenceOverrideInput>(
   );
 }
 
+/** The schedule's calendar as it stands when `slot` is the next to post. */
+export function projectionCalendarOf(
+  schedule: Pick<ScheduledTransaction, "startDate" | "frequency">,
+  slot: string,
+): SlotCalendarSchedule {
+  return {
+    startDate: schedule.startDate,
+    nextDueDate: slot as unknown as ScheduledTransaction["nextDueDate"],
+    frequency: schedule.frequency,
+    endDate: null,
+    occurrencesRemaining: null,
+  };
+}
+
 export function projectLoanOccurrences(
   input: ProjectLoanOccurrencesInput,
 ): LoanOccurrenceProjection {
@@ -397,14 +418,15 @@ export function projectLoanOccurrences(
   const cadenceKnown = periodsPerYearForStoredFrequency(frequency) !== null;
   let firstUnknownSlot: string | null = null;
   let precedingSlot: string | null = null;
-  // Days the interest of the instalment at `date` accrues over: since the
-  // previous slot, or one cadence back for the first (spec: daily interest).
-  // The projection holds the balance over the period.
-  const periodDaysTo = (
-    previousSlot: string | null,
-    date: string,
-  ): number | undefined => {
-    const from = previousSlot ?? previousInstalmentDate(frequency, date);
+  // Days the interest of the instalment at `date` accrues over, from the
+  // start the posting of that slot reads. The projection holds the balance
+  // over the period.
+  const periodDaysTo = (date: string): number | undefined => {
+    const from = accrualPeriodStart(
+      projectionCalendarOf(schedule, date),
+      frequency,
+      date,
+    );
     return from === null ? undefined : daysBetween(from, date);
   };
 
@@ -461,7 +483,7 @@ export function projectLoanOccurrences(
           debt: debtSlot,
           offsetBalance: offsetAt(originalDate),
           annualRate: rateAtSlot,
-          periodDays: periodDaysTo(previous, originalDate),
+          periodDays: periodDaysTo(originalDate),
           loanAccount,
           template: templateOf(chainExtra, chainFees),
           templateAmount: chainAmount,
@@ -607,7 +629,14 @@ export function projectLoanOccurrences(
       debt: debtDue,
       offsetBalance: offsetAt(dueDate),
       annualRate: rateAtDue,
-      periodDays: periodDaysTo(previous, originalDate),
+      periodDays: periodDaysTo(originalDate),
+      // The next occurrence charges the ledger day by day, as `post()` does.
+      accruedInterest: isCursor ? input.cursorAccruedInterest : undefined,
+      derivedTotalSlot:
+        statedAmount === null &&
+        loanAccount.scheduledTransactionId === schedule.id
+          ? originalDate
+          : undefined,
       loanAccount,
       template: templateOf(chainExtra, chainFees),
       templateAmount: statedAmount ?? chainAmount,

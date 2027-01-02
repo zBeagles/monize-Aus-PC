@@ -13,7 +13,7 @@ import {
   RATE_CHANGE_ACCOUNT_TYPES,
 } from '@/lib/loan-rate-changes';
 import { generateLoanSchedule } from '@/lib/loan-schedule';
-import { fetchLoanOffsetBalance, offsetOnly } from '@/lib/loan-offset';
+import { fetchTodayProjectionFacts, offsetOnly } from '@/lib/loan-offset';
 import { deriveLoanFigures, type LoanFigures } from '@/lib/loan-figures';
 import { createLogger } from '@/lib/logger';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
@@ -73,6 +73,7 @@ interface LoanSourceData {
   rateChanges: LoanRateChange[];
   /** What the loan's offset accounts hold (`fetchLoanOffsetBalance`). */
   offsetBalance: number;
+  scheduleEndDate?: string;
 }
 
 /**
@@ -109,12 +110,12 @@ export function useLoanProjection(account: Account, refreshKey = 0): LoanProject
       try {
         // The interest fetch needs the loan's configured interest category and
         // source account, so it takes the account rather than just its id.
-        const [transactions, interestTransactions, rateChanges, offsetBalance] =
+        const [transactions, interestTransactions, rateChanges, projectionFacts] =
           await Promise.all([
             fetchAllAccountTransactions(accountId),
             fetchLoanInterestTransactions(account),
             loanRateChangesApi.getAll(accountId),
-            fetchLoanOffsetBalance(accountId),
+            fetchTodayProjectionFacts(accountId),
           ]);
         if (cancelled) return;
         setData({
@@ -122,7 +123,8 @@ export function useLoanProjection(account: Account, refreshKey = 0): LoanProject
           transactions,
           interestTransactions,
           rateChanges,
-          offsetBalance,
+          offsetBalance: projectionFacts.offsetBalance,
+          scheduleEndDate: projectionFacts.scheduleEndDate,
         });
         // A success retires this account's earlier failure, and only this
         // account's: the failure describes a request that has now been answered,
@@ -197,7 +199,7 @@ export function useLoanProjection(account: Account, refreshKey = 0): LoanProject
       account,
       history,
       data.rateChanges,
-      offsetOnly(data.offsetBalance),
+      offsetOnly(data.offsetBalance, data.scheduleEndDate),
       todayYmd,
     );
     // Today-anchored, with the offset accounts' money taken off the balance
@@ -206,7 +208,7 @@ export function useLoanProjection(account: Account, refreshKey = 0): LoanProject
       account,
       history,
       data.rateChanges,
-      offsetOnly(data.offsetBalance),
+      offsetOnly(data.offsetBalance, data.scheduleEndDate),
       todayYmd,
     );
     const baseline = projectionInput ? generateLoanSchedule(projectionInput) : null;

@@ -1229,6 +1229,7 @@ describe("priceInstallment", () => {
       ledgerDebt = debt;
       const result = await resolveInstallmentCore(m(), {
         scheduledTransaction: {
+          id: "sched-1",
           amount: template.amount,
           frequency: "MONTHLY",
           startDate,

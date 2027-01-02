@@ -346,7 +346,7 @@
     },
     "rateChangesLoanDetailsLink": "Record rate changes in <link>Loan Details</link>.",
     "termLength": "Fixed-Rate Period",
-    "termLengthHelp": "How long your interest rate is fixed, for example 3 years. Monize can remind you before it ends. Leave at 0 years and 0 months for a variable rate.",
+    "termLengthHelp": "How long your interest rate is fixed, counted from the first payment: to extend a 3-year period by 3 years, enter 6. Scheduled repayments stop when it ends, and Monize can remind you beforehand. Leave at 0 years and 0 months for a variable rate.",
     "amortizationPeriod": "Loan Term",
     "years": "Years",
     "months": "Months",
@@ -360,7 +360,8 @@
       "label": "Interest Calculation",
       "help": "Daily works out interest each day (annual rate divided by 365) on the balance less any offset, and charges it at each repayment. Monthly works it out once per repayment.",
       "DAILY": "Daily (recommended)",
-      "MONTHLY": "Once per repayment (monthly method)"
+      "MONTHLY": "Once per repayment (monthly method)",
+      "interestOnly": "An Interest Only mortgage is always charged interest by the day."
     },
     "interestBookingMode": {
       "label": "Interest Recording",
@@ -474,7 +475,9 @@
         "cancel": "Cancel",
         "use": "Edit Account With This Type"
       }
-    }
+    },
+    "interestOnlyPeriod": "Interest-only period (months)",
+    "interestOnlyPeriodHelp": "Months of interest-only repayments from the first payment; principal and interest after that. Leave blank for interest only over the whole loan term."
   },
   "assetFields": {
     "title": "Asset Value Change Settings",
@@ -863,6 +866,10 @@
           "retry": "Try again"
         }
       }
+    },
+    "repaymentsStop": {
+      "upcoming": "Repayments stop on {date}, when the fixed-rate period ends, with {amount} still owed. Extend the fixed-rate period (it counts from the first payment, so 3 more years on a 3-year period is 6 years) or move the debt to a new mortgage.",
+      "stopped": "Repayments stopped on {date}, when the fixed-rate period ended. {amount} is still owed. Extend the fixed-rate period (it counts from the first payment, so 3 more years on a 3-year period is 6 years) or move the debt to a new mortgage."
     }
   },
   "loanFees": {

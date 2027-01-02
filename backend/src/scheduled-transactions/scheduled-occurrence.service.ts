@@ -626,10 +626,29 @@ export class ScheduledOccurrenceService {
     overridesBySchedule: Map<string, ScheduledTransactionOverride[]>,
   ): Promise<ResolvedScheduledOccurrence[]> {
     const horizon = addDaysYMD(todayYMD(), LOAN_OCCURRENCE_HORIZON_DAYS);
+    // An Interest Only repayment's next figure is its period's interest, which
+    // the stored template can be behind: it is priced like the later ones.
+    const withTransferLine = [
+      ...new Set(
+        occurrences
+          .filter((o) =>
+            (o.schedule.splits ?? []).some((s) => !!s.transferAccountId),
+          )
+          .map((o) => o.scheduledTransactionId),
+      ),
+    ];
+    const interestOnly =
+      withTransferLine.length === 0
+        ? new Set<string>()
+        : await this.loanService.interestOnlyScheduleIds(
+            userId,
+            withTransferLine,
+          );
     const projected = (o: ResolvedScheduledOccurrence): boolean =>
       o.schedule.isActive !== false &&
       o.dueDate <= horizon &&
-      o.originalDate !== ensureYMD(o.schedule.nextDueDate) &&
+      (interestOnly.has(o.scheduledTransactionId) ||
+        o.originalDate !== ensureYMD(o.schedule.nextDueDate)) &&
       // A loan bill is a split template with a transfer line into the loan;
       // anything else is not one, and is not read again to find that out.
       (o.schedule.splits ?? []).some((split) => !!split.transferAccountId);
