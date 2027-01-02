@@ -155,8 +155,8 @@ Leave **Year you stop full-time work** blank to test your FIRE year, or enter an
 **What would it take?** answers these for the year being tested:
 
 - **Extra savings needed a year** until then, **or extra invested today**.
-- **Most you could spend a year** once you stop, before changes over time and the home loan.
-- **Your plan's withdrawal rate (SWR), at expected returns**, and the **rate that survived past markets**, explained in [Your Plan's Own Rate](#your-plans-own-rate).
+- **Maximum spending a year to last until age** (the age your super must last to), before changes over time and the home loan.
+- **Withdrawal rate (SWR) at that maximum spending**, the **rate of your planned spending** (your yearly spending as a share of what you expect to hold when you stop), and the **maximum rate that survived past markets**, explained in [Your Plan's Own Rate](#your-plans-own-rate).
 - **FIRE number**: the total you need when you stop, inside and outside super in the proportions the plan expects. **Progress** is what you hold today as a share of it.
 - **Coast FIRE**: the first year you could stop saving and spend all your pay, and still stop work in the year being tested. Enter a later year to see how much sooner you could coast.
 
@@ -166,7 +166,7 @@ Three stress tests then show whether the money lasts until the age you set under
 
 - **If markets crash**: everything invested falls by the amount you set in the year you stop, or 5 or 10 years later. Other years earn your expected returns. The same table has an **Inflation shock**: 2022 to 2024 repeated from the year you stop, when world shares (US dollar figures) fell 24% after US inflation and were back in the third year. **Part held in shares** sets how much follows it; the rest only keeps up with inflation for those years.
 - **If past Australian markets repeat**: replays every run of years since 1950 that is long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. **Part held in shares** sets how much follows the market; the rest only keeps up with inflation.
-- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer. **Safe withdrawal rate by chance of lasting** lists the most you could spend a year for a 99%, 95%, 90% and 80% chance, from the same runs. The chart shows the age of the oldest person under each year.
+- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer. **Safe withdrawal rate by chance of lasting** lists the most you could spend a year for a 99%, 95%, 90% and 80% chance, from the same runs, with a first row for your own planned spending and its chance. The chart shows the age of the oldest person under each year.
 
 > [!NOTE]
 > The tests start from the year you stop work; years before that earn your expected rate. They are estimates, not forecasts or financial advice.
