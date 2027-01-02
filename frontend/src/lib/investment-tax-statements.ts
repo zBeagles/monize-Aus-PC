@@ -26,8 +26,10 @@ export const investmentTaxStatementsApi = {
     return response.data;
   },
 
-  holdingPairs: async (): Promise<HoldingPair[]> => {
-    const response = await apiClient.get<HoldingPair[]>('/investment-tax-statements/holding-pairs');
+  holdingPairs: async (through: number): Promise<HoldingPair[]> => {
+    const response = await apiClient.get<HoldingPair[]>('/investment-tax-statements/holding-pairs', {
+      params: { through },
+    });
     return response.data;
   },
 

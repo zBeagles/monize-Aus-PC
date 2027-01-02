@@ -112,10 +112,10 @@ function InvestmentTaxStatementsContent() {
   // Apart from the list: without it the form's pickers just offer everything.
   useEffect(() => {
     investmentTaxStatementsApi
-      .holdingPairs()
+      .holdingPairs(currentYear)
       .then(setHoldingPairs)
       .catch((error) => logger.error(error));
-  }, []);
+  }, [currentYear]);
 
   const handleYearChange = (next: number) => {
     setIsLoading(true);

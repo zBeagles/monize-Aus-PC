@@ -22,8 +22,8 @@ describe("InvestmentTaxStatementsController", () => {
       frankingCredits: 51.43,
     };
     await controller.list(req, 2026);
-    await controller.holdingPairs(req);
-    expect(service.holdingPairs).toHaveBeenCalledWith("user-1");
+    await controller.holdingPairs(req, 2027);
+    expect(service.holdingPairs).toHaveBeenCalledWith("user-1", 2027);
     await controller.create(req, dto);
     await controller.update(req, "s-1", { frankingCredits: 10 });
     await controller.remove(req, "s-1");

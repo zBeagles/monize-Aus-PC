@@ -358,6 +358,8 @@
       "help": "[XX-Copy the figures from the holding's tax statement for FY{year}. Leave a line empty when the statement shows nothing for it.-XX]",
       "account": "[XX-Investment account (HIN)-XX]",
       "chooseAccount": "[XX-Choose an account-XX]",
+      "notHeld": "[XX-That account and security had no units to report for FY{year}. Check the year, account and security.-XX]",
+      "noneHeld": "[XX-No account had units to report for FY{year}.-XX]",
       "security": "[XX-Security-XX]",
       "chooseSecurity": "[XX-Choose a security-XX]",
       "securityOption": "[XX-{symbol} - {name}-XX]",
