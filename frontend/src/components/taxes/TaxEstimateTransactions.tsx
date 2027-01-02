@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { CollapsibleSummary } from '@/components/ui/CollapsibleSummary';
@@ -8,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Select } from '@/components/ui/Select';
-import { SortableTh, TABLE_BODY_CLASS, TABLE_CLASS, Td } from '@/components/ui/Table';
+import { SortableTh, TABLE_BODY_CLASS, TABLE_CLASS, Td, Th } from '@/components/ui/Table';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
@@ -17,19 +18,51 @@ import { sumMoney } from '@/lib/format';
 import { searchIncludes } from '@/lib/helpers/search-match';
 import type { TaxIncomeTransaction } from '@/types/tax-estimate';
 
-const COLLAPSED_KEY = 'taxes.estimate.transactionsCollapsed';
-const SORT_KEY = 'taxes.estimate.transactions.sort';
+/** What each table keeps apart: its copy, its types and what the browser remembers. */
+const TABLES = {
+  income: {
+    namespace: 'taxes.estimate.result.transactions',
+    kinds: ['income', 'deduction'],
+    collapsedKey: 'taxes.estimate.transactionsCollapsed',
+    sortKey: 'taxes.estimate.transactions.sort',
+    idPrefix: 'tax-transactions',
+  },
+  paid: {
+    namespace: 'taxes.estimate.result.paidTransactions',
+    kinds: ['withheld', 'tfn', 'franking'],
+    collapsedKey: 'taxes.estimate.paidTransactionsCollapsed',
+    sortKey: 'taxes.estimate.paidTransactions.sort',
+    idPrefix: 'tax-paid-transactions',
+  },
+} as const;
 
 type SortField = 'date' | 'payee' | 'category' | 'type' | 'amount';
 type KindFilter = 'all' | TaxIncomeTransaction['kind'];
 
-/** Every row behind the taxable income, folded until the reader opens it. */
-export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[] }) {
-  const t = useTranslations('taxes.estimate.result.transactions');
+/** Where a row is kept: its register transaction, else the page that holds it. */
+function rowLink(row: TaxIncomeTransaction): string {
+  if (row.transactionId) {
+    return `/transactions?targetTransactionId=${encodeURIComponent(row.transactionId)}`;
+  }
+  return row.kind === 'tfn' || row.kind === 'franking'
+    ? '/taxes/investment-tax-statements'
+    : '/investments';
+}
+
+/** Every row behind a figure of the estimate, folded until the reader opens it. */
+export function TaxEstimateTransactions({
+  table,
+  rows,
+}: {
+  table: keyof typeof TABLES;
+  rows: TaxIncomeTransaction[];
+}) {
+  const { namespace, kinds, collapsedKey, sortKey, idPrefix } = TABLES[table];
+  const t = useTranslations(namespace);
   const { formatCurrency } = useNumberFormat();
   const { formatDate } = useDateFormat();
-  const [collapsed, setCollapsed] = useLocalStorage<boolean>(COLLAPSED_KEY, true);
-  const { sortField, sortDirection, handleSort } = useSortableTable<SortField>(SORT_KEY, {
+  const [collapsed, setCollapsed] = useLocalStorage<boolean>(collapsedKey, true);
+  const { sortField, sortDirection, handleSort } = useSortableTable<SortField>(sortKey, {
     field: 'date',
     direction: 'asc',
   });
@@ -109,7 +142,7 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
           <>
             <div className="grid gap-3 px-4 pb-3 sm:grid-cols-3">
               <Input
-                id="tax-transactions-search"
+                id={`${idPrefix}-search`}
                 type="search"
                 label={t('search')}
                 value={search}
@@ -123,14 +156,13 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
                 onChange={setCategories}
               />
               <Select
-                id="tax-transactions-type"
+                id={`${idPrefix}-type`}
                 label={t('type')}
                 value={kind}
                 onChange={(e) => setKind(e.target.value as KindFilter)}
                 options={[
                   { value: 'all', label: t('allTypes') },
-                  { value: 'income', label: t('income') },
-                  { value: 'deduction', label: t('deduction') },
+                  ...kinds.map((value) => ({ value, label: t(value) })),
                 ]}
               />
             </div>
@@ -158,6 +190,7 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
                     {header('category')}
                     {header('type')}
                     {header('amount', 'right')}
+                    <Th align="right">{t('link')}</Th>
                   </tr>
                 </thead>
                 <tbody className={TABLE_BODY_CLASS}>
@@ -176,6 +209,11 @@ export function TaxEstimateTransactions({ rows }: { rows: TaxIncomeTransaction[]
                       <Td>{t(row.kind)}</Td>
                       <Td align="right" className="tabular-nums whitespace-nowrap">
                         {formatCurrency(row.amount, 'AUD')}
+                      </Td>
+                      <Td align="right" className="whitespace-nowrap">
+                        <Link href={rowLink(row)} className="text-blue-600 hover:underline dark:text-blue-400">
+                          {t('view')}
+                        </Link>
                       </Td>
                     </tr>
                   ))}

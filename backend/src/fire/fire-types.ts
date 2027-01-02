@@ -554,6 +554,15 @@ export interface FireRandomResult {
   bands: { year: number; low: number; middle: number; high: number }[];
   /** The most spending that lasts in each share of the runs, safest first. */
   ratesByChance: (FireWithdrawalRate & { chance: number })[];
+  /**
+   * The same runs judged only up to `year`, when super can first be reached;
+   * null when it already can as full-time work stops.
+   */
+  untilPreservation: {
+    year: number;
+    lasted: number;
+    ratesByChance: (FireWithdrawalRate & { chance: number })[];
+  } | null;
 }
 
 /** Amounts are whole dollars; null where no amount up to the limit works. */

@@ -114,6 +114,7 @@ export class TaxEstimateService {
         ? {
             brackets: rates.brackets,
             medicareLevyRate: rates.medicareLevyRate,
+            medicareLowerThreshold: rates.medicareLowerThreshold,
             custom: !!custom,
           }
         : null,
@@ -130,6 +131,8 @@ export class TaxEstimateService {
         ...base,
         estimate: null,
         incomeTransactions: [],
+        taxPaidTransactions: [],
+        statements: [],
         division293: null,
         projection: null,
         unavailable,
@@ -179,6 +182,8 @@ export class TaxEstimateService {
       ...base,
       estimate,
       incomeTransactions: summary.incomeTransactions,
+      taxPaidTransactions: summary.taxPaidTransactions,
+      statements: summary.taxStatements.rows,
       division293,
       projection,
       unavailable: null,
@@ -289,6 +294,7 @@ export class TaxEstimateService {
       const legislated = TAX_YEAR_RATES[year];
       const unchanged =
         rates.medicareLevyRate === legislated.medicareLevyRate &&
+        rates.medicareLowerThreshold === legislated.medicareLowerThreshold &&
         sorted.length === legislated.brackets.length &&
         sorted.every(
           (band, i) =>
@@ -304,6 +310,7 @@ export class TaxEstimateService {
         rates: {
           brackets: sorted,
           medicareLevyRate: rates.medicareLevyRate,
+          medicareLowerThreshold: rates.medicareLowerThreshold,
         },
       });
     });

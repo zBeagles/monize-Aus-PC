@@ -17,7 +17,7 @@ interface TaxEstimateBracketsProps {
 }
 
 /**
- * One financial year's brackets and Medicare levy rate, the legislated ones
+ * One financial year's brackets, Medicare levy rate and low-income threshold, the legislated ones
  * until the owner replaces them (docs/specs/tax-estimate.md section 5a).
  * Mounted afresh for each year, so its state starts from that year's.
  */
@@ -25,6 +25,7 @@ export function TaxEstimateBrackets({ year, rates, isSaving, onSave, onReset }: 
   const t = useTranslations('taxes.estimate.brackets');
   const [brackets, setBrackets] = useState(rates.brackets);
   const [levyRate, setLevyRate] = useState(rates.medicareLevyRate);
+  const [levyThreshold, setLevyThreshold] = useState(rates.medicareLowerThreshold);
   const setBracket = (index: number, changes: Partial<TaxBracket>) =>
     setBrackets((prev) => prev.map((b, i) => (i === index ? { ...b, ...changes } : b)));
   const last = brackets[brackets.length - 1];
@@ -34,7 +35,7 @@ export function TaxEstimateBrackets({ year, rates, isSaving, onSave, onReset }: 
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ brackets, medicareLevyRate: levyRate });
+        onSave({ brackets, medicareLevyRate: levyRate, medicareLowerThreshold: levyThreshold });
       }}
     >
       <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('title', { year })}</h2>
@@ -69,6 +70,14 @@ export function TaxEstimateBrackets({ year, rates, isSaving, onSave, onReset }: 
         </Button>
       )}
       <PercentField label={t('medicareLevyRate')} value={levyRate} onChange={setLevyRate} />
+      <div>
+        <MoneyField
+          label={t('medicareLowerThreshold')}
+          value={levyThreshold}
+          onChange={setLevyThreshold}
+        />
+        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('medicareLowerThresholdHelp')}</p>
+      </div>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={isSaving}>
           {t('save')}

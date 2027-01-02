@@ -36,7 +36,7 @@ const lines = (part: Partial<TaxEstimateLines>): TaxEstimateLines => ({
 const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
   financialYear: 2027,
   firstYear: 2025,
-  rates: { brackets: [{ threshold: 18200, rate: 0.15 }], medicareLevyRate: 0.02, custom: true },
+  rates: { brackets: [{ threshold: 18200, rate: 0.15 }], medicareLevyRate: 0.02, medicareLowerThreshold: 28011, custom: true },
   studyLoanIncluded: true,
   startDate: '2026-07-01',
   endDate: '2027-06-30',
@@ -51,6 +51,8 @@ const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
   },
   estimate: lines({}),
   incomeTransactions: [],
+  taxPaidTransactions: [],
+  statements: [],
   division293: null,
   unavailable: null,
   projection: { daysElapsed: 184, daysInYear: 365 },
@@ -68,6 +70,9 @@ describe('TaxEstimatePage', () => {
     render(<TaxEstimatePage />);
     expect(await screen.findByText('Estimated refund')).toBeInTheDocument();
     expect(screen.getByText(/184 of 365 days/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/assessed on a taxable income of \$90,000\.00.*threshold of \$28,011\.00/),
+    ).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(2027, null);
   });
 
@@ -105,8 +110,8 @@ describe('TaxEstimatePage', () => {
     get.mockResolvedValue(
       answer({
         incomeTransactions: [
-          { id: 'r1', kind: 'income', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'Salary', amount: 5000 },
-          { id: 'r2', kind: 'deduction', date: '2026-08-01', payee: 'Union', description: 'Fees', categoryName: 'Dues', amount: -120 },
+          { id: 'r1', transactionId: 'tx1', kind: 'income', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'Salary', amount: 5000 },
+          { id: 'r2', transactionId: null, kind: 'deduction', date: '2026-08-01', payee: 'Union', description: 'Fees', categoryName: 'Dues', amount: -120 },
         ],
       }),
     );
@@ -122,7 +127,7 @@ describe('TaxEstimatePage', () => {
 
   it('sorts and filters the listed transactions', async () => {
     const row = (id: string, kind: 'income' | 'deduction', payee: string, amount: number) => ({
-      id, kind, date: `2026-07-0${id}`, payee, description: null, categoryName: kind, amount,
+      id, transactionId: null, kind, date: `2026-07-0${id}`, payee, description: null, categoryName: kind, amount,
     });
     get.mockResolvedValue(
       answer({
@@ -130,7 +135,7 @@ describe('TaxEstimatePage', () => {
       }),
     );
     render(<TaxEstimatePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /Transactions behind/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /behind taxable income/ }));
     const payees = () =>
       screen.getAllByRole('row').slice(1).map((r) => r.children[1].textContent);
     expect(payees()).toEqual(['Zed', 'Amy']);
@@ -143,6 +148,52 @@ describe('TaxEstimatePage', () => {
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'deduction' } });
     expect(payees()).toEqual(['Amy']);
+  });
+
+  it('lists what makes up the tax already paid', async () => {
+    get.mockResolvedValue(
+      answer({
+        taxPaidTransactions: [
+          { id: 'p1', transactionId: 'tx9', kind: 'withheld', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'PAYG', amount: 1200 },
+          { id: 'p2', transactionId: null, kind: 'franking', date: '2027-06-30', payee: 'Big Bank', description: null, categoryName: 'Investment tax statement', amount: 30 },
+        ],
+      }),
+    );
+    render(<TaxEstimatePage />);
+    fireEvent.click(await screen.findByRole('button', { name: /behind tax already paid \(2\)/ }));
+    expect(screen.getByText('Subtotal shown: $1,230.00')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'View' }).map((a) => a.getAttribute('href'))).toEqual([
+      '/transactions?targetTransactionId=tx9',
+      '/taxes/investment-tax-statements',
+    ]);
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'franking' } });
+    expect(screen.queryByText('Acme Payroll')).not.toBeInTheDocument();
+    expect(screen.getByText('Big Bank')).toBeInTheDocument();
+  });
+
+  it('folds the tax already paid section under its heading', async () => {
+    render(<TaxEstimatePage />);
+    const heading = await screen.findByRole('button', { name: /^Already paid/ });
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'false');
+    expect(heading).toHaveTextContent('$20,000.00');
+  });
+
+  it('lists each investment tax statement with its labelled figures', async () => {
+    const amounts = {
+      nonPrimaryProductionIncome: 0, frankedDistributions: 100, frankingCredits: 30,
+      tfnAmountsWithheld: 0, netCapitalGain: 0, totalCapitalGains: 0, assessableForeignIncome: 0,
+      otherNetForeignIncome: 0, foreignIncomeTaxOffset: 0, amitCostBaseIncrease: 0, amitCostBaseDecrease: 0,
+    };
+    get.mockResolvedValue(
+      answer({ statements: [{ id: 's1', security: 'Big ETF', account: 'Broker', companyDividend: false, amounts }] }),
+    );
+    render(<TaxEstimatePage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Investment tax statements included \(1\)/ }));
+    expect(screen.getByRole('columnheader', { name: '13Q Franking credits' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /TFN/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Big ETF')).toBeInTheDocument();
   });
 
   it('shows the reason instead of a figure when there is none', async () => {
@@ -168,6 +219,7 @@ describe('TaxEstimatePage', () => {
       expect(saveRates).toHaveBeenCalledWith(2027, null, {
         brackets: [{ threshold: 18200, rate: 0.15 }],
         medicareLevyRate: 0.02,
+        medicareLowerThreshold: 28011,
       }),
     );
     await waitFor(() => expect(screen.getByRole('button', { name: 'Use the standard brackets' })).toBeEnabled());

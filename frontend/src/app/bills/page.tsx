@@ -53,6 +53,7 @@ import { buildScheduledCalendarDays } from '@/lib/scheduled-calendar';
 import { occurrenceKind } from '@/lib/scheduled-kind';
 import {
   estimatedTypicalAmount,
+  nextOccurrenceHeld,
   nextOccurrenceDueDate,
   scheduleEffectiveAmount,
 } from '@/lib/scheduled-effective-amount';
@@ -687,7 +688,7 @@ function BillsContent() {
           });
       }
 
-      if (t.isActive && t.nextDueDate) {
+      if (t.isActive && t.nextDueDate && !nextOccurrenceHeld(t)) {
         try {
           const dueDate = parseLocalDate(nextOccurrenceDueDate(t));
           if (dueDate && !isNaN(dueDate.getTime()) && dueDate <= today) {

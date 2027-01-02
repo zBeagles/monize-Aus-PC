@@ -13,6 +13,7 @@ import { DelegationService } from "../delegation/delegation.service";
 import { TransactionBulkCreateService } from "./transaction-bulk-create.service";
 import { TransactionConversionService } from "./transaction-conversion.service";
 import { TransferMatchService } from "./transfer-match.service";
+import { DuplicateMergeService } from "./duplicate-merge.service";
 
 describe("TransactionsController", () => {
   let controller: TransactionsController;
@@ -143,6 +144,7 @@ describe("TransactionsController", () => {
         { provide: TransactionBulkCreateService, useValue: mockBulkCreate },
         { provide: TransactionConversionService, useValue: mockConversion },
         { provide: TransferMatchService, useValue: {} },
+        { provide: DuplicateMergeService, useValue: {} },
       ],
     }).compile();
 

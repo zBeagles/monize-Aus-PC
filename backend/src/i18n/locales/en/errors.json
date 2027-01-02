@@ -951,6 +951,8 @@
     "cannotReconcileVoid": "Cannot reconcile a void transaction",
     "notReconciled": "Transaction is not reconciled",
     "bulkReconcileNotFound": "Some transactions were not found or do not belong to the specified account",
+    "duplicateBillClaims": "These lines pay different bill occurrences, so they are not duplicates.",
+    "duplicateChanged": "Those transactions can no longer be merged. Reload and try again.",
     "cannotReconcileVoidPlural": "Cannot reconcile void transactions",
     "transferSameAccount": "Source and destination accounts must be different",
     "transferChangedConcurrently": "This transfer was changed by another request. Reload it and try again.",

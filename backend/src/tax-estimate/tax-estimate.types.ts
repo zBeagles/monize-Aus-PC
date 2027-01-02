@@ -2,7 +2,10 @@
  * The answers and figures of the tax bill estimate
  * (docs/specs/tax-estimate.md). Amounts are in AUD.
  */
-import type { TaxIncomeTransaction } from "../built-in-reports/dto";
+import type {
+  TaxIncomeTransaction,
+  TaxStatementRow,
+} from "../built-in-reports/dto";
 
 export const TAX_ESTIMATE_AMOUNT_FIELDS = [
   "extraTaxWithheld",
@@ -128,6 +131,7 @@ export interface TaxEstimateDivision293 {
 export interface TaxEstimateYearRates {
   brackets: { threshold: number; rate: number }[];
   medicareLevyRate: number;
+  medicareLowerThreshold: number;
 }
 
 export interface TaxEstimateResponse {
@@ -156,6 +160,10 @@ export interface TaxEstimateResponse {
    * scaled by a projection). Empty when there is no estimate.
    */
   incomeTransactions: TaxIncomeTransaction[];
+  /** The year's investment tax statements, one each. */
+  statements: TaxStatementRow[];
+  /** The rows behind the recorded tax already paid, likewise unscaled. */
+  taxPaidTransactions: TaxIncomeTransaction[];
   /** Present only when recorded figures were scaled to a full year. */
   projection: { daysElapsed: number; daysInYear: number } | null;
 }

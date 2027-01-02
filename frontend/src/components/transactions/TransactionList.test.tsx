@@ -206,7 +206,7 @@ describe('TransactionList', () => {
       />
     );
 
-    const deleteButton = screen.getByText('Delete');
+    const deleteButton = screen.getByText('DEL');
     fireEvent.click(deleteButton);
 
     // Confirm dialog should appear
@@ -403,8 +403,8 @@ describe('TransactionList', () => {
     // Should also have Edit and Delete options in the action sheet
     const editButtons = screen.getAllByText('Edit');
     expect(editButtons.length).toBeGreaterThanOrEqual(2); // row Edit + action sheet Edit
-    const deleteButtons = screen.getAllByText('Delete');
-    expect(deleteButtons.length).toBeGreaterThanOrEqual(2); // row Delete + action sheet Delete
+    expect(screen.getByText('DEL')).toBeInTheDocument(); // row
+    expect(screen.getByText('Delete')).toBeInTheDocument(); // action sheet
   });
 
   it('shows action sheet immediately on right-click', async () => {
@@ -1361,7 +1361,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(screen.getByText('Delete Transaction')).toBeInTheDocument();
@@ -1381,7 +1381,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(
@@ -1412,7 +1412,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(screen.getByText('Delete Transfer')).toBeInTheDocument();
@@ -1440,7 +1440,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(screen.getByText('Remove Transfer from Split')).toBeInTheDocument();
@@ -1466,10 +1466,10 @@ describe('TransactionList', () => {
       );
 
       // Open confirm dialog
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       // Click the confirmation button (the red "Delete" button in the dialog)
-      const confirmButtons = screen.getAllByText('Delete');
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       // Find the confirm button in the dialog (last one)
       const confirmButton = confirmButtons[confirmButtons.length - 1];
       fireEvent.click(confirmButton);
@@ -1499,9 +1499,9 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
-      const confirmButtons = screen.getAllByText('Delete');
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       const confirmButton = confirmButtons[confirmButtons.length - 1];
       fireEvent.click(confirmButton);
 
@@ -1522,7 +1522,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
       await waitFor(() => {
         expect(screen.getByText('Delete Transaction')).toBeInTheDocument();
       });
@@ -1547,8 +1547,8 @@ describe('TransactionList', () => {
           onRefresh={mockOnRefresh}
         />
       );
-      fireEvent.click(screen.getByText('Delete'));
-      const confirmButtons = screen.getAllByText('Delete');
+      fireEvent.click(screen.getByText('DEL'));
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       await act(async () => {
         fireEvent.click(confirmButtons[confirmButtons.length - 1]);
       });
@@ -1591,9 +1591,9 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
-      const confirmButtons = screen.getAllByText('Delete');
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       const confirmButton = confirmButtons[confirmButtons.length - 1];
       fireEvent.click(confirmButton);
 
@@ -2485,7 +2485,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Delete button should not be present for investment transactions
-        expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+        expect(screen.queryByText('DEL')).not.toBeInTheDocument();
       });
     });
   });

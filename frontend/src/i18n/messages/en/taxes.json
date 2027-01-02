@@ -443,6 +443,7 @@
       "square": "Nothing to pay or refund",
       "projected": "A full-year projection from {elapsed} of {total} days. A one-off receipt such as a dividend or bonus is scaled up too.",
       "recorded": "Based on the amounts recorded, with no projection.",
+      "medicareAssessed": "Medicare levy is assessed on a taxable income of {income}. No levy applies up to the low-income threshold of {threshold}.",
       "notModelled": "Not included: the seniors offset, the family Medicare levy reduction, other offsets, part-year residency, and capital gains from share sales unless you enter them. The 2026-27 estimate uses the 2025-26 Medicare levy low-income threshold until a new one is announced.",
       "transactions": {
         "title": "Transactions behind taxable income ({count, number})",
@@ -462,7 +463,40 @@
         "allTypes": "All types",
         "showing": "Showing {shown, number} of {total, number}",
         "noMatch": "No transactions match the filters.",
-        "subtotal": "Subtotal shown: {amount}"
+        "subtotal": "Subtotal shown: {amount}",
+        "link": "Link",
+        "view": "View"
+      },
+      "statementRows": {
+        "title": "Investment tax statements included ({count, number})",
+        "show": "Show statements",
+        "hide": "Hide statements",
+        "holding": "Holding",
+        "total": "Total",
+        "note": "The figures of each statement counted for this year, in AUD."
+      },
+      "paidTransactions": {
+        "title": "Transactions behind tax already paid ({count, number})",
+        "show": "Show transactions",
+        "hide": "Hide transactions",
+        "note": "Tax withheld in your chosen categories, without any projection, and the withholding and franking credits on your investment tax statements. Amounts you entered are not listed.",
+        "empty": "No withholding or credits are recorded for this year.",
+        "date": "Date",
+        "payee": "Payee",
+        "category": "Category",
+        "type": "Type",
+        "amount": "Amount",
+        "withheld": "Withheld from pay",
+        "tfn": "TFN amount withheld",
+        "franking": "Franking credit",
+        "search": "Search",
+        "allCategories": "All categories",
+        "allTypes": "All types",
+        "showing": "Showing {shown, number} of {total, number}",
+        "noMatch": "No transactions match the filters.",
+        "subtotal": "Subtotal shown: {amount}",
+        "link": "Link",
+        "view": "View"
       },
       "sections": {
         "income": "Taxable income",
@@ -537,6 +571,8 @@
       "removeBracket": "Remove bracket {number}",
       "add": "Add bracket",
       "medicareLevyRate": "Medicare levy rate",
+      "medicareLowerThreshold": "Medicare levy low-income threshold",
+      "medicareLowerThresholdHelp": "No levy is charged on taxable income up to this amount. Enter the new figure when it is announced for the year.",
       "save": "Save brackets",
       "reset": "Use the standard brackets"
     },

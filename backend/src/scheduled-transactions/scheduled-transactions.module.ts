@@ -58,6 +58,7 @@ import { SystemAlertsModule } from "../system-alerts/system-alerts.module";
   // (issue #1247).
   exports: [
     ScheduledTransactionsService,
+    ScheduledTransactionMatchService,
     ScheduledEffectiveAmountService,
     ScheduledOccurrenceService,
     ScheduledAmountEstimateService,

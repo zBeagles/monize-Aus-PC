@@ -1,18 +1,19 @@
-'use client';
+"use client";
 
-import { CARD_CLASS } from '@/components/ui/Card';
-import { ReactNode } from 'react';
-import { useTranslations } from 'next-intl';
-import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { gainLossColor, withCurrencyCode } from '@/lib/format';
-import type { SecurityDetail } from '@/types/investment';
-import { Th } from '@/components/ui/Table';
+import { CARD_CLASS } from "@/components/ui/Card";
+import { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { useNumberFormat } from "@/hooks/useNumberFormat";
+import { gainLossColor, withCurrencyCode } from "@/lib/format";
+import type { SecurityDetail } from "@/types/investment";
+import { Th } from "@/components/ui/Table";
+import { InfoTooltip } from "@/components/ui/InfoTooltip";
 
 interface SecurityAccountsTableProps {
   detail: SecurityDetail;
 }
 
-const TD = 'px-3 py-2 text-sm whitespace-nowrap';
+const TD = "px-3 py-2 text-sm whitespace-nowrap";
 
 /**
  * The position broken down by account.
@@ -27,7 +28,7 @@ const TD = 'px-3 py-2 text-sm whitespace-nowrap';
  * columns and scroll the rest rather than reflowing into cards.
  */
 export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
-  const t = useTranslations('securityDetail');
+  const t = useTranslations("securityDetail");
   const {
     formatCurrency,
     formatCurrencyPrecise,
@@ -42,7 +43,7 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
 
   const unknown = (
     <span className="text-gray-500 dark:text-gray-400">
-      {t('cards.valueUnknown')}
+      {t("cards.valueUnknown")}
     </span>
   );
 
@@ -65,7 +66,7 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
     if (amount === null) return unknown;
     return (
       <span className={gainLossColor(amount)}>
-        {amount >= 0 ? '+' : ''}
+        {amount >= 0 ? "+" : ""}
         {withCurrencyCode(
           formatCurrency(amount, currency),
           currency,
@@ -83,32 +84,46 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
   return (
     <div className={`${CARD_CLASS} p-4`}>
       <h3 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">
-        {t('accounts.title')}
+        {t("accounts.title")}
       </h3>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
           <thead className="bg-gray-50 dark:bg-gray-900">
             <tr>
               <Th scope="col" className="px-3 py-2">
-                {t('accounts.columns.account')}
+                {t("accounts.columns.account")}
               </Th>
               <Th scope="col" className="px-3 py-2 hidden sm:table-cell">
-                {t('accounts.columns.currency')}
+                {t("accounts.columns.currency")}
               </Th>
               <Th scope="col" align="right" className="px-3 py-2">
-                {t('accounts.columns.units')}
+                {t("accounts.columns.units")}
               </Th>
-              <Th scope="col" align="right" className="px-3 py-2 hidden lg:table-cell">
-                {t('accounts.columns.avgCost')}
+              <Th
+                scope="col"
+                align="right"
+                className="px-3 py-2 hidden lg:table-cell"
+              >
+                {t("accounts.columns.avgCost")}
+                <InfoTooltip
+                  text={t("accounts.columns.avgCostHelp")}
+                  placement="bottom"
+                  align="right"
+                  usePortal
+                />
               </Th>
               <Th scope="col" align="right" className="px-3 py-2">
-                {t('accounts.columns.marketValue')}
+                {t("accounts.columns.marketValue")}
               </Th>
-              <Th scope="col" align="right" className="px-3 py-2 hidden md:table-cell">
-                {t('accounts.columns.costBasis')}
+              <Th
+                scope="col"
+                align="right"
+                className="px-3 py-2 hidden md:table-cell"
+              >
+                {t("accounts.columns.costBasis")}
               </Th>
               <Th scope="col" align="right" className="px-3 py-2">
-                {t('accounts.columns.unrealizedPl')}
+                {t("accounts.columns.unrealizedPl")}
               </Th>
             </tr>
           </thead>
@@ -124,18 +139,20 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
                 <tr
                   key={account.accountId}
                   className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 ${
-                    account.isClosed ? 'opacity-60' : ''
+                    account.isClosed ? "opacity-60" : ""
                   }`}
                 >
                   <td className={`${TD} text-gray-900 dark:text-gray-100`}>
                     {account.isClosed
-                      ? t('accounts.closedSuffix', { name: account.accountName })
+                      ? t("accounts.closedSuffix", {
+                          name: account.accountName,
+                        })
                       : account.accountName}
                   </td>
                   <td
                     className={`${TD} hidden text-gray-500 dark:text-gray-400 sm:table-cell`}
                   >
-                    {account.accountCurrencyCode ?? '-'}
+                    {account.accountCurrencyCode ?? "-"}
                   </td>
                   <td
                     className={`${TD} text-right tabular-nums text-gray-900 dark:text-gray-100`}
@@ -176,7 +193,7 @@ export function SecurityAccountsTable({ detail }: SecurityAccountsTableProps) {
           </tbody>
           <tfoot className="border-t-2 border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
             <tr className="font-semibold text-gray-900 dark:text-gray-100">
-              <td className={TD}>{t('accounts.total')}</td>
+              <td className={TD}>{t("accounts.total")}</td>
               <td className={`${TD} hidden sm:table-cell`}>{currency}</td>
               <td className={`${TD} text-right tabular-nums`}>
                 {formatQuantity(position.quantity)}
