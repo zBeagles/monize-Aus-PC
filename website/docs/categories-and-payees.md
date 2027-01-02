@@ -449,7 +449,7 @@ Click **Merge N Groups**. Each selected group is merged into its chosen payee ex
 
 ### Deleting Unused Payees
 
-Choose **Maintenance > Delete Unused Payees** to delete, in one step, the payees that have no transactions, bills or other uses and no aliases. All are ticked to begin with; untick any you want to keep, then click **Delete**.
+Choose **Maintenance > Delete Unused Payees** to delete, in one step, the payees that have no transactions, bills or other uses and no aliases. All are ticked to begin with; untick any you want to keep, then click **Delete**. Undo restores one payee at a time, and only your latest 100 actions can be undone.
 
 A payee you merge into another is deleted by the merge. When you make an alias, a payee whose name the alias matches is also deleted if nothing uses it and it has no aliases of its own.
 

@@ -354,7 +354,7 @@
   },
   "deleteUnused": {
     "title": "[XX-Delete Unused Payees-XX]",
-    "description": "[XX-These payees have no transactions, bills or other uses, and no aliases. Untick any you want to keep.-XX]",
+    "description": "[XX-These payees have no transactions, bills or other uses, and no aliases. Untick any you want to keep. Undo restores one payee at a time, and only the latest 100 actions are kept.-XX]",
     "empty": "[XX-There are no unused payees without aliases.-XX]",
     "selectAll": "[XX-Select all-XX]",
     "selectNone": "[XX-Select none-XX]",

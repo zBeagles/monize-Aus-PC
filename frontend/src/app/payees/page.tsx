@@ -145,13 +145,19 @@ function PayeesContent() {
         let aliasCount = 0;
         let removedCount = 0;
         const createdAliasIds: string[] = [];
-        if (pendingAliases && pendingAliases.length > 0) {
-          for (const alias of pendingAliases) {
-            const saved = await payeesApi.createAlias({ payeeId: created.id, alias });
-            createdAliasIds.push(saved.id);
-            removedCount += saved.removedPayeeIds?.length ?? 0;
-            aliasCount++;
+        try {
+          if (pendingAliases && pendingAliases.length > 0) {
+            for (const alias of pendingAliases) {
+              const saved = await payeesApi.createAlias({ payeeId: created.id, alias });
+              createdAliasIds.push(saved.id);
+              removedCount += saved.removedPayeeIds?.length ?? 0;
+              aliasCount++;
+            }
           }
+        } catch (error) {
+          // An earlier alias may already have deleted unused payees.
+          if (removedCount > 0) loadData();
+          throw error;
         }
 
         toast.success(t('page.toasts.created'));

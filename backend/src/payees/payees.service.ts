@@ -1428,7 +1428,7 @@ export class PayeesService {
     this.recordDeletion(userId, snapshot);
   }
 
-  private recordDeletion(userId: string, payee: Payee): void {
+  private async recordDeletion(userId: string, payee: Payee): Promise<void> {
     // Undo re-inserts exactly the columns this snapshot carries, so a field
     // missing from it does not come back -- the same reason `update` snapshots
     // the contact fields on both sides.
@@ -1444,7 +1444,7 @@ export class PayeesService {
       defaultTransferAccountId: payee.defaultTransferAccountId,
       isActive: payee.isActive,
     };
-    this.actionHistoryService.record(userId, {
+    await this.actionHistoryService.record(userId, {
       entityType: "payee",
       entityId: payee.id,
       action: "delete",
@@ -1651,7 +1651,8 @@ export class PayeesService {
     const deleted = await withScopedDb(this.dataSource, (m) =>
       deleteUnusedPayees(m, userId, [...new Set(payeeIds)]),
     );
-    deleted.forEach((p) => this.recordDeletion(userId, p));
+    // One at a time: each entry takes the user's history lock.
+    for (const payee of deleted) await this.recordDeletion(userId, payee);
     return { deleted: deleted.length };
   }
 

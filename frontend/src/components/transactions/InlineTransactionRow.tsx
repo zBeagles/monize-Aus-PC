@@ -213,10 +213,10 @@ export function InlineTransactionRow({
     }
   };
 
-  const handleAliasApplied = (payee: Payee, removedPayeeId?: string) => {
+  const handleAliasApplied = (payee: Payee, removedPayeeId?: string, unusedIds: string[] = []) => {
     setAliasChange((prev) => ({
       added: [...prev.added, payee],
-      removedIds: removedPayeeId ? [...prev.removedIds, removedPayeeId] : prev.removedIds,
+      removedIds: [...prev.removedIds, ...unusedIds, ...(removedPayeeId ? [removedPayeeId] : [])],
     }));
     // A merge writes the old name into the stored note; keep it in the one here.
     if (removedPayeeId) {
