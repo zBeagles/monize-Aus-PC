@@ -193,7 +193,7 @@ Four cards at the top count your **Total Payees**, the **Active** and **Inactive
 
 The list shows each payee's logo, **Name**, **Default Category**, **Count** (transactions plus every scheduled transaction, warranty, rule or other record that uses it), number of **Aliases**, **Last Used** date, **Created** date, **Status** and **Notes**; which columns fit depends on the width of the screen. A payee with uncategorized transactions shows how many beside its name. Click a column header to sort by it. When you act as a delegate, the **Count** leaves out shared-expense people and postings, which you cannot see; deleting still refuses while they use the payee. Click a row to open the payee's [detail page](#payee-detail-page); click the payee's name to see its transactions instead. Each row has **Merge**, **Edit** and **Delete** (**Reactivate** in place of **Merge** for an inactive payee).
 
-The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Merge Payees**, **Deactivate Unused**, **Auto-Assign Categories**, **Apply Default Categories**, **Ignored words** and **Payee Lookup settings**, each described below.
+The **Maintenance** menu beside **+ New Payee** holds the bulk tools: **Auto-Merge Payees**, **Deactivate Unused**, **Delete Unused Payees**, **Auto-Assign Categories**, **Apply Default Categories**, **Ignored words** and **Payee Lookup settings**, each described below.
 
 #### Ignored words
 
@@ -446,6 +446,12 @@ Groups start de-selected, so you opt in to each merge deliberately. For every gr
 - Optionally tick **Also categorize N existing uncategorized transactions** to back-fill that category
 
 Click **Merge N Groups**. Each selected group is merged into its chosen payee exactly as a single [merge](#what-happens-during-a-merge) is (transactions, scheduled transactions, aliases, warranties, receipt parsers, loan overpayment payees and shared-expense people all move to it), the alias is created, and the default category (and optional back-fill) is applied. Groups are merged independently, so if one group fails (for example an alias is already in use) the rest still succeed, and you are told exactly what conflicted.
+
+### Deleting Unused Payees
+
+Choose **Maintenance > Delete Unused Payees** to delete, in one step, the payees that have no transactions, bills or other uses and no aliases. All are ticked to begin with; untick any you want to keep, then click **Delete**.
+
+A payee you merge into another is deleted by the merge. When you make an alias, a payee whose name the alias matches is also deleted if nothing uses it and it has no aliases of its own.
 
 ### Deactivating Unused Payees
 

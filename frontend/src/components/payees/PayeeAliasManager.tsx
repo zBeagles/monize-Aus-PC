@@ -84,6 +84,8 @@ export function PayeeAliasManager({ payeeId, onPendingAliasesChange, onMerged }:
       setAliases((prev) => [...prev, created].sort((a, b) => a.alias.localeCompare(b.alias)));
       setNewAlias('');
       toast.success(t('aliases.toasts.added', { alias: trimmed }));
+      // Unused payees the alias replaced were deleted with it.
+      if (created.removedPayeeIds?.length) onMerged?.();
       // The alias is saved either way; only the offer to merge can fail here.
       try {
         setMatches(await payeesApi.getAliasMatches(created.id));

@@ -40,7 +40,8 @@
     "applyDefaultCategories": "Apply Default Categories",
     "lookupSettings": "Payee Lookup settings",
     "ignoredWords": "Ignored words",
-    "eyebrow": "Index of payees"
+    "eyebrow": "Index of payees",
+    "deleteUnused": "Delete Unused Payees"
   },
   "list": {
     "columns": {
@@ -350,5 +351,18 @@
     "willUse": "Payee: {payee}",
     "willCreate": "A new payee \"{payee}\" will be created.",
     "wildcard": "The * in this name works as a wildcard, so the alias will also match other names."
+  },
+  "deleteUnused": {
+    "title": "Delete Unused Payees",
+    "description": "These payees have no transactions, bills or other uses, and no aliases. Untick any you want to keep.",
+    "empty": "There are no unused payees without aliases.",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "confirm": "Delete {count, plural, one {# payee} other {# payees}}",
+    "deleting": "Deleting...",
+    "toasts": {
+      "deleted": "Deleted {count, plural, one {# payee} other {# payees}}",
+      "failed": "Failed to delete payees"
+    }
   }
 }
