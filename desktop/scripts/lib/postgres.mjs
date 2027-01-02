@@ -43,4 +43,10 @@ export function stagePostgres({
     }
   }
   copySource({ src: native, dest, dereference: true });
+  // The server's message translations. The app is English only and initdb runs
+  // with --locale=C, so nothing reads them.
+  fs.rmSync(path.join(dest, "share", "locale"), {
+    recursive: true,
+    force: true,
+  });
 }

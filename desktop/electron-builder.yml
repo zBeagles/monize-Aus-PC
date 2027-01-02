@@ -28,6 +28,12 @@ directories:
 # the frontend and PostgreSQL are run as child processes from real files, so
 # they are extraResources, outside the archive.
 asar: true
+
+# The app is English only, so Chromium's other language files are left out
+# (about 48 MB). en-GB is what an Australian Windows gets.
+electronLanguages:
+  - en-US
+  - en-GB
 files:
   - package.json
   - dist/**

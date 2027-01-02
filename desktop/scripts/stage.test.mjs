@@ -448,10 +448,16 @@ test("postgres: package by platform, and a clear failure when absent", () => {
   for (const d of ["bin", "lib", "share"]) {
     write(desktop, `node_modules/@embedded-postgres/windows-x64/native/${d}/f`);
   }
+  write(
+    desktop,
+    "node_modules/@embedded-postgres/windows-x64/native/share/locale/de/m.mo",
+  );
   const dest = path.join(tmp(), "pg");
   stagePostgres({ desktopRoot: desktop, dest, platform: "win32", arch: "x64" });
   assert.ok(fs.existsSync(path.join(dest, "bin/f")));
   assert.equal(sizeOf(path.join(dest, "bin/f")) > 0, true);
+  assert.ok(fs.existsSync(path.join(dest, "share/f")));
+  assert.ok(!fs.existsSync(path.join(dest, "share/locale")));
 });
 
 test("the real manifest loads and rejects a malformed one", () => {
