@@ -56,7 +56,7 @@ A rule runs once on each new transaction, at the moment it is written:
 | Trigger | Covers |
 |---------|--------|
 | **A transaction is created** | Transactions and transfers you enter, transactions posted from a scheduled bill or deposit (by hand or automatically), and those the AI assistant or an MCP client create for you |
-| **A transaction is imported** | CSV, OFX/QFX and QIF imports, a Microsoft Money import, and transactions arriving through Bank Sync |
+| **A transaction is imported** | CSV, OFX/QFX and QIF imports, and a Microsoft Money import |
 
 Editing a transaction later does not run the rules again, and neither does anything a rule changes: each transaction gets one pass. Restoring a backup, undoing or redoing a change, and the cash side of an investment transaction do not run them either. To apply a rule to transactions that already exist, run it on them (see [Running a Rule on Existing Transactions](#running-a-rule-on-existing-transactions)).
 
@@ -83,7 +83,7 @@ Click **Create rule**, or open an existing rule. The editor shows the rule's **N
 | Option | Description |
 |--------|-------------|
 | **A transaction is created** | Run on transactions you create. At least one of the two stays selected |
-| **A transaction is imported** | Run on imported and bank-synced transactions |
+| **A transaction is imported** | Run on imported transactions |
 | **Stop processing other rules** | When this rule matches, the rules after it are skipped for that transaction |
 | **Active between** | A **First date** and a **Last date**. The rule only applies to transactions dated inside this window: when they are created or imported, and when the rule is tested or run. Leave a date empty for no limit |
 
@@ -218,7 +218,6 @@ The **History** section of a saved rule lists the latest transactions it changed
 ## Rules Elsewhere in Monize
 
 - **Imports.** Rules set to run on import apply to every imported transaction; they see the payee text as it was in the file. See [Importing Transactions](importing-transactions.md#rules).
-- **Bank Sync preview.** Expanding a row in the preview of a bank account's first sync shows which of your import rules match it and what they would change. See [Previewing and Syncing](settings-and-security.md#previewing-and-syncing).
 - **Tags.** See [Tags and Rules](tags.md#tags-and-rules) for rules that add, remove and test tags.
 - **The AI assistant.** The assistant and MCP clients can list, create, change, test and run rules for you, always with a confirmation. See [Making Changes](ai.md#making-changes).
 

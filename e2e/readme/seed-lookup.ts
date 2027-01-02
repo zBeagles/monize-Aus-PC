@@ -13,7 +13,7 @@ export interface AccountRow extends Named {
   accountType: string;
   accountSubType: string | null;
   currencyCode: string;
-  linkedLoanAccountId?: string | null;
+  securedAssetAccountId?: string | null;
   isFavourite?: boolean;
 }
 

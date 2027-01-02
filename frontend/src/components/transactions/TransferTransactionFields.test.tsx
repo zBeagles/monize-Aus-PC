@@ -93,7 +93,6 @@ function createAccount(overrides: Partial<Account> = {}): Account {
     scheduledTransactionId: null,
     assetCategoryId: null,
     dateAcquired: null,
-    linkedLoanAccountId: null,
     mortgageType: 'ANNUITY',
     termMonths: null,
     termEndDate: null,

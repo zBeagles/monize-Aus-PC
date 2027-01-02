@@ -56,7 +56,6 @@ const ACCOUNT_CURRENCY_FILES = [
   '/src/components/transactions/TransactionList.tsx',
   '/src/app/transactions/page.tsx',
   '/src/components/accounts/AccountForm.tsx',
-  '/src/components/settings/bank-sync/BankSyncAccountRow.tsx',
   '/src/components/reports/ForeignCurrencyFeesReport.tsx',
   '/src/components/accounts/shared/ForeignCurrencyFeesSection.tsx',
   '/src/components/accounts/AccountRow.tsx',

@@ -4,6 +4,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * Where a request came from, written to `deleted_transactions.deleted_via` by
  * the capture trigger. Unset means unknown and is stored as NULL, never guessed.
  */
+/** `bank_sync` is historic (the feature was removed); audit rows still carry it. */
 export type RequestSource =
   "app" | "api" | "mcp" | "assistant" | "import" | "bank_sync" | "system";
 

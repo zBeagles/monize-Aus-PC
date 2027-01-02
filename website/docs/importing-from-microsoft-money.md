@@ -793,7 +793,7 @@ The QIF format and Microsoft Money export have limitations. The following data m
 | **Loan amortization** | Not exported | Loan payment transactions are imported, but amortization schedules must be set up manually |
 | **Account numbers** | Not in QIF | QIF format does not include account numbers |
 | **Cheque images** | Not in QIF | Physical cheque images cannot be exported. Attachments are not imported from `.mny` either |
-| **Online banking links** | Not applicable | Not in a QIF file. Set up [Bank Sync](settings-and-security.md#bank-sync) in Monize |
+| **Online banking links** | Not applicable | Not in a QIF file. In Australia, see [Australian Banking](settings-and-security.md#australian-banking) |
 | **Planner/forecast data** | Not exported | Financial plans must be recreated |
 | **Invoices/customers** | Not exported | Business data is not supported |
 

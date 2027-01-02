@@ -84,7 +84,6 @@ describe("RequestContextInterceptor", () => {
       ["/api/v1/transactions", "app"],
       ["/api/v1/ai/actions/confirm", "app"],
       ["/api/v1/import/mny/start?x=1", "import"],
-      ["/api/v1/bank-sync/connections", "bank_sync"],
       [undefined, "app"],
     ])("reads %s as %s", async (url, expected) => {
       expect(await sourceOf({ url })).toBe(expected);

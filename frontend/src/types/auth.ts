@@ -190,6 +190,7 @@ export interface UserPreferences {
   dashboardWidgets: string[]; // ordered visible widget ids; empty = default layout
   dashboardWidgetConfig: Record<string, Record<string, unknown>>; // per-widget settings keyed by widget id
   hiddenTableColumns: HiddenTableColumns; // hidden column ids keyed by table kind
+  frolloAccountMappings?: Record<string, string>; // Frollo account key to account id, '' = skip
   // Account-level fallbacks for the browser-local view settings. Optional: a
   // preferences copy cached before the field existed has none.
   viewDefaults?: ViewDefaults;
@@ -211,6 +212,8 @@ export interface UserPreferences {
    * RECONCILED -- so the way to make one is to turn this off in Settings.
    */
   lockReconciledTransactions: boolean;
+  /** Show a notice when a category's Automatic sign converts an amount in the form. Absent reads as on. */
+  automaticSignWarningEnabled?: boolean;
   /** Opt-in: a linked investment cash row takes the transaction's description as its payee. */
   investmentDescriptionAsCashPayee: boolean;
   /**
@@ -364,6 +367,7 @@ export interface UpdatePreferencesData {
    */
   dashboardWidgetConfig?: Record<string, Record<string, unknown> | null>;
   hiddenTableColumns?: HiddenTableColumns;
+  frolloAccountMappings?: Record<string, string>;
   viewDefaults?: ViewDefaults;
   showCreatedAt?: boolean;
   timeFormat?: '24h' | '12h';
@@ -375,6 +379,7 @@ export interface UpdatePreferencesData {
   aiTriviaEnabled?: boolean;
   showWhatsNew?: boolean;
   lockReconciledTransactions?: boolean;
+  automaticSignWarningEnabled?: boolean;
   investmentDescriptionAsCashPayee?: boolean;
   payeeContactLookupEnabled?: boolean;
   allowExternalLookups?: boolean;

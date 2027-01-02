@@ -108,9 +108,11 @@ export const RULES: Record<string, TableRules> = {
     ai_bubble_enabled: keep,
     ai_trivia_enabled: keep,
     lock_reconciled_transactions: keep,
+    automatic_sign_warning_enabled: keep,
     payee_contact_lookup_enabled: keep,
     investment_description_as_cash_payee: keep,
     payee_ignored_terms: konst([]), // free text the user typed
+    frollo_account_mappings: konst({}), // bank account names and numbers
     language: keep,
     last_client_timezone: drop, // location hint
     default_map_provider: keep,
@@ -245,6 +247,7 @@ export const RULES: Record<string, TableRules> = {
     date_acquired: keep,
     linked_loan_account_id: keep,
     offset_loan_account_id: keep,
+    secured_asset_account_id: keep,
     household_member_id: keep,
     mortgage_type: keep,
     prepayment_mode: keep,

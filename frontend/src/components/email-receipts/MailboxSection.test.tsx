@@ -80,7 +80,7 @@ describe('MailboxSection', () => {
     api.get.mockResolvedValue(null);
     await renderSection();
     expect(screen.getByRole('heading', { name: 'Import archived emails' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Import PayPal and Amazon exports' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Import PayPal and Amazon exports in Import Transactions' })).toHaveAttribute('href', '/import?source=paypal');
   });
 
   it('offers the archive import below an existing mailbox', async () => {

@@ -15,6 +15,7 @@ import { withPairedCustomRecurrence } from "./restore-custom-recurrence";
 import { withResolvedMortgageTypeColumn } from "../accounts/legacy-mortgage-type.util";
 import { withResolvedCategoryTypeColumn } from "../categories/legacy-income-flag.util";
 import { deleteAllUserData } from "./restore-wipe";
+import { withSecuredAssetFromLegacyLink } from "./restore-secured-asset-link";
 import {
   BackupData,
   backupTables,
@@ -86,7 +87,10 @@ export class BackupRestoreDatabaseService {
       requireReferencedTable,
       ownedThrough,
     } of DEFERRED_FK_REPAIRS) {
-      const rows = byTable[table];
+      const rows =
+        table === "accounts" && column === "secured_asset_account_id"
+          ? byTable.accounts && withSecuredAssetFromLegacyLink(byTable.accounts)
+          : byTable[table];
       if (!rows) continue;
       const owner = ownedThrough
         ? `EXISTS (SELECT 1 FROM "${ownedThrough.table}" o

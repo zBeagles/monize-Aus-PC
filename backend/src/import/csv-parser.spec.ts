@@ -2461,3 +2461,20 @@ describe("CSV Parser investment mode: super fund statement", () => {
     expect(result.securities).toEqual([]);
   });
 });
+
+describe("parseCsv bankIdColumn", () => {
+  const config = {
+    date: 1,
+    amount: 2,
+    dateFormat: "DD/MM/YYYY" as const,
+    hasHeader: true,
+    delimiter: ",",
+  };
+  const content = "id,date,amount\n77,12/12/2026,-5\n,13/12/2026,-6";
+
+  it("carries the bank's id only when the column is mapped", () => {
+    const mapped = parseCsv(content, { ...config, bankIdColumn: 0 });
+    expect(mapped.transactions.map((t) => t.fitId)).toEqual(["77", undefined]);
+    expect(parseCsv(content, config).transactions[0].fitId).toBeUndefined();
+  });
+});

@@ -500,7 +500,7 @@ test("email-receipts-review-inbox", async () => {
 });
 
 test("email-receipts-paypal-amazon", async () => {
-  await hub("mailbox");
+  await go(page, "/import?source=paypal");
   const heading = page.getByRole("heading", {
     name: "Import PayPal and Amazon exports",
   });

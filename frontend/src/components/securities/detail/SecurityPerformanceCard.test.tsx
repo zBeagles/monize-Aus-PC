@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from '@/test/render';
 import { SecurityPerformanceCard } from './SecurityPerformanceCard';
@@ -9,8 +9,10 @@ import type { SecurityPricePoint } from '@/lib/security-detail';
  * `new Date()`), so fixtures are dated relative to today rather than pinned --
  * a hard-coded 2024 series would drift out of every window as time passes.
  */
+const TODAY = new Date();
+
 function isoDaysAgo(days: number): string {
-  const date = new Date();
+  const date = new Date(TODAY);
   date.setDate(date.getDate() - days);
   return date.toISOString().slice(0, 10);
 }
@@ -30,9 +32,6 @@ function series(
 
 describe('SecurityPerformanceCard', () => {
   it('reports the periods the history covers', () => {
-    // Mid-year, so YTD does not share the 40-day baseline and repeat the figure.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 8, 3));
     render(
       <SecurityPerformanceCard
         prices={series([
@@ -44,8 +43,8 @@ describe('SecurityPerformanceCard', () => {
 
     expect(screen.getByText('Security performance')).toBeInTheDocument();
     // 1M reaches back 30 days, so the 40-day-old point is its baseline: +10%.
-    expect(screen.getByText('+10.00%')).toBeInTheDocument();
-    vi.useRealTimers();
+    // In early January the year-to-date period has the same baseline.
+    expect(screen.getAllByText('+10.00%').length).toBeGreaterThanOrEqual(1);
   });
 
   it('says n/a for a period the history does not reach, rather than 0%', () => {

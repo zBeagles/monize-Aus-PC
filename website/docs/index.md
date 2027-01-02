@@ -23,7 +23,7 @@ Monize Aus is a personal finance application that runs on your own Windows PC, w
 **Getting data in**
 
 - **Transaction Import** -- Import CSV, OFX/QFX, and QIF files with smart column auto-matching, saved presets, automatic payee matching, OFX re-imports that skip rows already imported, and full-file multi-account QIF support. See [Importing Transactions](importing-transactions.md)
-- **Bank Sync** -- Pull booked transactions straight from your bank through SimpleFIN, with a preview before anything is imported
+- **Frollo import** -- Bring in every Australian bank account from one free [Frollo CSV export](importing-transactions.md#importing-a-frollo-export)
 - **Email Receipts** -- Read order confirmations from a Gmail or other IMAP mailbox and turn them into itemized transactions matched to what your bank already shows, including brokerage trade confirmations. See [Email Receipts](email-receipts.md)
 - **Microsoft Money Full-File Import** -- Read a `.mny` file directly: accounts, transactions, transfers, splits, investments, price history, exchange rates and scheduled bills, with every balance reconciled against the file afterwards. See [Importing from Microsoft Money](importing-from-microsoft-money.md)
 - **KMyMoney Full-File Import** -- Read a `.kmy` or `.xml` file directly: accounts, the full category tree, transactions, transfers, splits, investments, price history, exchange rates and scheduled transactions, with every balance and holding reconciled against figures computed from the file. See [Importing from KMyMoney](importing-from-kmymoney.md)

@@ -190,17 +190,11 @@ describe("loadDuplicateCandidates", () => {
 
   it("reads the window around the incoming dates and the incoming amounts", async () => {
     const { m, query } = managerAnswering([]);
-    await loadDuplicateCandidates(
-      m,
-      "user-1",
-      "acc-1",
-      [
-        { date: "2026-11-10", amount: -42.5 },
-        { date: "2026-11-02", amount: -42.5 },
-        { date: "2026-11-05", amount: 100 },
-      ],
-      { excludeBankSynced: true },
-    );
+    await loadDuplicateCandidates(m, "user-1", "acc-1", [
+      { date: "2026-11-10", amount: -42.5 },
+      { date: "2026-11-02", amount: -42.5 },
+      { date: "2026-11-05", amount: 100 },
+    ]);
     const [sql, params] = query.mock.calls[0];
     expect(params).toEqual([
       "user-1",
@@ -208,21 +202,15 @@ describe("loadDuplicateCandidates", () => {
       "2026-10-30",
       "2026-11-13",
       ["-42.50000000", "100.00000000"],
-      true,
     ]);
     expect(sql).toContain("t.parent_transaction_id IS NULL");
     expect(sql).toContain("<> 'VOID'");
     expect(sql).toContain("investment_transactions");
-    expect(sql).toContain("bank_sync_imported_transactions");
   });
 
   it("reads nothing for no incoming rows", async () => {
     const { m, query } = managerAnswering([]);
-    expect(
-      await loadDuplicateCandidates(m, "user-1", "acc-1", [], {
-        excludeBankSynced: false,
-      }),
-    ).toEqual([]);
+    expect(await loadDuplicateCandidates(m, "user-1", "acc-1", [])).toEqual([]);
     expect(query).not.toHaveBeenCalled();
   });
 
@@ -243,13 +231,9 @@ describe("loadDuplicateCandidates", () => {
         external_id: null,
       },
     ]);
-    const [row] = await loadDuplicateCandidates(
-      m,
-      "user-1",
-      "acc-1",
-      [{ date: "2026-11-10", amount: -42.5 }],
-      { excludeBankSynced: false },
-    );
+    const [row] = await loadDuplicateCandidates(m, "user-1", "acc-1", [
+      { date: "2026-11-10", amount: -42.5 },
+    ]);
     expect(row).toEqual(
       existing({
         description: "Bill",
@@ -285,7 +269,6 @@ describe("findPossibleDuplicates", () => {
       "user-1",
       "acc-1",
       [{ ref: "k", date: "2026-11-11", amount: -42.5 }],
-      { excludeBankSynced: true },
     );
     expect(pairs.get("k")?.id).toBe("tx-1");
   });
@@ -297,7 +280,6 @@ describe("findPossibleDuplicates", () => {
       "user-1",
       "acc-1",
       [],
-      { excludeBankSynced: true },
     );
     expect(pairs.size).toBe(0);
     expect(query).not.toHaveBeenCalled();

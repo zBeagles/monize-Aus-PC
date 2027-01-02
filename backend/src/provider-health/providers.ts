@@ -4,9 +4,7 @@
  * Mostly market data, plus Google Places, which answers the payee contact
  * lookup. The lookup is a user-facing request rather than a background price
  * refresh, but the reason for a breaker is the same: a dead upstream must not
- * be called once per payee across a whole deployment. Enable Banking is the
- * bank-sync aggregator: the daily sync calls it once per linked bank account
- * for every user, the same fan-out shape. Frankfurter (its v2 API, id
+ * be called once per payee across a whole deployment. Frankfurter (its v2 API, id
  * `frankfurter_v2`) is the first exchange rate provider on the chain: the daily
  * refresh asks it once per base currency for every pair in use, and a gap fill
  * once per window. NBP and GUS
@@ -28,8 +26,6 @@ export const TRACKED_PROVIDERS = {
   lse: "London Stock Exchange",
   deutsche_boerse: "Deutsche Börse",
   google_places: "Google Places",
-  enable_banking: "Enable Banking",
-  simplefin: "SimpleFIN Bridge",
   frankfurter_v2: "Frankfurter",
   nbp: "Narodowy Bank Polski",
   gus: "Główny Urząd Statystyczny",
@@ -47,8 +43,7 @@ export type TrackedProviderId = keyof typeof TRACKED_PROVIDERS;
  * `user_preferences.allow_external_lookups`).
  *
  * Left out on purpose: Google Places (the payee contact lookup has its own
- * opt-in, `payee_contact_lookup_enabled`) and the two bank-sync aggregators
- * (a person connects a bank explicitly; that connection is the opt-in).
+ * opt-in, `payee_contact_lookup_enabled`).
  */
 export const EXTERNAL_LOOKUP_PROVIDERS: ReadonlySet<TrackedProviderId> =
   new Set<TrackedProviderId>([

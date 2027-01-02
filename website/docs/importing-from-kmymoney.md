@@ -127,7 +127,7 @@ KMyMoney uses a payee's matching rule to pick the payee when you import a bank s
 
 | KMyMoney rule | What you get in Monize |
 |---|---|
-| Matching turned off | No alias. Monize cannot turn matching off: a later import or bank sync whose payee is exactly the payee's name still links to it. Noted once per payee |
+| Matching turned off | No alias. Monize cannot turn matching off: a later import whose payee is exactly the payee's name still links to it. Noted once per payee |
 | "Match Payees name (partial)" | An alias of the name with a `*` on both sides, so `Netflix` becomes `*Netflix*` |
 | "Match Payees name (exact)" | An alias of the name, when the rule ignores case and the name has letters. Monize already links a payee by its exact name, which is case-sensitive, so a case-sensitive rule, or a name with no letters (`7/11`), needs no alias |
 | "Match on a name listed below" | One alias per listed name (or per pattern) that translates. The statement-created kind, `^THE\ AMERICAN\ CHE\ CONS\ PAY$`, becomes `THE AMERICAN CHE CONS PAY`; a plain name such as `CITY POWER` becomes `*CITY POWER*`; `^AMZN.*MKTP$` becomes `AMZN*MKTP` |
@@ -146,7 +146,7 @@ Three more things are said rather than done silently:
 - **Conflicts.** Monize does not allow an alias that matches another payee's alias, or equals another payee's name. Where two payees in the file would clash, the first payee in the file keeps its alias and the later one is skipped and named. The same refusal applies to aliases and payees you already have in Monize.
 - **Overlap.** Two aliases that can match the same name but do not clash outright (`*Amazon*` and `*Prime*` both match "Amazon Prime") are both imported and named. KMyMoney gives such a name to the payee with the longer match; Monize may pick either, so check them.
 
-Aliases act on later imports and bank syncs, not on the transactions in this file, which already carry the payee KMyMoney assigned.
+Aliases act on later imports, not on the transactions in this file, which already carry the payee KMyMoney assigned.
 
 A payee's **default category** is imported when it is an income or expense category; the category and its parents are created even if you left **Only import categories that are used** on. KMyMoney lets a payee's default be an ordinary account, which Monize cannot use, so that default is skipped and named in the notes. When a payee already exists in Monize, the import **fills in only what is empty**: your own default category, notes, email, phone and address are kept, and the notes name the payees where the KMyMoney value was not used.
 
@@ -177,7 +177,7 @@ Contact details are imported only when they fit Monize's own limits: an email ad
 |---|---|
 | **Budgets** | KMyMoney's budgets have no clean equivalent. Recreate with [Budgets](budgets.md) -- Monize can generate budgets from your imported spending history |
 | **Saved reports** | Recreate them with [Reports](reports.md) |
-| **Online banking settings and online transfer orders** | Not read. You can set up bank sync in Monize |
+| **Online banking settings and online transfer orders** | Not read. In Australia, see [Australian Banking](settings-and-security.md#australian-banking) |
 | **Account numbers and IBANs** | Not imported |
 | **Payee reference numbers, bank identifiers and link patterns** | Not imported; Monize has no field for them. Notes, email, phone, address, default category and matching rules are imported (see [Payee Matching Rules](#payee-matching-rules)) |
 | **Payee matching rules Monize cannot reproduce exactly** | Each such rule is skipped on its own and named in the notes with its payee. Add an alias in Monize if you want one |

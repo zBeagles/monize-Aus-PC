@@ -152,6 +152,19 @@ describe("UsersController", () => {
   });
 
   describe("getPreferences()", () => {
+    it("keeps the owner's Frollo account matches from a delegate", async () => {
+      mockUsersService.getPreferences.mockResolvedValue({
+        theme: "light",
+        frolloAccountMappings: { '["Bank"]': "" },
+      });
+
+      const result = await controller.getPreferences({
+        user: { id: "user-1", isActing: true },
+      });
+
+      expect(result).toEqual({ theme: "light", frolloAccountMappings: {} });
+    });
+
     it("delegates to usersService.getPreferences with userId", async () => {
       const expected = { currency: "USD", dateFormat: "MM/DD/YYYY" };
       mockUsersService.getPreferences.mockResolvedValue(expected);
