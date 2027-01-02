@@ -160,7 +160,11 @@ describe('Standard', () => {
     const { container } = renderList();
     expect(container.querySelector('.ui-register')).toBeNull();
     expect(container.querySelector('th[scope="colgroup"]')).toBeNull();
-    expect(container.querySelector('tfoot')).toBeNull();
+    // The Amount subtotal row is the only footer a standard register draws.
+    const foot = container.querySelector('tfoot') as HTMLElement;
+    expect(foot).not.toBeNull();
+    // 200 - 50 - 25 nets to +125 on this page.
+    expect(within(foot).getByText('+$125.00')).toBeTruthy();
     expect(screen.getAllByText('2024-01-15').length).toBeGreaterThan(0);
   });
 });
@@ -380,7 +384,8 @@ describe('Folio register', () => {
     const payeeSort = { field: 'payee', direction: 'asc' } as const;
     const { container } = renderList({ sort: payeeSort, rowsSort: payeeSort });
     expect(container.querySelector('th[scope="colgroup"]')).toBeNull();
-    expect(container.querySelector('tfoot')).toBeNull();
+    // Not grouped, so no day-grouped Folio totals; the Amount subtotal row still draws.
+    expect(container.querySelector('tfoot .ui-register-foot')).not.toBeNull();
   });
 });
 

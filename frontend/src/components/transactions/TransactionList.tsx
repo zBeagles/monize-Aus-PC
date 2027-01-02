@@ -77,6 +77,7 @@ import { DayClosingBalance } from './variants/DayClosingBalance';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { PartialTotal } from '@/components/ui/PartialTotal';
 import { FolioRegisterFoot } from './variants/FolioRegisterFoot';
+import { AmountSubtotalFoot } from './AmountSubtotalFoot';
 import { useIsLgUp } from '@/hooks/useIsMobile';
 import { toastTransactionsDeleted } from './deleted-toast';
 import {
@@ -909,6 +910,13 @@ export function TransactionList({
   // factor the server stamped on it (`reportingRate`), never at a rate the
   // client looked up.
   const registerDirection = dataSort?.direction ?? 'desc';
+  // The standard register's Amount subtotal: the page's net, in the reporting
+  // currency when rows mix currencies (pageTotals), never a filtered total.
+  const amountSubtotal = useMemo(
+    () => pageTotals(transactions, displayAmounts, pageReportingCurrency(transactions, defaultCurrency)),
+    [transactions, displayAmounts, defaultCurrency],
+  );
+
   const styleData = useMemo(
     () => {
       if (uiStyle === 'standard') return null;
@@ -1516,6 +1524,17 @@ export function TransactionList({
               );
             })}
           </tbody>
+          {!groupedByDate && !wrapped && transactions.length > 0 && (
+            <AmountSubtotalFoot
+              totals={amountSubtotal}
+              cellPadding={cellPadding}
+              selectionMode={selectionMode}
+              isSingleAccountView={isSingleAccountView}
+              showFxColumns={showFxColumns}
+              showRunningBalance={showRunningBalance}
+              hidden={tableHidden}
+            />
+          )}
           {groupedByDate && !wrapped && styleData && (
             <FolioRegisterFoot
               totals={styleData.totals}
