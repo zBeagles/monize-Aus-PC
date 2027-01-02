@@ -45,6 +45,7 @@ vi.mock('@/lib/investment-tax-statements', () => ({
     create: (...args: unknown[]) => mockCreate(...args),
     update: (...args: unknown[]) => mockUpdate(...args),
     remove: (...args: unknown[]) => mockRemove(...args),
+    holdingPairs: () => Promise.resolve([]),
   },
 }));
 vi.mock('@/lib/accounts', () => ({ accountsApi: { getAll: vi.fn().mockResolvedValue([]) } }));

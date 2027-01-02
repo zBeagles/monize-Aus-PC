@@ -32,6 +32,7 @@ import type { Account } from '@/types/account';
 import type { Security } from '@/types/investment';
 import type {
   CreateInvestmentTaxStatementData,
+  HoldingPair,
   InvestmentTaxStatement,
 } from '@/types/investment-tax-statement';
 
@@ -72,6 +73,7 @@ function InvestmentTaxStatementsContent() {
   const [statements, setStatements] = useState<InvestmentTaxStatement[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [securities, setSecurities] = useState<Security[]>([]);
+  const [holdingPairs, setHoldingPairs] = useState<HoldingPair[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadedYear, setLoadedYear] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<InvestmentTaxStatement | null>(null);
@@ -107,6 +109,14 @@ function InvestmentTaxStatementsContent() {
     fetchYear(year);
   }, [fetchYear, year]);
 
+  // Apart from the list: without it the form's pickers just offer everything.
+  useEffect(() => {
+    investmentTaxStatementsApi
+      .holdingPairs()
+      .then(setHoldingPairs)
+      .catch((error) => logger.error(error));
+  }, []);
+
   const handleYearChange = (next: number) => {
     setIsLoading(true);
     setYear(next);
@@ -124,7 +134,9 @@ function InvestmentTaxStatementsContent() {
       }
       close();
       setIsLoading(true);
-      await fetchYear(year);
+      // Show the year the statement went to; changing it fetches.
+      if (!editingItem && data.financialYear !== year) setYear(data.financialYear);
+      else await fetchYear(year);
     } catch (error) {
       toast.error(getErrorMessage(error, editingItem ? t('toasts.updateFailed') : t('toasts.createFailed')));
       throw error;
@@ -147,7 +159,8 @@ function InvestmentTaxStatementsContent() {
 
   usePageAddAction(t('newButton'), openCreate);
 
-  const yearOptions = Array.from({ length: YEARS_OFFERED }, (_, i) => currentYear - i).map((y) => ({
+  const yearNumbers = Array.from({ length: YEARS_OFFERED }, (_, i) => currentYear - i);
+  const yearOptions = yearNumbers.map((y) => ({
     value: String(y),
     label: t('yearOption', { year: y }),
   }));
@@ -188,11 +201,13 @@ function InvestmentTaxStatementsContent() {
           {...modalProps}
           maxWidth="3xl"
           padding="md"
-          title={isEditing ? t('modal.editTitle') : t('modal.newTitle', { year })}
+          title={isEditing ? t('modal.editTitle') : t('modal.newTitle')}
         >
           <InvestmentTaxStatementForm
             statement={editingItem ?? null}
             financialYear={editingItem?.financialYear ?? year}
+            years={yearNumbers}
+            holdingPairs={holdingPairs}
             accounts={accounts}
             securities={securities}
             onSubmit={handleSubmit}

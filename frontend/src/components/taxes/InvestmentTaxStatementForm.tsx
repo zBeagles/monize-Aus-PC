@@ -17,6 +17,7 @@ import {
   fieldName,
   returnLabel,
   type CreateInvestmentTaxStatementData,
+  type HoldingPair,
   type InvestmentTaxStatement,
   type StatementAmountField,
   type StatementPdfReading,
@@ -46,7 +47,12 @@ export function holdsSecurities(account: Account): boolean {
 interface InvestmentTaxStatementFormProps {
   /** The statement being edited; `null` for a new one. */
   statement: InvestmentTaxStatement | null;
+  /** The year on the open page, or the edited statement's. */
   financialYear: number;
+  /** The years a new statement can be for. */
+  years: readonly number[];
+  /** What each account has held; `null` when unknown, which filters nothing. */
+  holdingPairs: readonly HoldingPair[] | null;
   accounts: Account[];
   securities: Security[];
   onSubmit: (data: CreateInvestmentTaxStatementData) => Promise<void>;
@@ -83,6 +89,8 @@ function matchSecurity(securities: Security[], reading: StatementPdfReading): Se
 export function InvestmentTaxStatementForm({
   statement,
   financialYear,
+  years,
+  holdingPairs,
   accounts,
   securities,
   onSubmit,
@@ -106,6 +114,19 @@ export function InvestmentTaxStatementForm({
   const companyDividend =
     chosenType ?? securities.find((s) => s.id === securityId)?.securityType === 'STOCK';
   const [submitting, setSubmitting] = useState(false);
+  // The reader's own choice wins over the PDF's year, which wins over the page's.
+  const [chosenYear, setChosenYear] = useState<number | null>(null);
+  const [pdfYear, setPdfYear] = useState<number | null>(null);
+  const year = chosenYear ?? pdfYear ?? financialYear;
+
+  // Each picker offers only what goes with the other's choice.
+  const accountSecurities = useMemo(
+    () =>
+      holdingPairs === null || !accountId
+        ? securities
+        : securities.filter((s) => holdingPairs.some((p) => p.accountId === accountId && p.securityId === s.id)),
+    [holdingPairs, accountId, securities],
+  );
 
   const currencyCode =
     statement?.currencyCode ?? accounts.find((a) => a.id === accountId)?.currencyCode ?? null;
@@ -116,20 +137,26 @@ export function InvestmentTaxStatementForm({
       { value: '', label: t('form.chooseAccount') },
       ...buildAccountDropdownOptions(
         accounts,
-        (a) => holdsSecurities(a) && (!a.isClosed || a.id === accountId),
+        (a) =>
+          a.id === accountId ||
+          (holdsSecurities(a) &&
+            (!a.isClosed || holdingPairs !== null) &&
+            (holdingPairs === null ||
+              !securityId ||
+              holdingPairs.some((p) => p.accountId === a.id && p.securityId === securityId))),
         accountOptionLabel,
       ),
     ],
-    [accounts, accountId, accountOptionLabel, t],
+    [accounts, accountId, securityId, holdingPairs, accountOptionLabel, t],
   );
   const securityOptions = useMemo(
     () => [
       { value: '', label: t('form.chooseSecurity') },
-      ...[...securities]
+      ...[...(statement ? securities : accountSecurities)]
         .sort((a, b) => a.symbol.localeCompare(b.symbol))
         .map((s) => ({ value: s.id, label: t('form.securityOption', { symbol: s.symbol, name: s.name }) })),
     ],
-    [securities, t],
+    [statement, securities, accountSecurities, t],
   );
 
   const markDirty = () => onDirtyChange?.(true);
@@ -140,6 +167,7 @@ export function InvestmentTaxStatementForm({
   const [hasFilled, setHasFilled] = useState(false);
   const applyReading = (reading: StatementPdfReading) => {
     setPdfReading(reading);
+    if (!statement) setPdfYear(reading.financialYear !== null && years.includes(reading.financialYear) ? reading.financialYear : null);
     const found = Object.keys(reading.amounts).length > 0;
     // Nothing to fill and nothing an earlier PDF filled: keep what was typed.
     if (!found && !hasFilled && reading.unclear.length === 0) return;
@@ -150,7 +178,7 @@ export function InvestmentTaxStatementForm({
     // An AMIT statement is a trust's.
     if (found) setChosenType(false);
     if (!statement && (!securityId || securityId === pickedByPdf)) {
-      const match = matchSecurity(securities, reading)?.id ?? '';
+      const match = matchSecurity(accountSecurities, reading)?.id ?? '';
       setSecurityId(match);
       setPickedByPdf(match);
     }
@@ -167,7 +195,7 @@ export function InvestmentTaxStatementForm({
       const amounts = Object.fromEntries(
         STATEMENT_AMOUNT_FIELDS.map((field) => [field, draft[field] ?? 0]),
       ) as Record<StatementAmountField, number>;
-      await onSubmit({ accountId, securityId, financialYear, companyDividend, ...amounts });
+      await onSubmit({ accountId, securityId, financialYear: year, companyDividend, ...amounts });
     } catch {
       // The page reports the failure; the form stays open with what was typed.
     } finally {
@@ -177,7 +205,7 @@ export function InvestmentTaxStatementForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{t('form.help', { year: financialYear })}</p>
+      <p className="text-sm text-gray-600 dark:text-gray-400">{t('form.help', { year })}</p>
       <StatementPdfImport onRead={applyReading} />
       {pdfReading && (
         <div role="status" className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
@@ -197,14 +225,24 @@ export function InvestmentTaxStatementForm({
               {t('pdf.otherSecurity', { symbol: pdfSecurity.symbol })}
             </p>
           )}
-          {pdfReading.financialYear !== null && pdfReading.financialYear !== financialYear && (
+          {pdfReading.financialYear !== null && pdfReading.financialYear !== year && (
             <p className="text-amber-700 dark:text-amber-400">
-              {t('pdf.otherYear', { found: pdfReading.financialYear, year: financialYear })}
+              {t('pdf.otherYear', { found: pdfReading.financialYear, year })}
             </p>
           )}
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Select
+          label={t('financialYear')}
+          options={(statement ? [financialYear] : years).map((y) => ({ value: String(y), label: t('yearOption', { year: y }) }))}
+          value={String(year)}
+          disabled={statement !== null}
+          onChange={(e) => {
+            setChosenYear(Number(e.target.value));
+            markDirty();
+          }}
+        />
         <AccountSelect
           label={t('form.account')}
           options={holdingOptions}

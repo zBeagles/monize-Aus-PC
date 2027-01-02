@@ -47,6 +47,8 @@ describe('InvestmentTaxStatementForm', () => {
       <InvestmentTaxStatementForm
         statement={null}
         financialYear={2026}
+        years={[2027, 2026, 2025]}
+        holdingPairs={null}
         accounts={accounts}
         securities={securities}
         onSubmit={onSubmit}
@@ -102,6 +104,8 @@ describe('InvestmentTaxStatementForm', () => {
       <InvestmentTaxStatementForm
         statement={statement}
         financialYear={2026}
+        years={[2027, 2026, 2025]}
+        holdingPairs={null}
         accounts={accounts}
         securities={securities}
         onSubmit={vi.fn()}
@@ -119,6 +123,8 @@ describe('InvestmentTaxStatementForm', () => {
       <InvestmentTaxStatementForm
         statement={null}
         financialYear={2026}
+        years={[2027, 2026, 2025]}
+        holdingPairs={null}
         accounts={accounts}
         securities={[{ id: 'sec-2', symbol: 'BHP', name: 'BHP Group', securityType: 'STOCK' } as Security]}
         onSubmit={onSubmit}
@@ -147,6 +153,8 @@ describe('InvestmentTaxStatementForm', () => {
       <InvestmentTaxStatementForm
         statement={null}
         financialYear={2026}
+        years={[2027, 2026, 2025]}
+        holdingPairs={null}
         accounts={accounts}
         securities={securities}
         onSubmit={onSubmit}
@@ -161,6 +169,9 @@ describe('InvestmentTaxStatementForm', () => {
     });
     expect(screen.getByRole('status')).toHaveTextContent('Filled 2 figures');
     expect(screen.getByRole('status')).toHaveTextContent('Net capital gain');
+    expect(screen.getByLabelText('Financial year')).toHaveValue('2025');
+    // A year chosen by hand stays, and the PDF's difference is said.
+    fireEvent.change(screen.getByLabelText('Financial year'), { target: { value: '2026' } });
     expect(screen.getByRole('status')).toHaveTextContent('FY2025');
     expect(screen.getByLabelText('Security')).toHaveValue('sec-1');
     fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
@@ -171,5 +182,36 @@ describe('InvestmentTaxStatementForm', () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ frankingCredits: 12.34, amitCostBaseIncrease: 30, companyDividend: false }),
     );
+  });
+
+  it('filters each picker by the other, and takes the year from the PDF', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <InvestmentTaxStatementForm
+        statement={null}
+        financialYear={2026}
+        years={[2027, 2026, 2025]}
+        holdingPairs={[{ accountId: 'acc-1', securityId: 'sec-1' }]}
+        accounts={[...accounts, account({ id: 'acc-2', name: 'Other HIN' })]}
+        securities={[...securities, { id: 'sec-2', symbol: 'FAIR', name: 'Fair Fund' } as Security]}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Financial year')).toHaveValue('2026');
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Fill from PDF', { selector: 'input' }), {
+        target: { files: [new File(['%PDF'], 's.pdf', { type: 'application/pdf' })] },
+      });
+    });
+    expect(screen.getByLabelText('Financial year')).toHaveValue('2025');
+    fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
+    expect(screen.queryByRole('option', { name: /Other HIN/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /CommSec HIN 1/ }));
+    expect(screen.queryByRole('option', { name: /FAIR/ })).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ financialYear: 2025 }));
   });
 });

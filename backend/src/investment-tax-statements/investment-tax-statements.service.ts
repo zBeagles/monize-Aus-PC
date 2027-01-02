@@ -81,6 +81,11 @@ const AMOUNT_SELECT = STATEMENT_AMOUNT_FIELDS.map(
   (field) => `s.${STATEMENT_AMOUNT_COLUMNS[field]}`,
 ).join(", ");
 
+export interface HoldingPair {
+  accountId: string;
+  securityId: string;
+}
+
 /**
  * End-of-financial-year tax statements, one per security per investment
  * account (HIN) per year (docs/specs/investment-tax-statements.md). Every
@@ -104,6 +109,25 @@ export class InvestmentTaxStatementsService {
       await this.currencyService.getFinancialYearStartMonth(userId);
     return withScopedDb(this.dataSource, (m) =>
       this.read(m, userId, { financialYear }, startMonth),
+    );
+  }
+
+  /**
+   * Every account and security that have ever had a transaction together, sold
+   * out or not: a statement is for a past year, and the holdings table only
+   * keeps what is held now. The form filters its two pickers with it.
+   */
+  async holdingPairs(userId: string): Promise<HoldingPair[]> {
+    return withScopedDb(this.dataSource, (m) =>
+      m
+        .getRepository(InvestmentTransaction)
+        .createQueryBuilder("t")
+        .select("t.accountId", "accountId")
+        .addSelect("t.securityId", "securityId")
+        .distinct(true)
+        .where("t.userId = :userId", { userId })
+        .andWhere("t.securityId IS NOT NULL")
+        .getRawMany<HoldingPair>(),
     );
   }
 
