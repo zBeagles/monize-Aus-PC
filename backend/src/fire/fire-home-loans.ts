@@ -3,7 +3,7 @@ import { DataSource } from "typeorm";
 import { tr } from "../i18n/translate";
 import { withScopedDb } from "../common/db/scoped-db";
 import { todayYMD } from "../common/date-utils";
-import { roundMoney } from "../common/round.util";
+import { roundMoney, sumMoney } from "../common/round.util";
 import { AccountType } from "../accounts/entities/account.entity";
 import type { AccountsService } from "../accounts/accounts.service";
 import { datedOffsetBalance } from "../accounts/dated-offset-balance.util";
@@ -32,11 +32,14 @@ export async function resolveHomeLoans(
   accounts: Pick<AccountsService, "getLlmAccounts" | "findByIds">,
   userId: string,
   ids: readonly string[],
+  /** Each person's accounts picked as money outside super. */
+  peoplePicks: readonly (readonly string[])[] = [],
 ): Promise<FireHomeLoan[]> {
   if (ids.length === 0) return [];
+  const named = [...ids, ...peoplePicks.flat()];
   const [answer, entities] = await Promise.all([
-    accounts.getLlmAccounts(userId, { accountIds: [...ids], status: "all" }),
-    accounts.findByIds(userId, [...ids]),
+    accounts.getLlmAccounts(userId, { accountIds: named, status: "all" }),
+    accounts.findByIds(userId, named),
   ]);
   const rows = new Map(answer.accounts.map((a) => [a.id, a]));
   const byId = new Map(entities.map((a) => [a.id, a]));
@@ -118,6 +121,16 @@ export async function resolveHomeLoans(
         offsetBalance: roundMoney(offset * factor),
         repayment: roundMoney(payment * factor),
         periodsPerYear,
+        // Already in the reporting currency, as the plan's balances are.
+        offsetInPlan: peoplePicks.map((picks) =>
+          sumMoney(
+            picks
+              .filter((pick) => byId.get(pick)?.offsetLoanAccountId === id)
+              .map((pick) =>
+                Math.max(0, rows.get(pick)?.balanceInDefaultCurrency ?? 0),
+              ),
+          ),
+        ),
       });
     }
     return loans;

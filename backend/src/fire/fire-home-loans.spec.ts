@@ -3,6 +3,7 @@ import { LoanRateChange } from "../loan-rate-changes/entities/loan-rate-change.e
 import { AccountType } from "../accounts/entities/account.entity";
 import { resolveHomeLoans } from "./fire-home-loans";
 import { createFireModel } from "./fire-model";
+import { openingState } from "./fire-year-flows";
 import { defaultFireInputs } from "./fire-defaults";
 import { FireHomeLoan } from "./fire-types";
 
@@ -59,6 +60,7 @@ describe("resolveHomeLoans", () => {
         offsetBalance: 1000,
         repayment: 3000,
         periodsPerYear: 12,
+        offsetInPlan: [],
       },
     ]);
   });
@@ -85,6 +87,37 @@ describe("resolveHomeLoans", () => {
       ],
     );
     expect(loan.repayment).toBe(3700);
+  });
+
+  it("reports the offset money each person brought into the plan", async () => {
+    const { dataSource } = createScopedDbMocks([
+      [LoanRateChange, { find: jest.fn().mockResolvedValue([]) }],
+    ]);
+    const cash = (id: string, value: number) => ({
+      ...loanRow(value),
+      id,
+    });
+    const accounts = {
+      getLlmAccounts: jest.fn().mockResolvedValue({
+        defaultCurrency: "AUD",
+        accounts: [loanRow(-400000), cash("offset", 900), cash("other", 500)],
+      }),
+      findByIds: jest
+        .fn()
+        .mockResolvedValue([
+          loanAccount(),
+          { id: "offset", offsetLoanAccountId: "loan" },
+          { id: "other", offsetLoanAccountId: null },
+        ]),
+    };
+    const [loan] = await resolveHomeLoans(
+      dataSource as never,
+      accounts as never,
+      "user-1",
+      ["loan"],
+      [["other"], ["offset"]],
+    );
+    expect(loan.offsetInPlan).toEqual([0, 900]);
   });
 
   it("refuses an interest-only mortgage", async () => {
@@ -164,5 +197,80 @@ describe("repaying a Monize loan", () => {
     const paid = { balance: 1000, interestRate: 0.12, repayment: 500 };
     expect(repayments(paid)[0]).toBeCloseTo(1015.251, 3);
     expect(repayments({ ...paid, offsetBalance: 1000 })[0]).toBe(1000);
+  });
+});
+
+describe("offset money held in the plan", () => {
+  const growth = (offsetInPlan: number[], balance = 400000) => {
+    const model = createFireModel(
+      {
+        ...defaultFireInputs(),
+        inflationRate: 0,
+        homeLoans: [
+          {
+            id: "loan",
+            name: "Home",
+            balance,
+            interestRate: 0,
+            offsetBalance: 50000,
+            offsetInPlan,
+            repayment: 1,
+            periodsPerYear: 12,
+          },
+        ],
+      },
+      2026,
+    );
+    const state = openingState(model.inputs);
+    state.nonSuper = [200000];
+    const flows = model.step(state, 2026, null, { growth: 0.1 });
+    return flows.investmentGrowth - flows.people[0].invested * 0.05;
+  };
+
+  it("earns nothing on the part offsetting the loan", () => {
+    expect(growth([])).toBeCloseTo(20000, 2);
+    expect(growth([50000])).toBeCloseTo(15000, 2);
+  });
+
+  it("shares it between people, adds loans up and ends once paid off", () => {
+    const loan = (id: string, offsetInPlan: number[]) => ({
+      id,
+      name: id,
+      balance: 1000,
+      interestRate: 0,
+      offsetBalance: 400,
+      offsetInPlan,
+      repayment: 50,
+      periodsPerYear: 12,
+    });
+    const earned = (year: number, inflationRate = 0) => {
+      const model = createFireModel(
+        {
+          ...defaultFireInputs(),
+          inflationRate,
+          homeLoans: [loan("a", [100, 300]), loan("b", [400, 0])],
+        },
+        2026,
+      );
+      const state = openingState(model.inputs);
+      state.nonSuper = [1000, 0];
+      const person = model.step(state, year, null, { growth: 0.1 }).people[0];
+      return person.investmentGrowth - person.invested * 0.05;
+    };
+    // 100 of loan a and all 400 of loan b are the first person's.
+    expect(earned(2026)).toBeCloseTo(50, 2);
+    // Owing 400 each as 2027 opens, still all offset; paid off by 2028.
+    expect(earned(2027)).toBeCloseTo(50, 2);
+    expect(earned(2028)).toBeCloseTo(100, 2);
+    // With inflation none of it is freed while what is owed, in today's
+    // dollars, still covers it: 400 / 1.03 a loan, so 485.44 tied up.
+    expect(earned(2027, 0.03)).toBeCloseTo(
+      (1000 - (500 * (400 / 1.03)) / 400) / 10,
+      2,
+    );
+  });
+
+  it("ties up no more than is owing", () => {
+    expect(growth([50000], 10000)).toBeCloseTo(19000, 2);
   });
 });

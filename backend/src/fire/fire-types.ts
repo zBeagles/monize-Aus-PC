@@ -84,6 +84,11 @@ export interface FireHomeLoan {
   interestRate: number;
   /** In the loan's offset accounts now; held level. */
   offsetBalance: number;
+  /**
+   * What of that each person's picked accounts put into the plan's money
+   * outside super; the part offsetting the loan earns no growth.
+   */
+  offsetInPlan?: number[];
   /** Each instalment, any standing extra repayment included. */
   repayment: number;
   periodsPerYear: number;

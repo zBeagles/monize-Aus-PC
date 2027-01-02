@@ -58,6 +58,7 @@ export class FireService {
       this.accountsService,
       userId,
       inputs.homeLoanAccountIds ?? [],
+      inputs.people.map((person) => person.nonSuperAccountIds ?? []),
     );
     return {
       ...resolved,
