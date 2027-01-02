@@ -26,7 +26,12 @@ Read the PR body and diff with `gh api`. Then read the checklist document (https
        2. <step>
    ```
 
-   X in "Needs a build newer than X." is the newest release published before the PR merged (compare the PR's `merged_at` with `published_at` from `gh api repos/{owner}/{repo}/releases`). Do not move it forward when later releases come out. Leave it out only when X cannot be worked out, and say so in the return. Rewrite any entry that is laid out differently, keeping its tick. No thread heading and no PR may appear twice.
+   X in "Needs a build newer than X." depends on whether the PR is already on a release page. A release page is the notes written when the user says "release": the GitHub release bodies (`gh api repos/{owner}/{repo}/releases`) and `/mnt/project-files/release-notes/github-release-v<version>.md`, which link each PR by number.
+   - The PR is on a release page: leave its build line exactly as it is. Never change it.
+   - The PR is on no release page: set X to the newest published release (`gh api repos/{owner}/{repo}/releases/latest`).
+   - A new entry for a PR that is already on a release page: X is the newest release published before the PR merged (compare its `merged_at` with `published_at`).
+
+   Leave the line out only when X cannot be worked out, and say so in the return. Rewrite any entry that is laid out differently, keeping its tick. No thread heading and no PR may appear twice.
 6. Remove a resolved thread's entries, and its heading once it has none left. Only remove threads the coordinator confirms as resolved, or threads titled "Resolved: ...". Never remove a thread that is still open or has unticked boxes. The thread "Keep help files and documentation current" keeps its monthly check line.
 7. Write "Monize Aus", never "Monize AUD", in every heading and entry.
 8. Update the date at the top of the checklist. Its first line (the title) is followed by a "Last updated: <date>, latest release <tag>" line, using today's date in the Australia/Adelaide time zone and the newest published release (`gh api repos/{owner}/{repo}/releases/latest`). Replace the line if it already exists, and add it under the title if it does not. Also set the install line to name the newest published release.
