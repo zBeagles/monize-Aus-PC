@@ -332,7 +332,7 @@ describe('TransactionRow', () => {
   it('renders Delete button and calls onDeleteClick', () => {
     const onDeleteClick = vi.fn();
     renderRow({ onDeleteClick });
-    fireEvent.click(screen.getByText('Delete'));
+    fireEvent.click(screen.getByText('DEL'));
     expect(onDeleteClick).toHaveBeenCalled();
   });
 
@@ -571,7 +571,7 @@ describe('TransactionRow', () => {
   it('does not show Delete button for investment-linked transaction', () => {
     const onDeleteClick = vi.fn();
     renderRow({ onDeleteClick }, { linkedInvestmentTransactionId: 'inv1' });
-    expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+    expect(screen.queryByText('DEL')).not.toBeInTheDocument();
     expect(screen.queryByText('...')).not.toBeInTheDocument();
   });
 

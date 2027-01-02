@@ -141,7 +141,34 @@ function buildRegisterFilterParams(params?: TransactionsRegisterFilterParams) {
   };
 }
 
+/** A register line close enough to another to be a duplicate of it. */
+export interface DuplicateCandidate {
+  id: string;
+  date: string;
+  amount: number;
+  currencyCode: string;
+  payeeName: string | null;
+  categoryName: string | null;
+  description: string | null;
+}
+
 export const transactionsApi = {
+  duplicateCandidates: async (id: string): Promise<DuplicateCandidate[]> => {
+    const response = await apiClient.get<DuplicateCandidate[]>(
+      `/transactions/${id}/duplicate-candidates`,
+    );
+    return response.data;
+  },
+
+  mergeDuplicates: async (id: string, duplicateIds: string[]): Promise<{ merged: number }> => {
+    const response = await apiClient.post<{ merged: number }>(
+      `/transactions/${id}/merge-duplicates`,
+      { duplicateIds },
+    );
+    invalidateBalanceCaches();
+    return response.data;
+  },
+
   // Create a new transaction
   create: async (data: CreateTransactionData): Promise<Transaction> => {
     const response = await apiClient.post<Transaction>('/transactions', data);

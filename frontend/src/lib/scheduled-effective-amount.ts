@@ -491,3 +491,8 @@ export function sumEffectiveOccurrences<T>(
     },
   );
 }
+
+/** The next occurrence is held for a matched transaction awaiting reconcile: not due. */
+export function nextOccurrenceHeld(st: { heldDate?: string | null; nextDueDate: string }): boolean {
+  return !!st.heldDate && st.heldDate === String(st.nextDueDate).split('T')[0];
+}

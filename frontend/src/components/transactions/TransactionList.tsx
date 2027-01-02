@@ -35,6 +35,8 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useTableDensity } from '@/hooks/useTableDensity';
 import { useDensityPreference, type DensityView } from '@/store/densityStore';
+import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
+import { useBillSuggestions } from './useBillSuggestions';
 import { useCompactMobileDates } from '@/store/dateDisplayStore';
 import { useRegisterPhoneCard } from '@/hooks/useRegisterPhoneCard';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -681,6 +683,29 @@ export function TransactionList({
 
   // The row's quick Reconcile: straight to Reconciled, whatever the cycle
   // would have done next.
+  const suggestions = useBillSuggestions(transactions, !!onRefresh);
+  const handleRowMatch = useCallback(
+    async (transaction: Transaction) => {
+      const match = suggestions[transaction.id]?.match;
+      if (!match) return;
+      // An open editor may hold unsaved changes that a refresh would drop.
+      if (editingId) {
+        toast.error(t('list.inline.matchUnsaved'));
+        return;
+      }
+      try {
+        const result = await scheduledTransactionsApi.match(transaction.id, match);
+        toast.success(
+          t(result.held ? 'list.inline.heldToast' : 'list.inline.matched', { name: match.name }),
+        );
+        onRefresh?.();
+      } catch (error) {
+        toast.error(getErrorMessage(error, t('list.inline.matchError')));
+      }
+    },
+    [suggestions, editingId, onRefresh, t],
+  );
+
   const handleReconcile = useCallback(
     (transaction: Transaction) => applyStatus(transaction, TransactionStatus.RECONCILED),
     [applyStatus],
@@ -1490,6 +1515,8 @@ export function TransactionList({
                     onConfirmAmount={canConfirmAmountRow(transaction) ? onConfirmAmount : undefined}
                     onReconcile={canReconcileRow(transaction) ? handleReconcile : undefined}
                     onDeleteClick={handleDeleteClick}
+                    matchName={suggestions[transaction.id]?.match?.name}
+                    onMatch={suggestions[transaction.id]?.match ? handleRowMatch : undefined}
                     hideDelete={
                       !!jointPermissionsByAccount?.get(transaction.accountId) &&
                       !jointPermissionsByAccount.get(transaction.accountId)!.canDelete

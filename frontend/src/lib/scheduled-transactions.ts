@@ -4,6 +4,7 @@ import {
   ScheduledOccurrence,
   ScheduledMatch,
   ScheduledMatches,
+  ScheduledSuggestions,
   CreateScheduledTransactionData,
   UpdateScheduledTransactionData,
   ScheduledTransactionOverride,
@@ -173,11 +174,28 @@ export const scheduledTransactionsApi = {
     return response.data;
   },
 
-  match: async (transactionId: string, match: ScheduledMatch): Promise<void> => {
-    await apiClient.post(`/scheduled-transactions/match/${transactionId}`, {
-      scheduledTransactionId: match.scheduledTransactionId,
-      originalDate: match.originalDate,
-    });
+  suggestMatches: async (transactionIds: string[]): Promise<ScheduledSuggestions> => {
+    const response = await apiClient.post<ScheduledSuggestions>(
+      '/scheduled-transactions/match-suggestions',
+      { transactionIds },
+    );
+    return response.data;
+  },
+
+  match: async (transactionId: string, match: ScheduledMatch): Promise<{ held: boolean }> => {
+    const response = await apiClient.post<{ held: boolean }>(
+      `/scheduled-transactions/match/${transactionId}`,
+      {
+        scheduledTransactionId: match.scheduledTransactionId,
+        originalDate: match.originalDate,
+      },
+    );
+    invalidateCache('scheduled:');
+    return response.data;
+  },
+
+  unmatch: async (transactionId: string): Promise<void> => {
+    await apiClient.delete(`/scheduled-transactions/match/${transactionId}`);
     invalidateCache('scheduled:');
   },
 

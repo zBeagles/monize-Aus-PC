@@ -69,7 +69,7 @@ export function occurrencesInWindow(
         ? parseLocalDate(overrideDateStr)
         : nextDate;
 
-    if (effectiveDate >= start && effectiveDate <= end) {
+    if (dateKey !== st.heldDate && effectiveDate >= start && effectiveDate <= end) {
       occurrences.push(new Date(effectiveDate));
     }
     if (isOneTime(st)) return occurrences;
