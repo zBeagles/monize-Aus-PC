@@ -49,4 +49,27 @@ describe("holdingYears", () => {
       ]),
     ).toEqual({ a: [2026] });
   });
+
+  it("keeps a sale to nothing whatever follows it, in any same-day order", () => {
+    expect(
+      years([
+        row("a", "BUY", 10, "2025-08-01"),
+        row("a", "SELL", 10, "2025-09-01"),
+        row("a", "BUY", 5, "2025-10-01"),
+        row("a", "TRANSFER_OUT", 5, "2025-11-01"),
+        row("b", "SELL", 10, "2025-09-01"),
+        row("b", "BUY", 10, "2025-09-01"),
+      ]),
+    ).toEqual({ a: [2026], b: [2026] });
+  });
+
+  it("splits at 30 June, applies a split and ignores dust", () => {
+    expect(
+      years([
+        row("a", "BUY", 10, "2025-06-30"),
+        row("a", "SPLIT", 2, "2025-07-01"),
+        row("a", "SELL", 19.99999, "2025-07-02"),
+      ]),
+    ).toEqual({ a: [2025, 2026] });
+  });
 });

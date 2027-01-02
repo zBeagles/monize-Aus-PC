@@ -236,7 +236,7 @@ export function InvestmentTaxStatementForm({
           {statement && Object.keys(pdfReading.amounts).length > 0 && <p>{t('pdf.kept')}</p>}
           {!statement && pdfSecurity && !accountSecurities.includes(pdfSecurity) && (
             <p className="text-amber-700 dark:text-amber-400">
-              {t('pdf.notInAccount', { symbol: pdfSecurity.symbol })}
+              {t('pdf.notInAccount', { symbol: pdfSecurity.symbol, year })}
             </p>
           )}
           {pdfSecurity && securityId && pdfSecurity.id !== securityId && (

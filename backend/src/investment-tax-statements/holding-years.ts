@@ -1,6 +1,7 @@
 import {
   applyActionToQuantity,
   baseInvestmentAction,
+  HELD_QUANTITY_THRESHOLD,
   orderTransferOutBeforeIn,
 } from "../securities/investment-replay.util";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
@@ -21,9 +22,6 @@ export interface HoldingPair {
   /** The financial years the account needs a statement for the security. */
   financialYears: number[];
 }
-
-/** Units below this are none (quantities carry 8 decimals). */
-const NONE = 1e-8;
 
 /**
  * For each account and security, the financial years that ended with units
@@ -53,20 +51,24 @@ export function holdingYears(
     let quantity = 0;
     let next = 0;
     for (let year = yearOf(ordered[0]); year <= last; year++) {
+      // Judged at the end of each day: same-day rows have no reliable order.
       let soldOut = false;
+      let soldToday = false;
       for (; next < ordered.length && yearOf(ordered[next]) === year; next++) {
         const row = ordered[next];
-        const before = quantity;
         quantity = applyActionToQuantity(
           quantity,
           row.action,
           Number(row.quantity ?? 0),
         );
-        if (before > NONE && quantity <= NONE) {
-          soldOut = baseInvestmentAction(row.action) === InvestmentAction.SELL;
+        soldToday ||=
+          baseInvestmentAction(row.action) === InvestmentAction.SELL;
+        if (ordered[next + 1]?.transactionDate !== row.transactionDate) {
+          soldOut ||= soldToday && quantity < HELD_QUANTITY_THRESHOLD;
+          soldToday = false;
         }
       }
-      if (quantity > NONE || soldOut) years.push(year);
+      if (quantity >= HELD_QUANTITY_THRESHOLD || soldOut) years.push(year);
     }
     const { accountId, securityId } = ordered[0];
     return years.length
