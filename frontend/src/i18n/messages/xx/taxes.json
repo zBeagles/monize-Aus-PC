@@ -458,7 +458,8 @@
         "allCategories": "[XX-All categories-XX]",
         "allTypes": "[XX-All types-XX]",
         "showing": "[XX-Showing {shown, number} of {total, number}-XX]",
-        "noMatch": "[XX-No transactions match the filters.-XX]"
+        "noMatch": "[XX-No transactions match the filters.-XX]",
+        "subtotal": "[XX-Subtotal shown: {amount}-XX]"
       },
       "sections": {
         "income": "[XX-Taxable income-XX]",
