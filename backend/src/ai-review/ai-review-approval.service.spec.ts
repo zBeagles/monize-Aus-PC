@@ -208,7 +208,7 @@ describe("AiReviewApprovalController", () => {
     ).toBe(false);
     expect(
       Reflect.getMetadata("THROTTLER:LIMITdefault", proto.approveBatch),
-    ).toBe(10);
+    ).toBe(100);
   });
 
   describe("the body", () => {

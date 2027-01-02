@@ -950,6 +950,9 @@
     "clear": "[XX-Clear selection-XX]",
     "deleteMessage": "[XX-{subject} will be removed from this list and its open review request dismissed. Uploading the file again adds it back.-XX]",
     "purchaseColumn": "[XX-Purchase-XX]",
-    "detailTitle": "[XX-Purchase-XX]"
+    "detailTitle": "[XX-Purchase-XX]",
+    "unmatch": "[XX-Unmatch-XX]",
+    "unmatched": "[XX-Match removed-XX]",
+    "unmatchFailed": "[XX-The match could not be removed-XX]"
   }
 }

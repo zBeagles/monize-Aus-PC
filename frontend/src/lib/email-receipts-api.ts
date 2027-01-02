@@ -499,6 +499,13 @@ export const emailReceiptsApi = {
       return response.data;
     },
 
+    unmatch: async (id: string): Promise<EmailReceiptDetail> => {
+      const response = await apiClient.post<EmailReceiptDetail>(
+        `${RECEIPTS}/${id}/unmatch`,
+      );
+      return response.data;
+    },
+
     ignore: async (id: string): Promise<EmailReceiptDetail> => {
       const response = await apiClient.post<EmailReceiptDetail>(
         `${RECEIPTS}/${id}/ignore`,

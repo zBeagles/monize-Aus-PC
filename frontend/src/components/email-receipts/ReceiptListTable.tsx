@@ -31,6 +31,8 @@ interface ReceiptListTableProps {
   actionsFor: (receipt: EmailReceiptListItem) => RowAction[];
   /** Replaces the "Email" column heading where the rows are not emails. */
   subjectHeading?: string;
+  /** Actions shown before the rest fold into the menu: one fewer is inline once they overflow. */
+  maxInline?: number;
 }
 
 /**
@@ -49,6 +51,7 @@ export function ReceiptListTable({
   onToggleAll,
   actionsFor,
   subjectHeading,
+  maxInline = 3,
 }: ReceiptListTableProps) {
   const t = useTranslations('emailReceipts.receipts');
   const { formatDate, formatDateTime } = useDateFormat();
@@ -159,7 +162,7 @@ export function ReceiptListTable({
                         </div>
                         <div className="col-span-2 min-w-0 break-words text-xs">{transaction}</div>
                         <div className="col-span-2">
-                          <RowActions actions={actionsFor(receipt)} density={density} maxInline={3} />
+                          <RowActions actions={actionsFor(receipt)} density={density} maxInline={maxInline} />
                         </div>
                       </div>
                     </Td>
@@ -180,7 +183,7 @@ export function ReceiptListTable({
                     <ReceiptStateBadge receipt={receipt} />
                   </Td>
                   <Td align="right" className={`${cellPadding} align-top`}>
-                    <RowActions actions={actionsFor(receipt)} density={density} maxInline={3} />
+                    <RowActions actions={actionsFor(receipt)} density={density} maxInline={maxInline} />
                   </Td>
                 </tr>
               );

@@ -1,5 +1,6 @@
 {
   "list": {
+    "awaitingReconcile": "Awaiting reconcile",
     "columns": {
       "namePayee": "Name / Payee",
       "account": "Account",

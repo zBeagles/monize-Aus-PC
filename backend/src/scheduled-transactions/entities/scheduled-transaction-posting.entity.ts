@@ -49,6 +49,10 @@ export type ScheduledPostingSource = (typeof SCHEDULED_POSTING_SOURCES)[number];
   "source = 'post' OR transaction_id IS NOT NULL",
 )
 export class ScheduledTransactionPosting {
+  /** Held by Match/Merge until the transaction is reconciled: not yet paid. */
+  @Column({ type: "boolean", default: false })
+  pending: boolean;
+
   @PrimaryGeneratedColumn("uuid")
   id: string;
 

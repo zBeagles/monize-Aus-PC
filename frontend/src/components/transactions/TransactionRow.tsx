@@ -33,7 +33,7 @@ import { useLocalizedAmount } from '@/hooks/useLocalizedAmount';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { WarrantyBadge, rowHasWarranties } from '@/components/transactions/WarrantyBadge';
 import { AttachmentBadge } from '@/components/transactions/AttachmentBadge';
-import { CalendarIcon, CheckBadgeIcon, CheckCircleIcon, ChevronDownIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
+import { CalendarIcon, CheckBadgeIcon, CheckCircleIcon, ChevronDownIcon, DocumentDuplicateIcon, LinkIcon } from '@heroicons/react/24/outline';
 import { ProvisionalAmountBadge } from '@/components/transactions/ProvisionalAmountBadge';
 import { isProvisionalAmount } from '@/lib/provisional-amount';
 import { Badge } from '@/components/ui/Badge';
@@ -201,6 +201,9 @@ export interface TransactionRowProps {
    *  amount instead of the full transaction amount and flag as partial. */
   displayAmount?: number;
   isDeleting: boolean;
+  /** Set when a bill or deposit lines up with this row: its name, and the action. */
+  matchName?: string;
+  onMatch?: (transaction: Transaction) => void;
   formatDate: (date: string) => string;
   /**
    * Drop the year from the Date column, at every width. On phones this hands
@@ -303,6 +306,8 @@ export const TransactionRow = memo(function TransactionRow({
   runningBalance,
   displayAmount,
   isDeleting,
+  matchName,
+  onMatch,
   formatDate,
   compactDates,
   formatCompactDate,
@@ -1120,6 +1125,18 @@ export const TransactionRow = memo(function TransactionRow({
               : (density === 'dense' ? '\u270E' : tc('edit'))}
           </button>
         )}
+        {onMatch && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onMatch(transaction); }}
+            className="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300"
+            title={t('list.row.matchTitle', { name: matchName ?? '' })}
+            aria-label={density === 'dense' ? t('list.inline.match') : undefined}
+          >
+            {density === 'dense' ? (
+              <LinkIcon className="w-3.5 h-3.5 inline" aria-hidden="true" />
+            ) : t('list.inline.match')}
+          </button>
+        )}
         {onConfirmAmount && isProvisionalAmount(transaction) && (
           <button
             onClick={(e) => { e.stopPropagation(); onConfirmAmount(transaction); }}
@@ -1141,7 +1158,7 @@ export const TransactionRow = memo(function TransactionRow({
           >
             {density === 'dense' ? (
               <CheckBadgeIcon className="w-3.5 h-3.5 inline" aria-hidden="true" />
-            ) : t('list.row.reconcileButton')}
+            ) : t('list.row.reconcileShort')}
           </button>
         )}
         {!transaction.linkedInvestmentTransactionId && (onDuplicate || onScheduleRecurring || onShareExpense) && (
@@ -1156,9 +1173,11 @@ export const TransactionRow = memo(function TransactionRow({
           <button
             onClick={(e) => { e.stopPropagation(); onDeleteClick(transaction); }}
             disabled={isDeleting}
+            aria-label={density === 'dense' ? tc('delete') : undefined}
+            title={tc('delete')}
             className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50"
           >
-            {isDeleting ? '...' : density === 'dense' ? '\u2715' : tc('delete')}
+            {isDeleting ? '...' : density === 'dense' ? '\u2715' : t('list.row.deleteShort')}
           </button>
         )}
         </>

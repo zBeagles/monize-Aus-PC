@@ -1117,7 +1117,8 @@
       "export_refund": "A refund in the PayPal export. It is listed only and never changes a transaction.",
       "export_fx_missing": "The PayPal export gives no amount in the currency of your bank or card for this payment, so it cannot be matched. Link it to its transaction yourself.",
       "export_zero_charged": "Nothing was charged to a card for this Amazon order (a gift card or promotion paid it), so there is no transaction to match.",
-      "export_no_items": "This Amazon order has no item rows in the export, so there is nothing to propose."
+      "export_no_items": "This Amazon order has no item rows in the export, so there is nothing to propose.",
+      "unmatched_by_user": "You removed this match. Choose a transaction, or read it again to match it automatically."
     },
     "reasonUnknown": "Reason: {reason}",
     "requestNote": "Review request ({state}): {note}",

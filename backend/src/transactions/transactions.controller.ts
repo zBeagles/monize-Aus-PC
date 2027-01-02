@@ -67,6 +67,8 @@ import { TransactionConversionService } from "./transaction-conversion.service";
 import { ConvertToTransferDto } from "./dto/convert-to-transfer.dto";
 import { LinkTransferMatchDto } from "./dto/link-transfer-match.dto";
 import { TransferMatchService } from "./transfer-match.service";
+import { DuplicateMergeService } from "./duplicate-merge.service";
+import { MergeDuplicatesDto } from "./dto/merge-duplicates.dto";
 import { MarkClearedDto } from "./dto/mark-cleared.dto";
 import { UpdateTransactionStatusDto } from "./dto/update-transaction-status.dto";
 import {
@@ -346,6 +348,7 @@ export class TransactionsController {
     private readonly bulkCreateService: TransactionBulkCreateService,
     private readonly conversionService: TransactionConversionService,
     private readonly transferMatches: TransferMatchService,
+    private readonly duplicates: DuplicateMergeService,
   ) {}
 
   /**
@@ -1986,6 +1989,22 @@ export class TransactionsController {
       dto.fromTransactionId,
       dto.toTransactionId,
     );
+  }
+
+  @Get(":id/duplicate-candidates")
+  @ApiOperation({ summary: "Lines near this one that may be duplicates of it" })
+  duplicateCandidates(@Request() req, @Param("id", ParseUUIDPipe) id: string) {
+    return this.duplicates.candidates(req.user.id, id);
+  }
+
+  @Post(":id/merge-duplicates")
+  @ApiOperation({ summary: "Fold duplicate lines into this transaction" })
+  mergeDuplicates(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: MergeDuplicatesDto,
+  ) {
+    return this.duplicates.merge(req.user.id, id, dto.duplicateIds);
   }
 
   @Get(":id")

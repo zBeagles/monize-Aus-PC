@@ -20,6 +20,7 @@ import { ReceiptSourceLines } from "../pipeline/receipt-source-lines";
 import {
   deleteLockedReceipt,
   ignoreLockedReceipt,
+  unmatchLockedReceipt,
   lockReceipt,
   receiptApplied,
   receiptAppliedConflict,
@@ -923,6 +924,19 @@ export class EmailReceiptsService {
         throw receiptAppliedConflict();
       }
       await ignoreLockedReceipt(m, userId, receipt);
+    });
+    return this.get(userId, id);
+  }
+
+  /** Remove the match: the email stays, tied to no transaction. */
+  async unmatch(userId: string, id: string): Promise<EmailReceiptDetail> {
+    await withScopedDb(this.dataSource, async (m) => {
+      const receipt = await this.lockReceipt(m, userId, id);
+      if (!receipt.transactionId) return;
+      if (await receiptApplied(m, userId, receipt)) {
+        throw receiptAppliedConflict();
+      }
+      await unmatchLockedReceipt(m, userId, receipt);
     });
     return this.get(userId, id);
   }

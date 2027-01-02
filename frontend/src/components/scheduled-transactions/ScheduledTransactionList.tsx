@@ -308,8 +308,12 @@ function ScheduledScheduleDetails({
           transaction.nextDueDate ? formatDate(transaction.nextDueDate) : '\u2014'
         )}
         </span>
-        {dueDateStatus && (
-          <Badge className={`ml-1.5 px-1.5 ${dueDateStatus.className}`}>{dueDateStatus.label}</Badge>
+        {transaction.heldDate ? (
+          <Badge className="ml-1.5 px-1.5">{t('list.awaitingReconcile')}</Badge>
+        ) : (
+          dueDateStatus && (
+            <Badge className={`ml-1.5 px-1.5 ${dueDateStatus.className}`}>{dueDateStatus.label}</Badge>
+          )
         )}
       </div>
       <div className="ui-sched-freq text-xs text-gray-500 dark:text-gray-400">
@@ -537,7 +541,7 @@ const ScheduledTransactionRow = memo(function ScheduledTransactionRow({
   const effectiveDueDate = transaction.nextOverride?.overrideDate || transaction.nextDueDate || '';
   const dueDateStatus = effectiveDueDate ? getDueDateStatus(effectiveDueDate) : null;
   const payee = transaction.payeeName || transaction.payee?.name;
-  const isOverdue = dueDateStatus?.label === t('list.dueDateStatus.overdue');
+  const isOverdue = !transaction.heldDate && dueDateStatus?.label === t('list.dueDateStatus.overdue');
   // One expression, used by the row and by the sticky actions cell that has to
   // sit on the same ground as the row it belongs to.
   const rowBackground = isOverdue

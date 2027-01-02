@@ -187,7 +187,7 @@ async function switchToCash() {
 async function deleteFirstCashRow() {
   const rowDelete = screen
     .getAllByRole('button')
-    .filter((b) => b.textContent === 'Delete')[0];
+    .filter((b) => b.textContent === 'DEL')[0];
   await act(async () => {
     fireEvent.click(rowDelete);
   });

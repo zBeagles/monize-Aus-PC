@@ -1,3 +1,4 @@
+import { HeldMatchInterceptor } from "./scheduled-transactions/held-match.interceptor";
 import { Module } from "@nestjs/common";
 import {
   APP_FILTER,
@@ -257,6 +258,7 @@ import { SharedExpensesModule } from "./shared-expenses/shared-expenses.module";
     { provide: APP_GUARD, useClass: DemoModeGuard },
     { provide: APP_INTERCEPTOR, useClass: RequestContextInterceptor },
     { provide: APP_INTERCEPTOR, useClass: CsrfRefreshInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: HeldMatchInterceptor },
     {
       provide: APP_INTERCEPTOR,
       useFactory: (reflector: Reflector) =>

@@ -517,6 +517,8 @@
     "yourPlan": "{chance} (your planned spending)",
     "ratesTitle": "Safe withdrawal rate by chance of lasting",
     "ratesHelp": "The most you could spend a year in the same random runs, as a share of everything you expect to hold when you stop. The Age Pension, other income and any one-off amounts pay for part of that spending. The home loan and changes over time come on top.",
+    "bridgeRatesTitle": "Safe withdrawal rate by chance of lasting until preservation age ({year})",
+    "bridgeRatesHelp": "The same runs, judged only on the years before you can first reach super in that year. Running short later does not count, so this is not a sign the whole plan lasts. The rate is still a share of everything you hold when you stop, including the super you cannot yet touch.",
     "chartLabel": "Chart of total savings each year in the random runs",
     "ageTick": "Age {age}",
     "high": "Good (1 in 10 do better)",
