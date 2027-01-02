@@ -31,7 +31,8 @@ export class AiReviewApprovalController {
 
   @Post("approve-batch")
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { ttl: 60000, limit: 10 } })
+  // 100 a minute: the Email Receipts Approve button sends one call per email.
+  @Throttle({ default: { ttl: 60000, limit: 100 } })
   @DemoRestricted()
   @ApiOperation({
     summary:
