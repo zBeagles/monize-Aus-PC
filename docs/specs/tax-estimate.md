@@ -36,6 +36,8 @@ For the year in progress, unless switched off: only ledger rows dated up to toda
 
 The page lists the rows behind the recorded figures (`incomeTransactions` on the Tax Summary): each ledger row, split line or investment posting counted in income or deductible expenses, at the selected person's share, signed as its effect on taxable income and never scaled. Statements and typed amounts are not rows. A row with no rate is left out, as it is of the totals.
 
+The tax already paid has its own list (`taxPaidTransactions`): each row in a withholding category, and each statement's TFN amounts withheld and franking credits, as positive unscaled amounts. Typed amounts are not rows.
+
 ## 5. Arithmetic
 
 Each step is rounded to cents; taxable income is cut to whole dollars.
@@ -55,7 +57,7 @@ Each step is rounded to cents; taxable income is cut to whole dollars.
 
 ## 5a. Years and the owner's brackets
 
-The year picker runs from the current year back to the year of the first ledger or investment transaction or tax statement, no earlier than FY2000. A year's brackets and levy rate may be replaced (`PUT` / `DELETE /tax-estimate/rates`); they are stored beside the answers under `rates:<year>`, shared by every person.
+The year picker runs from the current year back to the year of the first ledger or investment transaction or tax statement, no earlier than FY2000. A year's brackets, levy rate and Medicare low-income threshold may be replaced (`PUT` / `DELETE /tax-estimate/rates`); they are stored beside the answers under `rates:<year>`, shared by every person.
 
 Past years use their own: brackets (ATO, Tax rates for Australian residents); levy 1.5% to 2013-14 and 2% after; single levy thresholds (phase-in 20% to 2005-06, 10% after); low income offset and the 2018-19 to 2021-22 low and middle income offset; surcharge thresholds (flat 1% to 2011-12, tiered after); flood levy 2011-12; budget repair levy 2014-15 to 2016-17. Study loan repayments are not worked out before 2025-26, and the headline says the figure is before them. Excess franking credits are refunded from 2000-01 only; the surcharge counts reportable super and net investment losses from 2009-10. Saving brackets equal to the legislated ones stores nothing. Offsets and levy thresholds for years before 2025-26 are from secondary sources and were not each checked against the ATO.
 

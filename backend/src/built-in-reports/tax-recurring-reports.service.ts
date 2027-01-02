@@ -416,12 +416,13 @@ export class TaxRecurringReportsService {
         sa.household_member_id,
         true AS follows_account,
         ${STATEMENT_JSON_SQL} AS statement,
-        NULL::uuid AS row_id,
+        s.id AS row_id,
         NULL::text AS transaction_date,
-        NULL::text AS payee_name,
+        sec.name::text AS payee_name,
         NULL::text AS description
       FROM investment_tax_statements s
       JOIN accounts sa ON sa.id = s.account_id
+      LEFT JOIN securities sec ON sec.id = s.security_id
       WHERE s.user_id = $1
         AND s.financial_year = $5
         AND ${superFundAccountExclusionSql("s.user_id", "s.account_id")}
@@ -605,6 +606,24 @@ export class TaxRecurringReportsService {
       amount: number;
     }> = [];
     const taxableKinds = new Map<string, TaxIncomeTransaction["kind"]>();
+    // The rows behind the tax already paid: withholding rows and the
+    // statements' withheld amounts and credits.
+    const paidRows: TaxIncomeTransaction[] = [];
+    const listed = (
+      row: RawTaxRow,
+      kind: TaxIncomeTransaction["kind"],
+      amount: number,
+    ): TaxIncomeTransaction => ({
+      id: row.row_id ?? "",
+      kind,
+      date: row.transaction_date ?? "",
+      payee: row.payee_name ?? null,
+      description: row.description ?? null,
+      categoryName:
+        (row.category_id && categoryMap.get(row.category_id)?.name) ||
+        "Uncategorized",
+      amount: roundMoney(amount, places),
+    });
 
     rawResults.forEach((row) => {
       // A tax-excluded category is in no list and no total: not taxable
@@ -635,6 +654,7 @@ export class TaxRecurringReportsService {
       if (paidTax) {
         // Withholding leaves the account, so it is stored negative.
         withheld.addConverted(-amount);
+        paidRows.push(listed(row, "withheld", -amount));
         return;
       }
       const category = row.category_id
@@ -698,24 +718,33 @@ export class TaxRecurringReportsService {
       .flatMap(({ key, row, amount }) => {
         const kind = taxableKinds.get(key);
         if (!kind) return [];
-        const categoryName =
-          (row.category_id && categoryMap.get(row.category_id)?.name) ||
-          "Uncategorized";
-        return [
-          {
-            id: row.row_id ?? "",
-            kind,
-            date: row.transaction_date ?? "",
-            payee: row.payee_name ?? null,
-            description: row.description ?? null,
-            categoryName,
-            amount: roundMoney(amount, places),
-          },
-        ];
+        return [listed(row, kind, amount)];
       })
       .sort((x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id));
 
     const statements = sumTaxStatements(statementRows, convert, places);
+    for (const row of statementRows) {
+      for (const [field, kind] of [
+        ["tfnAmountsWithheld", "tfn"],
+        ["frankingCredits", "franking"],
+      ] as const) {
+        const stored = toMoneyNumber(
+          String(row.statement?.[field] ?? 0),
+          MONEY_SCALE,
+        );
+        const amount = convert(applyTaxMemberShare(stored, row.share), row);
+        if (!amount) continue;
+        paidRows.push({
+          ...listed(row, kind, amount),
+          id: `${row.row_id}:${kind}`,
+          date: endDate,
+          categoryName: "Investment tax statement",
+        });
+      }
+    }
+    paidRows.sort(
+      (x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id),
+    );
     // A statement's assessable figures are income (TS-2), franking credits
     // included: they are the gross-up as well as an offset.
     totalIncome.addConverted(statements.knownAssessableIncome);
@@ -750,6 +779,7 @@ export class TaxRecurringReportsService {
       },
       taxStatements: statements.response,
       incomeTransactions,
+      taxPaidTransactions: paidRows,
       ...(withheldIds.size > 0
         ? { taxWithheld: withheld.knownSubtotalAt(places) }
         : {}),

@@ -62,7 +62,7 @@ export class TaxStatementTotals {
 export class TaxIncomeTransaction {
   /** The row's own id, unique within one response. */
   id: string;
-  kind: "income" | "deduction";
+  kind: "income" | "deduction" | "withheld" | "tfn" | "franking";
   /** `YYYY-MM-DD`. */
   date: string;
   /** The payee, or the security for an investment row. */
@@ -90,6 +90,12 @@ export class TaxSummaryResponse {
    * out, as they are of the totals.
    */
   incomeTransactions: TaxIncomeTransaction[];
+  /**
+   * The rows behind the tax already paid, as positive amounts: rows in the
+   * withholding categories, and each tax statement's TFN amounts withheld and
+   * franking credits.
+   */
+  taxPaidTransactions: TaxIncomeTransaction[];
   /**
    * Tax withheld from pay, present only when the caller named the categories
    * holding it; the rows that converted (`missingCurrencies` names the rest).

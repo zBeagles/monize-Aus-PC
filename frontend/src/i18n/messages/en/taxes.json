@@ -464,6 +464,27 @@
         "noMatch": "No transactions match the filters.",
         "subtotal": "Subtotal shown: {amount}"
       },
+      "paidTransactions": {
+        "title": "Transactions behind tax already paid ({count, number})",
+        "show": "Show transactions",
+        "hide": "Hide transactions",
+        "note": "Tax withheld in your chosen categories, without any projection, and the withholding and franking credits on your investment tax statements. Amounts you entered are not listed.",
+        "empty": "No withholding or credits are recorded for this year.",
+        "date": "Date",
+        "payee": "Payee",
+        "category": "Category",
+        "type": "Type",
+        "amount": "Amount",
+        "withheld": "Withheld from pay",
+        "tfn": "TFN amount withheld",
+        "franking": "Franking credit",
+        "search": "Search",
+        "allCategories": "All categories",
+        "allTypes": "All types",
+        "showing": "Showing {shown, number} of {total, number}",
+        "noMatch": "No transactions match the filters.",
+        "subtotal": "Subtotal shown: {amount}"
+      },
       "sections": {
         "income": "Taxable income",
         "tax": "Tax",
@@ -537,6 +558,8 @@
       "removeBracket": "Remove bracket {number}",
       "add": "Add bracket",
       "medicareLevyRate": "Medicare levy rate",
+      "medicareLowerThreshold": "Medicare levy low-income threshold",
+      "medicareLowerThresholdHelp": "No levy is charged on taxable income up to this amount. Enter the new figure when it is announced for the year.",
       "save": "Save brackets",
       "reset": "Use the standard brackets"
     },

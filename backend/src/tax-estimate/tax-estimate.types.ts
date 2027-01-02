@@ -128,6 +128,7 @@ export interface TaxEstimateDivision293 {
 export interface TaxEstimateYearRates {
   brackets: { threshold: number; rate: number }[];
   medicareLevyRate: number;
+  medicareLowerThreshold: number;
 }
 
 export interface TaxEstimateResponse {
@@ -156,6 +157,8 @@ export interface TaxEstimateResponse {
    * scaled by a projection). Empty when there is no estimate.
    */
   incomeTransactions: TaxIncomeTransaction[];
+  /** The rows behind the recorded tax already paid, likewise unscaled. */
+  taxPaidTransactions: TaxIncomeTransaction[];
   /** Present only when recorded figures were scaled to a full year. */
   projection: { daysElapsed: number; daysInYear: number } | null;
 }

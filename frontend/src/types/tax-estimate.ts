@@ -67,6 +67,7 @@ export interface TaxBracket {
 export interface TaxYearRates {
   brackets: TaxBracket[];
   medicareLevyRate: number;
+  medicareLowerThreshold: number;
 }
 
 /** A separate ATO assessment: in neither the total tax nor the balance. */
@@ -82,7 +83,7 @@ export interface TaxEstimateDivision293 {
 /** A row behind the recorded income or deductions. */
 export interface TaxIncomeTransaction {
   id: string;
-  kind: 'income' | 'deduction';
+  kind: 'income' | 'deduction' | 'withheld' | 'tfn' | 'franking';
   date: string;
   /** The payee, or the security for an investment row. */
   payee: string | null;
@@ -95,6 +96,8 @@ export interface TaxIncomeTransaction {
 export interface TaxEstimate {
   /** As recorded, never scaled by a projection. */
   incomeTransactions: TaxIncomeTransaction[];
+  /** The rows behind the recorded tax already paid, as positive amounts. */
+  taxPaidTransactions: TaxIncomeTransaction[];
   division293: TaxEstimateDivision293 | null;
   financialYear: number;
   /** The first year with rates and ledger records. */

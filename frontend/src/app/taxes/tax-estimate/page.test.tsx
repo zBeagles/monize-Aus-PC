@@ -36,7 +36,7 @@ const lines = (part: Partial<TaxEstimateLines>): TaxEstimateLines => ({
 const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
   financialYear: 2027,
   firstYear: 2025,
-  rates: { brackets: [{ threshold: 18200, rate: 0.15 }], medicareLevyRate: 0.02, custom: true },
+  rates: { brackets: [{ threshold: 18200, rate: 0.15 }], medicareLevyRate: 0.02, medicareLowerThreshold: 28011, custom: true },
   studyLoanIncluded: true,
   startDate: '2026-07-01',
   endDate: '2027-06-30',
@@ -51,6 +51,7 @@ const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
   },
   estimate: lines({}),
   incomeTransactions: [],
+  taxPaidTransactions: [],
   division293: null,
   unavailable: null,
   projection: { daysElapsed: 184, daysInYear: 365 },
@@ -130,7 +131,7 @@ describe('TaxEstimatePage', () => {
       }),
     );
     render(<TaxEstimatePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /Transactions behind/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /behind taxable income/ }));
     const payees = () =>
       screen.getAllByRole('row').slice(1).map((r) => r.children[1].textContent);
     expect(payees()).toEqual(['Zed', 'Amy']);
@@ -143,6 +144,23 @@ describe('TaxEstimatePage', () => {
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'deduction' } });
     expect(payees()).toEqual(['Amy']);
+  });
+
+  it('lists what makes up the tax already paid', async () => {
+    get.mockResolvedValue(
+      answer({
+        taxPaidTransactions: [
+          { id: 'p1', kind: 'withheld', date: '2026-07-15', payee: 'Acme Payroll', description: null, categoryName: 'PAYG', amount: 1200 },
+          { id: 'p2', kind: 'franking', date: '2027-06-30', payee: 'Big Bank', description: null, categoryName: 'Investment tax statement', amount: 30 },
+        ],
+      }),
+    );
+    render(<TaxEstimatePage />);
+    fireEvent.click(await screen.findByRole('button', { name: /behind tax already paid \(2\)/ }));
+    expect(screen.getByText('Subtotal shown: $1,230.00')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'franking' } });
+    expect(screen.queryByText('Acme Payroll')).not.toBeInTheDocument();
+    expect(screen.getByText('Big Bank')).toBeInTheDocument();
   });
 
   it('shows the reason instead of a figure when there is none', async () => {
@@ -168,6 +186,7 @@ describe('TaxEstimatePage', () => {
       expect(saveRates).toHaveBeenCalledWith(2027, null, {
         brackets: [{ threshold: 18200, rate: 0.15 }],
         medicareLevyRate: 0.02,
+        medicareLowerThreshold: 28011,
       }),
     );
     await waitFor(() => expect(screen.getByRole('button', { name: 'Use the standard brackets' })).toBeEnabled());

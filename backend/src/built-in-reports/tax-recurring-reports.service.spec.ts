@@ -262,6 +262,36 @@ describe("TaxRecurringReportsService", () => {
         ]);
       });
 
+      it("lists withholding rows and statement credits as tax already paid", async () => {
+        scopedManager.query.mockResolvedValue([
+          { ...rows[2], row_id: "w1", transaction_date: "2025-07-15" },
+          {
+            category_id: null,
+            currency_code: "USD",
+            amount: "0",
+            household_member_id: null,
+            row_id: "s1",
+            statement: { frankingCredits: "30", tfnAmountsWithheld: "0" },
+          },
+        ]);
+
+        const result = await service.getTaxSummary(
+          mockUserId,
+          2025,
+          undefined,
+          {
+            withheldCategoryIds: ["cat-donation"],
+          },
+        );
+
+        expect(
+          result.taxPaidTransactions.map((t) => [t.id, t.kind, t.amount]),
+        ).toEqual([
+          ["w1", "withheld", 300],
+          ["s1:franking", "franking", 30],
+        ]);
+      });
+
       it("counts everyone's rows whole when no member is selected", async () => {
         const result = await service.getTaxSummary(mockUserId, 2025);
 

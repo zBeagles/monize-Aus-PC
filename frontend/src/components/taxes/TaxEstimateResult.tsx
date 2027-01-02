@@ -173,7 +173,10 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
           </dl>
         </div>
         {section.key === 'income' && (
-          <TaxEstimateTransactions rows={result.incomeTransactions} />
+          <TaxEstimateTransactions table="income" rows={result.incomeTransactions} />
+        )}
+        {section.key === 'paid' && (
+          <TaxEstimateTransactions table="paid" rows={result.taxPaidTransactions} />
         )}
         </Fragment>
       ))}
