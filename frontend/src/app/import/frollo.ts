@@ -23,7 +23,8 @@ export const FROLLO_COLUMN_MAPPING: CsvColumnMappingConfig = {
   memo: column('notes'),
   tags: column('user_tags'),
   bankIdColumn: column('transaction_id'),
-  dateFormat: 'DD/MM/YYYY',
+  // `readFrolloExports` rewrites every date to this.
+  dateFormat: 'YYYY-MM-DD',
   hasHeader: true,
   delimiter: ',',
 };
@@ -88,6 +89,23 @@ export function splitCsvRecords(content: string): { raw: string; fields: string[
 }
 
 /**
+ * Frollo writes `YYYY-MM-DD`, and a file saved again from a spreadsheet comes
+ * out `DD/MM/YYYY`. Both are given to the import as the former; anything else
+ * is left as it is, for the preview to report.
+ */
+function isoDate(value: string): string {
+  const dayFirst = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+  if (!dayFirst) return value;
+  const [, day, month, year] = dayFirst;
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+}
+
+const DATE_COLUMNS = [column('transaction_date'), column('posted_date')];
+
+const csvRecord = (fields: readonly string[]) =>
+  fields.map((field) => (/[",\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field)).join(',');
+
+/**
  * Group the rows of one or more Frollo exports by account. A transaction id
  * seen before (two exports that overlap) is taken once.
  */
@@ -100,7 +118,7 @@ export function readFrolloExports(contents: readonly string[]): FrolloExport {
     const [header, ...records] = splitCsvRecords(content);
     if (!header || !isFrolloCsv(header.fields)) continue;
     headerLine = header.raw.replace(/^\uFEFF/, '');
-    for (const { raw, fields } of records) {
+    for (const { fields } of records) {
       const value = (name: (typeof FROLLO_HEADERS)[number]) => fields[column(name)] ?? '';
       const id = value('transaction_id');
       if (id) {
@@ -113,7 +131,7 @@ export function readFrolloExports(contents: readonly string[]): FrolloExport {
       const currency = value('currency').toUpperCase();
       const key = JSON.stringify([provider, number, name, currency]);
       const account = accounts.get(key) ?? { key, name, number, provider, currency, rows: [] };
-      account.rows.push(raw);
+      account.rows.push(csvRecord(fields.map((f, i) => (DATE_COLUMNS.includes(i) ? isoDate(f) : f))));
       accounts.set(key, account);
     }
   }
