@@ -20,5 +20,6 @@ Read the PR body and diff with `gh api`. Then read the checklist document (https
 5. The build line is "needs a build newer than X", where X is the newest published release (`gh api repos/{owner}/{repo}/releases/latest`). Update every build line that names an older release.
 6. Remove a resolved thread's entries, and its heading once it has none left. Only remove threads the coordinator confirms as resolved, or threads titled "Resolved: ...". Never remove a thread that is still open or has unticked boxes. The thread "Keep help files and documentation current" keeps its monthly check line.
 7. Write "Monize Aus", never "Monize AUD", in every heading and entry.
+8. Update the date at the top of the checklist. Its first line (the title) is followed by a "Last updated: <date>, latest release <tag>" line, using today's date in the Australia/Adelaide time zone and the newest published release from step 5. Replace the line if it already exists, and add it under the title if it does not. Also set the install line to name the newest published release.
 
 Return: the entry for the PR as Markdown, then the list of changes made to the rest of the checklist (duplicates merged, links added, build lines changed, threads removed). Say which steps you could not check against the app.
