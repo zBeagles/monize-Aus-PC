@@ -924,5 +924,18 @@
     "missingAccount": "Only accounts in the same currency are listed. If one is missing, add it on the Accounts page and upload the file again.",
     "matchIds": "Automatically match transactions already imported",
     "matchIdsHelp": "Skips a transaction with the same Frollo ID, date and amount. Untick it to review repeats yourself; those imports do not keep the ID."
+  },
+  "sources": {
+    "label": "What are you importing?",
+    "file": "Bank or money file",
+    "receipts": "PayPal or Amazon",
+    "frollo": "Frollo",
+    "reviewReceipts": "Review matched purchases in Email Receipts",
+    "frolloCard": {
+      "title": "Import a Frollo export",
+      "description": "Choose the CSV file exported from Frollo. Each Frollo account in it is matched to one of your accounts, or skipped, before anything is imported.",
+      "fileLabel": "Frollo export (.csv)",
+      "chooseFile": "Choose file"
+    }
   }
 }
