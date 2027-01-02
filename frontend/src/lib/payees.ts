@@ -290,9 +290,29 @@ export const payeesApi = {
     return response.data;
   },
 
+  // Bulk delete unused payees (batches of 500 to respect the server limit)
+  deleteUnusedPayees: async (payeeIds: string[]): Promise<{ deleted: number }> => {
+    const BATCH_SIZE = 500;
+    let deleted = 0;
+    try {
+      for (let i = 0; i < payeeIds.length; i += BATCH_SIZE) {
+        const response = await apiClient.post<{ deleted: number }>('/payees/unused/delete', {
+          payeeIds: payeeIds.slice(i, i + BATCH_SIZE),
+        });
+        deleted += response.data.deleted;
+      }
+    } finally {
+      // Also after a failed batch: the earlier ones are already deleted.
+      invalidateCache('payees:');
+    }
+    return { deleted };
+  },
+
   // Create alias
-  createAlias: async (data: CreatePayeeAliasData): Promise<PayeeAlias> => {
-    const response = await apiClient.post<PayeeAlias>('/payees/aliases', data);
+  createAlias: async (
+    data: CreatePayeeAliasData,
+  ): Promise<PayeeAlias & { removedPayeeIds?: string[] }> => {
+    const response = await apiClient.post<PayeeAlias & { removedPayeeIds?: string[] }>('/payees/aliases', data);
     invalidateCache('payees:');
     return response.data;
   },
@@ -303,8 +323,12 @@ export const payeesApi = {
     alias: string;
     targetPayeeId?: string;
     newPayeeName?: string;
-  }): Promise<{ payee: Payee; mergedPayeeId: string | null }> => {
-    const response = await apiClient.post<{ payee: Payee; mergedPayeeId: string | null }>(
+  }): Promise<{ payee: Payee; mergedPayeeId: string | null; removedPayeeIds?: string[] }> => {
+    const response = await apiClient.post<{
+      payee: Payee;
+      mergedPayeeId: string | null;
+      removedPayeeIds?: string[];
+    }>(
       '/payees/make-alias',
       data,
     );

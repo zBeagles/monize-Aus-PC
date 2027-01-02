@@ -1439,10 +1439,10 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
   });
 
   // The payee field's name was made an alias of `payee`, or merged into it.
-  const handleAliasApplied = (payee: Payee, removedPayeeId?: string) => {
+  const handleAliasApplied = (payee: Payee, removedPayeeId?: string, unusedIds: string[] = []) => {
     const alias = (watchedPayeeName ?? '').trim();
     setPayees(prev => [
-      ...prev.filter(p => p.id !== removedPayeeId && p.id !== payee.id),
+      ...prev.filter(p => p.id !== removedPayeeId && p.id !== payee.id && !unusedIds.includes(p.id)),
       payee,
     ]);
     setPayeeAliasMap(prev => ({ ...prev, [payee.id]: [...(prev[payee.id] ?? []), alias] }));
