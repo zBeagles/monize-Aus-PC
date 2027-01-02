@@ -504,7 +504,7 @@
     "inflationShock": "Inflation shock from the year you stop ({year})",
     "historyTitle": "If past Australian markets repeat",
     "historyResult": "The money lasted in {lasted} of {total} past periods.",
-    "historyHelp": "Replays every run of years from {from} to {to} long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. Money not in shares only keeps up with inflation. Figures before 1980 are less certain.",
+    "historyHelp": "Replays every run of years from {from} to {to} long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. Money not in shares only keeps up with inflation.",
     "historyTooLong": "Your plan needs {count} years and the records run from {from} to {to}, so no past period is long enough.",
     "startingIn": "Starting in {year}",
     "randomTitle": "If returns are random",
