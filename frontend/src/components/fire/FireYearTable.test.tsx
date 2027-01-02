@@ -72,6 +72,14 @@ describe('FireYearTable', () => {
 });
 
 describe('FireYearTable year detail', () => {
+  it('keeps the detail title and item row in view while the table scrolls', () => {
+    render(<FireYearTable projection={fireProjectionFixture()} adjustments={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Show workings' }));
+    fireEvent.click(screen.getByRole('row', { name: 'Show the workings for 2026' }));
+    expect(screen.getByRole('heading', { name: /2026 in detail/ })).toHaveClass('sticky');
+    expect(screen.getByRole('columnheader', { name: 'Item' }).closest('thead')).toHaveClass('sticky');
+  });
+
   const detailedProjection = () => {
     const projection = fireProjectionFixture();
     const years = projection.years.map((r, i) =>

@@ -45,6 +45,14 @@ describe('frollo', () => {
     expect(files[0].fileContent.split('\n')).toHaveLength(3);
   });
 
+  it('reads both date styles as year-month-day', () => {
+    const iso = row('2', 'x1', 'Everyday').replace(/12\/12\/2026/g, '2026-12-11');
+    const { accounts } = readFrolloExports([[header, row('1', 'x1', 'Everyday'), iso].join('\n')]);
+
+    const dates = accounts[0].rows.map((r) => r.split(',')[FROLLO_COLUMN_MAPPING.date]);
+    expect(dates).toEqual(['2026-12-12', '2026-12-11']);
+  });
+
   it('builds one file for each account that has a chosen account', () => {
     const { accounts, headerLine } = readFrolloExports([
       [header, row('1', 'x1', 'Everyday'), row('2', 'x2', 'Saver')].join('\n'),

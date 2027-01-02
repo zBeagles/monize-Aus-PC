@@ -2,6 +2,7 @@ import apiClient from './api';
 import type {
   CreateInvestmentTaxStatementData,
   InvestmentTaxStatement,
+  HoldingPair,
   SecurityCostBase,
   StatementPdfReading,
   UpdateInvestmentTaxStatementData,
@@ -22,6 +23,11 @@ export const investmentTaxStatementsApi = {
     const response = await apiClient.get<SecurityCostBase>(
       `/investment-tax-statements/securities/${securityId}/cost-base`,
     );
+    return response.data;
+  },
+
+  holdingPairs: async (): Promise<HoldingPair[]> => {
+    const response = await apiClient.get<HoldingPair[]>('/investment-tax-statements/holding-pairs');
     return response.data;
   },
 
