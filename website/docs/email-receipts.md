@@ -163,7 +163,7 @@ A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. In 
 
 ![The Import PayPal and Amazon exports card in Import Transactions](images/email-receipts-paypal-amazon.png)
 
-Purchases from these files are reviewed on the same tab, under **Purchases to review**, not on the Email Receipts **Emails** tab. Approve, view, choose a transaction for, ignore or delete them there. A purchase leaves the list once it is applied; it is still stored, so uploading the same file again does not bring it back.
+Purchases from these files are reviewed on the same tab, under **Purchases to review**, not on the Email Receipts **Emails** tab. The search box and date range above the list work as they do there. Approve, view, choose a transaction for, ignore or delete them there. A purchase leaves the list once it is applied; it is still stored, so uploading the same file again does not bring it back.
 
 Each purchase becomes a receipt in the **Emails** list and goes through the same review as an email:
 

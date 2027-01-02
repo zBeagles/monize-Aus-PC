@@ -9,6 +9,8 @@ import { EmailReceiptDetailDialog } from '@/components/email-receipts/EmailRecei
 import { ReceiptListTable } from '@/components/email-receipts/ReceiptListTable';
 import { useReceiptBulkActions } from '@/components/email-receipts/useReceiptBulkActions';
 import { useReceiptBulkProcessing } from '@/components/email-receipts/useReceiptBulkProcessing';
+import { ReceiptSearchBar } from '@/components/email-receipts/ReceiptSearchBar';
+import { useReceiptSearch } from '@/components/email-receipts/useReceiptSearch';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -34,7 +36,6 @@ import {
 const logger = createLogger('PurchaseReview');
 
 const PAGE_SIZE = 50;
-const EXPORT = { origin: 'export' } as const;
 const LINKABLE: readonly EmailReceiptStatus[] = ['ambiguous', 'unmatched'];
 
 type Filter = 'all' | EmailReceiptStatus;
@@ -42,6 +43,7 @@ type Filter = 'all' | EmailReceiptStatus;
 interface Loaded {
   filter: Filter;
   page: number;
+  searchKey: string;
   items: EmailReceiptListItem[] | null;
 }
 
@@ -67,27 +69,37 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const latest = useRef(0);
+  const receiptSearch = useReceiptSearch({ urlTab: null });
+  const { search, key: searchKey } = receiptSearch;
+  // A new search starts at the first page with nothing ticked.
+  const [seenSearchKey, setSeenSearchKey] = useState(searchKey);
+  if (seenSearchKey !== searchKey) {
+    setSeenSearchKey(searchKey);
+    setPage(1);
+    setSelected(new Map());
+  }
 
   const reload = useCallback(async () => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     const request = ++latest.current;
     const status = filter === 'all' ? undefined : filter;
+    const query = { ...search, origin: 'export' as const };
     emailReceiptsApi.receipts
-      .list(status, undefined, undefined, (page - 1) * PAGE_SIZE, EXPORT)
+      .list(status, undefined, undefined, (page - 1) * PAGE_SIZE, query)
       .then((items) => {
         if (request !== latest.current) return;
         // The last rows of this page were applied or deleted: step back.
         if (items.length === 0 && page > 1) setPage(page - 1);
-        else setLoaded({ filter, page, items });
+        else setLoaded({ filter, page, searchKey, items });
       })
       .catch((error) => {
         if (request !== latest.current) return;
         logger.error(error);
-        setLoaded({ filter, page, items: null });
+        setLoaded({ filter, page, searchKey, items: null });
       });
     emailReceiptsApi.receipts
-      .getStatusCounts(EXPORT)
+      .getStatusCounts(query)
       .then((found) => {
         if (request === latest.current) setCounts(found);
       })
@@ -96,7 +108,7 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
         logger.error(error);
         setCounts(null);
       });
-  }, [filter, page, version, refreshKey]);
+  }, [filter, page, search, searchKey, version, refreshKey]);
 
   const clear = useCallback(() => setSelected(new Map()), []);
   const bulk = useReceiptBulkActions({ reload, onDone: clear });
@@ -203,7 +215,7 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
     ];
   };
 
-  const current = loaded && loaded.filter === filter && loaded.page === page ? loaded : null;
+  const current = loaded && loaded.filter === filter && loaded.page === page && loaded.searchKey === searchKey ? loaded : null;
   const items = current?.items ?? [];
   const rows = [...selected.values()];
   const allSelected = items.length > 0 && items.every((r) => selected.has(r.id));
@@ -257,8 +269,10 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
     body = (
       <EmptyState
         icon={<ShoppingBagIcon />}
-        title={t('emptyTitle')}
-        description={filter === 'all' ? t('emptyBody') : t('emptyFiltered')}
+        title={receiptSearch.active ? tr('empty.searchTitle') : t('emptyTitle')}
+        description={
+          receiptSearch.active ? tr('empty.searchBody') : filter === 'all' ? t('emptyBody') : t('emptyFiltered')
+        }
       />
     );
   } else {
@@ -285,6 +299,13 @@ export function PurchaseReviewList({ refreshKey }: { refreshKey: number }) {
         </h2>
         <p className="text-sm text-gray-600 dark:text-gray-400">{t('description')}</p>
       </div>
+      <ReceiptSearchBar
+        input={receiptSearch.input}
+        onChange={receiptSearch.change}
+        onClear={receiptSearch.clear}
+        canClear={receiptSearch.hasInput}
+        rangeBackwards={receiptSearch.rangeBackwards}
+      />
       <div role="group" aria-label={tr('filter.label')} className={`${SEGMENTED_GROUP_CLASS} max-w-full flex-wrap`}>
         {filters.map((option) => (
           <button

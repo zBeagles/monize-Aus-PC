@@ -25,7 +25,7 @@ export const RECEIPT_SEARCH_DEBOUNCE_MS = 300;
  * written back to them (replace, like `?domain=`). `key` names the applied
  * search for request keys. Emptying the text applies at once, not after the delay.
  */
-export function useReceiptSearch() {
+export function useReceiptSearch({ urlTab = 'emails' }: { urlTab?: string | null } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -52,10 +52,10 @@ export function useReceiptSearch() {
     const next = writeReceiptSearchParams(searchParams, search);
     if (next.toString() === searchParams.toString()) return;
     // The tab is named so a link without a domain does not fall back to the Overview.
-    next.set('tab', 'emails');
+    if (urlTab !== null) next.set('tab', urlTab);
     const target = next.toString();
     router.replace(target === '' ? pathname : `${pathname}?${target}`, { scroll: false });
-  }, [search, searchParams, router, pathname]);
+  }, [search, searchParams, router, pathname, urlTab]);
 
   const change = useCallback((patch: Partial<ReceiptSearchInput>) => setInput((previous) => ({ ...previous, ...patch })), []);
   const clear = useCallback(() => setInput(EMPTY_RECEIPT_SEARCH_INPUT), []);
