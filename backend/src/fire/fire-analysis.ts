@@ -31,6 +31,17 @@ import { copyState, FireState, openingState } from "./fire-year-flows";
 /** Years after stopping work at which the crash is tried. */
 export const CRASH_DELAYS = [0, 5, 10] as const;
 export const RANDOM_RUNS = 1000;
+/**
+ * The 2022 inflation shock, to the year world shares were back after inflation:
+ * [share return, inflation] in percent. MSCI World gross total return in US
+ * dollars and US CPI, annual average change (Federal Reserve Bank of
+ * Minneapolis). Bundled, so the planner looks nothing up.
+ */
+export const INFLATION_SHOCK: ReadonlyArray<readonly [number, number]> = [
+  [-17.73, 8.0],
+  [24.42, 4.1],
+  [19.19, 2.9],
+];
 /** The shares of the random runs a withdrawal rate is worked out for. */
 export const LASTING_CHANCES = [0.99, 0.95, 0.9, 0.8] as const;
 /** Any fixed number: it only makes a repeated question repeat its answer. */
@@ -72,6 +83,9 @@ export function analyseFire(
     }));
 
   const crashGrowth = realRate(-options.crashFall, model.inputs.inflationRate);
+  const shockReturns = INFLATION_SHOCK.map(
+    ([shares, inflation]) => (1 + shares / 100) / (1 + inflation / 100) - 1,
+  );
   const shares = realShareReturns();
   const sequences: (FireOutcome & { marketYear: number })[] = [];
   // What is not in shares keeps pace with inflation and no more.
@@ -109,6 +123,14 @@ export function analyseFire(
       crashYear: retireYear + delay,
       ...outcome(retiredWith((i) => (i === delay ? crashGrowth : undefined))),
     })),
+    // Then the expected rate; what is not in shares keeps pace with inflation.
+    inflationShock: outcome(
+      retiredWith((i) =>
+        i < shockReturns.length
+          ? shockReturns[i] * options.shareOfShares
+          : undefined,
+      ),
+    ),
     history: {
       firstYear: MARKET_HISTORY_START,
       lastYear: MARKET_HISTORY_START + shares.length - 1,
