@@ -1229,6 +1229,7 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
     );
     const flippedByHand = previous === -value;
     if (signed !== value || flippedByHand) typedSignRef.current = Math.sign(value);
+    if (signed !== value) noteSignConverted();
     return signed;
   };
 
@@ -2637,7 +2638,11 @@ function TransactionFormFields({ transaction, duplicateFrom, defaultAccountId, d
         />
       )}
 
-      <AutoSignNoticeDialog isOpen={showAutoSignNotice} onClose={() => setShowAutoSignNotice(false)} />
+      <AutoSignNoticeDialog
+        isOpen={showAutoSignNotice}
+        onClose={() => setShowAutoSignNotice(false)}
+        categoryId={activeSigningCategory()?.id}
+      />
 
       {/* Warn before saving edits to a reconciled transaction */}
       <ReactivatePayeeDialog

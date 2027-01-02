@@ -7,6 +7,11 @@ describe('AutoSignNoticeDialog', () => {
     render(<AutoSignNoticeDialog isOpen onClose={vi.fn()} />);
     expect(screen.getByText(/automatic sign has changed the amount/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Category settings' })).toHaveAttribute('href', '/categories');
+  });
+
+  it('links to the category itself when it is known', () => {
+    render(<AutoSignNoticeDialog isOpen onClose={vi.fn()} categoryId="cat-9" />);
+    expect(screen.getByRole('link', { name: 'Category settings' })).toHaveAttribute('href', '/categories/cat-9');
     expect(screen.getByRole('link', { name: 'Turn this notice off' })).toHaveAttribute(
       'href',
       '/settings#preferences',
