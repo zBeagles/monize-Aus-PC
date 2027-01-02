@@ -575,8 +575,13 @@ describe('AccountInfoWidget', () => {
 
       await waitFor(() => expect(screen.getByText('Next Installment')).toBeInTheDocument());
       expect(screen.queryByText('Current Payment')).not.toBeInTheDocument();
-      expect(detailValue('Next Installment')).toMatch(/^CAD 500\.00, due /);
-      expect(detailValue('Final Payment')).toMatch(/^CAD 300,?500\.00, due .*2053/);
+      // Charged by the day (300,000 x 2% x days / 365): the next installment's
+      // figure follows the length of the month before it; the bullet's period
+      // is November 2053, 30 days.
+      expect(detailValue('Next Installment')).toMatch(
+        /^CAD (460\.27|476\.71|493\.15|509\.59), due /,
+      );
+      expect(detailValue('Final Payment')).toMatch(/^CAD 300,?493\.15, due .*2053/);
     });
 
     it('says on the payoff and remaining-interest icons whether an offset is in the projection', async () => {
