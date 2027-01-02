@@ -27,6 +27,15 @@ export class TaxTotals {
   knownNonDeductible: number;
 }
 
+/** One counted statement, keyed like {@link TaxStatementTotals.figures}. */
+export class TaxStatementRow {
+  id: string;
+  security: string;
+  account: string;
+  companyDividend: boolean;
+  amounts: Record<string, number>;
+}
+
 /**
  * The year's investment tax statements, summed per figure in
  * {@link TaxSummaryResponse.currency} (docs/specs/investment-tax-statements.md
@@ -36,6 +45,8 @@ export class TaxTotals {
 export class TaxStatementTotals {
   /** How many statements are counted. */
   count: number;
+  /** Each counted statement's own figures, converted and at the person's share. */
+  rows: TaxStatementRow[];
   /** Each figure's sum, keyed by field (13U, 13C, 13Q, 13R, 18A, ...). */
   figures: Record<string, number>;
   /** The same sums over trust and fund statements only (item 13). */

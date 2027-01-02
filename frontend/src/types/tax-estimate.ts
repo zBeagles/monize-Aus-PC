@@ -1,3 +1,5 @@
+import type { StatementAmountField } from './investment-tax-statement';
+
 /** The tax bill estimate's answers and figures (docs/specs/tax-estimate.md). */
 export type TaxEstimateAmountField =
   | 'extraTaxWithheld'
@@ -95,7 +97,17 @@ export interface TaxIncomeTransaction {
   amount: number;
 }
 
+/** One investment tax statement's figures, in AUD at the person's share. */
+export interface TaxStatementRow {
+  id: string;
+  security: string;
+  account: string;
+  companyDividend: boolean;
+  amounts: Record<StatementAmountField, number>;
+}
+
 export interface TaxEstimate {
+  statements: TaxStatementRow[];
   /** As recorded, never scaled by a projection. */
   incomeTransactions: TaxIncomeTransaction[];
   /** The rows behind the recorded tax already paid, as positive amounts. */

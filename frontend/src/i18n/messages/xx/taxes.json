@@ -467,6 +467,14 @@
         "link": "[XX-Link-XX]",
         "view": "[XX-View-XX]"
       },
+      "statementRows": {
+        "title": "[XX-Investment tax statements included ({count, number})-XX]",
+        "show": "[XX-Show statements-XX]",
+        "hide": "[XX-Hide statements-XX]",
+        "holding": "[XX-Holding-XX]",
+        "total": "[XX-Total-XX]",
+        "note": "[XX-The figures of each statement counted for this year, in AUD.-XX]"
+      },
       "paidTransactions": {
         "title": "[XX-Transactions behind tax already paid ({count, number})-XX]",
         "show": "[XX-Show transactions-XX]",

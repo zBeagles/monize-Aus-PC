@@ -3,6 +3,7 @@
 import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import { TaxEstimateStatements } from '@/components/taxes/TaxEstimateStatements';
 import { TaxEstimateTransactions } from '@/components/taxes/TaxEstimateTransactions';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
@@ -209,7 +210,10 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
           )}
         </div>
         {section.key === 'income' && (
-          <TaxEstimateTransactions table="income" rows={result.incomeTransactions} />
+          <>
+            <TaxEstimateTransactions table="income" rows={result.incomeTransactions} />
+            <TaxEstimateStatements rows={result.statements} />
+          </>
         )}
         {section.key === 'paid' && (
           <TaxEstimateTransactions table="paid" rows={result.taxPaidTransactions} />

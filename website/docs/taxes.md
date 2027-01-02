@@ -169,6 +169,8 @@ Click a column heading to sort by it, and click it again to reverse the order. *
 
 Each line in these lists has a **View** link. It opens that transaction in the register, or the Investments page for an investment row with no cash transaction, or Investment Tax Statements for a statement line.
 
+Under **Taxable income**, **Show statements** lists each investment tax statement counted, one line per holding, with a column for each figure that has an amount (such as 13Q Franking credits) and a total.
+
 ### Where tax already paid comes from
 
 Click the **Already paid** heading to fold the section; folded, it still shows the total.

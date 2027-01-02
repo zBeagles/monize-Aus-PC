@@ -52,6 +52,7 @@ const answer = (part: Partial<TaxEstimate> = {}): TaxEstimate => ({
   estimate: lines({}),
   incomeTransactions: [],
   taxPaidTransactions: [],
+  statements: [],
   division293: null,
   unavailable: null,
   projection: { daysElapsed: 184, daysInYear: 365 },
@@ -177,6 +178,22 @@ describe('TaxEstimatePage', () => {
     fireEvent.click(heading);
     expect(heading).toHaveAttribute('aria-expanded', 'false');
     expect(heading).toHaveTextContent('$20,000.00');
+  });
+
+  it('lists each investment tax statement with its labelled figures', async () => {
+    const amounts = {
+      nonPrimaryProductionIncome: 0, frankedDistributions: 100, frankingCredits: 30,
+      tfnAmountsWithheld: 0, netCapitalGain: 0, totalCapitalGains: 0, assessableForeignIncome: 0,
+      otherNetForeignIncome: 0, foreignIncomeTaxOffset: 0, amitCostBaseIncrease: 0, amitCostBaseDecrease: 0,
+    };
+    get.mockResolvedValue(
+      answer({ statements: [{ id: 's1', security: 'Big ETF', account: 'Broker', companyDividend: false, amounts }] }),
+    );
+    render(<TaxEstimatePage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Investment tax statements included \(1\)/ }));
+    expect(screen.getByRole('columnheader', { name: '13Q Franking credits' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /TFN/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Big ETF')).toBeInTheDocument();
   });
 
   it('shows the reason instead of a figure when there is none', async () => {

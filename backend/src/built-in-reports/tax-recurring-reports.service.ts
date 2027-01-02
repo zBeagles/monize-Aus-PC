@@ -37,6 +37,7 @@ import {
 import {
   TaxStatementTotals,
   TaxIncomeTransaction,
+  TaxStatementRow,
   TaxSummaryResponse,
   RecurringExpensesResponse,
   RecurringExpenseItem,
@@ -206,6 +207,9 @@ function sumTaxStatements(
     RawRateBasis & {
       share: number;
       statement?: StatementJson | null;
+      row_id?: string | null;
+      payee_name?: string | null;
+      description?: string | null;
     }
   >,
   convert: (amount: number, row: RawRateBasis) => number | null,
@@ -230,6 +234,7 @@ function sumTaxStatements(
   const gaps = new ConversionGaps();
   const capitalGains: TaxStatementTotals["capitalGains"] = [];
   let count = 0;
+  const listedStatements: TaxStatementRow[] = [];
   for (const row of rows) {
     const converted = STATEMENT_AMOUNT_FIELDS.map((field) => {
       const stored = toMoneyNumber(
@@ -256,6 +261,15 @@ function sumTaxStatements(
         converted[STATEMENT_AMOUNT_FIELDS.indexOf(field)] as number,
         places,
       );
+    listedStatements.push({
+      id: row.row_id ?? "",
+      security: row.payee_name ?? "",
+      account: row.description ?? "",
+      companyDividend: company,
+      amounts: Object.fromEntries(
+        STATEMENT_AMOUNT_FIELDS.map((field) => [field, figure(field)]),
+      ),
+    });
     const total = figure("totalCapitalGains");
     const net = figure("netCapitalGain");
     if (total !== 0 || net !== 0) capitalGains.push({ total, net });
@@ -275,6 +289,9 @@ function sumTaxStatements(
   return {
     response: {
       count,
+      rows: listedStatements.sort((a, b) =>
+        a.security.localeCompare(b.security),
+      ),
       figures,
       trustFigures: subtotals(itemSums[0]),
       companyFigures: subtotals(itemSums[1]),
@@ -424,7 +441,7 @@ export class TaxRecurringReportsService {
         s.id AS row_id,
         NULL::text AS transaction_date,
         sec.name::text AS payee_name,
-        NULL::text AS description,
+        sa.name::text AS description,
         NULL::uuid AS link_transaction_id
       FROM investment_tax_statements s
       JOIN accounts sa ON sa.id = s.account_id

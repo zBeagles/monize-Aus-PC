@@ -295,6 +295,9 @@ describe("TaxRecurringReportsService", () => {
           ["w1", "withheld", 300],
           ["s1:franking", "franking", 30],
         ]);
+        expect(result.taxStatements.rows).toMatchObject([
+          { id: "s1", amounts: { frankingCredits: 30 } },
+        ]);
         expect(result.taxPaidTransactions.map((t) => t.transactionId)).toEqual([
           "tx1",
           null,
@@ -555,6 +558,12 @@ describe("TaxRecurringReportsService", () => {
         expect(result.taxStatements).toEqual({
           count: 1,
           capitalGains: [{ total: 40, net: 20 }],
+          rows: [
+            expect.objectContaining({
+              companyDividend: false,
+              amounts: expect.objectContaining({ frankingCredits: 51.43 }),
+            }),
+          ],
           figures: {
             nonPrimaryProductionIncome: 40,
             frankedDistributions: 150,
