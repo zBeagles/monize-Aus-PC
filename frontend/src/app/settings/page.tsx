@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -227,11 +227,16 @@ function OwnerSettingsView() {
 
   // A `/settings#section` link (the command palette) lands before the sections
   // exist, so the browser's own jump to the anchor finds nothing.
+  // Once: a later save must not scroll back to the hash.
+  const landedOnHash = useRef(false);
   useEffect(() => {
-    if (isLoading) return;
+    // Preferences arrive after the page has loaded, so the section is not in the
+    // DOM until they do.
+    if (isLoading || !preferences || landedOnHash.current) return;
+    landedOnHash.current = true;
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, [isLoading]);
+  }, [isLoading, preferences]);
 
   if (isLoading) {
     return (
