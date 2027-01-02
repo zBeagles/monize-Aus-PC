@@ -1,3 +1,4 @@
+import type { OtherPartLine } from "./receipt-split";
 import type { TradeAction } from "../../ai-review/trade-action";
 import type { EmailReceiptMatchKind } from "../entities/email-receipt.entity";
 import type { EmailReceiptStatus } from "../entities/email-receipt.entity";
@@ -120,6 +121,10 @@ export interface EmailReceiptEnrichedBy {
 
 /** One stored email in the list: never its text. */
 export interface EmailReceiptListItem {
+  /** An Amazon purchase with two or more items, which can be split. */
+  splittable: boolean;
+  /** Another unapplied part of the same Amazon order can be merged into this one. */
+  mergeable: boolean;
   id: string;
   fromAddress: string;
   fromDomain: string;
@@ -199,6 +204,8 @@ export interface EmailReceiptCurrentTransaction extends EmailReceiptTransactionS
 }
 
 export interface EmailReceiptDetail extends EmailReceiptListItem {
+  /** Lines of the same Amazon order that other purchases hold; empty otherwise. */
+  otherPartLines: OtherPartLine[];
   bodyText: string;
   /**
    * The HTML part as the sender wrote it, for display in a sandboxed frame that

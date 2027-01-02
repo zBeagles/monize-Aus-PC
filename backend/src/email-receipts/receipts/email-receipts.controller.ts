@@ -29,6 +29,7 @@ import {
   ListEmailReceiptDomainsDto,
   EditEmailReceiptProposalDto,
   LinkEmailReceiptDto,
+  SplitEmailReceiptDto,
   ListEmailReceiptsDto,
   ProcessBatchEmailReceiptsDto,
   ProfileBatchEmailReceiptsDto,
@@ -339,6 +340,27 @@ export class EmailReceiptsController {
     @Param("id", ParseUUIDPipe) id: string,
   ) {
     return this.receipts.unmatch(req.user.id, id);
+  }
+
+  @Post(":id/split")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Split an Amazon purchase into two" })
+  split(
+    @Request() req: { user: { id: string } },
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: SplitEmailReceiptDto,
+  ) {
+    return this.receipts.split(req.user.id, id, dto.itemIndexes);
+  }
+
+  @Post(":id/merge")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Merge the parts of a split Amazon order" })
+  merge(
+    @Request() req: { user: { id: string } },
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.receipts.merge(req.user.id, id);
   }
 
   @Delete(":id")

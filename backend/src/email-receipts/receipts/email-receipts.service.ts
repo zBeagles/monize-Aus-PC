@@ -28,6 +28,11 @@ import {
   receiptSkippedConflict,
 } from "./receipt-disposal";
 import {
+  mergeOrderParts,
+  readOtherPartLines,
+  splitLockedReceipt,
+} from "./receipt-split";
+import {
   EMAIL_RECEIPT_PROCESSABLE_STATUSES,
   EMAIL_RECEIPTS_BULK_REPROCESS_DEFAULT_LIMIT,
   EMAIL_RECEIPTS_BULK_REPROCESS_MAX_LIMIT,
@@ -188,6 +193,8 @@ interface ItemRow {
   inv_quantity?: string | number | null;
   inv_total?: string | number | null;
   inv_currency?: string | null;
+  splittable?: boolean | null;
+  mergeable?: boolean | null;
 }
 
 interface DetailRow extends ItemRow {
@@ -221,7 +228,18 @@ const ITEM_COLUMNS = `r.id, r.from_address, r.from_domain, r.subject, r.received
        TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS inv_date,
        it.action AS inv_action, its.symbol AS inv_symbol,
        it.quantity AS inv_quantity, ${TRADE_ROW_AMOUNT_SQL} AS inv_total,
-       its.currency_code AS inv_currency`;
+       its.currency_code AS inv_currency,
+       (r.parsed->>'source' = 'amazon' AND r.status <> 'ignored'
+        AND jsonb_array_length(COALESCE(r.parsed->'items', '[]'::jsonb)) > 1) AS splittable,
+       (r.parsed->>'source' = 'amazon' AND r.status <> 'ignored' AND EXISTS (
+          SELECT 1 FROM email_receipts o
+            LEFT JOIN ai_review_requests orq
+                   ON orq.id = o.ai_review_request_id AND orq.user_id = o.user_id
+           WHERE o.user_id = r.user_id AND o.id <> r.id
+             AND o.parsed->>'source' = 'amazon'
+             AND o.parsed->>'orderId' = r.parsed->>'orderId'
+             AND o.status <> 'ignored'
+             AND orq.status IS DISTINCT FROM 'applied')) AS mergeable`;
 
 const ITEM_JOINS = `FROM email_receipts r
        LEFT JOIN email_receipt_parsers p
@@ -289,6 +307,8 @@ function toListItem(row: ItemRow): EmailReceiptListItem {
             currencyCode: row.inv_currency ?? "",
           }
         : null,
+    splittable: row.splittable === true,
+    mergeable: row.mergeable === true,
     createdAt: iso(row.created_at),
   };
 }
@@ -941,6 +961,30 @@ export class EmailReceiptsService {
     return this.get(userId, id);
   }
 
+  /** Split an Amazon purchase in two, then match each part. */
+  async split(
+    userId: string,
+    id: string,
+    itemIndexes: readonly number[],
+  ): Promise<EmailReceiptDetail> {
+    const partId = await withScopedDb(this.dataSource, async (m) => {
+      const receipt = await this.lockReceipt(m, userId, id);
+      return splitLockedReceipt(m, userId, receipt, itemIndexes);
+    });
+    await this.pipeline.process(userId, id);
+    await this.pipeline.process(userId, partId);
+    return this.get(userId, id);
+  }
+
+  /** Rejoin the unapplied parts of an Amazon order, then match the result. */
+  async merge(userId: string, id: string): Promise<EmailReceiptDetail> {
+    const keptId = await withScopedDb(this.dataSource, (m) =>
+      mergeOrderParts(m, userId, id),
+    );
+    await this.pipeline.process(userId, keptId);
+    return this.get(userId, keptId);
+  }
+
   /** Delete the stored email; its open request is dismissed in the same transaction. */
   async remove(userId: string, id: string): Promise<void> {
     await withScopedDb(this.dataSource, async (m) => {
@@ -1148,6 +1192,10 @@ export class EmailReceiptsService {
       structuredOrder:
         structured === null ? null : orderFromStructuredData(structured),
       parsed: row.parsed,
+      otherPartLines:
+        row.parsed?.source === "amazon"
+          ? await readOtherPartLines(m, userId, id)
+          : [],
       trade: row.trade ?? null,
       tradeProposal: readTradeProposal(row.trade_proposal),
       tradeRequestSource: row.trade_request_source ?? null,

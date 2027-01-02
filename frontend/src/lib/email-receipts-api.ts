@@ -506,6 +506,18 @@ export const emailReceiptsApi = {
       return response.data;
     },
 
+    split: async (id: string, itemIndexes: number[]): Promise<EmailReceiptDetail> => {
+      const response = await apiClient.post<EmailReceiptDetail>(`${RECEIPTS}/${id}/split`, {
+        itemIndexes,
+      });
+      return response.data;
+    },
+
+    merge: async (id: string): Promise<EmailReceiptDetail> => {
+      const response = await apiClient.post<EmailReceiptDetail>(`${RECEIPTS}/${id}/merge`);
+      return response.data;
+    },
+
     ignore: async (id: string): Promise<EmailReceiptDetail> => {
       const response = await apiClient.post<EmailReceiptDetail>(
         `${RECEIPTS}/${id}/ignore`,

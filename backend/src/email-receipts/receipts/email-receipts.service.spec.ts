@@ -231,6 +231,8 @@ describe("EmailReceiptsService.list", () => {
         payeeName: "Shop",
       },
       investmentTransaction: null,
+      splittable: false,
+      mergeable: false,
       createdAt: "2026-09-10T10:05:00.000Z",
     });
     expect(items[1]).toMatchObject({
