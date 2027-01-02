@@ -309,6 +309,20 @@ describe("analyseFire", () => {
     // Super already open when work stops: nothing to judge.
     const open = analyse(plain({ birthDate: "1960-01-01" })).random;
     expect(open.untilPreservation).toBeNull();
+    // Running short in the very year super opens still lasted until then.
+    const edge = analyse(
+      plain({ superBalance: 0 }, { annualExpenses: 100_000 }),
+      2026,
+      { ...OPTIONS, volatility: 0 },
+    ).random;
+    expect(edge.lasted).toBe(0);
+    expect(edge.untilPreservation!.lasted).toBe(edge.runs);
+    // A couple is judged up to the first of the two to reach super.
+    const [older] = plain().people;
+    const couple = analyse(
+      plain({}, { people: [older, { ...older, birthDate: "1975-01-01" }] }),
+    ).random;
+    expect(couple.untilPreservation!.year).toBe(2030);
   });
 
   it("has no rate with nothing held, or no past run long enough", () => {

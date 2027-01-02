@@ -157,6 +157,11 @@ describe('FireAnalysisView', () => {
     expect(row.nextElementSibling).toBeNull();
   });
 
+  it('has no preservation table when super is already open', async () => {
+    await run(analysisFixture());
+    expect(screen.queryByText(/until preservation age/)).toBeNull();
+  });
+
   it('adds a table for the years before super can be reached', async () => {
     const { random } = analysisFixture();
     await run(
