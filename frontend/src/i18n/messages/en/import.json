@@ -950,6 +950,9 @@
     "clear": "Clear selection",
     "deleteMessage": "{subject} will be removed from this list and its open review request dismissed. Uploading the file again adds it back.",
     "purchaseColumn": "Purchase",
-    "detailTitle": "Purchase"
+    "detailTitle": "Purchase",
+    "unmatch": "Unmatch",
+    "unmatched": "Match removed",
+    "unmatchFailed": "The match could not be removed"
   }
 }

@@ -331,6 +331,16 @@ export class EmailReceiptsController {
     return this.receipts.ignore(req.user.id, id);
   }
 
+  @Post(":id/unmatch")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Remove an email's match with its transaction" })
+  unmatch(
+    @Request() req: { user: { id: string } },
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.receipts.unmatch(req.user.id, id);
+  }
+
   @Delete(":id")
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({

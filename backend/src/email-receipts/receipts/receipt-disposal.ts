@@ -91,6 +91,38 @@ export async function ignoreLockedReceipt(
   );
 }
 
+/** The reason of an email whose match a person removed; the poll's rematch leaves it alone. */
+export const UNMATCHED_BY_USER_REASON = "unmatched_by_user";
+
+/**
+ * Take a locked email off its transaction: its open request is closed and it is
+ * `unmatched` until the person chooses a transaction or reads it again. The
+ * caller has refused an email that was applied or has no transaction.
+ */
+export async function unmatchLockedReceipt(
+  m: EntityManager,
+  userId: string,
+  receipt: EmailReceipt,
+): Promise<void> {
+  if (receipt.transactionId) {
+    await lockReceiptTransaction(m, receipt.transactionId);
+  }
+  await closeReceiptRequests(m, userId, receipt.id);
+  await removeLinkRows(m, userId, [receipt.id]);
+  await m.getRepository(EmailReceipt).update(
+    { id: receipt.id, userId },
+    {
+      status: "unmatched",
+      statusReason: UNMATCHED_BY_USER_REASON,
+      transactionId: null,
+      matchKind: null,
+      candidateTransactionIds: [],
+      aiReviewRequestId: null,
+      linkKey: null,
+    },
+  );
+}
+
 /** Delete a locked email; its open request is dismissed in the same transaction. */
 export async function deleteLockedReceipt(
   m: EntityManager,
