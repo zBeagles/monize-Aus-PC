@@ -262,6 +262,48 @@ describe("TaxRecurringReportsService", () => {
         ]);
       });
 
+      it("lists withholding rows and statement credits as tax already paid", async () => {
+        scopedManager.query.mockResolvedValue([
+          {
+            ...rows[2],
+            row_id: "w1",
+            link_transaction_id: "tx1",
+            transaction_date: "2025-07-15",
+          },
+          {
+            category_id: null,
+            currency_code: "USD",
+            amount: "0",
+            household_member_id: null,
+            row_id: "s1",
+            statement: { frankingCredits: "30", tfnAmountsWithheld: "0" },
+          },
+        ]);
+
+        const result = await service.getTaxSummary(
+          mockUserId,
+          2025,
+          undefined,
+          {
+            withheldCategoryIds: ["cat-donation"],
+          },
+        );
+
+        expect(
+          result.taxPaidTransactions.map((t) => [t.id, t.kind, t.amount]),
+        ).toEqual([
+          ["w1", "withheld", 300],
+          ["s1:franking", "franking", 30],
+        ]);
+        expect(result.taxStatements.rows).toMatchObject([
+          { id: "s1", amounts: { frankingCredits: 30 } },
+        ]);
+        expect(result.taxPaidTransactions.map((t) => t.transactionId)).toEqual([
+          "tx1",
+          null,
+        ]);
+      });
+
       it("counts everyone's rows whole when no member is selected", async () => {
         const result = await service.getTaxSummary(mockUserId, 2025);
 
@@ -516,6 +558,12 @@ describe("TaxRecurringReportsService", () => {
         expect(result.taxStatements).toEqual({
           count: 1,
           capitalGains: [{ total: 40, net: 20 }],
+          rows: [
+            expect.objectContaining({
+              companyDividend: false,
+              amounts: expect.objectContaining({ frankingCredits: 51.43 }),
+            }),
+          ],
           figures: {
             nonPrimaryProductionIncome: 40,
             frankedDistributions: 150,

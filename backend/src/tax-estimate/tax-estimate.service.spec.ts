@@ -229,6 +229,7 @@ describe("TaxEstimateService", () => {
         rates: {
           brackets: [{ threshold: 0, rate: 0.5 }],
           medicareLevyRate: 0,
+          medicareLowerThreshold: 28011,
         },
       },
     };
@@ -247,10 +248,12 @@ describe("TaxEstimateService", () => {
   });
 
   it("stores no override for brackets equal to the legislated ones", async () => {
-    const { brackets, medicareLevyRate } = TAX_YEAR_RATES[2027];
+    const { brackets, medicareLevyRate, medicareLowerThreshold } =
+      TAX_YEAR_RATES[2027];
     await service.saveRates("u1", 2027, {
       brackets: [...brackets].reverse(),
       medicareLevyRate,
+      medicareLowerThreshold,
     });
     expect(manager.query.mock.calls[0][0]).toContain(
       "tax_estimate_inputs - $2",

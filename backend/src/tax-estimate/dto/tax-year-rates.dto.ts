@@ -37,4 +37,10 @@ export class TaxYearRatesDto {
   @Min(0)
   @Max(1)
   medicareLevyRate: number;
+
+  /** The single low-income threshold: no levy at or under it. */
+  @IsMoneyAmount()
+  @Min(0)
+  @Max(999_999_999)
+  medicareLowerThreshold: number;
 }
