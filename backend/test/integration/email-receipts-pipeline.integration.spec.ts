@@ -1977,6 +1977,36 @@ describe("email receipts pipeline (integration)", () => {
       expect(tx.payee_name).toBe("Example Shop");
     });
 
+    it("a person edits the tags an open proposal adds, and approval attaches exactly the edited tags", async () => {
+      await upload("paypal", PAYPAL);
+      const [row] = await db.query(
+        `SELECT id, ai_review_request_id FROM email_receipts ORDER BY received_at LIMIT 1`,
+      );
+      const edited = await asAlice(() =>
+        receipts.editProposal(aliceId, row.id, {
+          tagNames: ["Holiday", " Travel "],
+        }),
+      );
+      expect(edited.proposedChange).toMatchObject({
+        tagNames: ["Holiday", "Travel"],
+      });
+
+      await asAlice(() =>
+        module
+          .get(AiReviewApprovalService)
+          .approveBatch(aliceId, [row.ai_review_request_id]),
+      );
+      const tags = await db.query(
+        `SELECT t.name FROM transaction_tags tt JOIN tags t ON t.id = tt.tag_id
+           WHERE tt.transaction_id = $1 ORDER BY t.name`,
+        [txId],
+      );
+      expect(tags.map((t: { name: string }) => t.name)).toEqual([
+        "Holiday",
+        "Travel",
+      ]);
+    });
+
     it("a person edits the payee of an open proposal, the detail shows the edit, and approval writes the edited payee", async () => {
       await upload("paypal", PAYPAL);
       const [row] = await db.query(

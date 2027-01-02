@@ -78,7 +78,10 @@ export const AI_REVIEW_PROPOSAL_EDIT_FIELDS = [
  */
 export type AiReviewProposalEdit = Partial<
   Record<(typeof AI_REVIEW_PROPOSAL_EDIT_FIELDS)[number], string>
->;
+> & {
+  /** The tags the proposal adds, replacing the list it had; empty takes them out. */
+  tagNames?: string[];
+};
 
 export interface AiReviewSplitLine {
   categoryName: string;

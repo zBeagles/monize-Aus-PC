@@ -1155,6 +1155,14 @@ export class AiReviewWorkService {
       // A category the person typed is theirs, not the AI's suggestion.
       if (field === "categoryName") delete input.categorySource;
     }
+    if (change.tagNames !== undefined) {
+      this.assertTagNames(change.tagNames);
+      const names = change.tagNames
+        .map((name) => name.trim())
+        .filter((name) => name !== "");
+      if (names.length === 0) delete input.tagNames;
+      else input.tagNames = names;
+    }
     const action = await this.buildCard(userId, request, input);
     const saved = await this.requests.replaceProposal(userId, requestId, {
       ...stored,
