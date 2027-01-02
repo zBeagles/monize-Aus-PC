@@ -401,17 +401,19 @@ function OwnerSettingsView() {
 
             {!isDemoMode && (
               <div id="bank-sync" className="scroll-mt-32 lg:scroll-mt-22">
-                <Link
-                  href="/settings/bank-sync"
-                  className={`${CARD_CLASS} block p-6 mb-6 ${HOVER_ROW_ON_CARD}`}
-                >
+                <div className={`${CARD_CLASS} p-6 mb-6`}>
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
-                    {t('bankSyncCard.title')}
+                    {t('australianBanking.title')}
                   </h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {t('bankSyncCard.description')}
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+                    {t('australianBanking.description')}
                   </p>
-                </Link>
+                  <p className="text-sm">
+                    <Link href="/import" className="text-blue-600 hover:underline dark:text-blue-400">
+                      {t('australianBanking.importLink')}
+                    </Link>
+                  </p>
+                </div>
               </div>
             )}
 

@@ -23,7 +23,7 @@ Click **Settings** (the gear icon with your first name, in the top-right corner)
 | **Emergency Access** | Dead-man's switch for trusted contacts (see [Emergency Access](emergency-access.md)) |
 | **API Access** | Personal access tokens and the MCP server URL (see [Personal Access Tokens](#personal-access-tokens-pats)) |
 | **AI Settings** | AI providers, the floating chat bubble, AI trivia, and usage (see [AI](ai.md)) |
-| **Bank Sync** | Import booked transactions straight from your bank (see [Bank Sync](#bank-sync)) |
+| **Australian banking** | How to get your bank's transactions in (see [Australian Banking](#australian-banking)) |
 | **Email Receipts** | A mailbox for order confirmations and the profiles that read them (see [Email Receipts](email-receipts.md)) |
 | **Payee Lookup** | Where a payee's contact details come from (see [Payee Lookup](#payee-lookup)) |
 | **Backup & Restore** | Your own manual export and restore (see [Backup and Restore](backup-and-restore.md)). Scheduled backups are configured by an administrator on [Admin > Backups](#automatic-backups-admin) |
@@ -188,10 +188,9 @@ Without preferred exchanges, searching for "Barclays" might return `BCS` (NYSE) 
 
 | Setting | Description |
 |---------|-------------|
-| **Allow internet access** | The master switch, off by default. While it is off, Monize contacts no internet service for you: no online prices or exchange rates, no payee contact lookup, no automatic bank sync, no automatic receipt mailbox checks, no daily AI insights, and the dashboard trivia keeps its calculated sentences. Things you start yourself, such as **Sync now** or asking the AI assistant a question, still work. |
+| **Allow internet access** | The master switch, off by default. While it is off, Monize contacts no internet service for you: no online prices or exchange rates, no payee contact lookup, no automatic receipt mailbox checks, no daily AI insights, and the dashboard trivia keeps its calculated sentences. Things you start yourself, such as **Sync now** or asking the AI assistant a question, still work. |
 | **Look up prices and exchange rates online** | Off by default. When on, Monize fetches security quotes and price history, exchange rates, bond rates, news pictures and institution logos. When off, enter prices and exchange rates yourself and Monize uses those. |
 | **Enable automatic payee contact lookup** | See [Automatic Payee Contact Lookup](#automatic-payee-contact-lookup). |
-| **Sync (your bank) automatically once a day** | One switch for each connected bank (see [Bank Sync](#bank-sync)). |
 | **Read the receipt mailbox automatically** | When on, Monize reads the mailbox every 15 minutes (see [Email Receipts](email-receipts.md#mailbox-settings)). |
 
 While **Allow internet access** is off, every switch below it shows off and cannot be changed. Changing the master switch, either way, leaves them all off, so after turning internet access on you switch on each one you want.
@@ -234,8 +233,6 @@ The preference matrix chooses which channel carries each kind of notification, a
 | **Account balances** | Balance thresholds and watched accounts |
 | **Investment value** | Portfolio movement (see below) |
 | **Strategy signals** | Signals from investment strategies |
-| **Bank connections** | A [bank sync](#bank-sync) consent that is about to expire or has expired, a daily sync that failed, or possible duplicates a daily sync held back for you |
-| **Bank sync results** | The outcome of each daily bank sync |
 | **Email receipts** | Activity from your [email receipts](email-receipts.md) mailbox |
 | **Bonds** | Government bond events: maturity in 14 days, interest paid, a new rate period, a matured series with no redemption, a rate change |
 | **AI review proposals** | Proposals waiting in the AI review inbox, and proposals that expire in 3 days |
@@ -336,89 +333,9 @@ That number is deliberate. A payee lookup asks Google for `websiteUri` and `inte
 
 ---
 
-## Bank Sync
+## Australian Banking
 
-**Settings > Bank Sync** imports the booked transactions of your bank accounts straight from the bank, so you do not have to download and import statement files. Each bank account is linked to one Monize account, and its transactions arrive there with your import [rules](importing-transactions.md#rules) applied. Access is read-only: Monize can never move money.
-
-Two data providers are offered in the **Data provider** picker:
-
-| Provider | Where it works | What you need |
-|----------|----------------|---------------|
-| **Enable Banking** | Banks in the European Economic Area, through Open Banking (PSD2) | Your own free Enable Banking application (see below) |
-| **SimpleFIN** | Banks you connect in SimpleFIN Bridge | A SimpleFIN Bridge account and a one-time setup token |
-
-Nothing is configured on the server for either one: each person brings their own credentials, which are stored encrypted on your PC.
-
-![The Bank Sync page, with the guided Enable Banking setup](images/bank-sync-settings.png)
-
-### Setting Up Enable Banking
-
-Enable Banking is a company licensed in the EU as an account information service provider. You sign in at your own bank; neither Monize nor Enable Banking ever sees your bank password. For personal use, a free application in *restricted production* mode is enough.
-
-The page walks you through it under **Show setup help**, with every value to paste into Enable Banking's form shown beside a **Copy** button:
-
-1. Create an account at Enable Banking, sign in to its control panel and open **API applications**
-2. Choose **Production** (a **Sandbox** application only shows demo data from test banks) and keep **Generate in the browser** for the private key
-3. Paste the values Monize shows -- the application name, the **Redirect URL**, a description, your email, and privacy and terms URLs -- and click **Register**. Your browser saves the private key file (`.pem`); keep it secret.
-4. Click **Activate by linking accounts**, choose your country, bank and usage type, and authorize the accounts at your bank
-5. Back in Monize, click **Set up credentials**, enter the **Application ID** and load the private key (**Load key file**, or paste the PEM), then **Save**
-6. Click **Test connection**. Monize reports that the application works, or that the redirect URL is not registered for it.
-
-![The Enable Banking credentials dialog](images/bank-sync-credentials-dialog.png)
-
-> [!NOTE]
-> **Monize for Windows:** Enable Banking production applications do not work, because the Windows app's address is `http://127.0.0.1`. Use [SimpleFIN](#simplefin) instead.
-
-The redirect URL does not have to be reachable from the internet -- only your browser opens it -- but Monize must be able to reach `api.enablebanking.com`.
-
-### Connecting a Bank
-
-1. Click **Connect a bank**
-2. Choose the **Country**, search for your **Bank**, and pick the **Account holder** type (Personal or Business, the same as in the control panel). The dialog shows how long this bank allows access before it must be renewed, and for some banks a note on how that bank's data behaves.
-3. Click **Continue to bank** and authorize read-only access at your bank. You come back to Monize when it is done.
-4. Each bank account the bank reports is listed under **Bank accounts**. Monize links an account automatically when its account number matches one of yours; **Match by account number** tries again later. Otherwise pick the Monize account under **Monize account**, or **Create a new account**, which opens the account form already filled in.
-5. When you link an account, choose the date to **Import transactions from**. Transactions the bank booked before that date are never imported; a date earlier than the newest transaction in the account may duplicate entries you already made.
-
-If the bank calls an account a card but the Monize account is not a credit card (or the other way round), Monize warns you before linking.
-
-### Previewing and Syncing
-
-The first import of a newly linked account is always confirmed from a **Preview**: every row the bank reports, with what Monize would do with it -- **New**, **Already imported**, **Refused** (with the reason, such as no date or another currency), **Pending**, or **Before the start date** -- and the payee and category after your rules. Expand a row to see which rules match it and the bank's operation type. Untick a row to skip it this time, or add it to the **Exceptions** so it is never imported. The preview also compares the bank's balance with the Monize balance after the import. Nothing is written until you click **Import**.
-
-After that, **Sync now** on an account, or **Sync all** for the connection, fetches new rows. Each connection can also:
-
-- **Sync automatically once a day**, switched under [Tools and Security](#tools-and-security)
-- **Notify after the daily sync** -- after every sync, only when transactions were imported, or never (see the **Bank sync results** category under [Notifications](#how-to-notify-me))
-- **Tag transactions with the bank's operation type**, such as *Card payment* or *Incoming transfer*, so rules and reports can use it
-
-A row arrives once: a transaction you delete in Monize is not imported again by a later sync.
-
-#### Possible Duplicates
-
-A bank row with exactly the same amount as a transaction already in the account, dated up to 3 days before or after it, is a **possible duplicate**: typically a bill you entered by hand, or posted from its schedule, before the bank booked it. Transactions bank sync brought in itself are not compared. The preview lists these rows under **Possible duplicates**, each beside the transaction it looks like, and opens on that tab. For each one choose:
-
-- **Decide later** (the default) -- nothing is written; the row is shown again next time
-- **Keep mine** -- your transaction stays as it is, and the bank row is linked to it so it never comes back
-- **Merge** -- your transaction keeps its payee, category, splits, tags and memo, and takes the bank's date, reference and **Cleared** status (a transfer or a split keeps its date); the bank row is linked to it
-- **Delete mine and import** -- your transaction is deleted and the bank's row imported in its place
-- **Import anyway** -- both are kept
-- **Add to exceptions** -- the bank row is never imported
-
-A **Reconciled** transaction can only be kept or imported beside, and a transfer or a split cannot be deleted from here.
-
-**Sync now** without the preview, and the daily sync, never import a possible duplicate: they import the other rows, hold the possible duplicates back, and the account then needs its preview again (its card says how many are waiting). The daily sync also sends a **Possible duplicates to review** notification (in the **Bank connections** category).
-
-### Consent and Disconnecting
-
-Open Banking access expires after the period the bank allows, which the connect dialog states. The connection shows **Access valid until** and **Expires soon**, and Monize notifies you 30, 14, 7, 3, 2, 1 and 0 days before it ends and once after (the **Bank connections** notification category). **Renew consent** sends you back to the bank; the accounts you linked are kept.
-
-**Disconnect** stops syncing that bank and asks it to end the access. Transactions already imported stay, and connecting the same bank again does not import them a second time. **Remove credentials** deletes your Enable Banking application ID and key from Monize.
-
-### SimpleFIN
-
-Choose **SimpleFIN** in the **Data provider** picker, connect your banks in SimpleFIN Bridge (**Open SimpleFIN Bridge**), then paste the one-time **Setup token** and click **Connect SimpleFIN**. The card shows how many requests remain and when the next one is available. **Refresh accounts** reads the account list again, **Stop syncing** pauses one institution (**Resume syncing** reconnects it), and **Remove SimpleFIN from Monize** stops all SimpleFIN syncing while keeping your history; revoke the app token in Bridge to end remote access as well.
-
-![The SimpleFIN card on the Bank Sync page](images/bank-sync-simplefin.png)
+To get transactions from an Australian bank, you can pay for a third-party MCP service that connects to Open Banking, or sign up to [Frollo](https://frollo.com.au) for free and [import its CSV files](importing-transactions.md#importing-a-frollo-export). Monize Aus is set up to handle them.
 
 ---
 
@@ -674,7 +591,7 @@ curl -H "Authorization: Bearer pat_..." http://127.0.0.1:<port>/api/v1/portfolio
 - No CSRF header is needed, and a token always acts as you, never as someone you have shared your accounts with.
 - Using a token does not count as you being active, so a script cannot postpone the [emergency access](emergency-access.md) timer.
 
-Tokens cover your financial data: accounts, transactions, categories, payees, tags, securities and investments, budgets, reports, scheduled transactions, currencies, imports, attachments, warranties, notes, rules, notifications and the AI assistant's questions and insights. They do **not** work for sign-in and credentials, your profile and settings, administration, shared access (delegation), emergency access, backup, restore and export, the MCP relay, push subscriptions, AI provider settings and AI action approval, bank sync, mailbox credentials, shared expenses or connecting apps. Those need you signed in. A few single actions inside the covered areas need you signed in too: bulk edits and bulk deletes of transactions, undo and redo, approving an email receipt parser, changing which notifications you receive, dismissing every notification at once, starting a Microsoft Money import, AI contact lookup for a payee, and the administrator-only price and rate backfills.
+Tokens cover your financial data: accounts, transactions, categories, payees, tags, securities and investments, budgets, reports, scheduled transactions, currencies, imports, attachments, warranties, notes, rules, notifications and the AI assistant's questions and insights. They do **not** work for sign-in and credentials, your profile and settings, administration, shared access (delegation), emergency access, backup, restore and export, the MCP relay, push subscriptions, AI provider settings and AI action approval, mailbox credentials, shared expenses or connecting apps. Those need you signed in. A few single actions inside the covered areas need you signed in too: bulk edits and bulk deletes of transactions, undo and redo, approving an email receipt parser, changing which notifications you receive, dismissing every notification at once, starting a Microsoft Money import, AI contact lookup for a payee, and the administrator-only price and rate backfills.
 
 > **Security Note:** Treat a token like a password. It works without a second factor. Create one token per script or application so you can revoke one without breaking the rest, give it only the scope it needs (**Read** unless the script must change data), keep it out of source control and shared chats, and revoke it when you stop using it.
 
@@ -814,7 +731,7 @@ Monize implements comprehensive security measures:
 | **Personal Access Tokens** | Scoped (read/write), 90-day default expiry, SHA-256 hashed, revocable; usable on the REST API's data routes but not on sign-in, admin, backup or sharing routes |
 | **Rate Limiting** | 100 req/min global, 3-5 per 15 min on auth endpoints |
 | **Step-Up Re-Authentication** | High-sensitivity actions (creating an access token, emergency access) re-prompt for your strongest factor (password or authenticator code) and issue a short-lived token scoped to that action alone |
-| **Secrets at Rest** | A key kept on your PC encrypts AI provider keys, Google Places keys, bank sync credentials, mailbox credentials, emergency-access credentials, and the key automatic backups are encrypted with |
+| **Secrets at Rest** | A key kept on your PC encrypts AI provider keys, Google Places keys, mailbox credentials, emergency-access credentials, and the key automatic backups are encrypted with |
 
 ### Data Protection
 
@@ -842,7 +759,7 @@ Monize implements comprehensive security measures:
 
 ### Encryption Key
 
-Monize encrypts AI provider API keys, Google Places keys, bank sync and mailbox credentials, and the key that automatic backups are encrypted with. In the Windows app the key is created on first start and kept encrypted for your Windows account; you never set it. Save a copy with **Export recovery key...** in the tray menu ([The Recovery Key](windows.md#the-recovery-key)).
+Monize encrypts AI provider API keys, Google Places keys, mailbox credentials, and the key that automatic backups are encrypted with. In the Windows app the key is created on first start and kept encrypted for your Windows account; you never set it. Save a copy with **Export recovery key...** in the tray menu ([The Recovery Key](windows.md#the-recovery-key)).
 
 ---
 

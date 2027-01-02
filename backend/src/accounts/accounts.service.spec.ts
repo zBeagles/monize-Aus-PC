@@ -1033,10 +1033,10 @@ describe("AccountsService", () => {
       expect(result.canDelete).toBe(false);
     });
 
-    it("returns canDelete=false for a reference only the delete's finder sees, such as a bank sync link", async () => {
+    it("returns canDelete=false for a reference only the delete's finder sees, such as a shared integration", async () => {
       accountsRepository.findOne.mockResolvedValue(mockAccount);
       mockQueryRunner.query.mockImplementation(async (sql: string) =>
-        String(sql).includes("FROM bank_sync_accounts") ? [{ count: 1 }] : [],
+        String(sql).includes("FROM shared_integrations") ? [{ count: 1 }] : [],
       );
 
       const result = await service.getTransactionCount("user-1", "account-1");

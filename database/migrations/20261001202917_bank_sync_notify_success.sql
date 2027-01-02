@@ -12,9 +12,8 @@
 --
 -- The CHECK is added with the column, so no release has written a value it
 -- could reject: the column did not exist before this migration, and every row
--- takes the default. It is the database half of BANK_SYNC_NOTIFY_SUCCESS_MODES
--- in backend/src/bank-sync/bank-sync.constants.ts, which
--- bank-sync-constants.guard.spec.ts holds equal to it.
+-- takes the default. It was the database half of a constant in the bank sync
+-- code, which has since been removed.
 ALTER TABLE bank_sync_connections
     ADD COLUMN IF NOT EXISTS notify_success VARCHAR(20) NOT NULL DEFAULT 'when_imported';
 

@@ -1,5 +1,7 @@
 # SimpleFIN Bridge bank-sync integration
 
+> **Removed.** The bank sync feature described here was deleted from the code because it cannot work in Australia. Kept as a record; its paths no longer exist.
+
 Scope approved in [discussion #1796](https://github.com/kenlasko/monize/discussions/1796), including use of the existing bank-sync framework. Investment holdings and trades are excluded.
 
 ## 1. Outcome and scope

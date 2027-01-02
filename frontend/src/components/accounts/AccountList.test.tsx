@@ -1016,7 +1016,7 @@ describe('AccountList', () => {
           errors: [
             { kind: 'transactions', count: 4 },
             { kind: 'loanAccounts', count: 1, ids: ['loan-1'] },
-            { kind: 'bankSyncLinks', count: 1 },
+            { kind: 'sharedIntegrations', count: 1 },
           ],
         },
       },

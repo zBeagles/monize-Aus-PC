@@ -83,7 +83,6 @@ export const DOCS_LINKS = {
   rulesTesting: { page: 'rules', section: 'testing-a-rule' },
   rulesRunOnExisting: { page: 'rules', section: 'running-a-rule-on-existing-transactions' },
   settings: { page: 'settings-and-security' },
-  bankSync: { page: 'settings-and-security', section: 'bank-sync' },
   sharedAccess: { page: 'settings-and-security', section: 'shared-access-delegated-users' },
   emergencyAccess: { page: 'settings-and-security', section: 'emergency-access' },
   tourSettings: { page: 'settings-and-security', section: 'guided-tours' },

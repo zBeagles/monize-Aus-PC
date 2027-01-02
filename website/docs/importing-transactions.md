@@ -16,7 +16,7 @@ Monize can import transactions from files downloaded from your bank or financial
 The import process uses a step-by-step wizard that guides you through file upload, column mapping (for CSV), account selection, category, security and transfer-account mapping, and a review before anything is written. A row of numbered circles at the top shows where you are; only the steps your file needs are shown.
 
 > [!TIP]
-> Want your bank's transactions to arrive on their own? **Settings > Bank Sync** connects a bank account through SimpleFIN and imports its booked transactions daily or on demand, with the same payee matching and rules described here.
+> To get transactions from an Australian bank, you can pay for a third-party MCP service that connects to Open Banking, or sign up to [Frollo](https://frollo.com.au) for free and [import its CSV files](#importing-a-frollo-export). Monize Aus is set up to handle them.
 
 ---
 
@@ -256,6 +256,18 @@ Click **View Transactions** (or **View Investments** after an investment import)
 ![Import Complete](images/import-complete-step.png)
 
 ---
+
+## Importing a Frollo Export
+
+The Frollo app can email you a CSV of your transactions that covers every account linked to it. Upload that file and Monize recognises its headings, so there is no column mapping step. Instead a table lists each Frollo account with its number of transactions.
+
+![Matching Frollo accounts to Monize accounts](images/import-frollo-accounts.png)
+
+- Choose the account each Frollo account is imported into, or **Don't import**. Only accounts in the same currency are listed; add a missing account on the **Accounts** page first.
+- Your choices are remembered, so a later export is matched already. Change any of them in the table before you continue, and the new choice is remembered instead. Changing a choice does not move transactions you have already imported.
+- The description becomes the payee, Frollo's category name is matched on the category mapping step, notes become the memo and tags are kept. Dates are read as day/month/year.
+- Each imported transaction keeps Frollo's transaction id. With **Automatically match transactions already imported** ticked (the default), a transaction with the same id, date and amount is skipped, so you can upload an export that overlaps the last one. Untick it to have repeats listed as [possible duplicates](#possible-duplicates) for you to decide instead; rows imported that way do not keep the id.
+- A transfer between two of your accounts arrives as two ordinary transactions. Link them afterwards with the transfer suggestions on the Transactions page.
 
 ## Importing Investment CSV Files
 

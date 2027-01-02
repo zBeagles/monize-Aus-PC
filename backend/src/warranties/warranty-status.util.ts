@@ -1,5 +1,5 @@
 import { addDaysYMD } from "../common/date-utils";
-import { daysBetweenYMD } from "../bank-sync/bank-sync-notifications";
+import { daysBetweenYMD } from "../common/date-days.util";
 
 /**
  * The status of a warranty, derived and never stored

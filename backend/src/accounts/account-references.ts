@@ -17,7 +17,6 @@ export type AccountReferenceKind =
   | "holdings"
   | "scheduledTransactions"
   | "budgetLines"
-  | "bankSyncLinks"
   | "sharedIntegrations"
   | "gemStrategies"
   | "linkedAccounts"
@@ -37,7 +36,8 @@ export type AccountReferenceKind =
  *    The scheduled-transaction columns leave out a loan's own payment
  *    schedule, which `AccountsService.delete` removes itself.
  *  - `part`: the account's own bookkeeping; it goes with the account.
- *  - `clear`: `AccountsService.delete` nulls the investment pair's link.
+ *  - `clear`: the link is nulled, by `AccountsService.delete` for the
+ *    investment pair and by the foreign key otherwise.
  *
  * Keyed `table.column`; `account-references.spec.ts` parses
  * `database/schema.sql` and fails when this and the foreign keys disagree in
@@ -96,11 +96,9 @@ export const ACCOUNT_REFERENCES = {
     kind: "budgetLines",
     sql: "SELECT count(*)::int AS count FROM budget_categories c JOIN budgets b ON b.id = c.budget_id WHERE b.user_id = $1 AND c.transfer_account_id = $2",
   },
-  "bank_sync_accounts.account_id": {
-    policy: "refuse",
-    kind: "bankSyncLinks",
-    sql: "SELECT count(*)::int AS count FROM bank_sync_accounts WHERE user_id = $1 AND account_id = $2",
-  },
+  // Left by the removed bank sync feature, with no screen to unlink it: the
+  // link clears with the account (ON DELETE SET NULL).
+  "bank_sync_accounts.account_id": { policy: "clear" },
   "shared_integrations.account_id": {
     policy: "refuse",
     kind: "sharedIntegrations",

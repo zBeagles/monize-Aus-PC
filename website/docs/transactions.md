@@ -601,13 +601,13 @@ Each row shows the transaction date, account, payee, category and amount (in the
 | Column | Meaning |
 |--------|---------|
 | **Deleted By** | **Me**, **A delegate** (someone you gave access to), **Another user** (for example the other side of a transfer between two owners), or **Unknown** |
-| **Via** | Where the delete came from: the app, the API, MCP, the AI assistant, an import, a bank sync or **System** (a background job). **Unknown** means the source was not recorded |
+| **Via** | Where the delete came from: the app, the API, MCP, the AI assistant, an import, a bank sync (older deletions only) or **System** (a background job). **Unknown** means the source was not recorded |
 | **Status** | **Restored** when you brought the transaction back with Undo |
 
 ### What is recorded
 
 - Deleting a transaction, a transfer (both sides), a split transaction or several transactions at once.
-- A delete that an import, a bank sync, the AI assistant or a delegate made.
+- A delete that an import, the AI assistant or a delegate made.
 - Undoing the creation of a transaction.
 
 An edit can replace a transaction with a new one. Those rows show as **Replaced by an edit** and are hidden by default. Turn on **Show rows replaced by edits** to see them.

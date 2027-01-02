@@ -8,6 +8,7 @@ import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { UploadStep } from '@/components/import/UploadStep';
 import { SelectAccountStep } from '@/components/import/SelectAccountStep';
+import { FrolloAccountsStep } from '@/components/import/FrolloAccountsStep';
 import { CsvColumnMappingStep } from '@/components/import/CsvColumnMappingStep';
 import { MapCategoriesStep } from '@/components/import/MapCategoriesStep';
 import { MapSecuritiesStep } from '@/components/import/MapSecuritiesStep';
@@ -137,6 +138,20 @@ function ImportContent() {
             isLoading={wizard.isLoading}
             onNext={wizard.handleCsvMappingComplete}
             setStep={wizard.setStep}
+          />
+        );
+
+      case 'frolloAccounts':
+        return (
+          <FrolloAccountsStep
+            frolloAccounts={wizard.frolloAccounts}
+            accounts={wizard.accounts}
+            saved={wizard.frolloSaved}
+            matchIds={wizard.frolloMatchIds}
+            onMatchIdsChange={wizard.setFrolloMatchIds}
+            isLoading={wizard.isLoading}
+            onBack={() => wizard.setStep('upload')}
+            onContinue={wizard.handleFrolloAccountsChosen}
           />
         );
 
@@ -377,14 +392,17 @@ function ImportContent() {
               const isBinaryFlow = wizard.step === 'mnyReview' || wizard.step === 'mnyImporting';
               const stepOrder = isBinaryFlow
                 ? ['upload', 'mnyReview', 'mnyImporting']
-                : ['upload', 'csvColumnMapping', 'selectAccount', 'mapCategories', 'mapSecurities', 'mapAccounts', 'review', 'duplicates', 'multiAccountReview', 'complete'];
+                : ['upload', 'csvColumnMapping', 'frolloAccounts', 'selectAccount', 'mapCategories', 'mapSecurities', 'mapAccounts', 'review', 'duplicates', 'multiAccountReview', 'complete'];
               // The report closes the last step once the job has finished.
               const importFinished = isBinaryFlow && wizard.binary.job?.status === 'completed';
               const currentIndex = importFinished ? stepOrder.length : stepOrder.indexOf(wizard.step);
 
               // Filter to only visible steps
               const visibleSteps = stepOrder.filter((s) => {
-                if (s === 'csvColumnMapping' && wizard.fileType !== 'csv') return false;
+                const isFrollo = wizard.fileType === 'csv' && wizard.frolloAccounts.length > 0;
+                if (s === 'csvColumnMapping' && (wizard.fileType !== 'csv' || isFrollo)) return false;
+                if (s === 'frolloAccounts' && !isFrollo) return false;
+                if (s === 'selectAccount' && isFrollo) return false;
                 if (s === 'mapCategories' && wizard.categoryMappings.length === 0) return false;
                 if (s === 'mapSecurities' && wizard.securityMappings.length === 0) return false;
                 if (s === 'mapAccounts' && !wizard.shouldShowMapAccounts) return false;

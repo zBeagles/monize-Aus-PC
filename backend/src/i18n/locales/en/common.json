@@ -31,21 +31,6 @@
     },
     "synthesisFailed": "I gathered data for this question but couldn't complete the analysis, so I don't have a reliable answer. Try asking something narrower."
   },
-  "bankSync": {
-    "operationTypes": {
-      "cardPayment": "Card payment",
-      "transferIn": "Incoming transfer",
-      "transferOut": "Outgoing transfer",
-      "mobilePayment": "Mobile payment",
-      "cashWithdrawal": "Cash withdrawal",
-      "cashWithdrawalBlik": "Cash withdrawal (BLIK)",
-      "mobilePaymentRefund": "Mobile payment refund",
-      "standingOrder": "Standing order",
-      "cashback": "Cashback",
-      "loanRepayment": "Loan repayment",
-      "creditCardRepayment": "Credit card repayment"
-    }
-  },
   "superannuation": {
     "earningsCategoryName": "Super Investment Returns",
     "statementDescription": "Investment earnings to the statement balance"

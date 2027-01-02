@@ -9,7 +9,7 @@ export { formatAccountType, isInvestmentBrokerageAccount } from '@/lib/account-u
  * uploaded as multipart, also skipping the mapping steps.
  */
 export type ImportFileType = 'qif' | 'ofx' | 'csv' | 'mny' | 'kmy';
-export type ImportStep = 'upload' | 'csvColumnMapping' | 'selectAccount' | 'mapCategories' | 'mapSecurities' | 'mapAccounts' | 'review' | 'duplicates' | 'multiAccountReview' | 'mnyReview' | 'mnyImporting' | 'complete';
+export type ImportStep = 'upload' | 'csvColumnMapping' | 'frolloAccounts' | 'selectAccount' | 'mapCategories' | 'mapSecurities' | 'mapAccounts' | 'review' | 'duplicates' | 'multiAccountReview' | 'mnyReview' | 'mnyImporting' | 'complete';
 export type MatchConfidence = 'exact' | 'partial' | 'type' | 'none';
 
 export interface ImportFileData {

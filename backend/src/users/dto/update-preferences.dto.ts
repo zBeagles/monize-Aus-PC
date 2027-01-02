@@ -43,6 +43,7 @@ export const MAP_PROVIDERS = [
 ] as const;
 
 export type MapProvider = (typeof MAP_PROVIDERS)[number];
+import { IsFrolloAccountMappings } from "./is-frollo-account-mappings.validator";
 
 export class UpdatePreferencesDto {
   @ApiPropertyOptional({
@@ -320,6 +321,14 @@ export class UpdatePreferencesDto {
   @IsObject()
   @IsHiddenTableColumns()
   hiddenTableColumns?: Record<string, string[]>;
+
+  @ApiPropertyOptional({
+    description:
+      "Where each account of a Frollo CSV export is imported: an account id, or '' to leave it out. Merged by key",
+  })
+  @IsOptional()
+  @IsFrolloAccountMappings()
+  frolloAccountMappings?: Record<string, string>;
 
   @ApiPropertyOptional({
     description:

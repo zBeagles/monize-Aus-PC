@@ -74,7 +74,6 @@ describe("findAccountReferences", () => {
         "FROM investment_transactions WHERE user_id = $1 AND account_id": 4,
         "FROM holdings": 5,
         "FROM budget_categories": 1,
-        "FROM bank_sync_accounts": 1,
         "FROM shared_integrations": 1,
         "FROM gem_strategy_accounts": 1,
         "FROM transaction_rules": 2,
@@ -95,7 +94,6 @@ describe("findAccountReferences", () => {
         { kind: "holdings", count: 5 },
         { kind: "scheduledTransactions", count: 7 },
         { kind: "budgetLines", count: 1 },
-        { kind: "bankSyncLinks", count: 1 },
         { kind: "sharedIntegrations", count: 1 },
         { kind: "gemStrategies", count: 1 },
         { kind: "rules", count: 2 },
@@ -106,7 +104,7 @@ describe("findAccountReferences", () => {
         { kind: "linkedAccounts", count: 2, ids: ["l1", "l2"] },
       ]),
     );
-    expect(found).toHaveLength(14);
+    expect(found).toHaveLength(13);
   });
 
   it("reads a receipt profile's account ids from their paths, not its text", async () => {

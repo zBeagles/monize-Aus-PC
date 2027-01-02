@@ -286,7 +286,7 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('links the Email Receipts card at its hub page, right after Bank Sync in both places', async () => {
+  it('links the Email Receipts card at its hub page, right after Australian banking in both places', async () => {
     const { container } = render(<SettingsPage />);
     await waitFor(() => {
       const card = screen
@@ -301,16 +301,12 @@ describe('SettingsPage', () => {
     expect(anchors.indexOf('email-receipts')).toBe(anchors.indexOf('bank-sync') + 1);
   });
 
-  it('links the Bank Sync card at the bank sync page', async () => {
-    render(<SettingsPage />);
+  it('advises on Australian banking in place of bank sync', async () => {
+    const { container } = render(<SettingsPage />);
     await waitFor(() => {
-      // The card, not the nav entry: the nav link is an in-page anchor.
-      const card = screen
-        .getAllByText('Bank Sync')
-        .map((el) => el.closest('a'))
-        .find((a) => a?.getAttribute('href') === '/settings/bank-sync');
-      expect(card).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Import a Frollo file' })).toHaveAttribute('href', '/import');
     });
+    expect(container.querySelector('a[href="/settings/bank-sync"]')).toBeNull();
   });
 
   it('links the Guided Tours card at the tours page', async () => {
@@ -369,9 +365,9 @@ describe('SettingsPage', () => {
 
     expect(anchors.length).toBeGreaterThan(3);
     expect(navIds.length).toBe(anchors.length);
-    // Bank Sync sits immediately below AI Settings, in both.
+    // Australian banking sits immediately below AI Settings, in both.
     expect(anchors.indexOf('bank-sync')).toBe(anchors.indexOf('ai-settings') + 1);
-    expect(navIds.indexOf('Bank Sync')).toBe(navIds.indexOf('AI Settings') + 1);
+    expect(navIds.indexOf('Australian banking')).toBe(navIds.indexOf('AI Settings') + 1);
     // Guided Tours sits immediately above About, in both.
     expect(anchors.indexOf('tours')).toBe(anchors.indexOf('about') - 1);
     expect(navIds.indexOf('Guided Tours')).toBe(navIds.indexOf('About') - 1);

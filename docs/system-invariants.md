@@ -60,10 +60,6 @@ implied.
 | INV-IMPORT-002 | A retry never double-imports | partial |
 | INV-IMPORT-003 | A category collision does not abort an import | enforced |
 | INV-IMPORT-004 | A possible duplicate is never written without the person's decision | enforced |
-| INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
-| INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
-| INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
-| INV-BANKSYNC-004 | Nothing imports a bank account awaiting its first preview except the confirmed single-account sync | enforced |
 | INV-API-001 | An API create carrying an `externalId` produces at most one row per account and key | partial |
 | INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | partial |
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
@@ -432,162 +428,37 @@ the enforcement above lists every path.
 ### INV-IMPORT-004 -- a possible duplicate is never written without the person's decision
 
 ```text
-Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
+Statement           An incoming CSV, QIF or OFX row that pairs with a
                     transaction already in the destination account (same
                     amount, dates at most 3 days apart, one to one) is written
                     only by a decision about that pair: import anyway or delete
-                    the existing one and import. Without one it is held (bank
-                    sync) or kept (file), and a decision about a pair other than
+                    the existing one and import. Without one it is kept, and a
+                    decision about a pair other than
                     the one shown writes nothing.
-Source of truth     transactions, bank_sync_imported_transactions,
-                    bank_sync_accounts.held_duplicate_count
+Source of truth     transactions
 Enforcement         matchPossibleDuplicates / loadDuplicateCandidates
                     (backend/src/import-preview/possible-duplicates.ts), called by
                     the preview and inside the write transaction of
-                    BankSyncWriterService.write and
                     ImportService.importParsedTransactions; the existing rows a
                     decision names are row-locked and re-paired before the
-                    check. Bank sync: planFingerprint covers the pairs, and
-                    merge/keep/replace need it (400 otherwise). File: the
+                    check. The
                     decisions are re-checked against the pairs (409).
 Concurrency scope   account
 Retry semantics     A refused decision wrote nothing; preview or check again.
 Failure response    409 (pair changed), 400 (decision not allowed or not a pair)
-Required tests      Unit: possible-duplicates.spec.ts, bank-sync-writer and
-                    import.service specs. Integration: bank-sync.integration.spec.ts
-                    "possible duplicates", import-duplicates.integration.spec.ts.
+Required tests      Unit: possible-duplicates.spec.ts, import.service specs.
+                    Integration: import-duplicates.integration.spec.ts.
 Status              enforced
 ```
 
 The specification is `docs/specs/import-duplicate-review.md`. Not covered: the
 Microsoft Money and multi-account QIF imports, and investment rows.
 
-## Bank sync
+## Bank sync (retired)
 
-The specification is `docs/specs/bank-sync.md`.
-
-### INV-BANKSYNC-001 -- a bank transaction is imported into a Monize account at most once
-
-```text
-Statement           For one Monize account, a provider transaction (identified
-                    by its external key, docs/specs/bank-sync.md section 6)
-                    produces at most one transaction row, across every sync,
-                    replica, reconnection and re-authorization.
-Source of truth     bank_sync_imported_transactions(account_id, external_key)
-Enforcement         Unique index on (account_id, external_key), over a key that
-                    is a function of the bank row alone: the entry reference
-                    with the date and signed amount, or the content hash
-                    (keyFor, bank-transaction-planner.ts), never a function of
-                    the other rows of the fetch. Under the link and account row
-                    locks the writer skips a row the ledger already holds under
-                    its key or a key written before A26-H09's fix
-                    (findHeldRows, bank-sync-plan-fingerprint.ts, which the
-                    preview reads too), then inserts every other row's ledger
-                    row with ON CONFLICT DO NOTHING RETURNING before the
-                    transaction row, in the same withScopedDb transaction; no
-                    returned row means nothing else is written for that
-                    provider row. The ledger is keyed on the Monize account, so
-                    a new connection does not re-import.
-Concurrency scope   Monize account
-Retry semantics     A retry re-fetches and re-plans; every already-imported row
-                    hits the index and is skipped. The per-account lease
-                    (JobClaimType.BankSyncAccount) only saves provider quota.
-Crash semantics     Before commit: nothing written. After commit: the ledger and
-                    the rows exist together; the next sync skips them.
-Failure response    skipped (counted in the result), never an error
-Required tests      Integration against real PostgreSQL: a second sync of the
-                    same rows imports nothing; two concurrent syncs import each
-                    row once; an entry reference the bank repeats on a later
-                    day neither re-imports the earlier row nor drops the new
-                    one, alone or in two concurrent writes, and keys written
-                    before the fix still hold their rows
-                    (backend/test/integration/bank-sync.integration.spec.ts).
-Status              partial -- the index holds one row per external key, and
-                    the key no longer depends on the fetch (A26-H09 closed). A
-                    bank transaction keeps one key only while the bank keeps
-                    its entry reference, date and amount: a bank that sends no
-                    entry reference on one fetch and one on a later fetch
-                    changes the key from hash: to ref:, and a bank that
-                    rewrites a booked row's amount or booking date gives it a
-                    new key; either row is imported twice. A ledger row written
-                    before the fix under a bare ref: key recorded no amount, so
-                    it holds every row of its reference and booking date, and a
-                    second same-day transaction under that reference is not
-                    imported. BS10 verifies the provider's behaviour against a
-                    sandbox.
-```
-
-A deleted transaction keeps its ledger row with `transaction_id` NULL, so a
-deleted row is not brought back by the next sync. The ledger is not in the
-backup yet (docs/future-plans/bank-sync-tasks.md BS11); the link form's
-default cut-off date is the mitigation after a restore.
-
-### INV-BANKSYNC-002 -- bank sync provider secrets never leave the server
-
-```text
-Statement           RSA private keys and SimpleFIN access URLs are never returned
-                    by any route, logged, or written to a backup.
-Source of truth     bank_sync_credentials.private_key_enc / access_url_enc
-Enforcement         Encrypted with EncryptionService (AES-256-GCM). The view type
-                    has privateKeySet: boolean and no field for the key; the
-                    table is in INTENTIONALLY_EXCLUDED_TABLES; the column is not
-                    named api_key_enc, so the backup key transport ignores it.
-Concurrency scope   user
-Retry semantics     --
-Crash semantics     --
-Failure response    --
-Required tests      Unit: the credentials view and every controller answer carry
-                    no key material (bank-sync-credentials.service.spec.ts and
-                    simplefin-credentials.service.spec.ts).
-Status              enforced
-```
-
-### INV-BANKSYNC-003 -- a synced row is written in the Monize account's currency or not at all
-
-```text
-Statement           A provider transaction whose currency differs from the
-                    linked Monize account's currency is refused and counted; it
-                    is never converted, and never written with the foreign
-                    amount in the account's currency.
-Source of truth     accounts.currency_code
-Enforcement         planBankImport refuses the row (currency_mismatch); the
-                    writer derives currency_code from the locked account row
-                    (assertTransactionCurrencyMatchesAccount). Linking refuses
-                    an account whose currency differs from the bank account's
-                    known currency.
-Concurrency scope   Monize account
-Retry semantics     A refused row is refused again on every sync.
-Crash semantics     --
-Failure response    refused (counted per reason in the sync result)
-Required tests      Unit: planner truth table; integration: a mismatched row
-                    writes nothing.
-Status              enforced
-```
-
-### INV-BANKSYNC-004 -- nothing imports an unconfirmed bank account
-
-```text
-Statement           A bank account that needs its preview (linked, and
-                    last_success_at NULL after a link or cut-off change, or
-                    possible duplicates held back by the last write) is
-                    imported only by the single-account sync the user confirms
-                    from the preview; the daily sync and the sync-all route skip
-                    it.
-Source of truth     bank_sync_accounts.account_id, sync_from_date,
-                    last_success_at, held_duplicate_count
-Enforcement         One predicate, bankAccountNeedsPreview, read by the account
-                    view, BankSyncService.syncConnection and the daily cron;
-                    linkAccount clears last_success_at on every link or cut-off
-                    change.
-Concurrency scope   bank account
-Retry semantics     A skipped account stays skipped until the user confirms.
-Crash semantics     --
-Failure response    needs_preview entry in the sync-all answer; a log line in
-                    the cron
-Required tests      Unit (predicate, sync-all) and integration (the cron does not
-                    import a needs-preview account).
-Status              enforced
-```
+Bank sync (Enable Banking and SimpleFIN) was removed, and INV-BANKSYNC-001 to
+-004 with it. Its tables remain in `database/schema.sql`, unread and unwritten.
+The IDs are not reused.
 
 ## API writes
 
@@ -10333,7 +10204,7 @@ Enforcement         Built (B6 of
                     orderByDateStable (backend/src/common/date-order.util.ts):
                     the QIF, OFX and CSV loops of ImportService,
                     eligibleImportRuleIds for a Money file, and the rules
-                    batches of BankSyncWriterService, which also returns the
+                    batches of the importers, which also return the
                     accounts a rule moved for the after-commit recompute
                     (INV-CACHE-001). The rules editor's action card and run
                     preview (F1), the rule creation on the mortgage and
@@ -10354,9 +10225,7 @@ Required tests      transaction-rules-run.loan-settlement.spec.ts (ASC only
                     transaction-rules-applier.settlement-write.spec.ts (rows
                     oldest first whatever order they were listed, a written
                     settlement not folded twice); rule-run-candidates.spec.ts;
-                    import.service.spec.ts, apply-import-rules.spec.ts,
-                    bank-sync-writer.service.spec.ts and
-                    bank-sync.service.spec.ts (the stable date sort on each
+                    import.service.spec.ts, apply-import-rules.spec.ts (the stable date sort on each
                     path, the affected accounts dispatched); PostgreSQL:
                     transaction-rules-loan-fold.integration.spec.ts (a file
                     listed newest first settles three months in a chain, and
