@@ -515,6 +515,7 @@
     "ratesTitle": "[XX-Safe withdrawal rate by chance of lasting-XX]",
     "ratesHelp": "[XX-The most you could spend a year in the same random runs, as a share of everything you expect to hold when you stop. The Age Pension, other income and any one-off amounts pay for part of that spending. The home loan and changes over time come on top.-XX]",
     "chartLabel": "[XX-Chart of total savings each year in the random runs-XX]",
+    "ageTick": "[XX-Age {age}-XX]",
     "high": "[XX-Good (1 in 10 do better)-XX]",
     "middle": "[XX-Middle-XX]",
     "low": "[XX-Poor (1 in 10 do worse)-XX]"

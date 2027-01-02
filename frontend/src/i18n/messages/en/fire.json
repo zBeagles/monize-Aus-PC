@@ -515,6 +515,7 @@
     "ratesTitle": "Safe withdrawal rate by chance of lasting",
     "ratesHelp": "The most you could spend a year in the same random runs, as a share of everything you expect to hold when you stop. The Age Pension, other income and any one-off amounts pay for part of that spending. The home loan and changes over time come on top.",
     "chartLabel": "Chart of total savings each year in the random runs",
+    "ageTick": "Age {age}",
     "high": "Good (1 in 10 do better)",
     "middle": "Middle",
     "low": "Poor (1 in 10 do worse)"
