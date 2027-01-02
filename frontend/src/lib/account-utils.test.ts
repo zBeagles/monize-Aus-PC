@@ -23,7 +23,7 @@ function makeAccount(overrides: Partial<Account> & { id: string; name: string })
     statementDueDay: null, statementSettlementDay: null,
     paymentAmount: null, paymentFrequency: null, paymentStartDate: null,
     sourceAccountId: null, principalCategoryId: null, interestCategoryId: null, overpaymentCategoryId: null, overpaymentMemo: null, overpaymentPayeeId: null, fxFeePercent: null,
-    scheduledTransactionId: null, assetCategoryId: null, dateAcquired: null, linkedLoanAccountId: null,
+    scheduledTransactionId: null, assetCategoryId: null, dateAcquired: null,
     mortgageType: 'ANNUITY',
     termMonths: null,
     termEndDate: null, amortizationMonths: null, originalPrincipal: null,

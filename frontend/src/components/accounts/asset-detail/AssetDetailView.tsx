@@ -5,20 +5,18 @@ import { useTranslations } from 'next-intl';
 import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { DailyBalancePoint } from '@/lib/balance-history';
-import { buildEquitySeries } from '@/lib/asset-equity';
+import { buildEquitySeries, isSecurableAccountType, sumLoanSeries } from '@/lib/asset-equity';
 import { createLogger } from '@/lib/logger';
 import { Button } from '@/components/ui/Button';
 import { BalanceHistoryChart } from '@/components/transactions/BalanceHistoryChart';
 import { AssetSummaryCards } from './AssetSummaryCards';
 import { EquityPanel } from './EquityPanel';
 import { UpdateValueDialog } from './UpdateValueDialog';
-import type { Account, AccountType } from '@/types/account';
+import type { Account } from '@/types/account';
 import { ReportError } from '@/components/reports/ReportError';
 import { CARD_CLASS } from '@/components/ui/Card';
 
 const logger = createLogger('AssetDetailView');
-
-const LOAN_ACCOUNT_TYPES: AccountType[] = ['LOAN', 'MORTGAGE', 'LINE_OF_CREDIT'];
 
 interface AssetDetailViewProps {
   account: Account;
@@ -28,7 +26,7 @@ interface AssetDetailViewProps {
 
 /**
  * The asset/other detail body: value figures, value history, and an equity
- * panel when a financing loan is linked. Offers an "update value" action that
+ * panel when loans are secured on it. Offers an "update value" action that
  * records a balance-adjustment transaction, and loan link/unlink.
  */
 export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewProps) {
@@ -36,10 +34,10 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
   const currency = account.currencyCode;
 
   const [loanOptions, setLoanOptions] = useState<Account[]>([]);
-  const [linkedLoan, setLinkedLoan] = useState<Account | null>(null);
+  const [securedLoans, setSecuredLoans] = useState<Account[]>([]);
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [assetBalances, setAssetBalances] = useState<DailyBalancePoint[]>([]);
-  const [loanBalances, setLoanBalances] = useState<DailyBalancePoint[]>([]);
+  const [loanBalances, setLoanBalances] = useState<DailyBalancePoint[][]>([]);
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   // A failed read is not an asset with no history or no loan. The chart and the
@@ -53,7 +51,8 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
     (async () => {
       const fail = { accounts: false, asset: false, loan: false };
       const [accounts, categories, assetDaily] = await Promise.all([
-        accountsApi.getAll().catch(() => {
+        // Closed accounts too: a paid-off loan still counts in the history.
+        accountsApi.getAll(true).catch(() => {
           fail.accounts = true;
           return [] as Account[];
         }),
@@ -65,38 +64,46 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
         }),
       ]);
 
-      const loan = account.linkedLoanAccountId
-        ? (accounts.find((a) => a.id === account.linkedLoanAccountId) ?? null)
-        : null;
-      const loanDaily = loan
-        ? await accountsApi
-            .getDailyBalances({ accountIds: loan.id })
-            .catch(() => {
-              fail.loan = true;
-              return [] as { date: string; balance: number }[];
-            })
-        : [];
+      const loans = accounts.filter(
+        (a) =>
+          a.securedAssetAccountId === account.id &&
+          isSecurableAccountType(a.accountType),
+      );
+      const loanDaily = await Promise.all(
+        loans.map((loan) =>
+          accountsApi.getDailyBalances({ accountIds: loan.id }).catch(() => {
+            fail.loan = true;
+            return [] as { date: string; balance: number }[];
+          }),
+        ),
+      );
 
       if (cancelled) return;
       setFailed({
         chart: fail.asset,
         // The equity panel needs the accounts (to link a loan, to find the
-        // linked one) and both balance histories (when a loan is linked).
-        equity: fail.accounts || fail.loan || (fail.asset && !!account.linkedLoanAccountId),
+        // secured ones) and every balance history (when loans are secured).
+        equity: fail.accounts || fail.loan || (fail.asset && loans.length > 0),
       });
       setLoanOptions(
         accounts.filter(
-          (a) => a.id !== account.id && !a.isClosed && LOAN_ACCOUNT_TYPES.includes(a.accountType),
+          (a) =>
+            !a.isClosed &&
+            !a.isJoint &&
+            !a.securedAssetAccountId &&
+            isSecurableAccountType(a.accountType),
         ),
       );
-      setLinkedLoan(loan);
+      setSecuredLoans(loans);
       setCategoryName(
         account.assetCategoryId
           ? (categories.find((c) => c.id === account.assetCategoryId)?.name ?? null)
           : null,
       );
       setAssetBalances(assetDaily.map((r) => ({ date: r.date, balance: r.balance })));
-      setLoanBalances(loanDaily.map((r) => ({ date: r.date, balance: r.balance })));
+      setLoanBalances(
+        loanDaily.map((rows) => rows.map((r) => ({ date: r.date, balance: r.balance }))),
+      );
       setLoadedForId(account.id);
     })();
     return () => {
@@ -105,7 +112,7 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
   }, [account, reloadKey]);
 
   const equitySeries = useMemo(
-    () => buildEquitySeries(assetBalances, loanBalances),
+    () => buildEquitySeries(assetBalances, sumLoanSeries(loanBalances)),
     [assetBalances, loanBalances],
   );
 
@@ -150,7 +157,7 @@ export function AssetDetailView({ account, onAccountChanged }: AssetDetailViewPr
       ) : (
         <EquityPanel
           account={account}
-          linkedLoan={linkedLoan}
+          loans={securedLoans}
           loanOptions={loanOptions}
           assetValue={Number(account.currentBalance) || 0}
           equitySeries={equitySeries}

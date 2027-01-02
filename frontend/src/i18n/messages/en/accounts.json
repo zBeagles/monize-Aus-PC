@@ -163,6 +163,8 @@
     "noCryptoCurrencies": "A crypto wallet holds one cryptocurrency, and none is set up yet. Add one on the <currencies>Currencies page</currencies>, then choose it here. <guide>How to add a cryptocurrency</guide>",
     "openingBalance": "Opening Balance",
     "loanAmount": "Loan Amount",
+    "securedAsset": "Property this loan is secured on",
+    "securedAssetNone": "None",
     "offsetLoan": "Offset against loan",
     "offsetLoanNone": "None",
     "offsetLoanHelp": "Link this account to a loan or mortgage in the same currency. Its balance reduces the balance that loan's interest is charged on, so your repayments stay the same and the loan is paid off sooner.",

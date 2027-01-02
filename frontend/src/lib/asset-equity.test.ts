@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { computeAppreciation, buildEquitySeries } from './asset-equity';
+import {
+  computeAppreciation,
+  buildEquitySeries,
+  amountOwed,
+  sumLoanSeries,
+  isSecurableAccountType,
+} from './asset-equity';
 
 describe('computeAppreciation', () => {
   const today = new Date(2026, 0, 1); // 2026-01-01
@@ -78,5 +84,31 @@ describe('buildEquitySeries', () => {
     const series = buildEquitySeries(asset, loan);
     // The first date is known; the second breaks because the loan is unknown.
     expect(series).toEqual([{ date: '2026-01-01', balance: 200000 }]);
+  });
+});
+
+describe('secured loan debt', () => {
+  it('owes nothing on a loan in credit', () => {
+    expect(amountOwed(-10)).toBe(10);
+    expect(amountOwed(10)).toBe(0);
+  });
+
+  it('forward-fills each loan, breaks on an unknown balance and owes nothing before its first point', () => {
+    const series = sumLoanSeries([
+      [
+        { date: '2026-01-01', balance: -0.1 },
+        { date: '2026-03-01', balance: null as unknown as number },
+      ],
+      [
+        { date: '2026-02-01', balance: -0.2 },
+        { date: '2026-04-01', balance: 5 },
+      ],
+    ]);
+    expect(series.map((p) => p.balance)).toEqual([-0.1, -0.3, null, null]);
+  });
+
+  it('secures loans, mortgages and lines of credit', () => {
+    expect(['LOAN', 'MORTGAGE', 'LINE_OF_CREDIT'].every(isSecurableAccountType)).toBe(true);
+    expect(isSecurableAccountType('CREDIT_CARD')).toBe(false);
   });
 });

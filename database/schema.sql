@@ -226,10 +226,13 @@ CREATE TABLE accounts (
     -- Asset-specific fields
     asset_category_id UUID, -- category for tracking value changes on asset accounts (FK added after categories table)
     date_acquired DATE, -- date the asset was acquired (for net worth historical accuracy)
-    linked_loan_account_id UUID, -- asset's financing loan/mortgage (self-referential FK added below; for the equity view)
+    linked_loan_account_id UUID, -- retired: replaced by secured_asset_account_id; no longer read or written
     -- The loan or mortgage this transaction/savings account offsets (docs/specs/loan-offset-accounts.md):
     -- its positive balance reduces the balance that loan's interest is charged on. FK added below.
     offset_loan_account_id UUID,
+    -- The property (ASSET or OTHER account) this loan, mortgage or line of credit is secured on;
+    -- many loans may name one (a split home loan). FK added below.
+    secured_asset_account_id UUID,
     -- The household member who owns the account (docs/specs/household-members.md);
     -- NULL is joint or not assigned. FK added after household_members.
     household_member_id UUID,
@@ -278,7 +281,9 @@ CREATE TABLE accounts (
         OR mortgage_type = 'ANNUITY'
       ),
     CONSTRAINT chk_accounts_offset_not_self
-      CHECK (offset_loan_account_id IS NULL OR offset_loan_account_id <> id)
+      CHECK (offset_loan_account_id IS NULL OR offset_loan_account_id <> id),
+    CONSTRAINT chk_accounts_secured_asset_not_self
+      CHECK (secured_asset_account_id IS NULL OR secured_asset_account_id <> id)
 );
 
 CREATE INDEX idx_accounts_user ON accounts(user_id);
@@ -288,6 +293,8 @@ CREATE INDEX idx_accounts_linked_account_id ON accounts(linked_account_id);
 CREATE INDEX idx_accounts_linked_loan_account_id ON accounts(linked_loan_account_id);
 CREATE INDEX idx_accounts_offset_loan_account_id ON accounts(offset_loan_account_id)
     WHERE offset_loan_account_id IS NOT NULL;
+CREATE INDEX idx_accounts_secured_asset_account_id ON accounts(secured_asset_account_id)
+    WHERE secured_asset_account_id IS NOT NULL;
 CREATE INDEX idx_accounts_household_member_id ON accounts(household_member_id)
     WHERE household_member_id IS NOT NULL;
 CREATE INDEX idx_accounts_asset_category ON accounts(asset_category_id);
@@ -1330,6 +1337,8 @@ ALTER TABLE accounts ADD CONSTRAINT fk_accounts_linked_loan_account
     FOREIGN KEY (linked_loan_account_id) REFERENCES accounts(id) ON DELETE SET NULL;
 ALTER TABLE accounts ADD CONSTRAINT fk_accounts_offset_loan_account
     FOREIGN KEY (offset_loan_account_id) REFERENCES accounts(id) ON DELETE SET NULL;
+ALTER TABLE accounts ADD CONSTRAINT fk_accounts_secured_asset_account
+    FOREIGN KEY (secured_asset_account_id) REFERENCES accounts(id) ON DELETE SET NULL;
 ALTER TABLE accounts ADD CONSTRAINT fk_accounts_payment_matching_rule
     FOREIGN KEY (payment_matching_rule_id) REFERENCES transaction_rules(id) ON DELETE SET NULL;
 
