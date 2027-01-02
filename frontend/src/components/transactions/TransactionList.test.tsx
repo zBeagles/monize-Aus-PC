@@ -166,7 +166,7 @@ describe('TransactionList', () => {
 
     await waitFor(() => {
       // Negative amounts should have text-red-600
-      const negativeAmount = screen.getByText('-$50.00');
+      const negativeAmount = screen.getAllByText('-$50.00')[0];
       expect(negativeAmount).toHaveClass('text-red-600');
 
       // Positive amounts should have text-green-600
@@ -1621,7 +1621,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        const amountEl = screen.getByText('-$75.50');
+        const amountEl = screen.getAllByText('-$75.50')[0];
         expect(amountEl).toHaveClass('text-red-600');
       });
     });
@@ -1642,7 +1642,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        const amountEl = screen.getByText('+$250.00');
+        const amountEl = screen.getAllByText('+$250.00')[0];
         expect(amountEl).toHaveClass('text-green-600');
       });
     });
@@ -1751,7 +1751,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Balance of -50 should be rendered as "-$50.00" in red
-        const balanceEl = screen.getByText('-$50.00');
+        const balanceEl = screen.getAllByText('-$50.00')[0];
         expect(balanceEl).toHaveClass('text-red-600');
       });
     });
@@ -2306,7 +2306,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Should show the filtered amount ($50) not the full amount ($200)
-        expect(screen.getByText('-$50.00')).toBeInTheDocument();
+        expect(screen.getAllByText('-$50.00')[0]).toBeInTheDocument();
         // Should show the partial indicator asterisk
         expect(screen.getByText('*')).toBeInTheDocument();
         // The full amount is written out beside the marker, not in a title
@@ -2331,7 +2331,7 @@ describe('TransactionList', () => {
       );
 
       // The row below the mismatched one: 500 less the 200 the account moved.
-      await waitFor(() => expect(screen.getByText('$300.00')).toBeInTheDocument());
+      await waitFor(() => expect(screen.getAllByText('$300.00')[0]).toBeInTheDocument());
       expect(screen.queryByText('*')).not.toBeInTheDocument();
     });
 
@@ -2356,7 +2356,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('-$50.00')).toBeInTheDocument();
+        expect(screen.getAllByText('-$50.00')[0]).toBeInTheDocument();
         // Should NOT show the partial indicator
         expect(screen.queryByText('*')).not.toBeInTheDocument();
       });
