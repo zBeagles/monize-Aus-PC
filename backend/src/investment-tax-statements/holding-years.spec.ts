@@ -47,7 +47,7 @@ describe("holdingYears", () => {
         row("a", "SELL", 4, "2026-08-01"),
         row("a", "REMOVE_SHARES", 6, "2026-09-01"),
       ]),
-    ).toEqual({ a: [2026] });
+    ).toEqual({ a: [2026, 2027] });
   });
 
   it("keeps a sale to nothing whatever follows it, in any same-day order", () => {
@@ -71,5 +71,16 @@ describe("holdingYears", () => {
         row("a", "SELL", 19.99999, "2025-07-02"),
       ]),
     ).toEqual({ a: [2025, 2026] });
+  });
+
+  it("keeps the sending account when it sold some before transferring", () => {
+    expect(
+      years([
+        row("a", "BUY", 10, "2025-08-01"),
+        row("a", "SELL", 4, "2025-09-01"),
+        row("b", "TRANSFER_IN", 6, "2025-10-01"),
+        row("a", "TRANSFER_OUT", 6, "2025-10-01"),
+      ]),
+    ).toEqual({ a: [2026], b: [2026, 2027] });
   });
 });

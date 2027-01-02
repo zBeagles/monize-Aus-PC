@@ -67,6 +67,6 @@ Unit: statement validation (owner's account and security, non-negative, unique p
 - It never guesses: a negative amount, several amounts on a row, or two different amounts for one figure leaves it unset and names it as unclear.
 - The form picks the security when exactly one security's name is a row of the text, or failing that its code is printed.
 - 20F (New Zealand franking credits) has no field and is not read.
-- The form's financial year is the reader's choice, else the PDF's, else the page's. The account and security pickers filter each other by `GET /investment-tax-statements/holding-pairs`: for the chosen year, the pairs holding units at its end or sold to nothing during it (units transferred or removed do not count). The server still accepts any pair.
+- The form's financial year is the reader's choice, else the PDF's, else the page's. The account and security pickers filter each other by `GET /investment-tax-statements/holding-pairs`: for the chosen year, the pairs holding units at its end or with a sale during it (units that only left by transfer or removal do not count). The server still accepts any pair.
 - "year ended 30 June YYYY" is compared with the form's year and a difference is shown.
 - A scan or image-only PDF is refused. Company dividend statements (item 11) are not read.
