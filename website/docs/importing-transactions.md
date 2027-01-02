@@ -273,7 +273,7 @@ The Frollo app can email you a CSV of your transactions that covers every accoun
 
 - Choose the account each Frollo account is imported into, or **Don't import**. Only accounts in the same currency are listed; add a missing account on the **Accounts** page first.
 - Your choices are remembered, so a later export is matched already. Change any of them in the table before you continue, and the new choice is remembered instead. Changing a choice does not move transactions you have already imported.
-- The description becomes the payee, Frollo's category name is matched on the category mapping step, notes become the memo and tags are kept. Dates are read as day/month/year.
+- The description becomes the payee, Frollo's category name is matched on the category mapping step, notes become the memo and tags are kept. Dates are read as Frollo writes them (year-month-day), and also as day/month/year if a spreadsheet has saved the file again.
 - Each imported transaction keeps Frollo's transaction id. With **Automatically match transactions already imported** ticked (the default), a transaction with the same id, date and amount is skipped, so you can upload an export that overlaps the last one. Untick it to have repeats listed as [possible duplicates](#possible-duplicates) for you to decide instead; rows imported that way do not keep the id.
 - A transfer between two of your accounts arrives as two ordinary transactions. Link them afterwards with the transfer suggestions on the Transactions page.
 
