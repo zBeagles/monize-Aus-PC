@@ -74,6 +74,7 @@ implied.
 | INV-REDEEM-001 | A redemption's accrued interest moves cash once and is income once | enforced |
 | INV-RECONCILE-001 | While the strict lock is on, a reconciled transaction is not altered | enforced |
 | INV-DELEGATION-001 | A grantee's write is authorized in the transaction that writes it, and a revoke is final | partial |
+| INV-DELEGATION-003 | A request runs as the owner for a delegate only after the delegation's limits were checked on that request | enforced |
 | INV-FX-001 | An unavailable rate never becomes 1:1, a rate from after the date, or an unboundedly old one | partial |
 | INV-FX-002 | A row that carries its own exchange rate is converted at that rate on every surface | enforced |
 | INV-FX-003 | A currency pair is stored in one orientation | partial |
@@ -1243,6 +1244,33 @@ in-transaction re-check, since `CategoriesService.create` has no hook yet; and
 `resetDelegatePassword` still checks "no other owner" in one transaction and writes
 the credential in another (its write half is changed by the auth stream; the link
 side of the serialization, `createDelegate` locking the login, is in place).
+
+### INV-DELEGATION-003 -- a delegate runs as the owner only after the check
+
+```text
+Statement           A request authenticated with an acting token takes on the
+                    owner's identity only when AccountDelegateGuard has checked
+                    that same token, on that same request, against the route.
+Source of truth     The access token's actingAsUserId and delegationId claims,
+                    and the record of admitted requests.
+Enforcement         backend/src/auth/request-access-token.ts. accessTokenOf is
+                    the one reading of a request's token, called by
+                    AccountDelegateGuard, JwtStrategy and CsrfGuard
+                    (request-access-token.guard.spec.ts fails another).
+                    AccountDelegateGuard records the token it admitted in a
+                    WeakMap keyed by the request (admitActingToken), and
+                    JwtStrategy.validate refuses an acting token that is not
+                    the recorded one (isActingTokenAdmitted) before any read.
+                    The database is no second line: under RLS_MODE=enforce the
+                    request still carries the owner's identity.
+Concurrency scope   per request
+Failure response    403
+Required tests      account-delegate.guard.http.spec.ts (the real guard and the
+                    real strategy over HTTP, for each form of the header
+                    passport-jwt accepts, and with the guard absent),
+                    jwt.strategy.spec.ts, request-access-token.spec.ts.
+Status              enforced
+```
 
 ### INV-RECONCILE-001 -- while the strict lock is on, a reconciled transaction is not altered
 
