@@ -62,6 +62,21 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
     </div>
   );
 
+  const plannedChance = random.lasted / random.runs;
+  // The planned spending sits among the fixed chances, highest chance first.
+  const chanceRows = [
+    {
+      ...planned,
+      key: 'planned',
+      chance: plannedChance,
+      label: t('yourPlan', { chance: formatPercent(plannedChance * 100, 1) }),
+    },
+    ...random.ratesByChance.map((r) => ({
+      ...r,
+      key: String(r.chance),
+      label: formatPercent(r.chance * 100, 0),
+    })),
+  ].sort((a, b) => b.chance - a.chance);
   const pastLasted = history.sequences.filter((s) => s.ranOutYear === null).length;
   const worst = [...history.sequences].sort(worstFirst).slice(0, WORST_RUNS);
   const headingClass = 'text-lg font-semibold text-gray-900 dark:text-gray-100';
@@ -192,14 +207,9 @@ export function FireStressResults({ analysis, currency }: FireStressResultsProps
               </tr>
             </thead>
             <tbody className={TABLE_BODY_CLASS}>
-              <tr>
-                <Td>{t('yourPlan', { chance: formatPercent((random.lasted / random.runs) * 100, 1) })}</Td>
-                <Td align="right">{planned.rate === null ? t('noRate') : formatPercent(planned.rate * 100, 1)}</Td>
-                <Td align="right">{planned.spending === null ? t('noRate') : money(planned.spending)}</Td>
-              </tr>
-              {random.ratesByChance.map(({ chance, rate, spending }) => (
-                <tr key={chance}>
-                  <Td>{formatPercent(chance * 100, 0)}</Td>
+              {chanceRows.map(({ key, label, rate, spending }) => (
+                <tr key={key}>
+                  <Td>{label}</Td>
                   <Td align="right">{rate === null ? t('noRate') : formatPercent(rate * 100, 1)}</Td>
                   <Td align="right">{spending === null ? t('noRate') : money(spending)}</Td>
                 </tr>
