@@ -170,4 +170,12 @@ describe('InvestmentTaxStatementsPage', () => {
     });
     expect(toast.error).toHaveBeenCalled();
   });
+
+  it('offers every financial year back to FY2000', async () => {
+    mockList.mockResolvedValue([]);
+    render(<InvestmentTaxStatementsPage />);
+    await waitFor(() => expect(mockList).toHaveBeenCalled());
+    expect(screen.getByRole('option', { name: 'FY2000' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'FY1999' })).not.toBeInTheDocument();
+  });
 });
