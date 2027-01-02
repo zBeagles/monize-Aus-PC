@@ -1411,6 +1411,8 @@ CREATE TABLE scheduled_transaction_postings (
     source VARCHAR(16) NOT NULL DEFAULT 'post',
     rule_id UUID NULL REFERENCES transaction_rules(id) ON DELETE SET NULL,
     pricing JSONB NULL,
+    -- Held by Match/Merge until the transaction is reconciled: not yet paid.
+    pending BOOLEAN NOT NULL DEFAULT false,
     CONSTRAINT chk_stp_source CHECK (source IN ('post', 'rule')),
     CONSTRAINT chk_stp_rule_claim_transaction
         CHECK (source = 'post' OR transaction_id IS NOT NULL)

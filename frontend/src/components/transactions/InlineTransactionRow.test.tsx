@@ -6,7 +6,7 @@ import { transactionsApi } from '@/lib/transactions';
 import { Transaction, TransactionStatus } from '@/types/transaction';
 
 vi.mock('@/lib/scheduled-transactions', () => ({
-  scheduledTransactionsApi: { findMatch: vi.fn(), match: vi.fn() },
+  scheduledTransactionsApi: { findMatch: vi.fn(), match: vi.fn(), unmatch: vi.fn() },
 }));
 
 vi.mock('@/lib/transactions', () => ({
@@ -45,7 +45,8 @@ describe('editing a register row in place', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(transactionsApi.update).mockResolvedValue(base);
-    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match: null, options: [] });
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match: null, options: [], held: null });
+    vi.mocked(scheduledTransactionsApi.match).mockResolvedValue({ held: true });
   });
 
   const renderList = async (overrides: Partial<Transaction> = {}) => {
@@ -107,7 +108,7 @@ describe('editing a register row in place', () => {
       amount: -50,
       currencyCode: 'USD',
     };
-    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match, options: [match] });
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match, options: [match], held: null });
     await renderList();
     await clickRow();
     expect(screen.getByText(/Matches Power, due/)).toBeInTheDocument();
@@ -119,7 +120,7 @@ describe('editing a register row in place', () => {
   });
 
   it('will not match over unsaved edits', async () => {
-    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ options: [], match: {
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ options: [], held: null, match: {
       scheduledTransactionId: 'bill-1',
       name: 'Power',
       originalDate: '2026-01-15',
@@ -145,7 +146,7 @@ describe('editing a register row in place', () => {
       amount: -80,
       currencyCode: 'USD',
     };
-    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match: null, options: [bill] });
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({ match: null, options: [bill], held: null });
     await renderList();
     await clickRow();
     expect(screen.queryByRole('button', { name: 'Match' })).not.toBeInTheDocument();
@@ -162,6 +163,20 @@ describe('editing a register row in place', () => {
     });
     expect(scheduledTransactionsApi.match).toHaveBeenCalledWith(base.id, bill);
     expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it('shows a held match and releases it', async () => {
+    vi.mocked(scheduledTransactionsApi.findMatch).mockResolvedValue({
+      match: null,
+      options: [],
+      held: { name: 'Power', dueDate: '2026-01-15' },
+    });
+    await renderList();
+    await clickRow();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Unmatch' }));
+    });
+    expect(scheduledTransactionsApi.unmatch).toHaveBeenCalledWith(base.id);
   });
 
   it('drops the edit on Escape without writing', async () => {

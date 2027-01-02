@@ -218,6 +218,8 @@ If the transaction looks like one of your [Bills and Deposits](bills-and-deposit
 
 **Merge** lets you choose the bill or deposit yourself, when no match is suggested or the wrong one is. It lists the next occurrence of every ordinary bill or deposit on the account that runs the same way (money in or out), whatever its amount or date, up to about a year ahead. Choose one and select **Merge into bill** to mark it paid by this transaction.
 
+Matching or merging a transaction that is **not yet reconciled** does not pay the bill. The transaction takes the bill's payee, category, tags and description (never its amount), and the occurrence is held: Bills & Deposits shows it as **Awaiting reconcile**, it is not auto-posted and it is left out of forecasts. The bill is paid, and moves to its next date, when you mark the transaction reconciled. Until then **Unmatch** on the open row releases it. A transaction that is already reconciled pays the bill straight away.
+
 Click a payee, category, account, date, or tag in a row to filter the list by it. Right-click a row to open its actions. In a narrow window, each transaction is a card.
 
 In the Folio and Pebble [UI styles](settings-and-security.md#theme-and-colour-theme) the list is grouped by day. On a phone, the figure beside each day is the balance at the end of that day while the running balance is shown, and the day's net amount otherwise. When a day's later transactions are on another page, its heading names that page instead, because the day's end-of-day balance is shown there; on a wider screen Pebble shows the day's net amount beside the day and the balance on each row.

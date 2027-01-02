@@ -358,8 +358,17 @@ export class ScheduledTransactionsController {
     @Param("transactionId", ParseUUIDPipe) transactionId: string,
     @Body() dto: MatchScheduledTransactionDto,
   ) {
-    await this.matches.match(req.user.id, transactionId, dto);
-    return { matched: true };
+    return this.matches.match(req.user.id, transactionId, dto);
+  }
+
+  @Delete("match/:transactionId")
+  @ApiOperation({ summary: "Release a held match" })
+  async unmatch(
+    @Request() req,
+    @Param("transactionId", ParseUUIDPipe) transactionId: string,
+  ) {
+    await this.matches.unmatch(req.user.id, transactionId);
+    return { matched: false };
   }
 
   @Get(":id")

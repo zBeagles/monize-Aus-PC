@@ -1,3 +1,4 @@
+import { loadHeldSlots } from "./held-occurrences";
 import { Injectable } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
@@ -325,13 +326,30 @@ export class ScheduledOccurrenceService {
       futureOverrides: overridesBySchedule.get(row.id) ?? [],
     }));
     const effective = await this.effectiveAmounts.resolveMany(userId, hydrated);
+    const held = await withScopedDb(this.dataSource, (m) =>
+      loadHeldSlots(
+        m,
+        rows.map((r) => r.id),
+      ),
+    );
 
     const occurrences: ResolvedScheduledOccurrence[] = [];
     for (const row of rows) {
       // `resolveMany` answers for every row it was given, so this is total.
       const resolved = effective.get(row.id)!;
       const overrides = overridesBySchedule.get(row.id) ?? [];
-      for (const slot of expandOccurrenceSlots(row, overrides, window)) {
+      const heldSlot = held.get(row.id);
+      // One more, so a capped walk still returns the next unheld occurrence.
+      const slots = expandOccurrenceSlots(
+        row,
+        overrides,
+        heldSlot && window.maxOccurrences !== undefined
+          ? { ...window, maxOccurrences: window.maxOccurrences + 1 }
+          : window,
+      )
+        .filter((slot) => slot.originalDate !== heldSlot)
+        .slice(0, window.maxOccurrences);
+      for (const slot of slots) {
         // Branch on the ENTRY, never on its amount: an override priced as unknown
         // reads as `null`, which `??` cannot tell from "no entry at all" -- and
         // falling through to the base amount is the substitution this contract

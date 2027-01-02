@@ -137,7 +137,11 @@ export function InlineTransactionRow({
 
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
-  const [{ match, options }, setMatches] = useState<ScheduledMatches>({ match: null, options: [] });
+  const [{ match, options, held }, setMatches] = useState<ScheduledMatches>({
+    match: null,
+    options: [],
+    held: null,
+  });
   // The picker for choosing a bill by hand, and the one chosen.
   const [merging, setMerging] = useState(false);
   const [mergeId, setMergeId] = useState('');
@@ -164,14 +168,26 @@ export function InlineTransactionRow({
     savingRef.current = true;
     setSaving(true);
     try {
-      await scheduledTransactionsApi.match(transaction.id, chosen);
-      toast.success(t('list.inline.matched', { name: chosen.name }));
+      const result = await scheduledTransactionsApi.match(transaction.id, chosen);
+      toast.success(
+        t(result.held ? 'list.inline.heldToast' : 'list.inline.matched', { name: chosen.name }),
+      );
       onClose();
       onSaved();
     } catch (error) {
       toast.error(getErrorMessage(error, t('list.inline.matchError')));
       savingRef.current = false;
       setSaving(false);
+    }
+  };
+
+  const unmatch = async () => {
+    try {
+      await scheduledTransactionsApi.unmatch(transaction.id);
+      onClose();
+      onSaved();
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('list.inline.matchError')));
     }
   };
 
@@ -416,6 +432,21 @@ export function InlineTransactionRow({
               amount: formatCurrency(match.amount, match.currencyCode),
             })}
           </p>
+        )}
+        {held && (
+          <div className="mt-1 flex items-center justify-end gap-2 text-xs text-gray-600 dark:text-gray-300">
+            <span>
+              {t('list.inline.held', { name: held.name, date: formatDate(held.dueDate) })}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="px-2! py-1! text-xs!"
+              onClick={() => void unmatch()}
+            >
+              {t('list.inline.unmatch')}
+            </Button>
+          </div>
         )}
         {merging && (
           <div className="mt-2 flex items-center justify-end gap-2 [&_input]:py-1! [&_input]:text-xs!">

@@ -590,6 +590,8 @@ function generateOccurrences(
   const txEndDate = transaction.endDate ? parseLocalDate(transaction.endDate) : null;
   const txEndTime = txEndDate ? txEndDate.getTime() : null;
 
+  // An occurrence held for a matched transaction is already in the balance.
+  const held = transaction.heldDate;
   let currentDate = parseLocalDate(transaction.nextDueDate);
   let remainingOccurrences = transaction.occurrencesRemaining;
   const baseAmount = Number(transaction.amount);
@@ -705,7 +707,7 @@ function generateOccurrences(
         transferLines: linesFor(override),
       });
     }
-    return occurrences;
+    return occurrences.filter((o) => o.slotDate !== held);
   }
 
   // Generate occurrences until we pass the end date or run out of occurrences
@@ -757,7 +759,7 @@ function generateOccurrences(
     currentDate = advanceSchedule(currentDate, transaction);
   }
 
-  return occurrences;
+  return occurrences.filter((o) => o.slotDate !== held);
 }
 
 /**

@@ -166,7 +166,11 @@ export function UpcomingBills({ scheduledTransactions, accounts, isLoading, maxI
         // The next occurrence the list shows, when the expander left it out
         // because it is overdue: one debit, as the list shows one.
         const nextDate = nextOccurrenceDueDate(item);
-        if (nextDate <= lastListed && !slots.some((o) => o.slotDate === cursorSlot)) {
+        if (
+          cursorSlot !== item.heldDate &&
+          nextDate <= lastListed &&
+          !slots.some((o) => o.slotDate === cursorSlot)
+        ) {
           projected.push({ item, date: nextDate, isNext: true, override: item.nextOverride });
         }
       }

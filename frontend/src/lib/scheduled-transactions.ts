@@ -173,11 +173,20 @@ export const scheduledTransactionsApi = {
     return response.data;
   },
 
-  match: async (transactionId: string, match: ScheduledMatch): Promise<void> => {
-    await apiClient.post(`/scheduled-transactions/match/${transactionId}`, {
-      scheduledTransactionId: match.scheduledTransactionId,
-      originalDate: match.originalDate,
-    });
+  match: async (transactionId: string, match: ScheduledMatch): Promise<{ held: boolean }> => {
+    const response = await apiClient.post<{ held: boolean }>(
+      `/scheduled-transactions/match/${transactionId}`,
+      {
+        scheduledTransactionId: match.scheduledTransactionId,
+        originalDate: match.originalDate,
+      },
+    );
+    invalidateCache('scheduled:');
+    return response.data;
+  },
+
+  unmatch: async (transactionId: string): Promise<void> => {
+    await apiClient.delete(`/scheduled-transactions/match/${transactionId}`);
     invalidateCache('scheduled:');
   },
 
