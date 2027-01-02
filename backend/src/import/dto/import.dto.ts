@@ -728,6 +728,18 @@ export class ImportDuplicatesResponseDto {
 
   @ApiProperty({ type: [ImportDuplicateRowDto] })
   rows: ImportDuplicateRowDto[];
+
+  @ApiProperty({
+    description:
+      "Rows the import will skip because the account already holds their bank id",
+  })
+  alreadyImported: number;
+
+  @ApiProperty({
+    description: "The file's categories used by the rows not already imported",
+    type: [String],
+  })
+  pendingCategories: string[];
 }
 
 // --- Multi-account QIF DTOs ---

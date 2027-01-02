@@ -245,6 +245,10 @@ export interface ImportDuplicatesResponse {
   accountId: string;
   currencyCode: string;
   rows: ImportDuplicateRow[];
+  /** Rows the import will skip, already held by their bank id. */
+  alreadyImported?: number;
+  /** The file's categories used by the other rows. */
+  pendingCategories?: string[];
 }
 
 export interface ImportQifRequest {

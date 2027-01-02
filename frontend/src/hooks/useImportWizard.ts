@@ -243,6 +243,8 @@ export function useImportWizard() {
   const [frolloHeaderLine, setFrolloHeaderLine] = useState('');
   /** Skip rows whose Frollo transaction id an earlier import stored. */
   const [frolloMatchIds, setFrolloMatchIds] = useState(true);
+  /** Frollo rows already imported, which the import will leave out. */
+  const [frolloMatched, setFrolloMatched] = useState(0);
   /** The account chosen for each Frollo account on an earlier import. */
   const [frolloSaved, setFrolloSaved] = useState<Record<string, string>>({});
 
@@ -496,6 +498,7 @@ export function useImportWizard() {
       setFileType(detectedFileType);
       setFrolloAccounts([]);
       setFrolloMatchIds(true);
+      setFrolloMatched(0);
       // A new file starts the wizard's binary state over, whatever its type: a
       // refused .kmy must not leave its error on the upload step of a later
       // .mny or CSV, and a previous file's staged upload is discarded rather
@@ -813,6 +816,7 @@ export function useImportWizard() {
       const allTransferAccounts: Set<string> = new Set();
       const allSecs: Set<string> = new Set();
       let detectedFormat: DateFormat | null = null;
+      let matched = 0;
 
       // For bulk CSV, check if subsequent files have matching headers
       const currentMapping = mapping;
@@ -846,7 +850,24 @@ export function useImportWizard() {
           detectedFormat = parsed.detectedDateFormat;
         }
 
-        parsed.categories.forEach((cat) => allCats.add(cat));
+        // Matched by bank id before the category step, so that only the rows
+        // still to be imported ask for a category.
+        let fileCategories = parsed.categories;
+        if (accountsChosen && fileMapping.bankIdColumn !== undefined) {
+          const check = await importApi.findCsvDuplicates({
+            content: fileData.fileContent,
+            accountId: fileData.selectedAccountId,
+            columnMapping: fileMapping,
+            transferRules: currentRules,
+            categoryMappings: [],
+            accountMappings: [],
+            dateFormat: parsed.detectedDateFormat ?? undefined,
+          });
+          matched += check.alreadyImported ?? 0;
+          fileCategories = check.pendingCategories ?? parsed.categories;
+        }
+
+        fileCategories.forEach((cat) => allCats.add(cat));
         parsed.transferAccounts.forEach((acc) => allTransferAccounts.add(acc));
         (parsed.securities || []).forEach((sec) => allSecs.add(sec));
 
@@ -866,6 +887,7 @@ export function useImportWizard() {
 
       const isInvestment = fileDataArray.some((f) => f.parsedData?.accountType === 'INVESTMENT');
 
+      setFrolloMatched(matched);
       if (detectedFormat) setDateFormat(detectedFormat);
       // Matched among Income and Expense categories only (INV-CATEGORY-001).
       const newCatMappings = buildCategoryMappings(
@@ -1568,7 +1590,7 @@ export function useImportWizard() {
     accounts, categories, securities,
     categoryMappings, setCategoryMappings, accountMappings, securityMappings,
     handleAccountMappingChange, handleSecurityMappingChange, handleSecurityLookup,
-    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, frolloAccounts, frolloSaved, frolloMatchIds, setFrolloMatchIds, handleFrolloAccountsChosen, handleFiles, handleImportMore,
+    isLoading, dataLoaded, importResult, bulkImportResult, handleImport, handleFileSelect, frolloAccounts, frolloSaved, frolloMatched, frolloMatchIds, setFrolloMatchIds, handleFrolloAccountsChosen, handleFiles, handleImportMore,
     duplicateReview, handleImportWithDuplicates,
     lookupLoadingIndex, bulkLookupInProgress,
     lookupPickerQuery, lookupPickerCandidates, handleLookupPickerPick, handleLookupPickerCancel,
