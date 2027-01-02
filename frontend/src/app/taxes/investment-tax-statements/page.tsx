@@ -86,8 +86,8 @@ function InvestmentTaxStatementsContent() {
         try {
           const [rows, accountRows, securityRows] = await Promise.all([
             investmentTaxStatementsApi.list(financialYear),
-            accountsApi.getAll(),
-            investmentsApi.getSecurities(),
+            accountsApi.getAll(true),
+            investmentsApi.getSecurities(true),
           ]);
           setStatements(rows);
           setAccounts(accountRows);

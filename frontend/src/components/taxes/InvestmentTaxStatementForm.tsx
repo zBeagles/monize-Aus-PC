@@ -119,13 +119,18 @@ export function InvestmentTaxStatementForm({
   const [pdfYear, setPdfYear] = useState<number | null>(null);
   const year = chosenYear ?? pdfYear ?? financialYear;
 
+  // A deactivated security only if an account held it (it may be sold since).
+  const knownSecurities = useMemo(
+    () => securities.filter((s) => s.isActive !== false || holdingPairs?.some((p) => p.securityId === s.id)),
+    [securities, holdingPairs],
+  );
   // Each picker offers only what goes with the other's choice.
   const accountSecurities = useMemo(
     () =>
       holdingPairs === null || !accountId
-        ? securities
-        : securities.filter((s) => holdingPairs.some((p) => p.accountId === accountId && p.securityId === s.id)),
-    [holdingPairs, accountId, securities],
+        ? knownSecurities
+        : knownSecurities.filter((s) => holdingPairs.some((p) => p.accountId === accountId && p.securityId === s.id)),
+    [holdingPairs, accountId, knownSecurities],
   );
 
   const currencyCode =
@@ -140,10 +145,10 @@ export function InvestmentTaxStatementForm({
         (a) =>
           a.id === accountId ||
           (holdsSecurities(a) &&
-            (!a.isClosed || holdingPairs !== null) &&
-            (holdingPairs === null ||
-              !securityId ||
-              holdingPairs.some((p) => p.accountId === a.id && p.securityId === securityId))),
+            (holdingPairs === null
+              ? !a.isClosed
+              : holdingPairs.some((p) => p.accountId === a.id && p.securityId === securityId) ||
+                (!securityId && (!a.isClosed || holdingPairs.some((p) => p.accountId === a.id))))),
         accountOptionLabel,
       ),
     ],
@@ -152,11 +157,13 @@ export function InvestmentTaxStatementForm({
   const securityOptions = useMemo(
     () => [
       { value: '', label: t('form.chooseSecurity') },
-      ...[...(statement ? securities : accountSecurities)]
+      // The chosen one always shows, so nothing hidden can be saved.
+      ...securities
+        .filter((s) => s.id === securityId || (!statement && accountSecurities.includes(s)))
         .sort((a, b) => a.symbol.localeCompare(b.symbol))
         .map((s) => ({ value: s.id, label: t('form.securityOption', { symbol: s.symbol, name: s.name }) })),
     ],
-    [statement, securities, accountSecurities, t],
+    [statement, securities, securityId, accountSecurities, t],
   );
 
   const markDirty = () => onDirtyChange?.(true);
@@ -184,7 +191,7 @@ export function InvestmentTaxStatementForm({
     }
     markDirty();
   };
-  const pdfSecurity = pdfReading ? matchSecurity(securities, pdfReading) : null;
+  const pdfSecurity = pdfReading ? matchSecurity(knownSecurities, pdfReading) : null;
   const fieldLabel = (field: StatementAmountField) => t(`fields.${fieldName(field, companyDividend)}`);
 
   const handleSubmit = async (event: FormEvent) => {
@@ -220,6 +227,11 @@ export function InvestmentTaxStatementForm({
             </p>
           )}
           {statement && Object.keys(pdfReading.amounts).length > 0 && <p>{t('pdf.kept')}</p>}
+          {!statement && pdfSecurity && !accountSecurities.includes(pdfSecurity) && (
+            <p className="text-amber-700 dark:text-amber-400">
+              {t('pdf.notInAccount', { symbol: pdfSecurity.symbol })}
+            </p>
+          )}
           {pdfSecurity && securityId && pdfSecurity.id !== securityId && (
             <p className="text-amber-700 dark:text-amber-400">
               {t('pdf.otherSecurity', { symbol: pdfSecurity.symbol })}

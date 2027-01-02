@@ -214,4 +214,30 @@ describe('InvestmentTaxStatementForm', () => {
     });
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ financialYear: 2025 }));
   });
+
+  it('offers a closed account and a deactivated security only where they were held', () => {
+    render(
+      <InvestmentTaxStatementForm
+        statement={null}
+        financialYear={2026}
+        years={[2026]}
+        holdingPairs={[{ accountId: 'acc-old', securityId: 'sec-gone' }]}
+        accounts={[
+          account({ id: 'acc-old', name: 'Closed HIN', isClosed: true }),
+          account({ id: 'acc-never', name: 'Unused HIN', isClosed: true }),
+        ]}
+        securities={[
+          { id: 'sec-gone', symbol: 'OLD', name: 'Sold Fund', isActive: false } as Security,
+          { id: 'sec-dead', symbol: 'DEAD', name: 'Never Held', isActive: false } as Security,
+        ]}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('option', { name: /OLD/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /DEAD/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Investment account (HIN)'));
+    expect(screen.getByRole('option', { name: /Closed HIN/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Unused HIN/ })).not.toBeInTheDocument();
+  });
 });

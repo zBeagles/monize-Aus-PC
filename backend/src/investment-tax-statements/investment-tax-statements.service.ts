@@ -127,6 +127,7 @@ export class InvestmentTaxStatementsService {
         .distinct(true)
         .where("t.userId = :userId", { userId })
         .andWhere("t.securityId IS NOT NULL")
+        .andWhere("t.status != 'VOID'")
         .getRawMany<HoldingPair>(),
     );
   }
