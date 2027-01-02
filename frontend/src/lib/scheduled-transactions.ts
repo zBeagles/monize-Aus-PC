@@ -3,6 +3,7 @@ import {
   ScheduledTransaction,
   ScheduledOccurrence,
   ScheduledMatch,
+  ScheduledMatches,
   CreateScheduledTransactionData,
   UpdateScheduledTransactionData,
   ScheduledTransactionOverride,
@@ -165,11 +166,11 @@ export const scheduledTransactionsApi = {
 
   // The bill or deposit a register transaction appears to pay, and recording
   // that it did. Matching writes no money.
-  findMatch: async (transactionId: string): Promise<ScheduledMatch | null> => {
-    const response = await apiClient.get<{ match: ScheduledMatch | null }>(
+  findMatch: async (transactionId: string): Promise<ScheduledMatches> => {
+    const response = await apiClient.get<ScheduledMatches>(
       `/scheduled-transactions/match/${transactionId}`,
     );
-    return response.data.match;
+    return response.data;
   },
 
   match: async (transactionId: string, match: ScheduledMatch): Promise<void> => {

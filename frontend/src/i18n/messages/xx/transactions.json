@@ -248,6 +248,11 @@
       "matchFound": "[XX-Matches {name}, due {date} ({amount})-XX]",
       "matched": "[XX-Matched to {name}-XX]",
       "matchError": "[XX-Could not match the transaction.-XX]",
+      "merge": "[XX-Merge-XX]",
+      "mergeTitle": "[XX-Choose the bill or deposit this transaction paid-XX]",
+      "mergeInto": "[XX-Bill or deposit-XX]",
+      "mergeOption": "[XX-{name}, due {date} ({amount})-XX]",
+      "mergeConfirm": "[XX-Merge into bill-XX]",
       "foreignAmount": "[XX-This was entered in another currency. Use More to change the amount.-XX]"
     }
   },

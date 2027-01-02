@@ -23,7 +23,7 @@ import { inputBaseClasses, cn } from '@/lib/utils';
 import { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
 import { Transaction, TransactionStatus, UpdateTransactionData } from '@/types/transaction';
-import type { ScheduledMatch } from '@/types/scheduled-transaction';
+import type { ScheduledMatch, ScheduledMatches } from '@/types/scheduled-transaction';
 
 export interface InlineEditLists {
   payees: Payee[];
@@ -86,7 +86,7 @@ function changesBetween(before: Draft, after: Draft): UpdateTransactionData {
  * The register row turned into fields (issue #145): date, payee, category,
  * description, ref number and amount, saved with Enter and dropped with Escape.
  * When the server finds a bill or deposit this transaction pays, it is named
- * here with a Match button.
+ * here with a Match button; Merge lets the reader choose one by hand.
  * The list offers it only on an ordinary transaction; a transfer, split,
  * investment, void or joint-account row opens the full form instead.
  */
@@ -137,13 +137,16 @@ export function InlineTransactionRow({
 
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
-  const [match, setMatch] = useState<ScheduledMatch | null>(null);
+  const [{ match, options }, setMatches] = useState<ScheduledMatches>({ match: null, options: [] });
+  // The picker for choosing a bill by hand, and the one chosen.
+  const [merging, setMerging] = useState(false);
+  const [mergeId, setMergeId] = useState('');
   useEffect(() => {
     let stale = false;
     scheduledTransactionsApi
       .findMatch(transaction.id)
       .then((found) => {
-        if (!stale) setMatch(found);
+        if (!stale) setMatches(found);
       })
       // A suggestion only: without it the row still edits.
       .catch(() => {});
@@ -152,8 +155,8 @@ export function InlineTransactionRow({
     };
   }, [transaction.id]);
 
-  const confirmMatch = async () => {
-    if (!match || savingRef.current) return;
+  const confirmMatch = async (chosen: ScheduledMatch | null | undefined) => {
+    if (!chosen || savingRef.current) return;
     if (Object.keys(changesBetween(original, draftRef.current)).length > 0) {
       toast.error(t('list.inline.matchUnsaved'));
       return;
@@ -161,8 +164,8 @@ export function InlineTransactionRow({
     savingRef.current = true;
     setSaving(true);
     try {
-      await scheduledTransactionsApi.match(transaction.id, match);
-      toast.success(t('list.inline.matched', { name: match.name }));
+      await scheduledTransactionsApi.match(transaction.id, chosen);
+      toast.success(t('list.inline.matched', { name: chosen.name }));
       onClose();
       onSaved();
     } catch (error) {
@@ -368,11 +371,24 @@ export function InlineTransactionRow({
                 size="sm"
                 variant="secondary"
                 className="px-2! py-1! text-xs!"
-                onClick={() => void confirmMatch()}
+                onClick={() => void confirmMatch(match)}
                 disabled={saving}
                 title={t('list.inline.matchTitle')}
               >
                 {t('list.inline.match')}
+              </Button>
+            )}
+            {options.length > 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="px-2! py-1! text-xs!"
+                onClick={() => setMerging((open) => !open)}
+                disabled={saving}
+                aria-expanded={merging}
+                title={t('list.inline.mergeTitle')}
+              >
+                {t('list.inline.merge')}
               </Button>
             )}
             <Button size="sm" className="px-2! py-1! text-xs!" onClick={() => void save()} disabled={saving}>
@@ -400,6 +416,39 @@ export function InlineTransactionRow({
               amount: formatCurrency(match.amount, match.currencyCode),
             })}
           </p>
+        )}
+        {merging && (
+          <div className="mt-2 flex items-center justify-end gap-2 [&_input]:py-1! [&_input]:text-xs!">
+            <div className="w-96 max-w-full">
+              <Combobox
+                aria-label={t('list.inline.mergeInto')}
+                placeholder={t('list.inline.mergeInto')}
+                options={options.map((option) => ({
+                  value: option.scheduledTransactionId,
+                  label: t('list.inline.mergeOption', {
+                    name: option.name,
+                    date: formatDate(option.dueDate),
+                    amount: formatCurrency(option.amount, option.currencyCode),
+                  }),
+                }))}
+                value={mergeId}
+                onChange={(id) => setMergeId(id)}
+                openOnFocus
+                valueIsId
+                usePortal
+              />
+            </div>
+            <Button
+              size="sm"
+              className="px-2! py-1! text-xs!"
+              onClick={() =>
+                void confirmMatch(options.find((o) => o.scheduledTransactionId === mergeId))
+              }
+              disabled={saving || !mergeId}
+            >
+              {t('list.inline.mergeConfirm')}
+            </Button>
+          </div>
         )}
         <ConfirmDialog
           isOpen={confirmReconciled}

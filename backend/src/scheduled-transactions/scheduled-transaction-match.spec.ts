@@ -1,4 +1,8 @@
-import { MatchCandidate, pickMatch } from "./scheduled-transaction-match";
+import {
+  MatchCandidate,
+  mergeOptions,
+  pickMatch,
+} from "./scheduled-transaction-match";
 
 const subject = {
   date: "2026-09-03",
@@ -51,5 +55,23 @@ describe("pickMatch", () => {
     expect(pick(exact, candidate({ scheduledTransactionId: "closer" }))).toBe(
       "closer",
     );
+  });
+});
+
+describe("mergeOptions", () => {
+  it("offers any amount or date in the same direction, nearest first", () => {
+    const far = candidate({
+      scheduledTransactionId: "far",
+      amount: -999,
+      payeeId: "p2",
+      dueDate: "2027-06-01",
+    });
+    const near = candidate({ scheduledTransactionId: "near", amount: -1 });
+    const deposit = candidate({ scheduledTransactionId: "in", amount: 100 });
+    expect(
+      mergeOptions(subject, [far, deposit, near]).map(
+        (c) => c.scheduledTransactionId,
+      ),
+    ).toEqual(["near", "far"]);
   });
 });

@@ -338,15 +338,13 @@ export class ScheduledTransactionsController {
   @Get("match/:transactionId")
   @ApiOperation({
     summary:
-      "The bill or deposit occurrence a register transaction appears to pay",
+      "The bill or deposit a register transaction appears to pay, and those it can be merged into",
   })
   async findMatch(
     @Request() req,
     @Param("transactionId", ParseUUIDPipe) transactionId: string,
   ) {
-    return {
-      match: await this.matches.findMatch(req.user.id, transactionId),
-    };
+    return this.matches.findMatch(req.user.id, transactionId);
   }
 
   @Post("match/:transactionId")
