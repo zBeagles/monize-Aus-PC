@@ -159,7 +159,7 @@ The **Mailbox** tab's **Import archived emails** reads exported emails: `.eml`, 
 
 ### Importing PayPal and Amazon Exports
 
-A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. In **Import Transactions**, choose **PayPal or Amazon**. The **Import PayPal and Amazon exports** card reads what was bought from a PayPal activity download or an Amazon file, both as `.csv` files. An Amazon file can be the order history Amazon provides, or the export from the Amazon Chrome Plugin; Monize recognises which by its columns. Choose **PayPal** or **Amazon**, choose the file, then choose **Import**. **How to download the export** explains where to get each file.
+A card or bank line often says only `PAYPAL *APPLE SERVICES` or `AMAZON AU`. In **Import Transactions**, choose **PayPal or Amazon**. The **Import PayPal and Amazon exports** card reads what was bought from a PayPal activity download or an Amazon file, both as `.csv` files. An Amazon file can be the order history Amazon provides, or the export from the Amazon Chrome Plugin, [Order History Exporter](https://chromewebstore.google.com/detail/order-history-exporter-fo/fipfbjgikgcggcebnefmamgemoehfgof) for Chrome; Monize recognises which by its columns. Choose **PayPal** or **Amazon**, choose the file, then choose **Import**. **How to download the export** explains where to get each file.
 
 ![The Import PayPal and Amazon exports card in Import Transactions](images/email-receipts-paypal-amazon.png)
 

@@ -37,6 +37,7 @@ import {
 import {
   TaxStatementTotals,
   TaxIncomeTransaction,
+  TaxStatementRow,
   TaxSummaryResponse,
   RecurringExpensesResponse,
   RecurringExpenseItem,
@@ -206,6 +207,9 @@ function sumTaxStatements(
     RawRateBasis & {
       share: number;
       statement?: StatementJson | null;
+      row_id?: string | null;
+      payee_name?: string | null;
+      description?: string | null;
     }
   >,
   convert: (amount: number, row: RawRateBasis) => number | null,
@@ -230,6 +234,7 @@ function sumTaxStatements(
   const gaps = new ConversionGaps();
   const capitalGains: TaxStatementTotals["capitalGains"] = [];
   let count = 0;
+  const listedStatements: TaxStatementRow[] = [];
   for (const row of rows) {
     const converted = STATEMENT_AMOUNT_FIELDS.map((field) => {
       const stored = toMoneyNumber(
@@ -256,6 +261,15 @@ function sumTaxStatements(
         converted[STATEMENT_AMOUNT_FIELDS.indexOf(field)] as number,
         places,
       );
+    listedStatements.push({
+      id: row.row_id ?? "",
+      security: row.payee_name ?? "",
+      account: row.description ?? "",
+      companyDividend: company,
+      amounts: Object.fromEntries(
+        STATEMENT_AMOUNT_FIELDS.map((field) => [field, figure(field)]),
+      ),
+    });
     const total = figure("totalCapitalGains");
     const net = figure("netCapitalGain");
     if (total !== 0 || net !== 0) capitalGains.push({ total, net });
@@ -275,6 +289,9 @@ function sumTaxStatements(
   return {
     response: {
       count,
+      rows: listedStatements.sort((a, b) =>
+        a.security.localeCompare(b.security),
+      ),
       figures,
       trustFigures: subtotals(itemSums[0]),
       companyFigures: subtotals(itemSums[1]),
@@ -355,7 +372,8 @@ export class TaxRecurringReportsService {
         COALESCE(ts.id, t.id) AS row_id,
         t.transaction_date::text AS transaction_date,
         t.payee_name AS payee_name,
-        COALESCE(ts.memo, t.description) AS description
+        COALESCE(ts.memo, t.description) AS description,
+        t.id AS link_transaction_id
       FROM transactions t
       LEFT JOIN transaction_splits ts ON ts.transaction_id = t.id
       LEFT JOIN accounts a ON a.id = t.account_id
@@ -385,10 +403,14 @@ export class TaxRecurringReportsService {
         p.id AS row_id,
         p.transaction_date::text AS transaction_date,
         ps.name::text AS payee_name,
-        p.memo AS description
+        p.memo AS description,
+        -- The posting's cash row in the register, where it moved any.
+        COALESCE(pit.transaction_id, pis.transaction_id) AS link_transaction_id
       FROM ${investmentCategoryPostingsSql()} p
       LEFT JOIN accounts pa ON pa.id = p.investment_account_id
       LEFT JOIN securities ps ON ps.id = p.security_id
+      LEFT JOIN investment_transactions pit ON pit.id = p.investment_transaction_id
+      LEFT JOIN transaction_splits pis ON pis.id = pit.transaction_split_id
       WHERE ${postingFilterSql("p", { user: "$1", from: "$2", to: lastRow, excludeSuperFunds: true })}
         -- A holding with a tax statement for the year reports the statement,
         -- not its recorded distributions (docs/specs/investment-tax-statements.md
@@ -416,12 +438,14 @@ export class TaxRecurringReportsService {
         sa.household_member_id,
         true AS follows_account,
         ${STATEMENT_JSON_SQL} AS statement,
-        NULL::uuid AS row_id,
+        s.id AS row_id,
         NULL::text AS transaction_date,
-        NULL::text AS payee_name,
-        NULL::text AS description
+        sec.name::text AS payee_name,
+        sa.name::text AS description,
+        NULL::uuid AS link_transaction_id
       FROM investment_tax_statements s
       JOIN accounts sa ON sa.id = s.account_id
+      LEFT JOIN securities sec ON sec.id = s.security_id
       WHERE s.user_id = $1
         AND s.financial_year = $5
         AND ${superFundAccountExclusionSql("s.user_id", "s.account_id")}
@@ -439,6 +463,7 @@ export class TaxRecurringReportsService {
       transaction_date?: string | null;
       payee_name?: string | null;
       description?: string | null;
+      link_transaction_id?: string | null;
     }
 
     // One person's view (docs/specs/household-members.md section 3): the
@@ -605,6 +630,25 @@ export class TaxRecurringReportsService {
       amount: number;
     }> = [];
     const taxableKinds = new Map<string, TaxIncomeTransaction["kind"]>();
+    // The rows behind the tax already paid: withholding rows and the
+    // statements' withheld amounts and credits.
+    const paidRows: TaxIncomeTransaction[] = [];
+    const listed = (
+      row: RawTaxRow,
+      kind: TaxIncomeTransaction["kind"],
+      amount: number,
+    ): TaxIncomeTransaction => ({
+      id: row.row_id ?? "",
+      transactionId: row.link_transaction_id ?? null,
+      kind,
+      date: row.transaction_date ?? "",
+      payee: row.payee_name ?? null,
+      description: row.description ?? null,
+      categoryName:
+        (row.category_id && categoryMap.get(row.category_id)?.name) ||
+        "Uncategorized",
+      amount: roundMoney(amount, places),
+    });
 
     rawResults.forEach((row) => {
       // A tax-excluded category is in no list and no total: not taxable
@@ -635,6 +679,7 @@ export class TaxRecurringReportsService {
       if (paidTax) {
         // Withholding leaves the account, so it is stored negative.
         withheld.addConverted(-amount);
+        paidRows.push(listed(row, "withheld", -amount));
         return;
       }
       const category = row.category_id
@@ -698,24 +743,33 @@ export class TaxRecurringReportsService {
       .flatMap(({ key, row, amount }) => {
         const kind = taxableKinds.get(key);
         if (!kind) return [];
-        const categoryName =
-          (row.category_id && categoryMap.get(row.category_id)?.name) ||
-          "Uncategorized";
-        return [
-          {
-            id: row.row_id ?? "",
-            kind,
-            date: row.transaction_date ?? "",
-            payee: row.payee_name ?? null,
-            description: row.description ?? null,
-            categoryName,
-            amount: roundMoney(amount, places),
-          },
-        ];
+        return [listed(row, kind, amount)];
       })
       .sort((x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id));
 
     const statements = sumTaxStatements(statementRows, convert, places);
+    for (const row of statementRows) {
+      for (const [field, kind] of [
+        ["tfnAmountsWithheld", "tfn"],
+        ["frankingCredits", "franking"],
+      ] as const) {
+        const stored = toMoneyNumber(
+          String(row.statement?.[field] ?? 0),
+          MONEY_SCALE,
+        );
+        const amount = convert(applyTaxMemberShare(stored, row.share), row);
+        if (!amount) continue;
+        paidRows.push({
+          ...listed(row, kind, amount),
+          id: `${row.row_id}:${kind}`,
+          date: endDate,
+          categoryName: "Investment tax statement",
+        });
+      }
+    }
+    paidRows.sort(
+      (x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id),
+    );
     // A statement's assessable figures are income (TS-2), franking credits
     // included: they are the gross-up as well as an offset.
     totalIncome.addConverted(statements.knownAssessableIncome);
@@ -750,6 +804,7 @@ export class TaxRecurringReportsService {
       },
       taxStatements: statements.response,
       incomeTransactions,
+      taxPaidTransactions: paidRows,
       ...(withheldIds.size > 0
         ? { taxWithheld: withheld.knownSubtotalAt(places) }
         : {}),

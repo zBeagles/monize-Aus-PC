@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { buildCategoryPickerOptions, signAmountByCategory } from '@/lib/categoryUtils';
 import { entryDecimalPlaces, moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { createPayeeFromName } from '@/lib/payee-create';
+import { MergeDuplicatesModal } from './MergeDuplicatesModal';
 import { noteKeepingPayeeName } from './transaction-note-merge';
 import { transactionsApi } from '@/lib/transactions';
 import { scheduledTransactionsApi } from '@/lib/scheduled-transactions';
@@ -86,7 +87,8 @@ function changesBetween(before: Draft, after: Draft): UpdateTransactionData {
  * The register row turned into fields (issue #145): date, payee, category,
  * description, ref number and amount, saved with Enter and dropped with Escape.
  * When the server finds a bill or deposit this transaction pays, it is named
- * here with a Match button; Merge lets the reader choose one by hand.
+ * here with a Match button; Other bill lets the reader choose one by hand, and Merge
+ * folds duplicate lines into this one.
  * The list offers it only on an ordinary transaction; a transfer, split,
  * investment, void or joint-account row opens the full form instead.
  */
@@ -137,10 +139,15 @@ export function InlineTransactionRow({
 
   const { formatDate } = useDateFormat();
   const { formatCurrency } = useNumberFormat();
-  const [{ match, options }, setMatches] = useState<ScheduledMatches>({ match: null, options: [] });
+  const [{ match, options, held }, setMatches] = useState<ScheduledMatches>({
+    match: null,
+    options: [],
+    held: null,
+  });
   // The picker for choosing a bill by hand, and the one chosen.
   const [merging, setMerging] = useState(false);
   const [mergeId, setMergeId] = useState('');
+  const [deduping, setDeduping] = useState(false);
   useEffect(() => {
     let stale = false;
     scheduledTransactionsApi
@@ -164,14 +171,26 @@ export function InlineTransactionRow({
     savingRef.current = true;
     setSaving(true);
     try {
-      await scheduledTransactionsApi.match(transaction.id, chosen);
-      toast.success(t('list.inline.matched', { name: chosen.name }));
+      const result = await scheduledTransactionsApi.match(transaction.id, chosen);
+      toast.success(
+        t(result.held ? 'list.inline.heldToast' : 'list.inline.matched', { name: chosen.name }),
+      );
       onClose();
       onSaved();
     } catch (error) {
       toast.error(getErrorMessage(error, t('list.inline.matchError')));
       savingRef.current = false;
       setSaving(false);
+    }
+  };
+
+  const unmatch = async () => {
+    try {
+      await scheduledTransactionsApi.unmatch(transaction.id);
+      onClose();
+      onSaved();
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('list.inline.matchError')));
     }
   };
 
@@ -388,9 +407,25 @@ export function InlineTransactionRow({
                 aria-expanded={merging}
                 title={t('list.inline.mergeTitle')}
               >
-                {t('list.inline.merge')}
+                {t('list.inline.otherBill')}
               </Button>
             )}
+            <Button
+              size="sm"
+              variant="secondary"
+              className="px-2! py-1! text-xs!"
+              onClick={() => {
+                if (Object.keys(changesBetween(original, draftRef.current)).length > 0) {
+                  toast.error(t('list.inline.matchUnsaved'));
+                  return;
+                }
+                setDeduping(true);
+              }}
+              disabled={saving}
+              title={t('list.merge.buttonTitle')}
+            >
+              {t('list.inline.merge')}
+            </Button>
             <Button size="sm" className="px-2! py-1! text-xs!" onClick={() => void save()} disabled={saving}>
               {tc('save')}
             </Button>
@@ -416,6 +451,21 @@ export function InlineTransactionRow({
               amount: formatCurrency(match.amount, match.currencyCode),
             })}
           </p>
+        )}
+        {held && (
+          <div className="mt-1 flex items-center justify-end gap-2 text-xs text-gray-600 dark:text-gray-300">
+            <span>
+              {t('list.inline.held', { name: held.name, date: formatDate(held.dueDate) })}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="px-2! py-1! text-xs!"
+              onClick={() => void unmatch()}
+            >
+              {t('list.inline.unmatch')}
+            </Button>
+          </div>
         )}
         {merging && (
           <div className="mt-2 flex items-center justify-end gap-2 [&_input]:py-1! [&_input]:text-xs!">
@@ -449,6 +499,16 @@ export function InlineTransactionRow({
               {t('list.inline.mergeConfirm')}
             </Button>
           </div>
+        )}
+        {deduping && (
+          <MergeDuplicatesModal
+            transactionId={transaction.id}
+            onClose={() => setDeduping(false)}
+            onMerged={() => {
+              onClose();
+              onSaved();
+            }}
+          />
         )}
         <ConfirmDialog
           isOpen={confirmReconciled}

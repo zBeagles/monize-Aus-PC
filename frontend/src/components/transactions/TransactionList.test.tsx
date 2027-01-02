@@ -166,7 +166,7 @@ describe('TransactionList', () => {
 
     await waitFor(() => {
       // Negative amounts should have text-red-600
-      const negativeAmount = screen.getByText('-$50.00');
+      const negativeAmount = screen.getAllByText('-$50.00')[0];
       expect(negativeAmount).toHaveClass('text-red-600');
 
       // Positive amounts should have text-green-600
@@ -206,7 +206,7 @@ describe('TransactionList', () => {
       />
     );
 
-    const deleteButton = screen.getByText('Delete');
+    const deleteButton = screen.getByText('DEL');
     fireEvent.click(deleteButton);
 
     // Confirm dialog should appear
@@ -403,8 +403,8 @@ describe('TransactionList', () => {
     // Should also have Edit and Delete options in the action sheet
     const editButtons = screen.getAllByText('Edit');
     expect(editButtons.length).toBeGreaterThanOrEqual(2); // row Edit + action sheet Edit
-    const deleteButtons = screen.getAllByText('Delete');
-    expect(deleteButtons.length).toBeGreaterThanOrEqual(2); // row Delete + action sheet Delete
+    expect(screen.getByText('DEL')).toBeInTheDocument(); // row
+    expect(screen.getByText('Delete')).toBeInTheDocument(); // action sheet
   });
 
   it('shows action sheet immediately on right-click', async () => {
@@ -1361,7 +1361,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(screen.getByText('Delete Transaction')).toBeInTheDocument();
@@ -1381,7 +1381,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(
@@ -1412,7 +1412,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(screen.getByText('Delete Transfer')).toBeInTheDocument();
@@ -1440,7 +1440,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       await waitFor(() => {
         expect(screen.getByText('Remove Transfer from Split')).toBeInTheDocument();
@@ -1466,10 +1466,10 @@ describe('TransactionList', () => {
       );
 
       // Open confirm dialog
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
       // Click the confirmation button (the red "Delete" button in the dialog)
-      const confirmButtons = screen.getAllByText('Delete');
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       // Find the confirm button in the dialog (last one)
       const confirmButton = confirmButtons[confirmButtons.length - 1];
       fireEvent.click(confirmButton);
@@ -1499,9 +1499,9 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
-      const confirmButtons = screen.getAllByText('Delete');
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       const confirmButton = confirmButtons[confirmButtons.length - 1];
       fireEvent.click(confirmButton);
 
@@ -1522,7 +1522,7 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
       await waitFor(() => {
         expect(screen.getByText('Delete Transaction')).toBeInTheDocument();
       });
@@ -1547,8 +1547,8 @@ describe('TransactionList', () => {
           onRefresh={mockOnRefresh}
         />
       );
-      fireEvent.click(screen.getByText('Delete'));
-      const confirmButtons = screen.getAllByText('Delete');
+      fireEvent.click(screen.getByText('DEL'));
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       await act(async () => {
         fireEvent.click(confirmButtons[confirmButtons.length - 1]);
       });
@@ -1591,9 +1591,9 @@ describe('TransactionList', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Delete'));
+      fireEvent.click(screen.getByText('DEL'));
 
-      const confirmButtons = screen.getAllByText('Delete');
+      const confirmButtons = screen.getAllByRole('button', { name: 'Delete' });
       const confirmButton = confirmButtons[confirmButtons.length - 1];
       fireEvent.click(confirmButton);
 
@@ -1621,7 +1621,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        const amountEl = screen.getByText('-$75.50');
+        const amountEl = screen.getAllByText('-$75.50')[0];
         expect(amountEl).toHaveClass('text-red-600');
       });
     });
@@ -1642,7 +1642,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        const amountEl = screen.getByText('+$250.00');
+        const amountEl = screen.getAllByText('+$250.00')[0];
         expect(amountEl).toHaveClass('text-green-600');
       });
     });
@@ -1751,7 +1751,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Balance of -50 should be rendered as "-$50.00" in red
-        const balanceEl = screen.getByText('-$50.00');
+        const balanceEl = screen.getAllByText('-$50.00')[0];
         expect(balanceEl).toHaveClass('text-red-600');
       });
     });
@@ -2306,7 +2306,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Should show the filtered amount ($50) not the full amount ($200)
-        expect(screen.getByText('-$50.00')).toBeInTheDocument();
+        expect(screen.getAllByText('-$50.00')[0]).toBeInTheDocument();
         // Should show the partial indicator asterisk
         expect(screen.getByText('*')).toBeInTheDocument();
         // The full amount is written out beside the marker, not in a title
@@ -2331,7 +2331,7 @@ describe('TransactionList', () => {
       );
 
       // The row below the mismatched one: 500 less the 200 the account moved.
-      await waitFor(() => expect(screen.getByText('$300.00')).toBeInTheDocument());
+      await waitFor(() => expect(screen.getAllByText('$300.00')[0]).toBeInTheDocument());
       expect(screen.queryByText('*')).not.toBeInTheDocument();
     });
 
@@ -2356,7 +2356,7 @@ describe('TransactionList', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('-$50.00')).toBeInTheDocument();
+        expect(screen.getAllByText('-$50.00')[0]).toBeInTheDocument();
         // Should NOT show the partial indicator
         expect(screen.queryByText('*')).not.toBeInTheDocument();
       });
@@ -2485,7 +2485,7 @@ describe('TransactionList', () => {
 
       await waitFor(() => {
         // Delete button should not be present for investment transactions
-        expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+        expect(screen.queryByText('DEL')).not.toBeInTheDocument();
       });
     });
   });

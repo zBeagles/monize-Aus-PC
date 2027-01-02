@@ -167,11 +167,32 @@ Under the **Taxable income** section, press **Show transactions** to list every 
 
 Click a column heading to sort by it, and click it again to reverse the order. **Search** matches the payee, description and category, and you can also narrow the list by category and by type (income or deduction). **Subtotal shown** adds up the rows currently listed, with deductions taken off. The sort is remembered; the filters are not.
 
+Each line in these lists has a **View** link. It opens that transaction in the register, or the Investments page for an investment row with no cash transaction, or Investment Tax Statements for a statement line.
+
+Under **Taxable income**, **Show statements** lists each investment tax statement counted, one line per holding, with a column for each figure that has an amount (such as 13Q Franking credits) and a total.
+
+### Where tax already paid comes from
+
+Click the **Already paid** heading to fold the section; folded, it still shows the total.
+
+**Already paid** adds up four things:
+
+- **Tax withheld**: the rows in the categories you choose under **Categories holding tax withheld from pay** (projected to a full year like your income), plus what you type in **Other tax withheld**.
+- **TFN amounts withheld**: from your investment tax statements.
+- **PAYG instalments**: what you type in.
+- **Franking credits**: from your investment tax statements. For years before they were refundable, only as much as your tax.
+
+Under that section, press **Show transactions** to list the withholding rows and each statement's TFN amount and franking credit, with the same sorting, filters and subtotal. Typed amounts are not listed, and the list is not projected, so its subtotal can differ from the total above.
+
 ### Years and tax brackets
 
-You can pick any financial year back to your first recorded transaction, no earlier than FY2000 (1999-00). The **Tax brackets** section shows that year's resident brackets and Medicare levy rate. Change them and press **Save brackets** to use your own for that year, or **Use the standard brackets** to go back.
+You can pick any financial year back to your first recorded transaction, no earlier than FY2000 (1999-00). The **Tax brackets** section shows that year's resident brackets and Medicare levy rate. Change them, or the levy threshold, and press **Save brackets** to use your own for that year, or **Use the standard brackets** to go back.
 
 For earlier years the estimate also applies that year's low income offsets, Medicare levy surcharge and temporary levies (the flood levy and budget repair levy). Study loan repayments are only worked out from FY2026.
+
+The same section has the **Medicare levy low-income threshold**: no levy is charged on taxable income up to it. The 2026-27 figure starts as the 2025-26 one, so enter the new amount when it is announced, then press **Save brackets**.
+
+A note under the **Tax** section shows the taxable income the Medicare levy is assessed on, and the threshold used.
 
 ### Tax withheld from your pay
 

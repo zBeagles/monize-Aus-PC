@@ -144,6 +144,7 @@
       "currency": "[XX-Currency-XX]",
       "units": "[XX-Units-XX]",
       "avgCost": "[XX-Avg. cost / unit-XX]",
+      "avgCostHelp": "[XX-The average cost includes any AMIT cost base adjustments from the tax statements. An adjustment applies to the units you held on 30 June, so units sold earlier in the year keep their earlier cost here.-XX]",
       "marketValue": "[XX-Market value-XX]",
       "costBasis": "[XX-Cost basis-XX]",
       "unrealizedPl": "[XX-Unrealized P/L-XX]"

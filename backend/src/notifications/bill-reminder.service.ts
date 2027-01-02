@@ -1,3 +1,4 @@
+import { loadHeldSlots } from "../scheduled-transactions/held-occurrences";
 import { Inject, Injectable, Logger, forwardRef } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { DataSource } from "typeorm";
@@ -129,6 +130,15 @@ export class BillReminderService {
     // sent and nothing recorded that it was owed. A window is only reproducible
     // if the date it is measured from is a value, not a second clock read.
     const todayStr = todayYMD();
+    // An occurrence held for a matched transaction has been paid from the bank.
+    const held = await withSystemContext(() =>
+      withScopedDb(this.dataSource, (manager) =>
+        loadHeldSlots(
+          manager,
+          activeBills.map((bill) => bill.id),
+        ),
+      ),
+    );
     for (const bill of activeBills) {
       // "Is this bill due inside its own reminder window" is a question about an
       // OCCURRENCE, so it is asked through the one expander: the override that
@@ -150,8 +160,13 @@ export class BillReminderService {
         due = expandOccurrenceSlots(bill, bill.overrides ?? [], {
           from: todayStr,
           through: reminderWindowThrough(todayStr, bill.reminderDaysBefore),
-          maxOccurrences: 1,
-        }).filter((slot) => !occurrenceAutoPosts(bill, slot.override));
+          // Two, so a held occurrence does not hide the one after it.
+          maxOccurrences: 2,
+        }).filter(
+          (slot) =>
+            slot.originalDate !== held.get(bill.id) &&
+            !occurrenceAutoPosts(bill, slot.override),
+        );
       } catch (error) {
         this.logger.warn(
           `Bill reminder skipped scheduled transaction ${bill.id}: ` +

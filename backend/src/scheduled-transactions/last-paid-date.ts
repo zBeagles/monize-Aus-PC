@@ -33,7 +33,7 @@ export async function loadLastPaidDates(
               ) AS last_paid
          FROM scheduled_transaction_postings stp
          LEFT JOIN transactions t ON t.id = stp.transaction_id
-        WHERE stp.scheduled_transaction_id = ANY($1::uuid[])
+        WHERE stp.scheduled_transaction_id = ANY($1::uuid[]) AND NOT stp.pending
         GROUP BY stp.scheduled_transaction_id`,
       [scheduleIds],
     ),

@@ -225,6 +225,16 @@ export function ExportImportCard({
                   t(`guide.amazon.${k}`),
                 )}
               />
+              <p className="mt-2">
+                <a
+                  href="https://chromewebstore.google.com/detail/order-history-exporter-fo/fipfbjgikgcggcebnefmamgemoehfgof"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-700 hover:underline focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
+                >
+                  {t("guide.amazon.extensionLink")}
+                </a>
+              </p>
             </section>
             <section>
               <h4 className="font-medium text-gray-900 dark:text-gray-100">

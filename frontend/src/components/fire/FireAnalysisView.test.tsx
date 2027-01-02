@@ -45,6 +45,7 @@ function analysisFixture(overrides: Partial<FireAnalysis> = {}): FireAnalysis {
         { chance: 0.99, rate: 0.0289, spending: 28322 },
         { chance: 0.8, rate: null, spending: null },
       ],
+      untilPreservation: null,
     },
     targets: {
       extraSavingsAYear: 2575,
@@ -154,6 +155,26 @@ describe('FireAnalysisView', () => {
     const row = screen.getByText('73.5% (your planned spending)').closest('tr')!;
     expect(row.previousElementSibling).toHaveTextContent('80%');
     expect(row.nextElementSibling).toBeNull();
+  });
+
+  it('has no preservation table when super is already open', async () => {
+    await run(analysisFixture());
+    expect(screen.queryByText(/until preservation age/)).toBeNull();
+  });
+
+  it('adds a table for the years before super can be reached', async () => {
+    const { random } = analysisFixture();
+    await run(
+      analysisFixture({
+        random: {
+          ...random,
+          untilPreservation: { year: 2040, lasted: 900, ratesByChance: [{ chance: 0.5, rate: 0.07, spending: 70000 }] },
+        },
+      }),
+    );
+    expect(screen.getByText(/until preservation age \(2040\)/)).toBeInTheDocument();
+    expect(screen.getByText('90.0% (your planned spending)').closest('tr')).toHaveTextContent('6.1%');
+    expect(screen.getByText('50%').closest('tr')).toHaveTextContent('7.0%');
   });
 
   it('says when no past period is long enough', async () => {

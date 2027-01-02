@@ -40,7 +40,7 @@ You do not enter a withdrawal rate. The planner works it out from your plan: the
 It is worked out in three ways:
 
 - **At your expected returns.** This is in the results for your FIRE year. Markets rarely follow the average, so treat it as about an even chance of lasting, not a safe one.
-- **By chance of lasting.** Under [Testing Your Plan](#testing-your-plan), a table shows the rate, and the spending a year, that lasted in 99%, 95%, 90% and 80% of 1,000 random runs. A higher chance means a lower rate.
+- **By chance of lasting.** Under [Testing Your Plan](#testing-your-plan), a table shows the rate, and the spending a year, that lasted in 99%, 95%, 90%, 80% and 50% of 1,000 random runs. A higher chance means a lower rate.
 - **What survived past markets.** The rate that would have lasted through every past run of Australian markets long enough for your plan. This is the closest to how the 4% rule was worked out. Australian shares did well over those years, so it can be higher than the others.
 
 Your rate can be above 4%. The Age Pension, other income and any one-off amounts pay for part of the spending, and your plan may be shorter than 30 years. The home loan and changes over time are paid on top of it. It fits the year and savings it was worked out for, so it moves when your plan does.
@@ -166,7 +166,7 @@ Three stress tests then show whether the money lasts until the age you set under
 
 - **If markets crash**: everything invested falls by the amount you set in the year you stop, or 5 or 10 years later. Other years earn your expected returns. The same table has an **Inflation shock**: 2022 to 2024 repeated from the year you stop, when world shares (US dollar figures) fell 24% after US inflation and were back in the third year. **Part held in shares** sets how much follows it; the rest only keeps up with inflation for those years.
 - **If past Australian markets repeat**: replays every run of years since 1950 that is long enough for your plan, using the All Ordinaries with dividends, before fees and after inflation. **Part held in shares** sets how much follows the market; the rest only keeps up with inflation.
-- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer. **Safe withdrawal rate by chance of lasting** lists the most you could spend a year for a 99%, 95%, 90% and 80% chance, from the same runs, with your own planned spending sorted in among them by its chance. The chart shows the age of the oldest person under each year.
+- **If returns are random**: 1,000 runs in which each year's return varies around your growth rate by **Yearly ups and downs**. Asking again with the same figures gives the same answer. **Safe withdrawal rate by chance of lasting** lists the most you could spend a year for a 99%, 95%, 90%, 80% and 50% chance, from the same runs, with your own planned spending sorted in among them by its chance. A second table does the same for lasting only until you can first reach super, ignoring later years. The chart shows the age of the oldest person under each year.
 
 > [!NOTE]
 > The tests start from the year you stop work; years before that earn your expected rate. They are estimates, not forecasts or financial advice.

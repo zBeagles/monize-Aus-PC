@@ -443,10 +443,10 @@ export const RULES: Record<string, TableRules> = {
     updated_at: keep,
   },
   scheduled_transaction_postings: {
-    // Structure and dates: which occurrence of which schedule was posted, when,
-    // by whom (the bill or a rule) and through which transaction. Nothing here
-    // names a payee or free text, so there is nothing to mask.
+    // Which occurrence was posted or held, when, by whom and through which
+    // transaction. No payee or free text here, so there is nothing to mask.
     id: keep,
+    pending: keep,
     scheduled_transaction_id: keep,
     original_due_date: keep,
     posted_date: keep,

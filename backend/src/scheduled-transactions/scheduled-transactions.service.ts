@@ -1,3 +1,4 @@
+import { loadHeldSlots } from "./held-occurrences";
 import { lockMatchableTransaction } from "./matchable-transaction";
 import {
   Injectable,
@@ -353,6 +354,8 @@ export type ScheduledTransactionReadModel = ScheduledTransaction & {
    * before occurrence claims existed. `null` when it has never been paid.
    */
   lastPaidDate: string | null;
+  /** The occurrence held for a matched, not yet reconciled transaction. */
+  heldDate?: string | null;
   overrideCount?: number;
   nextOverride?: ScheduledTransactionOverrideReadModel | null;
   /**
@@ -2417,8 +2420,11 @@ export class ScheduledTransactionsService {
       // The Bills & Deposits "Last Paid" column (last-paid-date.ts).
       const lastPaidClaims = await loadLastPaidDates(m, txIds);
 
+      const heldSlots = await loadHeldSlots(m, txIds);
+
       return transactions.map((transaction) => ({
         ...transaction,
+        heldDate: heldSlots.get(transaction.id) ?? null,
         lastPaidDate: lastPaidDateOf(
           lastPaidClaims.get(transaction.id),
           transaction.lastPostedDate,
@@ -2745,8 +2751,18 @@ export class ScheduledTransactionsService {
         .map((r) => r.id as string)
         .filter((id) => !dueByDateIds.has(id));
 
+      const notHeld = async (rows: ScheduledTransaction[]) => {
+        const held = await loadHeldSlots(
+          m,
+          rows.map((row) => row.id),
+        );
+        return rows.filter(
+          (row) => held.get(row.id) !== ensureYMD(row.nextDueDate),
+        );
+      };
+
       if (overrideOnlyIds.length === 0) {
-        return dueByDate;
+        return notHeld(dueByDate);
       }
 
       const overrideDueTransactions = await m
@@ -2756,7 +2772,7 @@ export class ScheduledTransactionsService {
           relations: INVESTMENT_RELATIONS,
         });
 
-      return [...dueByDate, ...overrideDueTransactions];
+      return notHeld([...dueByDate, ...overrideDueTransactions]);
     });
   }
 
@@ -5474,6 +5490,15 @@ export class ScheduledTransactionsService {
       // crash, and manual and automatic posting both go through it, as does
       // a rule's settlement of a bank row against the same occurrence
       // (INV-LOAN-008).
+      // Finalising a held match: its own hold makes way for the paid claim.
+      if (options.matchedTransactionId) {
+        await m.query(
+          `DELETE FROM scheduled_transaction_postings
+            WHERE pending AND scheduled_transaction_id = $1
+              AND original_due_date = $2 AND transaction_id = $3`,
+          [id, nextDueDateStr, options.matchedTransactionId],
+        );
+      }
       const claimed = returnedRows<{ id: string }>(
         await m.query(
           `INSERT INTO scheduled_transaction_postings

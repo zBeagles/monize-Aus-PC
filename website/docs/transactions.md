@@ -210,13 +210,19 @@ The transaction list displays your transactions in a table with the following co
 | **Amount** | Transaction amount (red for expenses, green for income) |
 | **Balance** | Running balance, shown while the list is sorted by date and narrowed to one account or by a filter |
 | **Status** | Reconciliation status; click to change it |
-| **Actions** | **Edit**, **Copy**, and **Delete** |
+| **Actions** | **Edit**, **Match** (when a bill or deposit lines up), **REC** (reconcile), **Copy**, and **DEL** (delete). Dense view shows icons |
 
 Click a row to edit it in place: the date, payee, category, description, ref number and amount turn into fields. Press **Enter** or choose **Save** to keep your changes, or press **Escape** or choose **Cancel** to drop them. **More** opens the full form, as does the row's **Edit** button. **Make alias** beside the payee turns its name into an [alias of another payee](categories-and-payees.md#make-alias-from-a-transaction). Transfers, splits, investment and void transactions, rows in closed or joint accounts, the Pebble style and narrow windows open the full form straight away. The fields take two lines, so all of them are there at any window width, including columns you have hidden.
 
 If the transaction looks like one of your [Bills and Deposits](bills-and-deposits.md), the open row names it and shows a **Match** button. **Match** marks that occurrence as paid and moves the bill to its next date, without adding a second transaction. A match needs the same account and direction, a date within 10 days of the due date, and either the same amount or the same payee with an amount within 10%. Only the next occurrence of an ordinary bill or deposit is offered (not transfers, splits or investments).
 
-**Merge** lets you choose the bill or deposit yourself, when no match is suggested or the wrong one is. It lists the next occurrence of every ordinary bill or deposit on the account that runs the same way (money in or out), whatever its amount or date, up to about a year ahead. Choose one and select **Merge into bill** to mark it paid by this transaction.
+**Match** also appears beside **Edit** on the row, so you can match without opening it.
+
+**Other bill** lets you choose the bill or deposit yourself, when no match is suggested or the wrong one is. It lists the next occurrence of every ordinary bill or deposit on the account that runs the same way (money in or out), whatever its amount or date, up to about a year ahead. Choose one and select **Merge into bill** to mark it paid by this transaction.
+
+**Merge** folds duplicate lines into the open one. It lists the other lines on the account dated within 5 days, closest first by amount, then date, then payee. Tick the duplicates and confirm. The open line keeps its date and amount and takes any payee, category, tags or description it is missing; the ticked lines move to [Deleted Transactions](#deleted-transactions). Reconciled lines, transfers, splits and investment lines are not listed.
+
+Matching or merging a transaction that is **not yet reconciled** does not pay the bill. The transaction takes the bill's payee, category, tags and description (never its amount), and the occurrence is held: Bills & Deposits shows it as **Awaiting reconcile**, it is not auto-posted and it is left out of forecasts. The bill is paid, and moves to its next date, when you mark the transaction reconciled. Until then **Unmatch** on the open row releases it. A transaction that is already reconciled pays the bill straight away. While an occurrence is held, the bill's later occurrences cannot be posted; they post once it is reconciled.
 
 Click a payee, category, account, date, or tag in a row to filter the list by it. Right-click a row to open its actions. In a narrow window, each transaction is a card.
 
@@ -459,7 +465,7 @@ Set a transaction's status to **Void** to cancel it while keeping the record. A 
 
 ### Deleting
 
-Click **Delete** on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see [Undo and Redo](#undo-and-redo)), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account's side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.
+Click **DEL** on the row to permanently remove a transaction. The account balance is adjusted accordingly. You can undo a deletion right away (see [Undo and Redo](#undo-and-redo)), except for one side of a transfer and a split with a transfer or investment line: undo cannot restore the other account's side, so edit the side that is still there or enter the transaction again. Deleting a whole transfer from either side cannot be undone either.
 
 The message that confirms the delete links to [Deleted Transactions](#deleted-transactions), the record Monize keeps of every transaction you delete.
 
@@ -555,7 +561,7 @@ Each transaction has a reconciliation status:
 
 The status flow is typically: **Unreconciled** -> **Cleared** -> **Reconciled**
 
-Click the status in the list to cycle it, or set it in the transaction form or during the account reconciliation process. To reconcile a transaction in one click, use **Reconcile** in the row's actions or in the menu that opens when you right-click the transaction (in the Pebble style, it is in the panel beside the list). It is offered on unreconciled and cleared transactions you can edit. A void transaction can only be changed in the form. See [Account Reconciliation](accounts.md#account-reconciliation) for details. A transaction in a closed account keeps its status: reopen the account to change it.
+Click the status in the list to cycle it, or set it in the transaction form or during the account reconciliation process. To reconcile a transaction in one click, use **REC** in the row's actions or in the menu that opens when you right-click the transaction (in the Pebble style, it is in the panel beside the list). It is offered on unreconciled and cleared transactions you can edit. A void transaction can only be changed in the form. See [Account Reconciliation](accounts.md#account-reconciliation) for details. A transaction in a closed account keeps its status: reopen the account to change it.
 
 ---
 

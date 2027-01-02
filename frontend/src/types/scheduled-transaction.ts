@@ -204,6 +204,8 @@ export interface ScheduledTransaction {
   // The date (YYYY-MM-DD) this schedule was last paid or received, from its
   // newest non-void posted occurrence; `null` when never paid. Only the list
   // read (`getAll`) carries it, so absent means "not known here".
+  /** The occurrence held for a matched, not yet reconciled transaction. */
+  heldDate?: string | null;
   lastPaidDate?: string | null;
   isSplit: boolean;
   isTransfer: boolean;
@@ -593,6 +595,8 @@ export interface PostScheduledTransactionData {
 export interface ScheduledMatches {
   match: ScheduledMatch | null;
   options: ScheduledMatch[];
+  /** The occurrence this transaction holds until it is reconciled. */
+  held: { name: string; dueDate: string } | null;
 }
 
 /** An occurrence a register transaction can pay. */
@@ -651,3 +655,6 @@ export interface ScheduledOccurrence {
   transferAccountId: string | null;
   isTransfer: boolean;
 }
+
+/** What the register shows beside each row, keyed by transaction id. */
+export type ScheduledSuggestions = Record<string, { match: ScheduledMatch | null; held: boolean }>;
