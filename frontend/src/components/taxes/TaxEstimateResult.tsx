@@ -2,9 +2,11 @@
 
 import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { TaxEstimateTransactions } from '@/components/taxes/TaxEstimateTransactions';
 import { CARD_CLASS } from '@/components/ui/Card';
 import { TABLE_BODY_CLASS } from '@/components/ui/Table';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type {
   TaxEstimate,
@@ -104,6 +106,10 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
   const t = useTranslations('taxes.estimate');
   const { formatCurrency } = useNumberFormat();
   const { estimate, projection, unavailable } = result;
+  const [paidCollapsed, setPaidCollapsed] = useLocalStorage<boolean>(
+    'taxes.estimate.paidSectionCollapsed',
+    false,
+  );
   const money = (value: number) => formatCurrency(value, 'AUD');
 
   if (!estimate) {
@@ -153,10 +159,30 @@ export function TaxEstimateResult({ result }: { result: TaxEstimate }) {
       {SECTIONS.map((section) => (
         <Fragment key={section.key}>
         <div className={`${CARD_CLASS} overflow-hidden`}>
-          <h2 className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {t(`result.sections.${section.key}`)}
+          <h2 className="border-b border-gray-200 dark:border-gray-700 text-lg font-semibold text-gray-900 dark:text-gray-100">
+            {section.key === 'paid' ? (
+              <button
+                type="button"
+                onClick={() => setPaidCollapsed(!paidCollapsed)}
+                aria-expanded={!paidCollapsed}
+                className="flex w-full items-center justify-between gap-4 px-6 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+              >
+                <span>{t('result.sections.paid')}</span>
+                <span className="inline-flex items-center gap-2">
+                  {paidCollapsed && (
+                    <span className="tabular-nums">{money(estimate[section.total])}</span>
+                  )}
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className={`h-5 w-5 transition-transform motion-reduce:transition-none ${paidCollapsed ? '' : 'rotate-180'}`}
+                  />
+                </span>
+              </button>
+            ) : (
+              <span className="block px-6 py-3">{t(`result.sections.${section.key}`)}</span>
+            )}
           </h2>
-          <dl className={TABLE_BODY_CLASS}>
+          <dl className={TABLE_BODY_CLASS} hidden={section.key === 'paid' && paidCollapsed}>
             {[...section.lines.filter((line) => estimate[line] !== 0), section.total].map((line) => (
               <div
                 key={line}

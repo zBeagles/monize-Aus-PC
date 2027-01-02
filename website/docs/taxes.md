@@ -169,6 +169,8 @@ Click a column heading to sort by it, and click it again to reverse the order. *
 
 ### Where tax already paid comes from
 
+Click the **Already paid** heading to fold the section; folded, it still shows the total.
+
 **Already paid** adds up four things:
 
 - **Tax withheld**: the rows in the categories you choose under **Categories holding tax withheld from pay** (projected to a full year like your income), plus what you type in **Other tax withheld**.

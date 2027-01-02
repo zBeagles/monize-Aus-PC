@@ -166,6 +166,15 @@ describe('TaxEstimatePage', () => {
     expect(screen.getByText('Big Bank')).toBeInTheDocument();
   });
 
+  it('folds the tax already paid section under its heading', async () => {
+    render(<TaxEstimatePage />);
+    const heading = await screen.findByRole('button', { name: /^Already paid/ });
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'false');
+    expect(heading).toHaveTextContent('$20,000.00');
+  });
+
   it('shows the reason instead of a figure when there is none', async () => {
     get.mockResolvedValue(
       answer({ estimate: null, unavailable: { status: 'missingRates', currencies: ['USD'] } }),
