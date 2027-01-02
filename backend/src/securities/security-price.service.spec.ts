@@ -1547,9 +1547,11 @@ describe("SecurityPriceService", () => {
     });
 
     it("tries alternate symbols when primary fails for backfill", async () => {
+      // Inside the one-year window, so no older "max" fetch is wanted.
+      const recentDate = new Date().toISOString().slice(0, 10);
       securitiesRepository.find.mockResolvedValue([mockSecurityNoExchange]);
       dataSourceMock.query.mockResolvedValueOnce([
-        { security_id: "sec-3", earliest: "2026-01-01" },
+        { security_id: "sec-3", earliest: recentDate },
       ]);
 
       const fetchMock = jest
@@ -1572,6 +1574,8 @@ describe("SecurityPriceService", () => {
     });
 
     it("deduplicates API calls for same symbol/exchange group", async () => {
+      // Inside the one-year window, so no older "max" fetch is wanted.
+      const recentDate = new Date().toISOString().slice(0, 10);
       const sec1 = {
         ...mockSecurity,
         id: "sec-1",
@@ -1585,8 +1589,8 @@ describe("SecurityPriceService", () => {
       securitiesRepository.find.mockResolvedValue([sec1, sec2]);
 
       dataSourceMock.query.mockResolvedValueOnce([
-        { security_id: "sec-1", earliest: "2026-01-01" },
-        { security_id: "sec-10", earliest: "2026-02-01" },
+        { security_id: "sec-1", earliest: recentDate },
+        { security_id: "sec-10", earliest: recentDate },
       ]);
 
       const historicalData = makeYahooHistoricalResponse({
