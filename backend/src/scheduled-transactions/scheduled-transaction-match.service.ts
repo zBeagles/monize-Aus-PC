@@ -44,7 +44,17 @@ interface PendingRow {
   payable: boolean;
 }
 
+interface Resolved {
+  date: string;
+  amount: number;
+  accountId: string;
+  reconciled: boolean;
+  match: MatchCandidate | null;
+  options: MatchCandidate[];
+}
+
 interface Subject {
+  id: string;
   status: string;
   account_id: string;
   date: string;
@@ -297,105 +307,137 @@ export class ScheduledTransactionMatchService {
     return row ?? null;
   }
 
+  /** What the register shows beside each row: a suggestion, or a held match. */
+  async suggest(
+    userId: string,
+    transactionIds: string[],
+  ): Promise<Record<string, { match: MatchCandidate | null; held: boolean }>> {
+    const result: Record<
+      string,
+      { match: MatchCandidate | null; held: boolean }
+    > = {};
+    if (transactionIds.length === 0) return result;
+    for (const [id, found] of await this.resolveMany(userId, transactionIds)) {
+      if (found.match) result[id] = { match: found.match, held: false };
+    }
+    const held = await withScopedDb(this.dataSource, async (m) =>
+      returnedRows<{ id: string }>(
+        await m.query(
+          `SELECT p.transaction_id AS id
+             FROM scheduled_transaction_postings p
+             JOIN scheduled_transactions s ON s.id = p.scheduled_transaction_id
+            WHERE p.pending AND s.user_id = $1
+              AND p.transaction_id = ANY($2::uuid[])`,
+          [userId, transactionIds],
+        ),
+      ),
+    );
+    for (const row of held ?? []) {
+      result[row.id] = { match: null, held: true };
+    }
+    return result;
+  }
+
   private async resolve(userId: string, transactionId: string) {
-    const [row] = await withScopedDb(this.dataSource, async (m) =>
+    return (
+      (await this.resolveMany(userId, [transactionId])).get(transactionId) ??
+      null
+    );
+  }
+
+  /** Each matchable row's suggestion and choices, from one read of the bills. */
+  private async resolveMany(userId: string, transactionIds: string[]) {
+    const results = new Map<string, Resolved>();
+    const rows = await withScopedDb(this.dataSource, async (m) =>
       returnedRows<Subject>(
         await m.query(
-          `SELECT t.account_id, t.transaction_date::text AS date, t.amount,
-                  t.currency_code, t.payee_id, t.payee_name, t.status
+          `SELECT t.id, t.account_id, t.transaction_date::text AS date,
+                  t.amount, t.currency_code, t.payee_id, t.payee_name, t.status
              FROM transactions t
             WHERE ${MATCHABLE_TRANSACTION_WHERE}`,
-          [transactionId, userId],
+          [transactionIds, userId],
         ),
       ),
     );
-    if (!row) return null;
-    const accountId = row.account_id;
-    const reconciled = row.status === TransactionStatus.RECONCILED;
-    const date = ensureYMD(row.date);
-    const amount = Number(row.amount);
-
+    if (!rows?.length) return results;
+    const latest = rows.map((row) => ensureYMD(row.date)).sort()[
+      rows.length - 1
+    ];
     const occurrences = (
       await this.scheduled.findEffectiveOccurrences(userId, {
-        through: addDaysYMD(date, MERGE_HORIZON_DAYS),
+        through: addDaysYMD(latest, MERGE_HORIZON_DAYS),
         maxPerSchedule: 1,
       })
-    ).filter(
-      (o) =>
-        o.accountId === row.account_id &&
-        !o.isTransfer &&
-        o.amount !== null &&
-        o.amountComplete &&
-        o.currencyCode === row.currency_code,
-    );
-    const heldSlots = await withScopedDb(this.dataSource, (m) =>
-      loadHeldSlots(
-        m,
-        occurrences.map((o) => o.scheduledTransactionId),
-      ),
-    );
-    if (occurrences.length === 0)
-      return {
-        date,
-        amount,
-        accountId,
-        reconciled,
-        match: null,
-        options: [],
-      };
-
-    const schedules = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(ScheduledTransaction).find({
-        where: {
-          userId,
-          id: In(occurrences.map((o) => o.scheduledTransactionId)),
-          isActive: true,
-          isSplit: false,
-          isInvestment: false,
-        },
-        relations: ["payee"],
-      }),
+    ).filter((o) => !o.isTransfer && o.amount !== null && o.amountComplete);
+    const scheduleIds = occurrences.map((o) => o.scheduledTransactionId);
+    const [heldSlots, schedules, places] = await withScopedDb(
+      this.dataSource,
+      async (m) =>
+        [
+          await loadHeldSlots(m, scheduleIds),
+          scheduleIds.length === 0
+            ? []
+            : await m.getRepository(ScheduledTransaction).find({
+                where: {
+                  userId,
+                  id: In(scheduleIds),
+                  isActive: true,
+                  isSplit: false,
+                  isInvestment: false,
+                },
+                relations: ["payee"],
+              }),
+          await loadCurrencyPlaces(
+            m,
+            rows.map((row) => row.currency_code),
+          ),
+        ] as const,
     );
     const byId = new Map(schedules.map((s) => [s.id, s]));
-    const candidates = occurrences.flatMap((o): MatchCandidate[] => {
-      const schedule = byId.get(o.scheduledTransactionId);
-      if (!schedule || heldSlots.has(o.scheduledTransactionId)) return [];
-      return [
-        {
-          scheduledTransactionId: o.scheduledTransactionId,
-          name: schedule.name,
-          originalDate: o.originalDate,
-          dueDate: o.dueDate,
-          amount: Number(o.amount),
-          currencyCode: o.currencyCode,
-          payeeId: schedule.payeeId ?? null,
-          payeeName: schedule.payeeName ?? schedule.payee?.name ?? null,
-        },
-      ];
-    });
-    const subject = {
-      date,
-      amount,
-      payeeId: row.payee_id,
-      payeeName: row.payee_name,
-    };
-    const match = pickMatch(
-      subject,
-      candidates,
-      moneyDecimalsForCode(
-        await withScopedDb(this.dataSource, (m) =>
-          loadCurrencyPlaces(m, [row.currency_code]),
+
+    for (const row of rows) {
+      const candidates = occurrences.flatMap((o): MatchCandidate[] => {
+        const schedule = byId.get(o.scheduledTransactionId);
+        if (
+          !schedule ||
+          heldSlots.has(o.scheduledTransactionId) ||
+          o.accountId !== row.account_id ||
+          o.currencyCode !== row.currency_code
+        ) {
+          return [];
+        }
+        return [
+          {
+            scheduledTransactionId: o.scheduledTransactionId,
+            name: schedule.name,
+            originalDate: o.originalDate,
+            dueDate: o.dueDate,
+            amount: Number(o.amount),
+            currencyCode: o.currencyCode,
+            payeeId: schedule.payeeId ?? null,
+            payeeName: schedule.payeeName ?? schedule.payee?.name ?? null,
+          },
+        ];
+      });
+      const subject = {
+        date: ensureYMD(row.date),
+        amount: Number(row.amount),
+        payeeId: row.payee_id,
+        payeeName: row.payee_name,
+      };
+      results.set(row.id, {
+        date: subject.date,
+        amount: subject.amount,
+        accountId: row.account_id,
+        reconciled: row.status === TransactionStatus.RECONCILED,
+        match: pickMatch(
+          subject,
+          candidates,
+          moneyDecimalsForCode(places, row.currency_code),
         ),
-        row.currency_code,
-      ),
-    );
-    return {
-      date,
-      amount,
-      accountId,
-      reconciled,
-      match,
-      options: mergeOptions(subject, candidates),
-    };
+        options: mergeOptions(subject, candidates),
+      });
+    }
+    return results;
   }
 }

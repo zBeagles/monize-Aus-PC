@@ -8,9 +8,9 @@ import { tr } from "../i18n/translate";
 /**
  * A register row that can pay an occurrence by itself: the owner's ordinary
  * transaction (no transfer leg, split, trade or VOID) that no occurrence claim
- * names yet. `$1` is the transaction id, `$2` the user id.
+ * names yet. `$1` is the transaction idss, `$2` the user id.
  */
-export const MATCHABLE_TRANSACTION_WHERE = `t.id = $1 AND t.user_id = $2
+export const MATCHABLE_TRANSACTION_WHERE = `t.id = ANY($1::uuid[]) AND t.user_id = $2
   AND t.status <> 'VOID'
   AND t.is_transfer = false
   AND t.is_split = false
@@ -40,7 +40,7 @@ export async function lockMatchableTransaction(
       `SELECT t.id FROM transactions t
         WHERE ${MATCHABLE_TRANSACTION_WHERE} AND t.account_id = $3
           FOR UPDATE OF t`,
-      [transactionId, userId, accountId],
+      [[transactionId], userId, accountId],
     ),
   );
   if (rows.length === 0) throw noLongerAMatch();

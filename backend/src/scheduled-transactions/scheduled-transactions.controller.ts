@@ -26,7 +26,10 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { ScheduledTransactionsService } from "./scheduled-transactions.service";
 import { ScheduledTransactionMatchService } from "./scheduled-transaction-match.service";
-import { MatchScheduledTransactionDto } from "./dto/match-scheduled-transaction.dto";
+import {
+  MatchScheduledTransactionDto,
+  MatchSuggestionsDto,
+} from "./dto/match-scheduled-transaction.dto";
 import { CreateScheduledTransactionDto } from "./dto/create-scheduled-transaction.dto";
 import { UpdateScheduledTransactionDto } from "./dto/update-scheduled-transaction.dto";
 import { PostScheduledTransactionDto } from "./dto/post-scheduled-transaction.dto";
@@ -331,6 +334,12 @@ export class ScheduledTransactionsController {
       access.ownerUserId,
       accountId,
     );
+  }
+
+  @Post("match-suggestions")
+  @ApiOperation({ summary: "Bill matches for the transactions on screen" })
+  suggestMatches(@Request() req, @Body() dto: MatchSuggestionsDto) {
+    return this.matches.suggest(req.user.id, dto.transactionIds);
   }
 
   // Before `:id`: "match" is a literal path segment. Owner only: no delegate
